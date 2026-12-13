@@ -4700,6 +4700,150 @@ body.bt-theme-dark .plexus-capture-kind.is-active { background: var(--plexus-acc
   width: 16px;
   height: 16px;
 }
+/* pack: datebadges */
+/* Date badges: read-only pills and tinted outlines over dated regions and cards. Every rule is scoped to .plexus-date-badges. */
+.plexus-portal.plexus-date-badges {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-outline {
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 11px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill:hover,
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill:focus-visible {
+  outline: 2px solid rgba(25, 113, 194, 0.6);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend {
+  position: absolute;
+  right: 16px;
+  bottom: 64px;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #212529;
+  font: 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-refresh,
+.plexus-portal.plexus-date-badges .plexus-date-badges-close {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-refresh:hover,
+.plexus-portal.plexus-date-badges .plexus-date-badges-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-label {
+  flex: 1;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-legend {
+  background: #232329;
+  color: #e9ecef;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-refresh:hover,
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-pill {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
 /* pack: embedlens */
 /* Shared hover bar and zoom lens on drawing embeds in the outline (src/view/embed-bar.js, src/view/embed-lens.js). */
 .plexus-root .plexus-embedbar {
@@ -5205,6 +5349,8 @@ body.plexus-flipped .plexus-portal.plexus-dock-island,
 body.plexus-flipped .plexus-portal.plexus-lib-tab,
 body.plexus-flipped .plexus-portal.plexus-linkmarks,
 body.plexus-flipped .plexus-portal.plexus-regions-layer,
+body.plexus-flipped .plexus-portal.plexus-date-badges,
+body.plexus-flipped .plexus-portal.plexus-graph-analysis,
 body.plexus-flipped .plexus-portal.plexus-backlinks,
 body.plexus-flipped .plexus-portal.plexus-flip-badges,
 body.plexus-flipped .plexus-portal.plexus-flip,
@@ -5433,6 +5579,178 @@ body.bt-theme-dark .plexus-flip-panel .plexus-flip-parent-open:hover { backgroun
 .plexus-portal.plexus-lasso-tool .plexus-lasso path {
   fill: rgba(45, 114, 210, 0.08);
   stroke-dasharray: 6 4;
+}
+/* pack: graphanalysis */
+/* Graph analysis overlay: outlines, arrow strokes and badges in scene units, plus a legend card. Everything is scoped
+   under .plexus-graph-analysis so no rule can reach Roam's own DOM. */
+.plexus-portal.plexus-graph-analysis {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-node {
+  fill: none;
+  stroke-width: 3px;
+  stroke-opacity: 0.95;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-edge {
+  fill: none;
+  stroke-width: 5px;
+  stroke-opacity: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-badge {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 9px;
+  color: #fff;
+  font: 600 11px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: scale(var(--plexus-inv-zoom, 1)) translate(-50%, -50%);
+  box-shadow: 0 1px 2px rgba(16, 22, 26, 0.3);
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-legend {
+  position: absolute;
+  right: 16px;
+  bottom: 64px;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 10px;
+  border: 1px solid rgba(16, 22, 26, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #182026;
+  font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.18);
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-close {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-summary {
+  margin-bottom: 4px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-count {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-select {
+  padding: 2px 8px;
+  border: 1px solid rgba(16, 22, 26, 0.25);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-select:hover,
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-close:hover {
+  background: rgba(16, 22, 26, 0.08);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-legend {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(37, 42, 49, 0.95);
+  color: #dce0e5;
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-select {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-select:hover,
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-badge {
+  border-color: rgba(24, 32, 38, 0.9);
 }
 /* pack: inspect */
 /* Inspect tab, hidden tag find box, tag dot and the empty drawing card. Colours come from --plexus-bg, --plexus-fg,

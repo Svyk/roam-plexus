@@ -53,14 +53,14 @@ function createLifecycle() {
       return listener;
     },
     interval(callback, delay2, ...args) {
-      const id61 = globalThis.setInterval(callback, delay2, ...args);
-      add(() => globalThis.clearInterval(id61));
-      return id61;
+      const id63 = globalThis.setInterval(callback, delay2, ...args);
+      add(() => globalThis.clearInterval(id63));
+      return id63;
     },
     timeout(callback, delay2, ...args) {
-      const id61 = globalThis.setTimeout(callback, delay2, ...args);
-      add(() => globalThis.clearTimeout(id61));
-      return id61;
+      const id63 = globalThis.setTimeout(callback, delay2, ...args);
+      add(() => globalThis.clearTimeout(id63));
+      return id63;
     },
     observer(observer, target, options) {
       observer.observe(target, options);
@@ -508,15 +508,15 @@ function parseCustomKeys(raw) {
   let count = 0;
   for (const [rawId, val] of Object.entries(obj)) {
     if (typeof rawId !== "string" || !rawId.trim()) continue;
-    const id61 = DEFAULT_BY_COMMAND.get(rawId)?.id ?? rawId;
+    const id63 = DEFAULT_BY_COMMAND.get(rawId)?.id ?? rawId;
     if (val === "") {
-      out[id61] = "";
+      out[id63] = "";
       count += 1;
       continue;
     }
     const norm3 = normalizeSpec(val);
     if (norm3 !== null) {
-      out[id61] = norm3;
+      out[id63] = norm3;
       count += 1;
     }
   }
@@ -530,18 +530,18 @@ function serializeCustomKeys(overrides2) {
   for (const [rawId, val] of Object.entries(overrides2)) {
     if (typeof rawId !== "string" || !rawId.trim()) continue;
     const def = DEFAULT_BY_ID.get(rawId) ?? DEFAULT_BY_COMMAND.get(rawId) ?? null;
-    const id61 = def ? def.id : rawId;
+    const id63 = def ? def.id : rawId;
     const defaultSpec = def ? def.spec : "";
     const norm3 = val === "" ? "" : normalizeSpec(val);
     if (norm3 === null) continue;
     if (norm3 === defaultSpec) continue;
-    clean3[id61] = norm3;
+    clean3[id63] = norm3;
   }
   return JSON.stringify(clean3);
 }
-function resolveKey(id61, overrides2) {
-  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
-  const keyId = def ? def.id : id61;
+function resolveKey(id63, overrides2) {
+  const def = DEFAULT_BY_ID.get(id63) ?? DEFAULT_BY_COMMAND.get(id63) ?? null;
+  const keyId = def ? def.id : id63;
   if (overrides2 && typeof overrides2 === "object") {
     if (Object.hasOwn(overrides2, keyId)) return overrides2[keyId];
     if (def && Object.hasOwn(overrides2, def.command)) return overrides2[def.command];
@@ -584,10 +584,10 @@ function scopeForCommand(cmd) {
   if ((cmd.pack === "mindmap" || cmd.group === "Mind map") && !MINDMAP_NON_NODE_IDS.has(cmd.id)) return "mindmap";
   return "canvas";
 }
-function buildKeymapEntries(commands61 = [], overrides2 = null) {
+function buildKeymapEntries(commands63 = [], overrides2 = null) {
   const ov = overrides2 && typeof overrides2 === "object" ? overrides2 : EMPTY_OVERRIDES;
   const cmdById = /* @__PURE__ */ new Map();
-  for (const c of Array.isArray(commands61) ? commands61 : []) {
+  for (const c of Array.isArray(commands63) ? commands63 : []) {
     if (c?.id) cmdById.set(c.id, c);
   }
   const seenCommands = /* @__PURE__ */ new Set();
@@ -609,7 +609,7 @@ function buildKeymapEntries(commands61 = [], overrides2 = null) {
       disabled: spec === ""
     });
   }
-  for (const cmd of Array.isArray(commands61) ? commands61 : []) {
+  for (const cmd of Array.isArray(commands63) ? commands63 : []) {
     if (!cmd?.id || seenCommands.has(cmd.id)) continue;
     seenCommands.add(cmd.id);
     const spec = resolveKey(cmd.id, ov);
@@ -641,12 +641,12 @@ function specsCollide(a, b) {
   if (bPrimary === "mod" && (aPrimary === "ctrl" || aPrimary === "meta")) return true;
   return false;
 }
-function findConflicts({ id: id61, spec, scope, entries: entries2 = [] } = {}) {
+function findConflicts({ id: id63, spec, scope, entries: entries2 = [] } = {}) {
   const norm3 = normalizeSpec(spec);
   if (!norm3) return { plexus: [], host: null };
   const plexus = [];
   for (const entry of entries2) {
-    if (!entry || entry.id === id61 || entry.scope !== scope || !entry.spec) continue;
+    if (!entry || entry.id === id63 || entry.scope !== scope || !entry.spec) continue;
     if (specsCollide(norm3, entry.spec)) plexus.push(entry);
   }
   let host = null;
@@ -667,10 +667,10 @@ function findConflicts({ id: id61, spec, scope, entries: entries2 = [] } = {}) {
   }
   return { plexus, host };
 }
-function applyKeyOverride(overrides2, id61, spec, { entries: entries2 = [], removeConflicts = false } = {}) {
+function applyKeyOverride(overrides2, id63, spec, { entries: entries2 = [], removeConflicts = false } = {}) {
   const next = { ...overrides2 && typeof overrides2 === "object" ? overrides2 : {} };
-  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
-  const keyId = def ? def.id : id61;
+  const def = DEFAULT_BY_ID.get(id63) ?? DEFAULT_BY_COMMAND.get(id63) ?? null;
+  const keyId = def ? def.id : id63;
   const defaultSpec = def ? def.spec : "";
   const norm3 = spec === "" ? "" : normalizeSpec(spec);
   if (norm3 === null) return next;
@@ -686,10 +686,10 @@ function applyKeyOverride(overrides2, id61, spec, { entries: entries2 = [], remo
   else next[keyId] = norm3;
   return next;
 }
-function resetKeyOverride(overrides2, id61) {
+function resetKeyOverride(overrides2, id63) {
   const next = { ...overrides2 && typeof overrides2 === "object" ? overrides2 : {} };
-  const def = DEFAULT_BY_ID.get(id61) ?? DEFAULT_BY_COMMAND.get(id61) ?? null;
-  delete next[id61];
+  const def = DEFAULT_BY_ID.get(id63) ?? DEFAULT_BY_COMMAND.get(id63) ?? null;
+  delete next[id63];
   if (def) {
     delete next[def.id];
     delete next[def.command];
@@ -717,10 +717,10 @@ function filterKeymapEntries(entries2, query, { mac = false } = {}) {
     return words.every((w) => hay.includes(w));
   });
 }
-function applyHotkeysToCommands(commands61, overrides2, { mac = false } = {}) {
-  if (!Array.isArray(commands61) || !overrides2 || !Object.keys(overrides2).length) return commands61;
+function applyHotkeysToCommands(commands63, overrides2, { mac = false } = {}) {
+  if (!Array.isArray(commands63) || !overrides2 || !Object.keys(overrides2).length) return commands63;
   let changed = false;
-  const out = commands61.map((cmd) => {
+  const out = commands63.map((cmd) => {
     if (!cmd?.id) return cmd;
     const def = DEFAULT_BY_COMMAND.get(cmd.id);
     const keyId = def ? def.id : cmd.id;
@@ -737,20 +737,20 @@ function applyHotkeysToCommands(commands61, overrides2, { mac = false } = {}) {
     }
     return { ...cmd, hotkey: nextHotkey };
   });
-  return changed ? out : commands61;
+  return changed ? out : commands63;
 }
-function extraCommandBindings(commands61, overrides2) {
+function extraCommandBindings(commands63, overrides2) {
   if (!overrides2 || !Object.keys(overrides2).length) return [];
   const cmdById = /* @__PURE__ */ new Map();
-  for (const c of Array.isArray(commands61) ? commands61 : []) {
+  for (const c of Array.isArray(commands63) ? commands63 : []) {
     if (c?.id) cmdById.set(c.id, c);
   }
   const out = [];
-  for (const [id61, spec] of Object.entries(overrides2)) {
-    if (!spec || DEFAULT_BY_ID.has(id61) || DEFAULT_BY_COMMAND.has(id61)) continue;
-    const cmd = cmdById.get(id61);
+  for (const [id63, spec] of Object.entries(overrides2)) {
+    if (!spec || DEFAULT_BY_ID.has(id63) || DEFAULT_BY_COMMAND.has(id63)) continue;
+    const cmd = cmdById.get(id63);
     if (!cmd) continue;
-    out.push({ id: id61, command: cmd.id, spec, scope: scopeForCommand(cmd) });
+    out.push({ id: id63, command: cmd.id, spec, scope: scopeForCommand(cmd) });
   }
   return out;
 }
@@ -1081,7 +1081,7 @@ function parseRegion(blockString) {
   if (kind === "area") {
     if (!args.has("ids")) return fail6("missing ids");
     const ids = args.get("ids").split(",");
-    if (!ids.length || ids.some((id61) => !ID_RE.test(id61))) return fail6("bad ids");
+    if (!ids.length || ids.some((id63) => !ID_RE.test(id63))) return fail6("bad ids");
     const pad3 = parsePad();
     if (pad3 === null) return fail6("bad pad");
     region.ids = ids;
@@ -1137,7 +1137,7 @@ function serializeRegion(region) {
   need(typeof drawingUid === "string" && ID_RE.test(drawingUid), "bad drawingUid");
   const tokens2 = [`k=${kind}`, `d=${drawingUid}`];
   if (kind === "area") {
-    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id61) => typeof id61 === "string" && ID_RE.test(id61)), "bad ids");
+    need(Array.isArray(region.ids) && region.ids.length > 0 && region.ids.every((id63) => typeof id63 === "string" && ID_RE.test(id63)), "bad ids");
     const pad3 = region.pad ?? DEFAULT_PAD;
     need(Number.isInteger(pad3) && pad3 >= 0 && pad3 <= 200, "bad pad");
     tokens2.push(`ids=${region.ids.join(",")}`, `pad=${pad3}`);
@@ -1148,9 +1148,9 @@ function serializeRegion(region) {
     tokens2.push(`el=${region.el}`, `f=${f.join(",")}`);
   } else if (kind === "group" || kind === "frame" || kind === "cframe") {
     const isGroup = kind === "group";
-    const id61 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
-    need(typeof id61 === "string" && ID_RE.test(id61), isGroup ? "bad groupId" : "bad frameId");
-    tokens2.push(`${isGroup ? "g" : "fr"}=${id61}`);
+    const id63 = isGroup ? region.groupId ?? region.g : region.frameId ?? region.fr;
+    need(typeof id63 === "string" && ID_RE.test(id63), isGroup ? "bad groupId" : "bad frameId");
+    tokens2.push(`${isGroup ? "g" : "fr"}=${id63}`);
     if (kind !== "cframe") {
       const pad3 = region.pad ?? DEFAULT_PAD;
       need(Number.isInteger(pad3) && pad3 >= 0 && pad3 <= 200, "bad pad");
@@ -1375,10 +1375,10 @@ function clipSvgToPolygon(svgString, localPoints) {
   const coords = [];
   for (let i = 0; i < pts.length; i += 2) coords.push(`${num(minX + pts[i] * w)},${num(minY + pts[i + 1] * h)}`);
   const attr2 = coords.join(" ");
-  const id61 = `plexus-clip-${fnv1a(attr2)}`;
+  const id63 = `plexus-clip-${fnv1a(attr2)}`;
   const head2 = svgString.slice(0, open7.index + tag.length);
   const body = svgString.slice(open7.index + tag.length, closeIdx);
-  return `${head2}<defs><clipPath id="${id61}"><polygon points="${attr2}"/></clipPath></defs><g clip-path="url(#${id61})">${body}</g>${svgString.slice(closeIdx)}`;
+  return `${head2}<defs><clipPath id="${id63}"><polygon points="${attr2}"/></clipPath></defs><g clip-path="url(#${id63})">${body}</g>${svgString.slice(closeIdx)}`;
 }
 function thumbnailSize({ width, height, maxWidth }) {
   if (!(width > 0) || !(height > 0)) return { width: 1, height: 1 };
@@ -1402,9 +1402,9 @@ function titleOf(elements, marker3) {
   const live6 = liveElements(elements);
   const tagged = live6.find((el) => el.type === "text" && plexusOf(el).markerTitle === marker3.id);
   if (tagged) return tagged;
-  const group61 = marker3.groupIds?.[0];
-  if (!group61 || marker3.customData?.plexusMarker !== true) return null;
-  return live6.find((el) => el.type === "text" && !el.containerId && el.groupIds?.includes(group61) && el.id !== marker3.id) ?? null;
+  const group63 = marker3.groupIds?.[0];
+  if (!group63 || marker3.customData?.plexusMarker !== true) return null;
+  return live6.find((el) => el.type === "text" && !el.containerId && el.groupIds?.includes(group63) && el.id !== marker3.id) ?? null;
 }
 var titleText = (title) => String(title?.originalText ?? title?.text ?? "").split("\n")[0].trim();
 function titleIds(elements) {
@@ -1428,8 +1428,8 @@ function withoutMarkerIds(elements, ids) {
   const hide = /* @__PURE__ */ new Set();
   for (const el of liveElements(elements)) if (isMarker(el)) hide.add(el.id);
   if (!hide.size) return [...list2];
-  for (const id61 of titleIds(elements)) hide.add(id61);
-  return list2.filter((id61) => !hide.has(id61));
+  for (const id63 of titleIds(elements)) hide.add(id63);
+  return list2.filter((id63) => !hide.has(id63));
 }
 function markerMembers(elements, marker3, titles = null) {
   if (!marker3 || ![marker3.x, marker3.y, marker3.width, marker3.height].every(finite)) return [];
@@ -1518,7 +1518,7 @@ function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
     if (!frame2 || frame2.isDeleted || frame2.locked || frame2.type !== "frame") continue;
     if (![frame2.x, frame2.y, frame2.width, frame2.height].every(finite)) continue;
     const name = String(frame2.name ?? "").trim() || "Marker";
-    const group61 = String(newId());
+    const group63 = String(newId());
     const { name: _name, ...rest } = frame2;
     const base3 = frame2.customData && typeof frame2.customData === "object" ? frame2.customData : {};
     const rect = bump(rest, {
@@ -1529,7 +1529,7 @@ function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
       backgroundColor: "transparent",
       roughness: 0,
       roundness: null,
-      groupIds: [group61],
+      groupIds: [group63],
       customData: { ...base3, plexus: { ...plexusOf(frame2), marker: true } }
     });
     const title = newTitle(rect, name, { newId, measure: measure3 });
@@ -1927,15 +1927,15 @@ function boxSceneBBox(region) {
 function regionSceneBBox(region, elements, appState, index) {
   if (region?.kind === "box") return boxSceneBBox(region);
   const live6 = index?.live ?? liveElements(elements);
-  const lookup2 = (id61) => index?.byId ? index.byId.get(id61) : live6.find((e) => e.id === id61);
+  const lookup2 = (id63) => index?.byId ? index.byId.get(id63) : live6.find((e) => e.id === id63);
   if (!region || !live6.length) return { error: "no-elements" };
   if (region.kind === "area") {
     const byId = index?.byId ?? new Map(live6.map((el) => [el.id, el]));
     const found = [];
     const missing = [];
-    for (const id61 of region.ids ?? []) {
-      if (byId.has(id61)) found.push(byId.get(id61));
-      else missing.push(id61);
+    for (const id63 of region.ids ?? []) {
+      if (byId.has(id63)) found.push(byId.get(id63));
+      else missing.push(id63);
     }
     if (!found.length) return { error: "no-elements" };
     const b = commonBounds(found);
@@ -1994,8 +1994,8 @@ function regionSceneBBox(region, elements, appState, index) {
     return { bbox: [b[0] - pad3, b[1] - pad3, b[2] + pad3, b[3] + pad3], missing: [] };
   }
   if (region.kind === "frame" || region.kind === "cframe") {
-    const id61 = region.frameId ?? region.fr;
-    const frame2 = lookup2(id61);
+    const id63 = region.frameId ?? region.fr;
+    const frame2 = lookup2(id63);
     if (!frame2) return { error: "no-elements" };
     const marker3 = isMarker(frame2);
     if (frame2.type !== "frame" && frame2.type !== "magicframe" && !marker3) return { error: "not-frame" };
@@ -2310,7 +2310,7 @@ function occluderIds(elements, regionUid) {
 function idsWithoutOccluders(ids, elements, regionUid) {
   const drop = new Set(occluderIds(elements, regionUid));
   for (const el of liveElements(elements)) if (el.containerId && drop.has(el.containerId)) drop.add(el.id);
-  return (ids || []).filter((id61) => !drop.has(id61));
+  return (ids || []).filter((id63) => !drop.has(id63));
 }
 function coverBoxes(elements, ids, bbox, { pad: pad3 = true } = {}) {
   if (!bbox) return [];
@@ -2409,11 +2409,11 @@ var CARD_PRESETS = Object.freeze({
 });
 var DEFAULT_CARD_PRESET = "Card 1×1";
 var cardPresetSize = (preset) => CARD_PRESETS[preset] ?? null;
-function cardFrame({ preset = DEFAULT_CARD_PRESET, x = 0, y = 0, order = null, name = null, id: id61 = frameId() } = {}) {
+function cardFrame({ preset = DEFAULT_CARD_PRESET, x = 0, y = 0, order = null, name = null, id: id63 = frameId() } = {}) {
   const size = cardPresetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id61, "frame", x, y, size.width, size.height),
+    ...baseElement(id63, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order, cardPreset: preset } }
   };
@@ -2434,11 +2434,11 @@ function framesIn(elements) {
 }
 var frameId = () => `plexus-frame-${Math.random().toString(36).slice(2, 12)}`;
 var presetSize = (preset) => FRAME_PRESETS[preset] ?? null;
-function presetFrame({ preset = DEFAULT_PRESET, x = 0, y = 0, order = null, name = null, id: id61 = frameId() } = {}) {
+function presetFrame({ preset = DEFAULT_PRESET, x = 0, y = 0, order = null, name = null, id: id63 = frameId() } = {}) {
   const size = presetSize(preset);
   if (!size) return null;
   return {
-    ...baseElement(id61, "frame", x, y, size.width, size.height),
+    ...baseElement(id63, "frame", x, y, size.width, size.height),
     name,
     customData: { plexus: { order } }
   };
@@ -2501,7 +2501,7 @@ function childrenOutside(elements, frame2, rect) {
 }
 function selectedFrameOf(elements, ids) {
   const live6 = new Map(liveElements(elements).map((el) => [el.id, el]));
-  const picked = (ids || []).map((id61) => live6.get(id61)).filter(Boolean);
+  const picked = (ids || []).map((id63) => live6.get(id63)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter(isFrameLike);
   if (frames.length === 1 && picked.length === 1) return frames[0].id;
@@ -2849,9 +2849,9 @@ function mergePlexusData(customData, patch) {
 }
 var rnd2 = () => Math.floor(Math.random() * 2 ** 31);
 var rid = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 12)}`;
-function baseElement(id61, type, x, y, width, height) {
+function baseElement(id63, type, x, y, width, height) {
   return {
-    id: id61,
+    id: id63,
     type,
     x,
     y,
@@ -3155,7 +3155,7 @@ function arrangeUnits(elements, selectionIds2) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const order = new Map(live6.map((el, i) => [el.id, i]));
-  return unitsOf(live6, byId, order, boundTextsOf(live6), (selectionIds2 || []).map((id61) => byId.get(id61)).filter(Boolean), true);
+  return unitsOf(live6, byId, order, boundTextsOf(live6), (selectionIds2 || []).map((id63) => byId.get(id63)).filter(Boolean), true);
 }
 function unitsOf(live6, byId, order, texts, picked, withFrames) {
   let mapSkipped = 0;
@@ -3297,7 +3297,7 @@ function untangleDeltas(units, arrows) {
   const k = Math.max(diag / n + ARRANGE_GAP, Math.sqrt(bw * bh / n));
   const owner = /* @__PURE__ */ new Map();
   units.forEach((u, i) => {
-    for (const id61 of u.ids) owner.set(id61, i);
+    for (const id63 of u.ids) owner.set(id63, i);
   });
   const seen = /* @__PURE__ */ new Set();
   const edges = [];
@@ -3491,26 +3491,26 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       for (const t of texts.get(a.id) || []) ownIds.add(t.id);
     }
     const b = selBounds(units);
-    const id61 = opts.newId ? opts.newId() : frameId();
+    const id63 = opts.newId ? opts.newId() : frameId();
     const { rewrite: rewrite2, orders } = planOrders(elements, 1);
     insertFrame = {
       ids: ownIds,
       el: {
-        ...baseElement(id61, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
+        ...baseElement(id63, "frame", b[0] - BOX_PAD, b[1] - BOX_PAD, b[2] - b[0] + BOX_PAD * 2, b[3] - b[1] + BOX_PAD * 2),
         name: "Group",
         customData: { plexus: { order: orders[0] } }
       },
       rewrite: rewrite2
     };
-    for (const id210 of ownIds) extra.set(id210, { frameId: id61 });
+    for (const id210 of ownIds) extra.set(id210, { frameId: id63 });
   }
   const patches = /* @__PURE__ */ new Map();
-  const put = (id61, patch) => patches.set(id61, { ...patches.get(id61) || {}, ...patch });
+  const put = (id63, patch) => patches.set(id63, { ...patches.get(id63) || {}, ...patch });
   const curRect = (el) => moves.get(el.id) ?? rectOf(el);
-  for (const [id61, r] of moves) {
-    const el = byId.get(id61);
+  for (const [id63, r] of moves) {
+    const el = byId.get(id63);
     const o = rectOf(el);
-    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id61, r);
+    if (r.x !== o.x || r.y !== o.y || r.width !== o.width || r.height !== o.height) put(id63, r);
   }
   if (membership) {
     for (const u of moved) {
@@ -3525,7 +3525,7 @@ function arrange(elements, selectionIds2, op, opts = {}) {
       }
     }
   }
-  for (const [id61, p] of extra) put(id61, p);
+  for (const [id63, p] of extra) put(id63, p);
   let bent = 0;
   const changed = (el) => {
     const r = moves.get(el.id);
@@ -3611,11 +3611,11 @@ function expandSelection(elements, ids, { groups = true, boundText: boundText2 =
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const out = /* @__PURE__ */ new Set();
-  for (const id61 of ids || []) if (byId.has(id61)) out.add(id61);
+  for (const id63 of ids || []) if (byId.has(id63)) out.add(id63);
   if (groups) {
     const wanted = /* @__PURE__ */ new Set();
-    for (const id61 of [...out]) {
-      const g = outerGroup(byId.get(id61));
+    for (const id63 of [...out]) {
+      const g = outerGroup(byId.get(id63));
       if (g) wanted.add(g);
     }
     if (wanted.size) {
@@ -3675,9 +3675,9 @@ function moveUnit2(elements, unit3, dx, dy) {
   const ids = new Set(unit3.ids);
   for (const el of byId.values()) if (el.type === "text" && el.containerId && ids.has(el.containerId)) ids.add(el.id);
   const out = /* @__PURE__ */ new Map();
-  for (const id61 of ids) {
-    const el = byId.get(id61);
-    if (el) out.set(id61, translate(el, dx, dy));
+  for (const id63 of ids) {
+    const el = byId.get(id63);
+    if (el) out.set(id63, translate(el, dx, dy));
   }
   return out;
 }
@@ -4473,8 +4473,8 @@ var LINK_BEND = 0.2;
 var LINK_BEND_MAX = 160;
 var ID_RE2 = /^[A-Za-z0-9]{4,12}$/;
 var UID_RE3 = /^[A-Za-z0-9_-]{4,40}$/;
-var xlinkId = (root, id61) => `pmm-${root}-lnk-${id61}`;
-var xlabelId = (root, id61) => `${xlinkId(root, id61)}-t`;
+var xlinkId = (root, id63) => `pmm-${root}-lnk-${id63}`;
+var xlabelId = (root, id63) => `${xlinkId(root, id63)}-t`;
 function newLinkId(rnd8 = Math.random) {
   let out = "";
   for (let i = 0; i < 6; i++) out += "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(rnd8() * 36) % 36];
@@ -4499,7 +4499,7 @@ function sanitizeLinks(raw) {
   return out;
 }
 var findLink = (links, a, b) => links.find((l) => l.from === a && l.to === b || l.from === b && l.to === a) ?? null;
-function addLink(links, { from, to, label, note, id: id61 } = {}) {
+function addLink(links, { from, to, label, note, id: id63 } = {}) {
   const list2 = sanitizeLinks(links);
   if (!UID_RE3.test(String(from)) || !UID_RE3.test(String(to))) return { error: "missing" };
   if (from === to) return { error: "same" };
@@ -4513,14 +4513,14 @@ function addLink(links, { from, to, label, note, id: id61 } = {}) {
     return { links: list2.map((l) => l === had ? next : l), link: next, created: false };
   }
   if (list2.length >= MAX_LINKS) return { error: "cap" };
-  const link = { id: ID_RE2.test(String(id61)) ? id61 : newLinkId(), from, to };
+  const link = { id: ID_RE2.test(String(id63)) ? id63 : newLinkId(), from, to };
   if (text2) link.label = text2;
   if (typeof note === "string" && UID_RE3.test(note)) link.note = note;
   return { links: [...list2, link], link, created: true };
 }
-function relabelLink(links, id61, label, note) {
+function relabelLink(links, id63, label, note) {
   return sanitizeLinks(links).map((l) => {
-    if (l.id !== id61) return l;
+    if (l.id !== id63) return l;
     const next = { id: l.id, from: l.from, to: l.to };
     const text2 = cleanLabel(label);
     if (text2) next.label = text2;
@@ -4592,9 +4592,9 @@ function linkNoteString(toUid, label) {
 }
 var isLinkNote = (s) => typeof s === "string" && NOTE_RE.test(s);
 var rnd3 = () => Math.floor(Math.random() * 2147483646) + 1;
-function base(id61, type, x, y, width, height, extra) {
+function base(id63, type, x, y, width, height, extra) {
   return {
-    id: id61,
+    id: id63,
     type,
     x,
     y,
@@ -5850,12 +5850,12 @@ function radialRings(tree, sz, isPinned, pinned, rootPos, levelGap) {
     return l;
   }
   count(tree);
-  const wedge = /* @__PURE__ */ new Map();
+  const wedge2 = /* @__PURE__ */ new Map();
   const angle = /* @__PURE__ */ new Map();
   const depthOf = /* @__PURE__ */ new Map();
   const rings = [];
   const place3 = (n, a, w, d) => {
-    wedge.set(n, w);
+    wedge2.set(n, w);
     angle.set(n, a);
     depthOf.set(n, d);
     if (d > 0) (rings[d] || (rings[d] = [])).push(n);
@@ -5888,7 +5888,7 @@ function radialRings(tree, sz, isPinned, pinned, rootPos, levelGap) {
     for (const n of list2) {
       const dg = diag(n);
       maxDiag = Math.max(maxDiag, dg);
-      const half2 = Math.sin(Math.max(wedge.get(n), 1e-6) / 2);
+      const half2 = Math.sin(Math.max(wedge2.get(n), 1e-6) / 2);
       need3 = Math.max(need3, (dg + gap) / (2 * half2));
     }
     const out = radius[d - 1] + (prevDiag + maxDiag) / 2 + gap;
@@ -6001,7 +6001,7 @@ function applyPlan(current19, { changed = /* @__PURE__ */ new Map(), added = [],
     }
     out.push(changed.get(el.id) ?? el);
   }
-  for (const [id61, list2] of before) if (!used.has(id61) && !ids.has(id61)) for (const p of list2) out.push(fresh2(p));
+  for (const [id63, list2] of before) if (!used.has(id63) && !ids.has(id63)) for (const p of list2) out.push(fresh2(p));
   for (const el of added) out.push(fresh2(el));
   const removed = /* @__PURE__ */ new Set();
   for (const el of current19) if (!el.isDeleted && changed.get(el.id)?.isDeleted) removed.add(el.id);
@@ -6262,8 +6262,8 @@ function repeatUnits(selection, scene) {
   }
   return units;
 }
-function freshCopy(el, id61) {
-  return { ...structuredClone(el), id: id61, version: 1, versionNonce: nonce(), seed: nonce(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
+function freshCopy(el, id63) {
+  return { ...structuredClone(el), id: id63, version: 1, versionNonce: nonce(), seed: nonce(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
 }
 function repeatTexts(units, count, { newId, measure: measure3 }) {
   const n = Math.round(Number(count));
@@ -6816,7 +6816,7 @@ function bracketPatches(elements, mode, { measure: measure3, skip = null, words 
   const hide = mode === "hide";
   const blocks = typeof words === "function";
   let byId = null;
-  const containerOf2 = (el) => {
+  const containerOf3 = (el) => {
     if (!el.containerId) return null;
     if (!byId) {
       byId = /* @__PURE__ */ new Map();
@@ -6829,7 +6829,7 @@ function bracketPatches(elements, mode, { measure: measure3, skip = null, words 
     if (!el || el.type !== "text" || el.isDeleted || el.id === skip) continue;
     const t = typeof el.text === "string" ? el.text : "";
     if (!(hide && t.includes("[[") || blocks && t.includes("((") || carriesRaw(el))) continue;
-    const container = containerOf2(el);
+    const container = containerOf3(el);
     if (el.containerId && !container) continue;
     const patch = toDisplay(el, { mode, measure: measure3, container, words });
     if (patch) out.set(el.id, bump(el, patch));
@@ -6906,9 +6906,9 @@ function cardLink(node) {
 function zoneOf(zone) {
   return Object.hasOwn(FILLS, zone) ? zone : "siblings";
 }
-function shell(id61, type, x, y, width, height, groupId) {
+function shell(id63, type, x, y, width, height, groupId) {
   return {
-    id: id61,
+    id: id63,
     type,
     x,
     y,
@@ -7382,7 +7382,7 @@ function cardIndex(elements) {
 function areConnected(elements, aId, bId) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const idOf = (id61) => byId.has(id61) ? holderOf(byId.get(id61), byId).id : id61;
+  const idOf = (id63) => byId.has(id63) ? holderOf(byId.get(id63), byId).id : id63;
   for (const el of live6) {
     if (el.type !== "arrow" || !el.startBinding?.elementId || !el.endBinding?.elementId) continue;
     const s = idOf(el.startBinding.elementId);
@@ -7489,7 +7489,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
     }, opts);
     const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure3, newId }) : null;
     arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...labelled?.added ?? []);
-    for (const id61 of [centreCard.id, other.id]) entries2.set(id61, [...entries2.get(id61) ?? [], { id: arrow.id, type: "arrow" }]);
+    for (const id63 of [centreCard.id, other.id]) entries2.set(id63, [...entries2.get(id63) ?? [], { id: arrow.id, type: "arrow" }]);
   };
   const planned = Object.fromEntries(ZONES.map((zone) => [zone, []]));
   let existing = 0;
@@ -7525,10 +7525,10 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
   if (!cards.length && !arrowCount) return none2;
   const fresh2 = new Set([...madeCentre ?? [], ...cards.flatMap((card) => [card.rect, card.text])].map((el) => el.id));
   const changed = /* @__PURE__ */ new Map();
-  for (const [id61, list2] of entries2) {
-    if (fresh2.has(id61)) continue;
-    const el = id61 === centreCard.id ? centreCard : byId.get(id61);
-    if (el) changed.set(id61, bump(el, { boundElements: [...el.boundElements || [], ...list2] }));
+  for (const [id63, list2] of entries2) {
+    if (fresh2.has(id63)) continue;
+    const el = id63 === centreCard.id ? centreCard : byId.get(id63);
+    if (el) changed.set(id63, bump(el, { boundElements: [...el.boundElements || [], ...list2] }));
   }
   for (const el of [...madeCentre ?? [], ...cards.map((card) => card.rect)]) {
     if (el.type === "rectangle") el.boundElements = [...el.boundElements || [], ...entries2.get(el.id) ?? []];
@@ -7605,8 +7605,8 @@ function invertIds(elements, selected) {
   const sel = new Set(selected ?? []);
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  for (const id61 of [...sel]) {
-    const el = byId.get(id61);
+  for (const id63 of [...sel]) {
+    const el = byId.get(id63);
     if (el?.type === "text" && el.containerId) sel.add(el.containerId);
   }
   return pickable2(elements).filter((el) => !sel.has(el.id)).map((el) => el.id);
@@ -7618,20 +7618,20 @@ function connectedIds(elements, startIds) {
   const arrows = live6.filter((el) => el.type === "arrow" || el.type === "line");
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const visit = (id61) => {
-    const el = byId.get(id61);
-    if (!el || seen.has(id61)) return;
+  const visit = (id63) => {
+    const el = byId.get(id63);
+    if (!el || seen.has(id63)) return;
     if (el.type === "text" && el.containerId) return visit(el.containerId);
-    seen.add(id61);
+    seen.add(id63);
     queue.push(el);
   };
-  for (const id61 of startIds ?? []) visit(id61);
+  for (const id63 of startIds ?? []) visit(id63);
   while (queue.length) {
     const el = queue.shift();
     if (el.type === "arrow" || el.type === "line") bindingIds(el).forEach(visit);
     else for (const a of arrows) if (bindingIds(a).includes(el.id)) visit(a.id);
   }
-  return [...seen].filter((id61) => !byId.get(id61).locked);
+  return [...seen].filter((id63) => !byId.get(id63).locked);
 }
 function frameChildIds(elements, frameIds) {
   const wanted = new Set(frameIds ?? []);
@@ -8100,7 +8100,7 @@ function rebindScene(elements, fromIds, toEl) {
     const have = new Set(existing.map((b) => b.id));
     toEl.boundElements = [
       ...existing,
-      ...arrowIds.filter((id61) => !have.has(id61)).map((id61) => ({ id: id61, type: "arrow" }))
+      ...arrowIds.filter((id63) => !have.has(id63)).map((id63) => ({ id: id63, type: "arrow" }))
     ];
   }
   return next;
@@ -8386,7 +8386,7 @@ function cloneSelection(picked, { newId, dx = 0, dy = 0, now = Date.now() } = {}
   const make = typeof newId === "function" ? newId : () => `plx${Math.random().toString(36).slice(2, 12)}`;
   const idMap2 = new Map(src.map((el) => [el.id, String(make())]));
   const groupMap = /* @__PURE__ */ new Map();
-  const group61 = (g) => {
+  const group63 = (g) => {
     if (!groupMap.has(g)) groupMap.set(g, `${String(make())}g`);
     return groupMap.get(g);
   };
@@ -8396,7 +8396,7 @@ function cloneSelection(picked, { newId, dx = 0, dy = 0, now = Date.now() } = {}
     copy2.id = idMap2.get(el.id);
     copy2.x = num7(el.x) + dx;
     copy2.y = num7(el.y) + dy;
-    copy2.groupIds = (el.groupIds ?? []).map(group61);
+    copy2.groupIds = (el.groupIds ?? []).map(group63);
     copy2.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
     if ("containerId" in copy2) copy2.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
     if (Array.isArray(el.boundElements)) {
@@ -8421,10 +8421,10 @@ function filesFor(picked, files) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const el of live2(picked)) {
-    const id61 = el.type === "image" ? el.fileId : null;
-    if (!id61 || seen.has(id61) || !map[id61]) continue;
-    seen.add(id61);
-    out.push({ ...map[id61], id: id61 });
+    const id63 = el.type === "image" ? el.fileId : null;
+    if (!id63 || seen.has(id63) || !map[id63]) continue;
+    seen.add(id63);
+    out.push({ ...map[id63], id: id63 });
   }
   return out;
 }
@@ -8674,8 +8674,8 @@ function thumbnailValue(frame2, frames) {
   return same3.length > 1 ? frame2.id : name;
 }
 var thumbMemory = /* @__PURE__ */ new Map();
-var rememberThumbnail = (uid, value, id61) => {
-  if (uid && value && id61) thumbMemory.set(uid, { value, id: id61 });
+var rememberThumbnail = (uid, value, id63) => {
+  if (uid && value && id63) thumbMemory.set(uid, { value, id: id63 });
 };
 function resolveThumbnail(value, frames, remembered3 = null) {
   const text2 = String(value ?? "").trim();
@@ -8712,12 +8712,12 @@ function frameCrop({ bounds: bounds3, frame: frame2, pad: pad3 = 10 } = {}) {
   if (![x1, y1, x2, y2, cw, ch, fw2, fh, fx, fy].every(Number.isFinite) || cw <= 0 || ch <= 0 || fw2 <= 0 || fh <= 0) return null;
   const rw = fw2 / cw;
   const rh = fh / ch;
-  const round7 = (n) => Math.round(n * 1e3) / 1e3 || 0;
+  const round8 = (n) => Math.round(n * 1e3) / 1e3 || 0;
   return {
-    aspect: round7(fw2 / fh),
-    width: round7(100 / rw),
-    left: round7(-((fx - x1 + p) / cw / rw) * 100),
-    top: round7(-((fy - y1 + p) / ch / rh) * 100)
+    aspect: round8(fw2 / fh),
+    width: round8(100 / rw),
+    left: round8(-((fx - x1 + p) / cw / rw) * 100),
+    top: round8(-((fy - y1 + p) / ch / rh) * 100)
   };
 }
 function exportDark(optionTheme, hostDark) {
@@ -8745,8 +8745,8 @@ function fitAnchored({ contentW, contentH, boxW, boxH, anchor = "center", mode =
   const width = cw * scale;
   const height = ch * scale;
   const { x, y } = anchorPoint(anchor);
-  const round7 = (n) => Math.round(n * 1e3) / 1e3 || 0;
-  return { x: round7((bw - width) * x), y: round7((bh - height) * y), width: round7(width), height: round7(height) };
+  const round8 = (n) => Math.round(n * 1e3) / 1e3 || 0;
+  return { x: round8((bw - width) * x), y: round8((bh - height) * y), width: round8(width), height: round8(height) };
 }
 function anchoredCrop(crop, { anchor = "center", boxAspect } = {}) {
   const aspect = Number(crop?.aspect);
@@ -8756,12 +8756,12 @@ function anchoredCrop(crop, { anchor = "center", boxAspect } = {}) {
   if (!fit3) return crop;
   const sx = fit3.width / box2;
   const sy = fit3.height;
-  const round7 = (n) => Math.round(n * 1e3) / 1e3 || 0;
+  const round8 = (n) => Math.round(n * 1e3) / 1e3 || 0;
   return {
-    aspect: round7(box2),
-    width: round7(crop.width * sx),
-    left: round7(crop.left * sx + fit3.x / box2 * 100),
-    top: round7(crop.top * sy + fit3.y * 100)
+    aspect: round8(box2),
+    width: round8(crop.width * sx),
+    left: round8(crop.left * sx + fit3.x / box2 * 100),
+    top: round8(crop.top * sy + fit3.y * 100)
   };
 }
 
@@ -8975,7 +8975,7 @@ function nestStep(chain, uid, max = NEST_MAX_DEPTH) {
 function walkNesting(rootUid, childrenOf3, { max = NEST_MAX_DEPTH, maxNodes = NEST_MAX_NODES } = {}) {
   const shown = [];
   const refused = [];
-  let capped = false;
+  let capped2 = false;
   const stack2 = [{ uid: rootUid, chain: [rootUid] }];
   while (stack2.length) {
     const { uid: parent, chain } = stack2.pop();
@@ -8988,7 +8988,7 @@ function walkNesting(rootUid, childrenOf3, { max = NEST_MAX_DEPTH, maxNodes = NE
     const pending2 = [];
     for (const kid of kids2) {
       if (shown.length + refused.length >= maxNodes) {
-        capped = true;
+        capped2 = true;
         break;
       }
       const step = nestStep(chain, kid, max);
@@ -9001,9 +9001,9 @@ function walkNesting(rootUid, childrenOf3, { max = NEST_MAX_DEPTH, maxNodes = NE
       pending2.push({ uid: kid, chain: step.chain });
     }
     for (let i = pending2.length - 1; i >= 0; i -= 1) stack2.push(pending2[i]);
-    if (capped) break;
+    if (capped2) break;
   }
-  return { shown, refused, capped };
+  return { shown, refused, capped: capped2 };
 }
 function nestGuard(rootUid, uid, childrenOf3, { max = NEST_MAX_DEPTH } = {}) {
   const first = nestStep([rootUid], uid, max);
@@ -9512,23 +9512,23 @@ function formatHotkey(spec, { mac = false } = {}) {
   mods.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return [...new Set(mods), key].filter(Boolean).join("+");
 }
-function hotkeyFor(id61, opts) {
+function hotkeyFor(id63, opts) {
   const overrides2 = opts?.overrides ?? (opts?.customKeys !== void 0 ? parseCustomKeys(opts.customKeys) : null);
   if (overrides2) {
-    const spec2 = resolveKey(id61, overrides2);
+    const spec2 = resolveKey(id63, overrides2);
     return spec2 ? formatHotkey(spec2, opts) : "";
   }
-  const spec = resolveKey(id61, null);
+  const spec = resolveKey(id63, null);
   if (spec) return formatHotkey(spec, opts);
-  const h = HOTKEYS.find((x) => x.id === id61);
+  const h = HOTKEYS.find((x) => x.id === id63);
   return h ? formatHotkey(h.spec, opts) : "";
 }
 var customKeysOf = (value) => serializeCustomKeys(parseCustomKeys(value));
 var TOOLBAR_LABELS_MIGRATED = "toolbar-labels-under-v1";
 async function initializeSettings(extensionAPI) {
   if (extensionAPI.settings.canSet === false) return;
-  for (const [id61, value] of Object.entries(DEFAULTS)) {
-    if (extensionAPI.settings.get(id61) == null) await extensionAPI.settings.set(id61, value);
+  for (const [id63, value] of Object.entries(DEFAULTS)) {
+    if (extensionAPI.settings.get(id63) == null) await extensionAPI.settings.set(id63, value);
   }
   if (extensionAPI.settings.get(TOOLBAR_LABELS_MIGRATED) == null) {
     if (extensionAPI.settings.get(SETTING_IDS.toolbarLabels) === "icons") await extensionAPI.settings.set(SETTING_IDS.toolbarLabels, "under");
@@ -9696,9 +9696,9 @@ function memoOverrides(raw) {
   return value;
 }
 function readSettings(extensionAPI) {
-  const get = (id61) => {
-    const value = extensionAPI.settings.get(id61);
-    return value == null ? DEFAULTS[id61] : value;
+  const get = (id63) => {
+    const value = extensionAPI.settings.get(id63);
+    return value == null ? DEFAULTS[id63] : value;
   };
   return {
     openInSidebar: !!get(SETTING_IDS.openInSidebar),
@@ -9831,11 +9831,11 @@ function readSettings(extensionAPI) {
     occlusionCardTemplate: typeof get(SETTING_IDS.occlusionCardTemplate) === "string" && get(SETTING_IDS.occlusionCardTemplate).trim() ? get(SETTING_IDS.occlusionCardTemplate) : "{{question}} {{tag}}"
   };
 }
-async function writeSetting(extensionAPI, id61, value) {
+async function writeSetting(extensionAPI, id63, value) {
   try {
-    await extensionAPI.settings.set(id61, value);
+    await extensionAPI.settings.set(id63, value);
   } catch (error) {
-    console.warn("[plexus] settings write failed", id61, error);
+    console.warn("[plexus] settings write failed", id63, error);
   }
 }
 var overrideQueues = /* @__PURE__ */ new WeakMap();
@@ -9899,7 +9899,7 @@ var STOP_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cu
 var openDialogs = /* @__PURE__ */ new WeakMap();
 function openShortcutsDialog({
   doc,
-  commands: commands61 = [],
+  commands: commands63 = [],
   getOverrides = () => ({}),
   onSave = () => {
   },
@@ -9934,8 +9934,8 @@ function openShortcutsDialog({
   const d = el("dialog", `plexus-portal plexus-shortcuts${dark ? " plexus-shortcuts--dark" : ""}`);
   d.setAttribute?.("role", "dialog");
   d.setAttribute?.("aria-label", "Keyboard shortcuts");
-  const stop2 = (e) => e?.stopPropagation?.();
-  for (const type of STOP_EVENTS) d.addEventListener(type, stop2);
+  const stop3 = (e) => e?.stopPropagation?.();
+  for (const type of STOP_EVENTS) d.addEventListener(type, stop3);
   const head2 = el("div", "plexus-sc-header");
   head2.append(el("div", "plexus-sc-title", "Keyboard shortcuts"));
   const search2 = el("input", "plexus-sc-search");
@@ -9955,7 +9955,7 @@ function openShortcutsDialog({
   closeBtn.setAttribute?.("data-action", "close");
   footer.append(resetAllBtn, closeBtn);
   d.append(footer);
-  const currentEntries = () => buildKeymapEntries(typeof commands61 === "function" ? commands61() : commands61, overrides2);
+  const currentEntries = () => buildKeymapEntries(typeof commands63 === "function" ? commands63() : commands63, overrides2);
   const persist2 = (next) => {
     overrides2 = { ...parseCustomKeys(next) };
     const serialized = serializeCustomKeys(overrides2);
@@ -9967,23 +9967,23 @@ function openShortcutsDialog({
     }
     render();
   };
-  const applySpec = (id61, spec, { removeConflicts = false } = {}) => {
+  const applySpec = (id63, spec, { removeConflicts = false } = {}) => {
     const entries2 = currentEntries();
-    const next = applyKeyOverride(overrides2, id61, spec, { entries: entries2, removeConflicts });
+    const next = applyKeyOverride(overrides2, id63, spec, { entries: entries2, removeConflicts });
     recordingId = null;
     conflict = null;
     persist2(next);
   };
-  const tryRecordSpec = (id61, scope, spec) => {
+  const tryRecordSpec = (id63, scope, spec) => {
     const entries2 = currentEntries();
-    const found = findConflicts({ id: id61, spec, scope, entries: entries2 });
+    const found = findConflicts({ id: id63, spec, scope, entries: entries2 });
     if (found.plexus.length || found.host) {
       recordingId = null;
-      conflict = { id: id61, spec, scope, plexus: found.plexus, host: found.host };
+      conflict = { id: id63, spec, scope, plexus: found.plexus, host: found.host };
       render();
       return;
     }
-    applySpec(id61, spec);
+    applySpec(id63, spec);
   };
   const onRecordKey = (e) => {
     if (!recordingId || closed) return;
@@ -10154,7 +10154,7 @@ function openShortcutsDialog({
     recordingId = null;
     conflict = null;
     openDialogs.delete(doc);
-    for (const type of STOP_EVENTS) d.removeEventListener?.(type, stop2);
+    for (const type of STOP_EVENTS) d.removeEventListener?.(type, stop3);
     d.removeEventListener?.("keydown", onRecordKey, true);
     search2.removeEventListener?.("input", onSearch);
     resetAllBtn.removeEventListener?.("click", onResetAll);
@@ -10357,19 +10357,19 @@ function parseColours(text2, cap = MAX_PALETTE) {
   return out;
 }
 var customKey = (colours) => `custom:${colours.join(",")}`;
-function customColours(id61) {
-  if (typeof id61 !== "string" || !id61.startsWith("custom:")) return null;
-  const list2 = parseColours(id61.slice(7));
+function customColours(id63) {
+  if (typeof id63 !== "string" || !id63.startsWith("custom:")) return null;
+  const list2 = parseColours(id63.slice(7));
   return list2.length ? list2 : null;
 }
-function paletteFill(id61, depth, branchIndex) {
-  const custom = customColours(id61);
+function paletteFill(id63, depth, branchIndex) {
+  const custom = customColours(id63);
   if (custom) {
     if (depth === 0) return ROOT_COLOR;
     const j = Number.isFinite(branchIndex) ? branchIndex : 0;
     return custom[(j % custom.length + custom.length) % custom.length];
   }
-  const pal = PALETTES[id61];
+  const pal = PALETTES[id63];
   if (!pal) return null;
   if (depth === 0) return pal.root;
   const i = Number.isFinite(branchIndex) ? branchIndex : 0;
@@ -10502,7 +10502,7 @@ var BUILT_IN_LOOKS = Object.freeze([
   Object.freeze({ id: "org", name: "Org chart", look: Object.freeze({ layout: "org", spacing: Object.freeze({ sib: 36, level: 60, pad: 10, curve: "elbow" }) }) })
 ]);
 var LOOK_LAYOUTS = /* @__PURE__ */ new Set([...LAYOUTS2, ...EXTRA_LAYOUTS, ...CAUSE_LAYOUTS]);
-var validPalette = (id61) => id61 === "ink" || id61 === "leaf" || customColours(id61) !== null;
+var validPalette = (id63) => id63 === "ink" || id63 === "leaf" || customColours(id63) !== null;
 function sanitizeLook(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
@@ -11230,12 +11230,12 @@ var record = ({ tex, display, fontSize, color }, size, renderer = null) => {
   if (RENDERERS.has(renderer)) out.renderer = renderer;
   return out;
 };
-function texImageElement({ id: id61, fileId, center = { x: 0, y: 0 }, size, form, url = null, renderer = null }) {
-  if (!id61 || !fileId || !size || !finite3(size.width) || !finite3(size.height)) return null;
+function texImageElement({ id: id63, fileId, center = { x: 0, y: 0 }, size, form, url = null, renderer = null }) {
+  if (!id63 || !fileId || !size || !finite3(size.width) || !finite3(size.height)) return null;
   const cx = Number.isFinite(center?.x) ? center.x : 0;
   const cy = Number.isFinite(center?.y) ? center.y : 0;
   const el = placedImage({
-    elementId: id61,
+    elementId: id63,
     fileId,
     url: url || "x",
     x: cx - size.width / 2,
@@ -11427,9 +11427,9 @@ function patchMarker(el, mmPatch) {
   for (const k of Object.keys(next)) if (next[k] === void 0) delete next[k];
   return bump3(el, { customData: withMM(el.customData, next) });
 }
-function base2(id61, type, x, y, width, height, extra) {
+function base2(id63, type, x, y, width, height, extra) {
   return {
-    id: id61,
+    id: id63,
     type,
     x,
     y,
@@ -11487,11 +11487,11 @@ function buildText({ map, uid, x, y, width, height, text: text2, originalText, f
     lineHeight: LINE_HEIGHT3
   });
 }
-function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id61, mm: mm3, arrow = false, dashed = false, round: round7 = false }) {
+function buildEdge({ map, parentUid, childUid: childUid2, x, y, points, via, unboundStart = false, boundElements, id: id63, mm: mm3, arrow = false, dashed = false, round: round8 = false }) {
   const [dx, dy] = points[points.length - 1];
-  return base2(id61 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
+  return base2(id63 || edgeId(map, childUid2), "arrow", x, y, Math.abs(dx), Math.abs(dy), {
     points,
-    ...round7 ? { roundness: { type: 2 } } : {},
+    ...round8 ? { roundness: { type: 2 } } : {},
     ...dashed ? { strokeStyle: "dashed" } : {},
     lastCommittedPoint: null,
     startBinding: unboundStart ? null : { elementId: nodeId(map, parentUid), focus: 0, gap: EDGE_GAP },
@@ -11953,9 +11953,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
   const desiredIds = /* @__PURE__ */ new Set();
   const desiredFrame = /* @__PURE__ */ new Map();
   const patches = /* @__PURE__ */ new Map();
-  const patchOf = (id61) => {
-    if (!patches.has(id61)) patches.set(id61, {});
-    return patches.get(id61);
+  const patchOf = (id63) => {
+    if (!patches.has(id63)) patches.set(id63, {});
+    return patches.get(id63);
   };
   for (const el of elements || []) {
     const mm3 = mmOf(el);
@@ -12001,7 +12001,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
   const addDecos = [];
   const addBodies = [];
   const addLabels = [];
-  const doEdge = ({ eid, parentUid, childUid: childUid2, g, wantEdgeMM, via, boneStart, arrow = false, dashed = false, labelUid = null, round: round7 }) => {
+  const doEdge = ({ eid, parentUid, childUid: childUid2, g, wantEdgeMM, via, boneStart, arrow = false, dashed = false, labelUid = null, round: round8 }) => {
     const pid = nodeId(root, parentUid);
     const nid2 = nodeId(root, childUid2);
     const e = byId.get(eid);
@@ -12044,7 +12044,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       }
     }
     if (!e) {
-      addEdges.push(buildEdge({ map: root, parentUid, childUid: childUid2, ...g, via, unboundStart: !!boneStart, boundElements: edgeBound, id: eid, mm: wantEdgeMM, arrow, dashed, round: round7 === true }));
+      addEdges.push(buildEdge({ map: root, parentUid, childUid: childUid2, ...g, via, unboundStart: !!boneStart, boundElements: edgeBound, id: eid, mm: wantEdgeMM, arrow, dashed, round: round8 === true }));
     } else {
       const ep = patchOf(eid);
       if (e.isDeleted) ep.isDeleted = false;
@@ -12055,7 +12055,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       const pts = Array.isArray(e.points) ? e.points : [];
       const ok2 = pts.length === g.points.length && g.points.every((gp, i) => close(pts[i][0], gp[0]) && close(pts[i][1], gp[1]));
       if (!ok2) ep.points = g.points;
-      if (round7 !== void 0 && !!e.roundness !== round7) ep.roundness = round7 ? { type: 2 } : null;
+      if (round8 !== void 0 && !!e.roundness !== round8) ep.roundness = round8 ? { type: 2 } : null;
       if (boneStart) {
         if (e.startBinding) ep.startBinding = null;
       } else if (!e.startBinding || e.startBinding.elementId !== pid) ep.startBinding = { elementId: pid, focus: 0, gap: EDGE_GAP };
@@ -12091,7 +12091,7 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       desiredFrame.set(tid, frameWant);
     }
     const ownBound = [{ id: tid, type: "text" }];
-    if (flow) for (const id61 of flow.arrows.get(uid) || []) ownBound.push({ id: id61, type: "arrow" });
+    if (flow) for (const id63 of flow.arrows.get(uid) || []) ownBound.push({ id: id63, type: "arrow" });
     else {
       if (!isRoot) ownBound.push({ id: edgeId(root, uid), type: "arrow" });
       for (const c of kidEdges.get(uid) || []) ownBound.push({ id: edgeId(root, c), type: "arrow" });
@@ -12298,8 +12298,8 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       const wantEdgeMM = edgeMM(root, parentUid, uid, v.node.via);
       if (style.connector === "arrow") wantEdgeMM.conn = "arrow";
       if (style.curve !== "straight") wantEdgeMM.curve = style.curve;
-      const round7 = style.curve === "curved" ? g.points.length > 2 : mmOf(byId.get(eid))?.curve === "curved" ? false : void 0;
-      doEdge({ eid, parentUid, childUid: uid, g, wantEdgeMM, via: v.node.via, boneStart, labelUid: uid, arrow: style.connector === "arrow", round: round7 });
+      const round8 = style.curve === "curved" ? g.points.length > 2 : mmOf(byId.get(eid))?.curve === "curved" ? false : void 0;
+      doEdge({ eid, parentUid, childUid: uid, g, wantEdgeMM, via: v.node.via, boneStart, labelUid: uid, arrow: style.connector === "arrow", round: round8 });
     }
   }
   const addChips = [];
@@ -12366,14 +12366,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
   const addLanes = [];
   if (flow) {
     for (const f of flow.frames) {
-      const id61 = laneId(root, f.name);
-      desiredIds.add(id61);
-      const e = byId.get(id61);
+      const id63 = laneId(root, f.name);
+      desiredIds.add(id63);
+      const e = byId.get(id63);
       if (!e) {
         addLanes.push(buildLane({ map: root, ...f }));
         continue;
       }
-      const p = patchOf(id61);
+      const p = patchOf(id63);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], f[k])) p[k] = f[k];
       if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12480,14 +12480,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     const b = bb.get(uid);
     if (!b) continue;
     const want = { x: b.x1 - BOUNDARY_PAD, y: b.y1 - BOUNDARY_PAD, width: b.x2 - b.x1 + 2 * BOUNDARY_PAD, height: b.y2 - b.y1 + 2 * BOUNDARY_PAD };
-    const id61 = boundaryId(root, uid);
-    desiredIds.add(id61);
-    const e = byId.get(id61);
+    const id63 = boundaryId(root, uid);
+    desiredIds.add(id63);
+    const e = byId.get(id63);
     if (!e) {
       addBoundaries.push(buildBoundary({ map: root, uid, ...want }));
       continue;
     }
-    const p = patchOf(id61);
+    const p = patchOf(id63);
     if (e.isDeleted) p.isDeleted = false;
     for (const k of ["x", "y", "width", "height"]) if (!close(e[k], want[k])) p[k] = want[k];
     if (Math.abs(e.angle || 0) > 1e-6) p.angle = 0;
@@ -12506,14 +12506,14 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
       const outline = hullOutline(rects, BOUNDARY_PAD + 6);
       if (!outline) continue;
       const fill = fillOf2.get(uid) ?? ROOT_COLOR;
-      const id61 = hullId(root, uid);
-      desiredIds.add(id61);
-      const e = byId.get(id61);
+      const id63 = hullId(root, uid);
+      desiredIds.add(id63);
+      const e = byId.get(id63);
       if (!e) {
         addHulls.push(buildHull({ map: root, uid, outline, fill }));
         continue;
       }
-      const p = patchOf(id61);
+      const p = patchOf(id63);
       if (e.isDeleted) p.isDeleted = false;
       for (const k of ["x", "y", "width", "height"]) if (!close(e[k], outline[k])) p[k] = outline[k];
       const ep = Array.isArray(e.points) ? e.points : [];
@@ -12547,9 +12547,9 @@ function reconcile({ elements, tree, sizes, layout: layout2 = "right", textOf: t
     const want = desiredFrame.get(el.id) ?? null;
     if (el.frameId !== want) patchOf(el.id).frameId = want;
   }
-  for (const [id61, patch] of patches) {
-    if (removed.has(id61) || Object.keys(patch).length === 0) continue;
-    ops.update.push({ id: id61, patch });
+  for (const [id63, patch] of patches) {
+    if (removed.has(id63) || Object.keys(patch).length === 0) continue;
+    ops.update.push({ id: id63, patch });
   }
   return ops;
 }
@@ -12626,9 +12626,9 @@ function applyNodeStyle(elements, root, uids, { textColor, border } = {}) {
 }
 var isUnboxed = (el) => mmOf(el)?.unboxed === true;
 function setBoxed(elements, root, uid, boxed) {
-  const id61 = nodeId(root, uid);
+  const id63 = nodeId(root, uid);
   return elements.map((el) => {
-    if (!el || el.id !== id61 || el.isDeleted) return el;
+    if (!el || el.id !== id63 || el.isDeleted) return el;
     const mm3 = mmOf(el) || {};
     if (boxed) {
       if (mm3.unboxed !== true) return el;
@@ -12757,13 +12757,13 @@ function installMmChrome({ doc, app, containerEl, getModel, onAdd, onFold } = {}
     el.textContent = text2;
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-    const stop2 = (e) => {
+    const stop3 = (e) => {
       e.preventDefault?.();
       e.stopPropagation?.();
     };
-    el.addEventListener?.("pointerdown", stop2);
+    el.addEventListener?.("pointerdown", stop3);
     el.addEventListener?.("click", (e) => {
-      stop2(e);
+      stop3(e);
       run();
     });
     host.append(el);
@@ -12823,7 +12823,7 @@ var tagOf = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
 var FORM_MIN_Z_INDEX = 100003;
 function openFormPrompt({ doc, zIndex = 1e3, title = "Options", fields = [], buttons = [], submitLabel = "Apply", onSubmit = () => {
 }, onClose = () => {
-}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61), rememberKey = null, rememberLabel = "Remember my choice" } = {}) {
+}, searchPages = null, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id63) => clearTimeout(id63), rememberKey = null, rememberLabel = "Remember my choice" } = {}) {
   if (current) current.close();
   const handle = { done: false, listeners: [], busy: false };
   const mk = (tag, className, text2) => {
@@ -14154,13 +14154,13 @@ function collect(root) {
       for (const c of node.children) walk3(c, mm3, style, depth + 1);
     } else if (name === "use") {
       const href = node.attrs.href ?? node.attrs["xlink:href"] ?? "";
-      const id61 = href.startsWith("#") ? href.slice(1) : null;
-      const target = id61 ? ids.get(id61) : null;
-      if (!target || using.has(id61) || using.size >= 8) {
+      const id63 = href.startsWith("#") ? href.slice(1) : null;
+      const target = id63 ? ids.get(id63) : null;
+      if (!target || using.has(id63) || using.size >= 8) {
         stats.skipped++;
         return;
       }
-      using.add(id61);
+      using.add(id63);
       mm3 = multiply(mm3, translateMatrix(parseLength(node.attrs.x, 0), parseLength(node.attrs.y, 0)));
       if (localName(target.name) === "symbol") {
         const sStyle = inherit(style, target);
@@ -14170,7 +14170,7 @@ function collect(root) {
       } else {
         walk3(target, mm3, style, depth + 1);
       }
-      using.delete(id61);
+      using.delete(id63);
     } else if (SHAPES.has(name)) {
       if (style.visibility === "hidden" || style.visibility === "collapse") return;
       shape(node, mm3, style);
@@ -14482,10 +14482,10 @@ function restoreRatioPatch(el, loaded) {
   if (!nat || !positive(width)) return null;
   return resizedAroundCentre(el, width, width * nat.height / nat.width);
 }
-function duplicateImage(el, { id: id61, fileId, now = Date.now(), seed = Math.floor(Math.random() * 2 ** 31), nonce: nonce9 = Math.floor(Math.random() * 2 ** 31) }) {
+function duplicateImage(el, { id: id63, fileId, now = Date.now(), seed = Math.floor(Math.random() * 2 ** 31), nonce: nonce9 = Math.floor(Math.random() * 2 ** 31) }) {
   return {
     ...el,
-    id: id61,
+    id: id63,
     fileId,
     x: num9(el.x) + COPY_OFFSET,
     y: num9(el.y) + COPY_OFFSET,
@@ -14654,7 +14654,7 @@ var defaultGuardedWrite = (app, { next, captureUpdate } = {}) => {
   app.updateScene({ elements: typeof next === "function" ? next(current19) : next, ...captureUpdate ? { captureUpdate } : {} });
   return true;
 };
-var defaultCaf = (id61) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id61) : clearTimeout(id61);
+var defaultCaf = (id63) => typeof globalThis.cancelAnimationFrame === "function" ? globalThis.cancelAnimationFrame(id63) : clearTimeout(id63);
 function findNode(tree, uid) {
   if (!tree) return null;
   const stack2 = [{ node: tree, parent: null }];
@@ -14769,7 +14769,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       laneFlights.delete(drawingUid);
     });
   }
-  function mount({ app, containerEl, outerEl, zIndex, drawingUid = null } = {}) {
+  function mount2({ app, containerEl, outerEl, zIndex, drawingUid = null } = {}) {
     if (disposed || !app || !containerEl) return () => {
     };
     const s = createSession({ app, containerEl, outerEl, zIndex, drawingUid });
@@ -15366,9 +15366,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       found.parent.children = found.parent.children.filter((c) => c !== found.node);
       target.node.children = [...list2.slice(0, at), found.node, ...list2.slice(at)];
       if (target.node !== found.parent) target.node.open = true;
-      const id61 = nodeId(root, uid);
-      const pinned = mmOf(els().find((e) => e.id === id61))?.pinned === true;
-      commit(pinned ? (l) => l.map((e) => e.id === id61 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
+      const id63 = nodeId(root, uid);
+      const pinned = mmOf(els().find((e) => e.id === id63))?.pinned === true;
+      commit(pinned ? (l) => l.map((e) => e.id === id63 ? patchMarker(e, { pinned: void 0 }) : e) : null, [root]);
       Promise.resolve(writer.moveTo(root, uid, spec)).then((result) => {
         if (result && result.ok === false) {
           if (result.reason === "inside-source") toast(SELF_MOVE);
@@ -15533,7 +15533,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       const refreshRoots = [...pendingRefresh];
       pendingRefresh.clear();
       try {
-        for (const id61 of finishedIds) nativeTextEdit(id61);
+        for (const id63 of finishedIds) nativeTextEdit(id63);
         handleDrop();
         nativeChanges();
       } catch (error) {
@@ -15874,8 +15874,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         e.stopImmediatePropagation();
       };
       const overrides2 = typeof getOverrides === "function" ? getOverrides() : null;
-      for (const [id61, run, opts] of MM_KEY_ACTIONS) {
-        const spec = resolveKey(id61, overrides2);
+      for (const [id63, run, opts] of MM_KEY_ACTIONS) {
+        const spec = resolveKey(id63, overrides2);
         if (!spec || !matchesSpec(e, spec)) continue;
         swallow4();
         if (e.repeat && !opts.repeatSafe) return;
@@ -16409,10 +16409,10 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       return true;
     }
-    function selectedNodes() {
+    function selectedNodes2() {
       const out = [];
-      for (const id61 of native.selectedElementIds(app)) {
-        const el = els().find((e) => e.id === id61);
+      for (const id63 of native.selectedElementIds(app)) {
+        const el = els().find((e) => e.id === id63);
         const mm3 = mmOf(el);
         if (!el || el.isDeleted || !mm3 || !mm3.uid || mm3.edge || mm3.boundary || el.id !== nodeId(mm3.map, mm3.uid)) continue;
         const tree = trees.get(mm3.map);
@@ -16463,7 +16463,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       return { ok: true, link: res.link, created: true };
     }
     function linkNodes({ to = null, label = "" } = {}) {
-      const picks = selectedNodes();
+      const picks = selectedNodes2();
       let a;
       let b;
       if (picks.length === 2) [a, b] = picks;
@@ -16480,12 +16480,12 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       return createLink(a.root, a.uid, b.uid, label);
     }
-    function setLinkLabel(root, id61, label) {
-      const link = linksOf(root).find((l) => l.id === id61);
+    function setLinkLabel(root, id63, label) {
+      const link = linksOf(root).find((l) => l.id === id63);
       if (!link) return false;
-      const next = relabelLink([link], id61, label)[0];
+      const next = relabelLink([link], id63, label)[0];
       if ((next.label ?? "") === (link.label ?? "")) return false;
-      const done2 = setLinks(root, linksOf(root).map((l) => l.id === id61 ? next : l));
+      const done2 = setLinks(root, linksOf(root).map((l) => l.id === id63 ? next : l));
       if (link.note) {
         Promise.resolve(writer.updateString?.(root, link.note, linkNoteString(link.to, next.label ?? ""), linkNoteString(link.to, link.label ?? ""))).catch((error) => warn16("link note", error));
       }
@@ -16500,9 +16500,9 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       }
       return true;
     }
-    function relabelFromText(root, id61, txt) {
+    function relabelFromText(root, id63, txt) {
       const raw = txt.isDeleted ? "" : typeof txt.originalText === "string" ? txt.originalText : String(txt.text ?? "");
-      setLinkLabel(root, id61, raw);
+      setLinkLabel(root, id63, raw);
     }
     function nodeAtPoint(point) {
       let best = null;
@@ -16822,7 +16822,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       if (dry.grouped) {
         const gid = `pmm-${target.root}-${target.uid}-g`;
         const ids = els().filter((e) => !e.isDeleted && Array.isArray(e.groupIds) && e.groupIds.includes(gid)).map((e) => e.id);
-        app.updateScene({ appState: { selectedElementIds: Object.fromEntries(ids.map((id61) => [id61, true])), selectedGroupIds: { [gid]: true } }, captureUpdate: "NEVER" });
+        app.updateScene({ appState: { selectedElementIds: Object.fromEntries(ids.map((id63) => [id63, true])), selectedGroupIds: { [gid]: true } }, captureUpdate: "NEVER" });
       } else select(target.root, target.uid);
       return dry.grouped ? "grouped" : "ungrouped";
     }
@@ -16989,8 +16989,8 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
         if (isExcludedString(n[":block/string"] ?? "")) excluded = true;
       });
       let referenced = false;
-      for (const id61 of uids) {
-        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
+      for (const id63 of uids) {
+        const r = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id63]);
         if ((r?.[":block/_refs"] || []).some((x) => !uids.has(x[":block/uid"]))) {
           referenced = true;
           break;
@@ -17231,7 +17231,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
       styleBoundary: (style) => styleBoundary(style),
       boundaryState: () => boundaryState(),
       zoomCycle: () => zoomCycle(),
-      selectedNodes,
+      selectedNodes: selectedNodes2,
       linkTargets,
       linkNodes,
       setLinkLabel,
@@ -17315,7 +17315,7 @@ function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer: m
     return { string: raw[":block/string"] ?? (page ? raw[":node/title"] : ""), page, visible: full ? visibleNodes(full).length : 0, total: full ? countHidden(full) + 1 : 0 };
   }
   return {
-    mount,
+    mount: mount2,
     selectedNode: (app) => sessionFor(app)?.selectedNode() ?? null,
     startRoot: ({ app, drawingUid }) => sessionFor(app)?.startRoot({ drawingUid }) ?? null,
     async showOutline({ app, rootUid, at }) {
@@ -17683,8 +17683,8 @@ function synonymsFor(text2) {
   }
   return [...out].join(" ");
 }
-function prepare(commands61) {
-  return (commands61 ?? []).map((cmd, idx) => {
+function prepare(commands63) {
+  return (commands63 ?? []).map((cmd, idx) => {
     const label = String(cmd?.label ?? "").toLowerCase();
     const base3 = `${label} ${String(cmd?.group ?? "").toLowerCase()} ${(cmd?.keywords ?? []).join(" ").toLowerCase()}`;
     return { cmd, idx, label, hay: `${base3} ${synonymsFor(base3)}` };
@@ -17718,8 +17718,8 @@ function search(prepared, query, { sel, recentIds } = {}) {
   if (!tokens2.length) return { rows: [...prepared], fallback: false };
   const text2 = tokens2.join(" ");
   const recentAt = /* @__PURE__ */ new Map();
-  (recentIds ?? []).forEach((id61, i) => {
-    if (!recentAt.has(id61)) recentAt.set(id61, i);
+  (recentIds ?? []).forEach((id63, i) => {
+    if (!recentAt.has(id63)) recentAt.set(id63, i);
   });
   const scored = [];
   for (const row of prepared) {
@@ -17778,7 +17778,7 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
     for (const r of rows2) used.add(r);
     out.push({ title, rows: rows2 });
   };
-  const recentRows2 = recentIds.map((id61) => byId.get(id61)).filter(Boolean);
+  const recentRows2 = recentIds.map((id63) => byId.get(id63)).filter(Boolean);
   if (sel?.count > 0) {
     const yes = prepared.filter((r) => applies(r.cmd.when, sel) === "yes");
     const yesSet = new Set(yes);
@@ -17788,8 +17788,8 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
     const exact = scored.filter((x) => x.score >= PERFECT_FIT).map((x) => x.r);
     for (const r of exact) seen.add(r);
     const lead = [];
-    for (const id61 of leadIds ?? []) {
-      const row = byId.get(id61);
+    for (const id63 of leadIds ?? []) {
+      const row = byId.get(id63);
       if (row && yesSet.has(row) && !seen.has(row)) {
         seen.add(row);
         lead.push(row);
@@ -17800,8 +17800,8 @@ function sections(prepared, { sel, pinnedIds = [], recentIds = [], groupOrder = 
     take("For this selection", ordered.slice(0, SELECTION_CAP));
   }
   const pinned = [];
-  for (const id61 of pinnedIds) {
-    const row = byId.get(id61);
+  for (const id63 of pinnedIds) {
+    const row = byId.get(id63);
     if (row && !used.has(row) && !pinned.includes(row)) pinned.push(row);
     if (pinned.length >= PINNED_CAP) break;
   }
@@ -17944,10 +17944,10 @@ function parsePins(raw) {
   }
   if (!Array.isArray(list2)) return [];
   const out = [];
-  for (const id61 of list2) if (typeof id61 === "string" && id61 && !out.includes(id61)) out.push(id61);
+  for (const id63 of list2) if (typeof id63 === "string" && id63 && !out.includes(id63)) out.push(id63);
   return out.slice(-PIN_CAP);
 }
-function chooseActions({ provided = [], pinned = [], commands: commands61 = [], selection, run, max = MAX_BUTTONS } = {}) {
+function chooseActions({ provided = [], pinned = [], commands: commands63 = [], selection, run, max = MAX_BUTTONS } = {}) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (action) => {
@@ -17959,15 +17959,15 @@ function chooseActions({ provided = [], pinned = [], commands: commands61 = [], 
     if (!a || typeof a.id !== "string" || typeof a.run !== "function") continue;
     push({ id: a.id, label: fit(String(a.label ?? a.id)), title: String(a.title ?? a.label ?? a.id), run: a.run });
   }
-  const byId = new Map((commands61 ?? []).map((c) => [c.id, c]));
+  const byId = new Map((commands63 ?? []).map((c) => [c.id, c]));
   const asAction = (row) => ({ id: row.id, label: shortLabel(row), title: titleOf2(row), run: () => run?.(row) });
-  for (const id61 of pinned) {
-    const row = byId.get(id61);
+  for (const id63 of pinned) {
+    const row = byId.get(id63);
     if (row && applies(row.when, selection) === "yes") push(asAction(row));
   }
   const kind = kindOf(selection);
-  for (const id61 of kind && DEFAULT_ACTIONS[kind] || []) {
-    const row = byId.get(id61);
+  for (const id63 of kind && DEFAULT_ACTIONS[kind] || []) {
+    const row = byId.get(id63);
     if (row && applies(row.when, selection) !== "no") push(asAction(row));
   }
   return out;
@@ -18134,10 +18134,10 @@ async function withLock(name, fn, { ifAvailable = false, locks = globalThis.navi
     await locks.request(name, { ifAvailable: true }, body);
     return result;
   }
-  const controller10 = typeof AbortController === "function" ? new AbortController() : null;
-  const timer = controller10 ? setTimeout(() => controller10.abort(), timeoutMs) : null;
+  const controller11 = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = controller11 ? setTimeout(() => controller11.abort(), timeoutMs) : null;
   try {
-    await locks.request(name, controller10 ? { signal: controller10.signal } : {}, async (lock) => {
+    await locks.request(name, controller11 ? { signal: controller11.signal } : {}, async (lock) => {
       if (timer) clearTimeout(timer);
       await body(lock);
     });
@@ -18339,13 +18339,13 @@ function resolveRefs(text2, lookup2 = () => null) {
 }
 function pageItem({ uid, title, daily = isDailyUid(uid) } = {}) {
   const name = str(title).trim();
-  const id61 = str(uid) || `t:${name.toLowerCase()}`;
+  const id63 = str(uid) || `t:${name.toLowerCase()}`;
   if (!name) return null;
   const kind = daily ? "day" : "page";
   return {
     kind: "page",
-    id: id61,
-    key: `page:${id61}`,
+    id: id63,
+    key: `page:${id63}`,
     name,
     meta: daily ? "Daily page" : "Page",
     search: name.toLowerCase(),
@@ -18359,23 +18359,23 @@ function pageItem({ uid, title, daily = isDailyUid(uid) } = {}) {
   };
 }
 function blockItem({ uid, string, pageTitle = "", path = [], query = "", lookup: lookup2 } = {}) {
-  const id61 = str(uid);
-  if (!id61) return null;
+  const id63 = str(uid);
+  if (!id63) return null;
   const text2 = resolveRefs(string, lookup2);
   const crumbs = [str(pageTitle).trim(), ...(Array.isArray(path) ? path : []).map((p) => blockSnippet(resolveRefs(p, lookup2), "", 40))].filter(Boolean);
   const name = blockSnippet(text2, query) || "Empty block";
   return {
     kind: "block",
-    id: id61,
-    key: `block:${id61}`,
+    id: id63,
+    key: `block:${id63}`,
     name,
     meta: crumbs.join(" › "),
     search: `${text2} ${crumbs.join(" ")}`.toLowerCase(),
     rev: "1",
-    uid: id61,
+    uid: id63,
     string: str(string),
     pageTitle: str(pageTitle),
-    ref: `((${id61}))`,
+    ref: `((${id63}))`,
     kindInfo: ROW_INFO.block,
     icon: ROW_INFO.block.icon
   };
@@ -18906,7 +18906,7 @@ function selectedRegionForComment(selection, { regions = [], regionUid = null } 
   const pickedIds = new Set(picked.map((el) => el.id));
   for (const row of rows2) {
     const r = row.region;
-    if (r.kind === "area" && r.ids?.length === pickedIds.size && r.ids.every((id61) => pickedIds.has(id61))) return row;
+    if (r.kind === "area" && r.ids?.length === pickedIds.size && r.ids.every((id63) => pickedIds.has(id63))) return row;
     if ((r.kind === "frame" || r.kind === "cframe") && picked.length === 1 && r.frameId === picked[0].id) return row;
     if ((r.kind === "rect" || r.kind === "poly") && picked.length === 1 && r.el === picked[0].id) return row;
   }
@@ -18989,7 +18989,7 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   function findContainer(block) {
     return block?.children.find((c) => isContainerString(c.string)) || null;
   }
-  function regionsOf(drawingUid) {
+  function regionsOf2(drawingUid) {
     const container = findContainer(pullBlock(drawingUid));
     if (!container) return [];
     const full = pullBlock(container.uid);
@@ -19264,12 +19264,12 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
   }
   async function createBlock({ parentUid, order = "last", string = "", uid, open: open7 } = {}) {
     if (!parentUid) throw new Error("[plexus] createBlock needs parentUid");
-    const id61 = uid || api.util.generateUID();
+    const id63 = uid || api.util.generateUID();
     await api.data.block.create({
       location: { "parent-uid": parentUid, order },
-      block: { uid: id61, string, ...open7 === void 0 ? {} : { open: open7 } }
+      block: { uid: id63, string, ...open7 === void 0 ? {} : { open: open7 } }
     });
-    return id61;
+    return id63;
   }
   async function updateBlock(uid, string) {
     if (!uid) throw new Error("[plexus] updateBlock needs uid");
@@ -19462,7 +19462,7 @@ function createRoamHost({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
     pullBlock,
     pullBlockTree,
     drawing,
-    regionsOf,
+    regionsOf: regionsOf2,
     labelSource,
     allRegionBlocks,
     ensureRegionContainer,
@@ -19563,7 +19563,7 @@ function focusCanvas(doc, container) {
 function selectedElementIds(app) {
   const sel = app?.state?.selectedElementIds || {};
   const deleted = new Set((app.getSceneElementsIncludingDeleted?.() || []).filter((e) => e.isDeleted).map((e) => e.id));
-  return Object.keys(sel).filter((id61) => sel[id61] && !deleted.has(id61));
+  return Object.keys(sel).filter((id63) => sel[id63] && !deleted.has(id63));
 }
 var captureTail = Promise.resolve();
 var capturing = 0;
@@ -19646,7 +19646,7 @@ async function captureOnce(app, ids, { clipboard = globalThis.navigator?.clipboa
   let wrapped = false;
   try {
     const selection = {};
-    for (const id61 of ids) selection[id61] = true;
+    for (const id63 of ids) selection[id63] = true;
     app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
     await new Promise((resolve) => typeof raf === "function" ? raf(() => resolve()) : setTimeout(resolve, 16));
     let settle;
@@ -19761,7 +19761,7 @@ async function capturePngOnce(app, ids, { scale = 2, dark = false, padding = nul
   };
   try {
     const selection = {};
-    for (const id61 of ids) selection[id61] = true;
+    for (const id63 of ids) selection[id63] = true;
     app.updateScene({ appState: {
       selectedElementIds: selection,
       selectedGroupIds: {},
@@ -20207,10 +20207,10 @@ function polyPoints(poly) {
   if (pts.length < 3 || pts.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))) return null;
   return pts;
 }
-function paintCovers(ctx, width, height, covers, color = "#ffffff") {
-  if (!ctx || !covers?.length || !(width > 0) || !(height > 0)) return;
+function paintCovers(ctx, width, height, covers2, color = "#ffffff") {
+  if (!ctx || !covers2?.length || !(width > 0) || !(height > 0)) return;
   ctx.fillStyle = color;
-  for (const b of covers) {
+  for (const b of covers2) {
     if (Array.isArray(b.poly)) {
       if (b.poly.length < 2 || !(b.width > 0)) continue;
       ctx.save?.();
@@ -20257,7 +20257,7 @@ function backgroundOf(canvas) {
   }
   return "#ffffff";
 }
-function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers, labels, background } = {}) {
+function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, covers: covers2, labels, background } = {}) {
   const out = doc.createElement("canvas");
   out.width = sw;
   out.height = sh;
@@ -20270,7 +20270,7 @@ function cropToBlob(src, { sx, sy, sw, sh }, { poly, doc = globalThis.document, 
     ctx.clip();
   }
   ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
-  paintCovers(ctx, sw, sh, covers, background);
+  paintCovers(ctx, sw, sh, covers2, background);
   paintLabels(ctx, labels);
   return new Promise((resolve, reject) => {
     out.toBlob((blob) => blob ? resolve(blob) : reject(new Error("[plexus] toBlob failed")), "image/png");
@@ -20440,8 +20440,8 @@ function createColdRenderer({ api = globalThis.roamAlphaAPI, doc = globalThis.do
     }
   };
 }
-function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers, labels, background } = {}) {
-  return cropToBlob(canvas, rect, { doc, poly, covers, labels, background });
+function cropCanvasToBlob(canvas, rect, { doc = globalThis.document, poly, covers: covers2, labels, background } = {}) {
+  return cropToBlob(canvas, rect, { doc, poly, covers: covers2, labels, background });
 }
 
 // src/host/web-images.js
@@ -20840,7 +20840,7 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
     fn();
     return 0;
   });
-  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id61) => nativeCancel.call(view2, id61) : () => {
+  const cancelFrame = cancel || (typeof nativeCancel === "function" ? (id63) => nativeCancel.call(view2, id63) : () => {
   });
   const node = doc.createElement("div");
   node.className = "plexus-portal plexus-minimap";
@@ -20898,8 +20898,8 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
   const listen = () => {
     if (off) return;
     try {
-      const stop3 = subscribe2(schedule);
-      off = typeof stop3 === "function" ? stop3 : () => {
+      const stop4 = subscribe2(schedule);
+      off = typeof stop4 === "function" ? stop4 : () => {
       };
     } catch (error) {
       console.warn("[plexus] minimap subscribe failed", error);
@@ -20909,10 +20909,10 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
   };
   const quiet = () => {
     if (off) {
-      const stop3 = off;
+      const stop4 = off;
       off = null;
       try {
-        stop3();
+        stop4();
       } catch (error) {
         console.warn("[plexus] minimap unsubscribe failed", error);
       }
@@ -20937,13 +20937,13 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
     if (!next) return;
     app.updateScene({ appState: { scrollX: next.scrollX, scrollY: next.scrollY }, captureUpdate: "NEVER" });
   };
-  const stop2 = (event) => {
+  const stop3 = (event) => {
     event?.stopPropagation?.();
     event?.preventDefault?.();
   };
   let dragging = false;
   const onDown = (event) => {
-    stop2(event);
+    stop3(event);
     dragging = true;
     try {
       node.setPointerCapture?.(event.pointerId);
@@ -20953,12 +20953,12 @@ function mountMinimap({ doc, app, outer, getEnabled = () => true, subscribe: sub
   };
   const onMove = (event) => {
     if (!dragging) return;
-    stop2(event);
+    stop3(event);
     pan(event);
   };
   const onUp = (event) => {
     dragging = false;
-    stop2(event);
+    stop3(event);
   };
   node.addEventListener("pointerdown", onDown);
   node.addEventListener("pointermove", onMove);
@@ -21190,14 +21190,14 @@ var taperOf = (v) => TAPER_PROFILES.includes(v) ? v : "none";
 var smoothOf = (v) => SMOOTH_MODES.includes(v) ? v : "off";
 var easingOf = (v) => EASINGS.includes(v) ? v : "linear";
 var streamlineOf = (v) => num10(v, 0, 1, 0);
-var isBuiltinPen = (id61) => BUILTIN_IDS.has(id61);
+var isBuiltinPen = (id63) => BUILTIN_IDS.has(id63);
 function cleanPreset(raw) {
   if (!raw || typeof raw !== "object") return null;
-  const id61 = typeof raw.id === "string" ? raw.id.trim() : "";
+  const id63 = typeof raw.id === "string" ? raw.id.trim() : "";
   const label = typeof raw.label === "string" ? raw.label.trim().slice(0, 30) : "";
-  if (!id61 || !label) return null;
+  if (!id63 || !label) return null;
   const out = {
-    id: id61.slice(0, 60),
+    id: id63.slice(0, 60),
     label,
     strokeWidth: num10(raw.strokeWidth, 0.5, 40, 2),
     opacity: num10(raw.opacity, 0, 100, 100),
@@ -21223,7 +21223,7 @@ function allPens(custom = [], overrides2 = null) {
   }) : BUILTIN_PENS;
   return [...builtins2, ...Array.isArray(custom) ? custom : []];
 }
-var findPen = (id61, custom = [], overrides2 = null) => allPens(custom, overrides2).find((p) => p.id === id61) ?? null;
+var findPen = (id63, custom = [], overrides2 = null) => allPens(custom, overrides2).find((p) => p.id === id63) ?? null;
 function appStatePatch(preset, stash = null) {
   if (!preset) return null;
   const patch = {
@@ -21278,7 +21278,7 @@ function mergeCustom2(list2, preset) {
   const base3 = (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== clean3?.id);
   return (clean3 ? [...base3, clean3] : base3).slice(-MAX_CUSTOM);
 }
-var removeCustom = (list2, id61) => (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== id61);
+var removeCustom = (list2, id63) => (Array.isArray(list2) ? list2 : []).filter((p) => p.id !== id63);
 function clashesBuiltin(label, excludeId = null) {
   const l = String(label ?? "").trim().toLowerCase();
   return BUILTIN_PENS.some((p) => p.id !== excludeId && p.label.toLowerCase() === l);
@@ -21311,11 +21311,11 @@ function parseOverrides2(text2) {
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return {};
   const out = {};
-  for (const [id61, raw] of Object.entries(data)) {
-    if (!BUILTIN_IDS.has(id61)) continue;
-    const base3 = BUILTIN_PENS.find((b) => b.id === id61);
-    const clean3 = cleanPreset({ ...base3, ...raw, id: id61 });
-    if (clean3) out[id61] = clean3;
+  for (const [id63, raw] of Object.entries(data)) {
+    if (!BUILTIN_IDS.has(id63)) continue;
+    const base3 = BUILTIN_PENS.find((b) => b.id === id63);
+    const clean3 = cleanPreset({ ...base3, ...raw, id: id63 });
+    if (clean3) out[id63] = clean3;
   }
   return out;
 }
@@ -21327,9 +21327,9 @@ function mergeOverride(map, preset) {
   if (clean3) base3[clean3.id] = clean3;
   return base3;
 }
-function clearOverride(map, id61) {
+function clearOverride(map, id63) {
   const base3 = map && typeof map === "object" && !Array.isArray(map) ? { ...map } : {};
-  delete base3[id61];
+  delete base3[id63];
   return base3;
 }
 var PEN_OPEN_MODES = Object.freeze(["never", "touch", "always"]);
@@ -21578,8 +21578,8 @@ function previewStrokeSvg(pen, { width = 240, height = 56 } = {}) {
   const d = `${outline.map((pt2, i) => `${i === 0 ? "M" : "L"}${fmt3(pt2[0])} ${fmt3(pt2[1])}`).join(" ")} Z`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><path d="${d}" fill="${color}" opacity="${fmt3(opacity)}" /></svg>`;
 }
-function shortPenName(label, id61 = "") {
-  if (id61 && SHORT_BUILTINS[id61]) return SHORT_BUILTINS[id61];
+function shortPenName(label, id63 = "") {
+  if (id63 && SHORT_BUILTINS[id63]) return SHORT_BUILTINS[id63];
   const clean3 = String(label ?? "").trim();
   if (!clean3) return "Pen";
   if (clean3.length <= 10) return clean3;
@@ -21592,10 +21592,10 @@ function parseToolbarPens(raw, max = MAX_TOOLBAR_PENS) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const part of list2) {
-    const id61 = String(part ?? "").trim();
-    if (!id61 || seen.has(id61)) continue;
-    seen.add(id61);
-    out.push(id61);
+    const id63 = String(part ?? "").trim();
+    if (!id63 || seen.has(id63)) continue;
+    seen.add(id63);
+    out.push(id63);
     if (out.length >= max) break;
   }
   return out;
@@ -21621,8 +21621,8 @@ function planToolbarPens(settingRaw, pens = BUILTIN_PENS, { max = MAX_TOOLBAR_PE
   const ids = parseToolbarPens(settingRaw, max);
   const byId = new Map((Array.isArray(pens) ? pens : []).map((p) => [p.id, p]));
   const out = [];
-  for (const id61 of ids) {
-    const pen = byId.get(id61);
+  for (const id63 of ids) {
+    const pen = byId.get(id63);
     if (!pen) continue;
     out.push({
       id: pen.id,
@@ -21653,7 +21653,7 @@ function addToolbarPen(ids, penId, max = MAX_TOOLBAR_PENS) {
 }
 function removeToolbarPen(ids, penId) {
   const list2 = parseToolbarPens(ids);
-  return list2.filter((id61) => id61 !== penId);
+  return list2.filter((id63) => id63 !== penId);
 }
 function replaceToolbarPen(ids, oldId, newId, max = MAX_TOOLBAR_PENS) {
   const list2 = parseToolbarPens(ids, max);
@@ -21661,7 +21661,7 @@ function replaceToolbarPen(ids, oldId, newId, max = MAX_TOOLBAR_PENS) {
   if (!clean3) return list2;
   const at = list2.indexOf(oldId);
   if (at < 0) return list2;
-  const next = list2.filter((id61, i) => i === at || id61 !== clean3);
+  const next = list2.filter((id63, i) => i === at || id63 !== clean3);
   const target = next.indexOf(oldId);
   next[target] = clean3;
   return next.slice(0, max);
@@ -21676,7 +21676,7 @@ function createFastTipState({
   delay: delay2 = TIP_DELAY_MS,
   warm = TIP_WARM_MS,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   onShow = () => {
   },
   onHide = () => {
@@ -21997,7 +21997,7 @@ function createFastTip({
     delay: delay2,
     warm,
     setTimer: setTimer ?? ((fn, ms) => (view2?.setTimeout ?? setTimeout)(fn, ms)),
-    clearTimer: clearTimer ?? ((id61) => (view2?.clearTimeout ?? clearTimeout)(id61)),
+    clearTimer: clearTimer ?? ((id63) => (view2?.clearTimeout ?? clearTimeout)(id63)),
     onShow: showDom,
     onHide: hideDom
   });
@@ -22390,8 +22390,18 @@ var COMMAND_ICONS = Object.freeze({
   "pack.generate.repeat": "repeat",
   "pack.generate.plot": "chart-line",
   "pack.generate.chart": "chart-column",
+  "pack.generate.chart-selection": "chart-pie",
   "pack.generate.year-calendar": "calendar",
   "pack.generate.linear-calendar": "calendar-days",
+  "pack.datebadges.show": "clock",
+  "pack.datebadges.hide": "eye-off",
+  "pack.datebadges.summary": "clipboard-list",
+  "pack.graphanalysis.shortest-path": "git-branch",
+  "pack.graphanalysis.trace": "workflow",
+  "pack.graphanalysis.hubs": "network",
+  "pack.graphanalysis.components": "shapes",
+  "pack.graphanalysis.cycles": "repeat",
+  "pack.graphanalysis.clear": "x",
   "pack.sketch.stroke-to-shape": "wand",
   "pack.sketch.fill-region": "paint-bucket",
   "pack.sketch.auto-shape": "wand",
@@ -22419,6 +22429,7 @@ var COMMAND_ICONS = Object.freeze({
   "pack.mask.remove-mask": "image",
   "pack.extras.latex": "square-function",
   "pack.extras.latex-edit": "square-pen",
+  "pack.extras.pdf-pages": "files",
   // pages and blocks
   "pack.pages.bring-in": "file-plus",
   "pack.pages.links-out": "log-out",
@@ -22466,9 +22477,9 @@ var GROUP_ICONS = Object.freeze({
   Text: "type"
 });
 var own = (table, key) => typeof key === "string" && Object.hasOwn(table, key) ? table[key] : null;
-var groupIcon = (group61) => own(GROUP_ICONS, group61);
-var commandIcon = (id61, group61) => own(COMMAND_ICONS, id61) ?? groupIcon(group61);
-var iconTransform = (id61) => own(ICON_TRANSFORMS, id61) ?? "";
+var groupIcon = (group63) => own(GROUP_ICONS, group63);
+var commandIcon = (id63, group63) => own(COMMAND_ICONS, id63) ?? groupIcon(group63);
+var iconTransform = (id63) => own(ICON_TRANSFORMS, id63) ?? "";
 var ICON_ONLY_FROM = 14;
 function barButtonShape(label, icon2) {
   if (!icon2) return "text";
@@ -22488,11 +22499,11 @@ function iconMarkup(name, size = 16) {
   }
   return html;
 }
-function fillCommandIcon(node, id61, group61, size = 16) {
-  const html = iconMarkup(commandIcon(id61, group61), size);
+function fillCommandIcon(node, id63, group63, size = 16) {
+  const html = iconMarkup(commandIcon(id63, group63), size);
   if (!html) return false;
   node.innerHTML = html;
-  const transform = iconTransform(id61);
+  const transform = iconTransform(id63);
   if (transform) node.style.transform = transform;
   return true;
 }
@@ -22685,8 +22696,8 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
     setPressed(penId) {
       const walk3 = (node) => {
-        const id61 = node.getAttribute?.("data-pen");
-        if (id61) node.setAttribute?.("aria-pressed", id61 === penId ? "true" : "false");
+        const id63 = node.getAttribute?.("data-pen");
+        if (id63) node.setAttribute?.("aria-pressed", id63 === penId ? "true" : "false");
         for (const child of Array.from(node.children ?? [])) walk3(child);
       };
       walk3(root);
@@ -22741,7 +22752,7 @@ var FRAME_PRESETS2 = Object.freeze([
   Object.freeze({ id: "mobile", label: "Mobile" })
 ]);
 var DEFAULT_PRESET2 = "16:9";
-var presetLabel = (id61) => (FRAME_PRESETS2.find((p) => p.id === id61) ?? FRAME_PRESETS2[2]).label;
+var presetLabel = (id63) => (FRAME_PRESETS2.find((p) => p.id === id63) ?? FRAME_PRESETS2[2]).label;
 var POPOVER_STOP = ["keydown", "keyup", "keypress", "pointerdown", "pointerup", "mousedown", "click", "wheel"];
 var EXCAL_POPOVER_CLASS = "plexus-excal-popover";
 var ITEM_BY_KEY = new Map(ITEMS.map((item) => [item.key, item]));
@@ -23154,10 +23165,10 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
   const entries2 = () => {
     const out = [];
     const add = (key, extra) => out.push({ def: ITEM_BY_KEY.get(key), ...extra });
-    const exists = (id61) => {
+    const exists = (id63) => {
       if (typeof runCommand !== "function") return false;
       try {
-        return typeof hasCommand === "function" ? !!hasCommand(id61) : true;
+        return typeof hasCommand === "function" ? !!hasCommand(id63) : true;
       } catch {
         return false;
       }
@@ -23170,8 +23181,8 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
     if (onNote) add("note", { run: onNote });
     if (onMindMap) add("mindmap", { run: onMindMap });
     for (const key of ["snip", "fill", "pick"]) {
-      const id61 = ITEM_BY_KEY.get(key).command;
-      if (exists(id61)) add(key, { run: () => runCommand(id61) });
+      const id63 = ITEM_BY_KEY.get(key).command;
+      if (exists(id63)) add(key, { run: () => runCommand(id63) });
     }
     if (typeof penSlots === "function") {
       let slots = [];
@@ -23411,7 +23422,7 @@ function createEditorToolbar({ onAddFrame, onReformatFrame, canReformat, onMakeS
 }
 var hasSelection = (app) => {
   const sel = app?.state?.selectedElementIds;
-  return !!sel && Object.keys(sel).some((id61) => sel[id61]);
+  return !!sel && Object.keys(sel).some((id63) => sel[id63]);
 };
 function installBackKey({ containerEl, app, canBack, onBack, getOverrides } = {}) {
   if (!containerEl?.addEventListener) return () => {
@@ -23959,7 +23970,7 @@ function createEmbedOverlay({
   let queryCapLogged = false;
   let queryWatchCount = 0;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61);
+  const cancelFrame = (id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63);
   const unmountHosts = (portal) => {
     for (const el of portal.hosts) {
       try {
@@ -24564,18 +24575,18 @@ function createEmbedOverlay({
     paintIdle(portal);
     return portal;
   };
-  const remove = (id61) => {
-    const portal = portals.get(id61);
+  const remove = (id63) => {
+    const portal = portals.get(id63);
     if (!portal) return;
     if (portal.session) {
       if (portal.removing) return;
       portal.removing = true;
       void leave2("removed").then(() => {
-        if (portals.get(id61) === portal) remove(id61);
+        if (portals.get(id63) === portal) remove(id63);
       });
       return;
     }
-    portals.delete(id61);
+    portals.delete(id63);
     portal.dead = true;
     dirty.delete(portal);
     releaseWatch(portal);
@@ -24593,7 +24604,7 @@ function createEmbedOverlay({
     lastNonce = nonce9;
     const anchors = embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []);
     const ids = new Set(anchors.map((el) => el.id));
-    for (const id61 of [...portals.keys()]) if (!ids.has(id61)) remove(id61);
+    for (const id63 of [...portals.keys()]) if (!ids.has(id63)) remove(id63);
     if (!anchors.length) {
       armMidnight();
       return;
@@ -24705,7 +24716,7 @@ function createEmbedOverlay({
       console.warn("[plexus] state listener failed", error);
     }
   };
-  const anchorOf = (id61) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id61) ?? null;
+  const anchorOf = (id63) => embedAnchors(app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? []).find((el) => el.id === id63) ?? null;
   const updateSelection = (ids, groups) => {
     try {
       app.updateScene({ appState: { selectedElementIds: ids, selectedGroupIds: groups } });
@@ -24886,7 +24897,7 @@ function createEmbedOverlay({
   }
   function installStoppers(s) {
     const root = s.portal.root;
-    const stop2 = (e) => e.stopPropagation();
+    const stop3 = (e) => e.stopPropagation();
     const on2 = (list2, type, fn) => {
       root.addEventListener(type, fn);
       list2.push(() => root.removeEventListener(type, fn));
@@ -24895,7 +24906,7 @@ function createEmbedOverlay({
       if (MENU_KEYS.has(e.key) && doc.querySelector?.(menuSelector)) return;
       e.stopPropagation();
     };
-    for (const type of KEY_EVENTS) on2(s.keyOffs, type, type === "keydown" || type === "keyup" ? stopKey : stop2);
+    for (const type of KEY_EVENTS) on2(s.keyOffs, type, type === "keydown" || type === "keyup" ? stopKey : stop3);
     for (const type of POINTER_ALWAYS) {
       on2(s.pointerOffs, type, (e) => {
         if (type === "pointerdown" || type === "mousedown") s.downInside = true;
@@ -24963,16 +24974,16 @@ function createEmbedOverlay({
     await (waitQuiet ?? defaultQuiet)(s.inner);
     if (s.phase === "active" || s.phase === "entering") await focusRoot(s, "active");
   }
-  async function edit(id61, { onLeave = null } = {}) {
+  async function edit(id63, { onLeave = null } = {}) {
     if (disposed) return false;
     if (session3) {
       if (session3.phase !== "leaving") return false;
       await session3.leavePromise;
       if (disposed || session3) return false;
     }
-    const portal = portals.get(id61);
+    const portal = portals.get(id63);
     const target = portal && !portal.dead ? parseEmbedRef(portal.ref) : null;
-    const anchor = target?.kind === "block" || target?.kind === "page" ? anchorOf(id61) : null;
+    const anchor = target?.kind === "block" || target?.kind === "page" ? anchorOf(id63) : null;
     if (!anchor) return false;
     const isPage = target.kind === "page";
     let pageContent = null;
@@ -24982,7 +24993,7 @@ function createEmbedOverlay({
     }
     const kids2 = isPage ? (pageContent.children || []).map((c) => c?.uid).filter((u) => typeof u === "string" && u).slice(0, EMBED_BLOCK_CAP) : [];
     const s = {
-      id: id61,
+      id: id63,
       portal,
       uid: isPage ? kids2[0] ?? null : target.uid,
       uids: isPage ? kids2 : [target.uid],
@@ -25154,14 +25165,14 @@ function createEmbedOverlay({
       const live6 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((e) => !e.isDeleted).map((e) => e.id));
       const now2 = app.state || {};
       const untouched = !Object.keys(now2.selectedElementIds || {}).length && !Object.keys(now2.selectedGroupIds || {}).length;
-      if (untouched && Object.keys(s.prev.ids).every((id61) => live6.has(id61))) updateSelection(s.prev.ids, s.prev.groups);
+      if (untouched && Object.keys(s.prev.ids).every((id63) => live6.has(id63))) updateSelection(s.prev.ids, s.prev.groups);
     }
     notify();
   }
   unsubscribe2 = subscribe2(app, schedule);
   schedule();
-  const measure3 = (id61) => {
-    const portal = portals.get(id61);
+  const measure3 = (id63) => {
+    const portal = portals.get(id63);
     if (!portal || portal.dead || portal.editing || !portal.painted) return null;
     const st = portal.root.style;
     const kept = st.height;
@@ -25183,7 +25194,7 @@ function createEmbedOverlay({
     isEditing: () => !!session3,
     editState: () => session3?.phase ?? "idle",
     editingId: () => session3?.id ?? null,
-    hasPortal: (id61) => !!portals.get(id61) && !portals.get(id61).dead,
+    hasPortal: (id63) => !!portals.get(id63) && !portals.get(id63).dead,
     edit,
     leave: leave2,
     dispose() {
@@ -25207,7 +25218,7 @@ function createEmbedOverlay({
       }
       unsubscribe2 = null;
       const finish3 = () => {
-        for (const id61 of [...portals.keys()]) remove(id61);
+        for (const id63 of [...portals.keys()]) remove(id63);
         for (const entry of [...watches.values()]) {
           try {
             entry.dispose?.();
@@ -25425,8 +25436,8 @@ function stepSync(prev, row) {
 
 // src/view/region-sync.js
 var PATTERN = "[:block/uid :block/string]";
-function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, requestFrame = globalThis.requestAnimationFrame, cancelFrame = globalThis.cancelAnimationFrame } = {}) {
-  if (!app || !drawingUid || typeof regionsOf !== "function" || typeof nameRegion !== "function") return () => {
+function installRegionSync({ app, api, drawingUid, regionsOf: regionsOf2, nameRegion, requestFrame = globalThis.requestAnimationFrame, cancelFrame = globalThis.cancelAnimationFrame } = {}) {
+  if (!app || !drawingUid || typeof regionsOf2 !== "function" || typeof nameRegion !== "function") return () => {
   };
   const state = /* @__PURE__ */ new Map();
   const watches = /* @__PURE__ */ new Map();
@@ -25464,11 +25475,11 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
       }
     };
   };
-  const paint = (id61, text2) => {
+  const paint = (id63, text2) => {
     const elements = app.getSceneElementsIncludingDeleted?.() || [];
     let changed = false;
     const next = elements.map((el) => {
-      if (!el || el.id !== id61 || el.isDeleted) return el;
+      if (!el || el.id !== id63 || el.isDeleted) return el;
       const current19 = rawText(el);
       if (current19 === text2 && el.text === text2) return el;
       changed = true;
@@ -25491,7 +25502,7 @@ function installRegionSync({ app, api, drawingUid, regionsOf, nameRegion, reques
     const editingId = st.editingTextElement?.id ?? null;
     let regions = [];
     try {
-      regions = regionsOf(drawingUid) || [];
+      regions = regionsOf2(drawingUid) || [];
     } catch {
       regions = [];
     }
@@ -25578,8 +25589,8 @@ var snapshotFrom = (scene, kept) => {
     const entry = kept.get(el.id);
     out.push({ ...entry ? entry.el : el });
   }
-  for (const [id61, entry] of kept) {
-    if (!seen.has(id61) && entry.el) out.push({ ...entry.el });
+  for (const [id63, entry] of kept) {
+    if (!seen.has(id63) && entry.el) out.push({ ...entry.el });
   }
   return out;
 };
@@ -25601,16 +25612,16 @@ function mergeSnapshots(prev, next, outstanding) {
       byId.set(el.id, el);
     }
   }
-  for (const [id61, el] of outstanding) {
-    const have = byId.get(id61);
+  for (const [id63, el] of outstanding) {
+    const have = byId.get(id63);
     if (!have) {
-      byId.set(id61, { ...el });
-      order.push(id61);
+      byId.set(id63, { ...el });
+      order.push(id63);
     } else if ((el.version || 0) >= (have.version || 0)) {
-      byId.set(id61, { ...el });
+      byId.set(id63, { ...el });
     }
   }
-  return order.map((id61) => byId.get(id61));
+  return order.map((id63) => byId.get(id63));
 }
 function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = () => {
 } } = {}) {
@@ -25634,14 +25645,14 @@ function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = ()
     if (propsAt === null || !pending2.size) return;
     const t = now();
     let added = false;
-    for (const [id61, p] of pending2) {
+    for (const [id63, p] of pending2) {
       if (Math.abs(p.t - propsAt) <= windowMs) {
-        const have = outstanding.get(id61);
-        if (!have || (p.el.version || 0) >= (have.version || 0)) outstanding.set(id61, p.el);
-        pending2.delete(id61);
+        const have = outstanding.get(id63);
+        if (!have || (p.el.version || 0) >= (have.version || 0)) outstanding.set(id63, p.el);
+        pending2.delete(id63);
         added = true;
       } else if (t - p.t > windowMs && t - propsAt > windowMs) {
-        pending2.delete(id61);
+        pending2.delete(id63);
       }
     }
     if (!pending2.size && !added) pendingMine = null;
@@ -25657,11 +25668,11 @@ function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = ()
       }
     }
   };
-  const rollback = (id61, entry, theirs) => {
+  const rollback = (id63, entry, theirs) => {
     entry.rb = true;
     entry.sv = theirs ? theirs.version : -1;
     entry.sn = theirs ? theirs.versionNonce : -1;
-    pending2.set(id61, { el: entry.el, t: now() });
+    pending2.set(id63, { el: entry.el, t: now() });
   };
   return {
     observe(elements) {
@@ -25688,16 +25699,16 @@ function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = ()
       for (let i = 0; i < elements.length; i++) {
         const el = elements[i];
         if (!el) continue;
-        const id61 = el.id;
-        const entry = kept.get(id61);
+        const id63 = el.id;
+        const entry = kept.get(id63);
         if (!entry) {
-          (deferred ?? (deferred = [])).push([id61, null, el]);
+          (deferred ?? (deferred = [])).push([id63, null, el]);
           continue;
         }
         matched++;
         if (entry.rb) {
           if (el.version !== entry.sv || el.versionNonce !== entry.sn) {
-            (deferred ?? (deferred = [])).push([id61, entry, el]);
+            (deferred ?? (deferred = [])).push([id63, entry, el]);
           }
           continue;
         }
@@ -25705,18 +25716,18 @@ function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = ()
           entry.v = el.version;
           entry.n = el.versionNonce;
         } else if (el.version < entry.v || el.version === entry.v && el.versionNonce !== entry.n) {
-          (rollbacks ?? (rollbacks = [])).push([id61, entry, el]);
+          (rollbacks ?? (rollbacks = [])).push([id63, entry, el]);
           hit = true;
         } else {
-          (deferred ?? (deferred = [])).push([id61, entry, el]);
+          (deferred ?? (deferred = [])).push([id63, entry, el]);
         }
       }
       if (matched < kept.size) {
         const seen = /* @__PURE__ */ new Set();
         for (let i = 0; i < elements.length; i++) if (elements[i]) seen.add(elements[i].id);
-        for (const [id61, entry] of kept) {
-          if (!seen.has(id61) && !entry.rb && !entry.el?.isDeleted) {
-            (rollbacks ?? (rollbacks = [])).push([id61, entry, null]);
+        for (const [id63, entry] of kept) {
+          if (!seen.has(id63) && !entry.rb && !entry.el?.isDeleted) {
+            (rollbacks ?? (rollbacks = [])).push([id63, entry, null]);
             hit = true;
           }
         }
@@ -25724,22 +25735,22 @@ function createConflictTracker({ now = Date.now, windowMs = 3e3, onConflict = ()
       if (hit) pendingMine = { t: now(), elements: snapshotFrom(lastScene, kept) };
       if (deferred) {
         for (let i = 0; i < deferred.length; i++) {
-          const [id61, entry, el] = deferred[i];
+          const [id63, entry, el] = deferred[i];
           if (!entry) {
-            kept.set(id61, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
+            kept.set(id63, { v: el.version, n: el.versionNonce, el, rb: false, sv: 0, sn: 0 });
           } else {
             entry.v = el.version;
             entry.n = el.versionNonce;
             entry.el = el;
             entry.rb = false;
-            pending2.delete(id61);
+            pending2.delete(id63);
           }
         }
       }
       if (rollbacks) {
         for (let i = 0; i < rollbacks.length; i++) {
-          const [id61, entry, theirs] = rollbacks[i];
-          rollback(id61, entry, theirs);
+          const [id63, entry, theirs] = rollbacks[i];
+          rollback(id63, entry, theirs);
         }
       }
       lastScene = elements;
@@ -25785,7 +25796,7 @@ function planBringBack({ current: current19 = [], lost = [], now = Date.now() } 
     done2.add(el.id);
     return revive(m, el);
   });
-  for (const [id61, el] of mine) if (!done2.has(id61)) next.push(revive(el, null));
+  for (const [id63, el] of mine) if (!done2.has(id63)) next.push(revive(el, null));
   return { next, count: mine.size };
 }
 
@@ -25848,73 +25859,73 @@ function mergeScenes({ base: base3 = [], mine = [], theirs = [], now = Date.now(
     updated: stamp4
   });
   const decisions = /* @__PURE__ */ new Map();
-  for (const id61 of allIds) {
-    const b = baseById.get(id61) ?? null;
-    const m = mineById.get(id61) ?? null;
-    const t = theirsById.get(id61) ?? null;
+  for (const id63 of allIds) {
+    const b = baseById.get(id63) ?? null;
+    const m = mineById.get(id63) ?? null;
+    const t = theirsById.get(id63) ?? null;
     const bLive = isLive(b);
     const mLive = isLive(m);
     const tLive = isLive(t);
     let d;
     if (!bLive && !mLive && !tLive) {
-      d = { id: id61, origin: "unchanged", side: "theirs", live: false, conflict: false };
+      d = { id: id63, origin: "unchanged", side: "theirs", live: false, conflict: false };
     } else if (!bLive && mLive && !tLive) {
-      d = { id: id61, origin: "mine", side: "mine", live: true, conflict: false };
+      d = { id: id63, origin: "mine", side: "mine", live: true, conflict: false };
     } else if (!bLive && !mLive && tLive) {
-      d = { id: id61, origin: "theirs", side: "theirs", live: true, conflict: false };
+      d = { id: id63, origin: "theirs", side: "theirs", live: true, conflict: false };
     } else if (!bLive && mLive && tLive) {
       if (!isChanged(m, t)) {
-        d = { id: id61, origin: "both", side: "theirs", live: true, conflict: false };
+        d = { id: id63, origin: "both", side: "theirs", live: true, conflict: false };
       } else {
         const side = (m.version || 0) >= (t.version || 0) ? "mine" : "theirs";
-        d = { id: id61, origin: "both", side, live: true, conflict: true };
+        d = { id: id63, origin: "both", side, live: true, conflict: true };
       }
     } else if (bLive && mLive && tLive) {
       const mChanged = isChanged(b, m);
       const tChanged = isChanged(b, t);
       if (!mChanged && !tChanged) {
-        d = { id: id61, origin: "unchanged", side: "theirs", live: true, conflict: false };
+        d = { id: id63, origin: "unchanged", side: "theirs", live: true, conflict: false };
       } else if (mChanged && !tChanged) {
-        d = { id: id61, origin: "mine", side: "mine", live: true, conflict: false };
+        d = { id: id63, origin: "mine", side: "mine", live: true, conflict: false };
       } else if (!mChanged && tChanged) {
         if ((t.version || 0) < (b.version || 0)) {
-          d = { id: id61, origin: "mine", side: "mine", live: true, conflict: false };
+          d = { id: id63, origin: "mine", side: "mine", live: true, conflict: false };
         } else {
-          d = { id: id61, origin: "theirs", side: "theirs", live: true, conflict: false };
+          d = { id: id63, origin: "theirs", side: "theirs", live: true, conflict: false };
         }
       } else if (!isChanged(m, t)) {
-        d = { id: id61, origin: "both", side: "theirs", live: true, conflict: false };
+        d = { id: id63, origin: "both", side: "theirs", live: true, conflict: false };
       } else {
         const side = (m.version || 0) >= (t.version || 0) ? "mine" : "theirs";
-        d = { id: id61, origin: "both", side, live: true, conflict: true };
+        d = { id: id63, origin: "both", side, live: true, conflict: true };
       }
     } else if (bLive && !mLive && tLive) {
       const tChanged = isChanged(b, t);
       if (tChanged && (t.version || 0) >= (b.version || 0)) {
-        d = { id: id61, origin: "theirs", side: "theirs", live: true, conflict: false };
+        d = { id: id63, origin: "theirs", side: "theirs", live: true, conflict: false };
       } else {
-        d = { id: id61, origin: "mine", side: "mine", live: false, conflict: false };
+        d = { id: id63, origin: "mine", side: "mine", live: false, conflict: false };
       }
     } else if (bLive && mLive && !tLive) {
       const mChanged = isChanged(b, m);
       if (mChanged) {
-        d = { id: id61, origin: "mine", side: "mine", live: true, conflict: false };
+        d = { id: id63, origin: "mine", side: "mine", live: true, conflict: false };
       } else {
-        d = { id: id61, origin: "theirs", side: "theirs", live: false, conflict: false };
+        d = { id: id63, origin: "theirs", side: "theirs", live: false, conflict: false };
       }
     } else {
-      d = { id: id61, origin: "both", side: "theirs", live: false, conflict: false };
+      d = { id: id63, origin: "both", side: "theirs", live: false, conflict: false };
     }
-    decisions.set(id61, d);
+    decisions.set(id63, d);
   }
-  for (const id61 of allIds) {
-    const b = baseById.get(id61) ?? null;
-    const m = mineById.get(id61) ?? null;
-    const t = theirsById.get(id61) ?? null;
+  for (const id63 of allIds) {
+    const b = baseById.get(id63) ?? null;
+    const m = mineById.get(id63) ?? null;
+    const t = theirsById.get(id63) ?? null;
     const cid = containerIdOf(m) ?? containerIdOf(t) ?? containerIdOf(b);
     if (!cid || !decisions.has(cid)) continue;
     const cd = decisions.get(cid);
-    const td = decisions.get(id61);
+    const td = decisions.get(id63);
     if (!cd.live) {
       td.live = false;
       td.side = cd.side;
@@ -25933,24 +25944,24 @@ function mergeScenes({ base: base3 = [], mine = [], theirs = [], now = Date.now(
     }
   }
   const finalById = /* @__PURE__ */ new Map();
-  for (const id61 of allIds) {
-    const d = decisions.get(id61);
-    const m = mineById.get(id61) ?? null;
-    const t = theirsById.get(id61) ?? null;
+  for (const id63 of allIds) {
+    const d = decisions.get(id63);
+    const m = mineById.get(id63) ?? null;
+    const t = theirsById.get(id63) ?? null;
     if (d.live) {
       if (d.side === "mine") {
-        finalById.set(id61, { el: bumpAbove(m, t, { isDeleted: false }), bumped: true, theirsEl: t });
+        finalById.set(id63, { el: bumpAbove(m, t, { isDeleted: false }), bumped: true, theirsEl: t });
       } else {
-        finalById.set(id61, { el: t, bumped: false, theirsEl: t });
+        finalById.set(id63, { el: t, bumped: false, theirsEl: t });
       }
     } else if (d.side === "mine" && isLive(t)) {
-      finalById.set(id61, { el: bumpAbove(m ?? t, t, { isDeleted: true }), bumped: true, theirsEl: t });
+      finalById.set(id63, { el: bumpAbove(m ?? t, t, { isDeleted: true }), bumped: true, theirsEl: t });
     } else if (t && t.isDeleted) {
-      finalById.set(id61, { el: t, bumped: false, theirsEl: t });
+      finalById.set(id63, { el: t, bumped: false, theirsEl: t });
     }
   }
   const liveIds = /* @__PURE__ */ new Set();
-  for (const [id61, entry] of finalById) if (isLive(entry.el)) liveIds.add(id61);
+  for (const [id63, entry] of finalById) if (isLive(entry.el)) liveIds.add(id63);
   for (const entry of finalById.values()) {
     const el = entry.el;
     if (!isLive(el)) continue;
@@ -26004,10 +26015,10 @@ function mergeScenes({ base: base3 = [], mine = [], theirs = [], now = Date.now(
     }
   }
   if (leading.length) order.push(...leading);
-  for (const id61 of finalById.keys()) {
-    if (!inOrder.has(id61)) {
-      inOrder.add(id61);
-      order.push(id61);
+  for (const id63 of finalById.keys()) {
+    if (!inOrder.has(id63)) {
+      inOrder.add(id63);
+      order.push(id63);
     }
   }
   const stats = { mine: 0, theirs: 0, both: 0, conflicts: 0 };
@@ -26022,7 +26033,7 @@ function mergeScenes({ base: base3 = [], mine = [], theirs = [], now = Date.now(
     }
   }
   return {
-    elements: order.map((id61) => finalById.get(id61).el),
+    elements: order.map((id63) => finalById.get(id63).el),
     stats,
     conflicts
   };
@@ -26106,8 +26117,8 @@ function revertToSnapshot(current19, snapshot, stamp4 = Date.now()) {
       next.push(cur);
     }
   }
-  for (const [id61, prev] of target) {
-    if (!done2.has(id61) && !prev.isDeleted) {
+  for (const [id63, prev] of target) {
+    if (!done2.has(id63) && !prev.isDeleted) {
       next.push({ ...prev, version: (prev.version || 0) + 1, versionNonce: nonce3(), updated: stamp4 });
     }
   }
@@ -26394,7 +26405,7 @@ function createCanvasBacklinks({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
   const layer = doc.createElement("div");
   layer.className = "plexus-portal plexus-backlinks";
   layer.style.zIndex = String(zIndex + 1);
@@ -26456,7 +26467,7 @@ function createCanvasBacklinks({
   }
   function regionNodeUid(region, live6, byId) {
     let members = [];
-    if (region.kind === "area") members = (region.ids ?? []).map((id61) => byId.get(id61)).filter(Boolean);
+    if (region.kind === "area") members = (region.ids ?? []).map((id63) => byId.get(id63)).filter(Boolean);
     else if (region.kind === "group") {
       const g = region.groupId ?? region.g;
       members = live6.filter((el) => Array.isArray(el.groupIds) && el.groupIds.includes(g));
@@ -26615,15 +26626,15 @@ function createCanvasBacklinks({
     const el = doc.createElement("button");
     el.className = "plexus-backlink-badge";
     el.type = "button";
-    const stop2 = (e) => e?.stopPropagation?.();
+    const stop3 = (e) => e?.stopPropagation?.();
     const onClick = (e) => {
       e?.stopPropagation?.();
       e?.preventDefault?.();
       if (popover?.key === key) closePopover();
       else openPopover(key);
     };
-    el.addEventListener("pointerdown", stop2);
-    el.addEventListener("mousedown", stop2);
+    el.addEventListener("pointerdown", stop3);
+    el.addEventListener("mousedown", stop3);
     el.addEventListener("click", onClick);
     layer.append(el);
     return {
@@ -26637,8 +26648,8 @@ function createCanvasBacklinks({
       y: 0,
       hidden: false,
       detach() {
-        el.removeEventListener("pointerdown", stop2);
-        el.removeEventListener("mousedown", stop2);
+        el.removeEventListener("pointerdown", stop3);
+        el.removeEventListener("mousedown", stop3);
         el.removeEventListener("click", onClick);
         el.remove();
       }
@@ -26773,9 +26784,9 @@ function createCanvasBacklinks({
     const el = doc.createElement("div");
     el.className = themed("plexus-portal plexus-backlink-popover", app.state?.theme === "dark");
     el.style.zIndex = String(zIndex + 3);
-    const stop2 = (e) => e?.stopPropagation?.();
-    el.addEventListener("mousedown", stop2);
-    el.addEventListener("pointerdown", stop2);
+    const stop3 = (e) => e?.stopPropagation?.();
+    el.addEventListener("mousedown", stop3);
+    el.addEventListener("pointerdown", stop3);
     const hosts = [];
     const rowHandlers = [];
     for (const ref of badge.refs.slice(0, BACKLINK_ROW_CAP)) {
@@ -26853,7 +26864,7 @@ function createCanvasBacklinks({
       el.append(more);
     }
     doc.body.append(el);
-    popover = { key, el, hosts, stop: stop2, rowHandlers };
+    popover = { key, el, hosts, stop: stop3, rowHandlers };
     doc.addEventListener("keydown", onKey, true);
     doc.addEventListener("mousedown", onOutside, true);
     doc.addEventListener("wheel", onOutside, true);
@@ -26921,15 +26932,15 @@ function createCanvasBacklinks({
   function selectionIds2(value) {
     if (typeof value === "string") return value ? [value] : [];
     if (!Array.isArray(value)) return [];
-    return value.filter((id61) => typeof id61 === "string" && id61);
+    return value.filter((id63) => typeof id63 === "string" && id63);
   }
-  function regionCovers(region, id61, el) {
+  function regionCovers(region, id63, el) {
     if (!region || IMAGE_KINDS.has(region.kind)) return false;
-    if (Array.isArray(region.ids) && region.ids.includes(id61)) return true;
+    if (Array.isArray(region.ids) && region.ids.includes(id63)) return true;
     const frame2 = region.frameId ?? region.fr;
-    if (frame2 && id61 === frame2) return true;
-    const group61 = region.groupId ?? region.g;
-    if (group61 && (id61 === group61 || Array.isArray(el?.groupIds) && el.groupIds.includes(group61))) return true;
+    if (frame2 && id63 === frame2) return true;
+    const group63 = region.groupId ?? region.g;
+    if (group63 && (id63 === group63 || Array.isArray(el?.groupIds) && el.groupIds.includes(group63))) return true;
     return false;
   }
   function cite(elementIds) {
@@ -26939,10 +26950,10 @@ function createCanvasBacklinks({
     const live6 = liveElements(app.getSceneElementsIncludingDeleted?.() ?? []);
     const byId = new Map(live6.map((el) => [el.id, el]));
     const list2 = [...badges.values()];
-    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id61) => {
-      const uid = byId.get(id61)?.customData?.plexus?.mm?.uid;
+    const hit = list2.find((b) => b.elementId && ids.includes(b.elementId)) ?? list2.find((b) => ids.some((id63) => {
+      const uid = byId.get(id63)?.customData?.plexus?.mm?.uid;
       return !!uid && b.uids.includes(uid);
-    })) ?? list2.find((b) => ids.some((id61) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id61, byId.get(id61)))));
+    })) ?? list2.find((b) => ids.some((id63) => regions.some((entry) => b.uids.includes(entry.uid) && regionCovers(entry.region, id63, byId.get(id63)))));
     if (!hit) return false;
     openPopover(hit.key);
     return true;
@@ -27180,44 +27191,44 @@ function slideMasks(elements, frame2, hiddenIds3 = null) {
   }));
 }
 function createMaskRevealState(maskIds = []) {
-  const ids = (Array.isArray(maskIds) ? maskIds : []).filter((id61) => typeof id61 === "string" && id61);
+  const ids = (Array.isArray(maskIds) ? maskIds : []).filter((id63) => typeof id63 === "string" && id63);
   const idSet = new Set(ids);
   const revealed = /* @__PURE__ */ new Set();
-  const isRevealed = (id61) => revealed.has(id61);
-  const revealedIds = () => ids.filter((id61) => revealed.has(id61));
-  const unrevealedIds = () => ids.filter((id61) => !revealed.has(id61));
-  const nextUnrevealed = () => ids.find((id61) => !revealed.has(id61)) ?? null;
-  const toggle = (id61) => {
-    if (!idSet.has(id61)) return { changed: false, id: id61, revealed: false };
-    if (revealed.has(id61)) {
-      revealed.delete(id61);
-      return { changed: true, id: id61, revealed: false };
+  const isRevealed = (id63) => revealed.has(id63);
+  const revealedIds = () => ids.filter((id63) => revealed.has(id63));
+  const unrevealedIds = () => ids.filter((id63) => !revealed.has(id63));
+  const nextUnrevealed = () => ids.find((id63) => !revealed.has(id63)) ?? null;
+  const toggle = (id63) => {
+    if (!idSet.has(id63)) return { changed: false, id: id63, revealed: false };
+    if (revealed.has(id63)) {
+      revealed.delete(id63);
+      return { changed: true, id: id63, revealed: false };
     }
-    revealed.add(id61);
-    return { changed: true, id: id61, revealed: true };
+    revealed.add(id63);
+    return { changed: true, id: id63, revealed: true };
   };
   const revealNext = () => {
-    const id61 = nextUnrevealed();
-    if (!id61) return { changed: false, id: null };
-    revealed.add(id61);
-    return { changed: true, id: id61 };
+    const id63 = nextUnrevealed();
+    if (!id63) return { changed: false, id: null };
+    revealed.add(id63);
+    return { changed: true, id: id63 };
   };
   const revealAll = () => {
     const changed = [];
-    for (const id61 of ids) {
-      if (!revealed.has(id61)) {
-        revealed.add(id61);
-        changed.push(id61);
+    for (const id63 of ids) {
+      if (!revealed.has(id63)) {
+        revealed.add(id63);
+        changed.push(id63);
       }
     }
     return { changed };
   };
   const hideAll = () => {
     const changed = [];
-    for (const id61 of ids) {
-      if (revealed.has(id61)) {
-        revealed.delete(id61);
-        changed.push(id61);
+    for (const id63 of ids) {
+      if (revealed.has(id63)) {
+        revealed.delete(id63);
+        changed.push(id63);
       }
     }
     return { changed };
@@ -27303,20 +27314,20 @@ function renumberPatches(elements, sequence) {
   const real = sceneOf(elements);
   const out = /* @__PURE__ */ new Map();
   let n = 0;
-  for (const id61 of sequence) {
-    const frame2 = byId.get(id61);
+  for (const id63 of sequence) {
+    const frame2 = byId.get(id63);
     if (!frame2) continue;
     n += 1;
-    if (frame2.customData?.plexus?.order !== n) out.set(id61, patched(real(frame2), { order: n }));
+    if (frame2.customData?.plexus?.order !== n) out.set(id63, patched(real(frame2), { order: n }));
   }
   return out;
 }
-function moveSlide(elements, id61, to) {
+function moveSlide(elements, id63, to) {
   const seq2 = orderFrames(elements).map((f) => f.id);
-  const from = seq2.indexOf(id61);
+  const from = seq2.indexOf(id63);
   if (from < 0 || !Number.isFinite(Number(to))) return /* @__PURE__ */ new Map();
   seq2.splice(from, 1);
-  seq2.splice(Math.min(seq2.length, Math.max(0, Math.round(Number(to)))), 0, id61);
+  seq2.splice(Math.min(seq2.length, Math.max(0, Math.round(Number(to)))), 0, id63);
   return renumberPatches(elements, seq2);
 }
 function toggleSkip(elements, ids) {
@@ -27347,11 +27358,11 @@ function setAdvance(elements, ids, seconds) {
   for (const f of orderFrames(elements)) if (want.has(f.id) && advanceOf(f) !== value) out.set(f.id, patched(real(f), { advance: value }));
   return out;
 }
-function renameSlide(elements, id61, name) {
-  const frame2 = orderFrames(elements).find((f) => f.id === id61);
+function renameSlide(elements, id63, name) {
+  const frame2 = orderFrames(elements).find((f) => f.id === id63);
   const next = String(name ?? "").trim();
   if (!frame2 || isMarker(sceneOf(elements)(frame2)) || next === String(frame2.name ?? "").trim()) return /* @__PURE__ */ new Map();
-  return /* @__PURE__ */ new Map([[id61, bump(frame2, { name: next || null })]]);
+  return /* @__PURE__ */ new Map([[id63, bump(frame2, { name: next || null })]]);
 }
 function pathOrder(elements, line) {
   const frames = orderFrames(elements);
@@ -27370,13 +27381,13 @@ function pathPatches(elements, lines) {
   const seq2 = [];
   const seen = /* @__PURE__ */ new Set();
   for (const line of lines ?? []) {
-    for (const id61 of pathOrder(elements, line)) if (!seen.has(id61)) {
-      seen.add(id61);
-      seq2.push(id61);
+    for (const id63 of pathOrder(elements, line)) if (!seen.has(id63)) {
+      seen.add(id63);
+      seq2.push(id63);
     }
   }
   if (seq2.length < 2) return null;
-  const rest = orderFrames(elements).map((f) => f.id).filter((id61) => !seen.has(id61));
+  const rest = orderFrames(elements).map((f) => f.id).filter((id63) => !seen.has(id63));
   return { patches: renumberPatches(elements, [...seq2, ...rest]), count: seq2.length };
 }
 var isSlidePath = (el) => !!el && !el.isDeleted && el.customData?.plexus?.slidePath === true;
@@ -28087,7 +28098,7 @@ function createLiveShow({
     } catch {
     }
   };
-  const stop2 = () => {
+  const stop3 = () => {
     token2 += 1;
     if (timer != null) cancel(timer);
     timer = null;
@@ -28099,11 +28110,11 @@ function createLiveShow({
     build2 = b;
     status();
     if (!animate || ms === 0) {
-      stop2();
+      stop3();
       writeView2?.(to);
       return;
     }
-    stop2();
+    stop3();
     const mine = token2;
     const from = readView?.() || to;
     const t0 = clock();
@@ -28154,7 +28165,7 @@ function createLiveShow({
     exit() {
       if (dead2) return;
       dead2 = true;
-      stop2();
+      stop3();
       if (saved) rawWrite?.(saved);
       if (fadeLevel && dim) {
         try {
@@ -28220,11 +28231,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
   let current19 = null;
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
   const clock = now ?? (() => globalThis.performance?.now?.() ?? Date.now());
   const ratio = dpr ?? (() => Number(view2?.devicePixelRatio) || 1);
   const later = setTimer ?? ((fn, ms) => setTimeout(fn, ms));
-  const unlater = clearTimer ?? ((id61) => clearTimeout(id61));
+  const unlater = clearTimer ?? ((id63) => clearTimeout(id63));
   const close2 = () => {
     const state = current19;
     if (!state) return;
@@ -28849,8 +28860,8 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         }
         return st;
       };
-      const paintMaskNode = (id61, revealed, animate = true) => {
-        const entry = maskNodes.get(id61);
+      const paintMaskNode = (id63, revealed, animate = true) => {
+        const entry = maskNodes.get(id63);
         if (!entry) return;
         const { node, mask } = entry;
         const targetOpacity = revealed ? 0 : Number(mask.opacity) > 0 ? Number(mask.opacity) : 1;
@@ -28866,11 +28877,11 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
         }
         node.style.opacity = String(targetOpacity);
       };
-      const toggleMask = (id61) => {
+      const toggleMask = (id63) => {
         const st = maskStateFor(at);
         if (!st) return false;
-        const res = st.toggle(id61);
-        if (res.changed) paintMaskNode(id61, res.revealed, true);
+        const res = st.toggle(id63);
+        if (res.changed) paintMaskNode(id63, res.revealed, true);
         return res.changed;
       };
       const renderMasks = () => {
@@ -29166,8 +29177,8 @@ function createPresenter({ doc, api, host, raf, caf, now, dpr, setTimer, clearTi
             advance();
           } else if (plain4 && st && (k === "r" || k === "h")) {
             const act = st.handleKey(k, { enabled: true });
-            if (act.action === "reveal-all") for (const id61 of act.changed) paintMaskNode(id61, true, true);
-            else if (act.action === "hide-all") for (const id61 of act.changed) paintMaskNode(id61, false, true);
+            if (act.action === "reveal-all") for (const id63 of act.changed) paintMaskNode(id63, true, true);
+            else if (act.action === "hide-all") for (const id63 of act.changed) paintMaskNode(id63, false, true);
           } else if (NEXT_KEYS.has(e.key)) go(at + 1);
           else if (PREV_KEYS.has(e.key)) go(at - 1);
           else if (e.key === "Home") go(0);
@@ -29366,8 +29377,8 @@ function isBlockInput(t) {
   return cls || String(t.id ?? "").startsWith("block-input-");
 }
 function uidFromNode(ta) {
-  const id61 = String(ta?.id ?? "");
-  return id61.startsWith("block-input-") && id61.length >= 9 ? id61.slice(-9) : null;
+  const id63 = String(ta?.id ?? "");
+  return id63.startsWith("block-input-") && id63.length >= 9 ? id63.slice(-9) : null;
 }
 function defaultInsert(doc, win) {
   return (ta, text2) => {
@@ -29561,7 +29572,7 @@ function pasteCanvasMode(settings) {
 function selectionShape(sceneElements, ids) {
   const live6 = (Array.isArray(sceneElements) ? sceneElements : []).filter((el) => el && !el.isDeleted);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const picked = [...new Set(Array.isArray(ids) ? ids : [])].map((id61) => byId.get(id61)).filter(Boolean);
+  const picked = [...new Set(Array.isArray(ids) ? ids : [])].map((id63) => byId.get(id63)).filter(Boolean);
   if (!picked.length) return null;
   const frames = picked.filter((el) => el.type === "frame" || el.type === "magicframe");
   if (frames.length === 1 && picked.every((el) => el === frames[0] || el.frameId === frames[0].id || el.containerId)) {
@@ -29574,7 +29585,7 @@ function selectionShape(sceneElements, ids) {
     const members = live6.filter((el) => outer(el) === g);
     if (members.length === picked.length) return { kind: "group", groupId: g };
   }
-  const own3 = picked.filter((el) => !(el.type === "text" && el.containerId && byId.has(el.containerId))).map((el) => el.id).filter((id61) => ID_OK.test(id61));
+  const own3 = picked.filter((el) => !(el.type === "text" && el.containerId && byId.has(el.containerId))).map((el) => el.id).filter((id63) => ID_OK.test(id63));
   return own3.length ? { kind: "area", ids: own3 } : null;
 }
 var sameIds = (a, b) => a.length === b.length && [...a].sort().join(",") === [...b].sort().join(",");
@@ -29733,7 +29744,7 @@ function snapRect(r, targets, tol, which = { x1: true, y1: true, x2: true, y2: t
 }
 function snapMove(r, targets, tol) {
   if (!targets || !(tol > 0)) return { ...r };
-  const shift2 = (list2, a, b) => {
+  const shift3 = (list2, a, b) => {
     const sa = nearest(list2, a, tol);
     const sb = nearest(list2, b, tol);
     const da = sa === null ? null : sa - a;
@@ -29742,7 +29753,7 @@ function snapMove(r, targets, tol) {
     if (db === null) return da;
     return Math.abs(da) <= Math.abs(db) ? da : db;
   };
-  return moveRect(r, shift2(targets.xs, r.x1, r.x2), shift2(targets.ys, r.y1, r.y2));
+  return moveRect(r, shift3(targets.xs, r.x1, r.x2), shift3(targets.ys, r.y1, r.y2));
 }
 var textOf = (el) => String(el?.originalText ?? el?.text ?? "");
 function plainWords(text2) {
@@ -29962,9 +29973,9 @@ function bandCoverBoxes(live6, ids, bbox, fb) {
   const bw = bbox[2] - bbox[0];
   const bh = bbox[3] - bbox[1];
   const out = [];
-  for (const id61 of ids) {
-    const el = live6.find((e) => e.id === id61);
-    const [cover] = coverBoxes(live6, [id61], bbox, { pad: true });
+  for (const id63 of ids) {
+    const el = live6.find((e) => e.id === id63);
+    const [cover] = coverBoxes(live6, [id63], bbox, { pad: true });
     if (!cover) continue;
     if (Array.isArray(cover.poly)) {
       out.push(cover);
@@ -30053,7 +30064,7 @@ function wheelFactor(deltaY, deltaMode = 0, ctrl = false) {
 function pinchState(a, b) {
   return { dist: Math.hypot(b.x - a.x, b.y - a.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
 }
-function viewerKey(key, { shift: shift2 = false } = {}) {
+function viewerKey(key, { shift: shift3 = false } = {}) {
   switch (key) {
     case "Escape":
       return { type: "close" };
@@ -30069,13 +30080,13 @@ function viewerKey(key, { shift: shift2 = false } = {}) {
     case "F":
       return { type: "fit" };
     case "ArrowLeft":
-      return { type: "pan", dx: PAN_STEP * (shift2 ? 4 : 1), dy: 0 };
+      return { type: "pan", dx: PAN_STEP * (shift3 ? 4 : 1), dy: 0 };
     case "ArrowRight":
-      return { type: "pan", dx: -PAN_STEP * (shift2 ? 4 : 1), dy: 0 };
+      return { type: "pan", dx: -PAN_STEP * (shift3 ? 4 : 1), dy: 0 };
     case "ArrowUp":
-      return { type: "pan", dx: 0, dy: PAN_STEP * (shift2 ? 4 : 1) };
+      return { type: "pan", dx: 0, dy: PAN_STEP * (shift3 ? 4 : 1) };
     case "ArrowDown":
-      return { type: "pan", dx: 0, dy: -PAN_STEP * (shift2 ? 4 : 1) };
+      return { type: "pan", dx: 0, dy: -PAN_STEP * (shift3 ? 4 : 1) };
     default:
       return null;
   }
@@ -30097,15 +30108,15 @@ function dragWidth(startWidth, dx) {
   if (!Number.isFinite(start) || start <= 0) return null;
   return clampWidth(start + finite7(Number(dx)));
 }
-function keyWidth(startWidth, key, { shift: shift2 = false } = {}) {
+function keyWidth(startWidth, key, { shift: shift3 = false } = {}) {
   const start = Number(startWidth);
   if (!Number.isFinite(start) || start <= 0) return null;
-  const step = key === "ArrowRight" ? shift2 ? 50 : 10 : key === "ArrowLeft" ? shift2 ? -50 : -10 : key === "ArrowUp" ? 40 : key === "ArrowDown" ? -40 : 0;
+  const step = key === "ArrowRight" ? shift3 ? 50 : 10 : key === "ArrowLeft" ? shift3 ? -50 : -10 : key === "ArrowUp" ? 40 : key === "ArrowDown" ? -40 : 0;
   if (!step) return null;
   const next = clampWidth(start + step);
   return next === Math.round(start) ? null : next;
 }
-function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, setT = (...a) => setTimeout(...a), clearT = (id61) => clearTimeout(id61) } = {}) {
+function createLongPress({ onFire, ms = LONG_PRESS_MS, slop = LONG_PRESS_SLOP, setT = (...a) => setTimeout(...a), clearT = (id63) => clearTimeout(id63) } = {}) {
   let timer = null;
   let origin = null;
   let fired = false;
@@ -30779,10 +30790,10 @@ function normaliseDropMods(map) {
 }
 var linkModsOf = (settings) => normaliseLinkMods({ shift: settings?.linkModShift, alt: settings?.linkModAlt, meta: settings?.linkModMeta });
 var dropModsOf = (settings) => normaliseDropMods({ plain: settings?.dropModPlain, shift: settings?.dropModShift, alt: settings?.dropModAlt });
-function resolveLinkClick({ shift: shift2 = false, alt = false, meta = false } = {}, map, { compass = false, region = false } = {}) {
+function resolveLinkClick({ shift: shift3 = false, alt = false, meta = false } = {}, map, { compass = false, region = false } = {}) {
   const mods = normaliseLinkMods(map);
   for (const key of ["alt", "shift", "meta"]) {
-    if (!{ shift: shift2, alt, meta }[key]) continue;
+    if (!{ shift: shift3, alt, meta }[key]) continue;
     const action = mods[key];
     if (action === "none") continue;
     if (action === "compass" && !compass) continue;
@@ -30791,9 +30802,9 @@ function resolveLinkClick({ shift: shift2 = false, alt = false, meta = false } =
   }
   return "default";
 }
-function resolveDrop2({ shift: shift2 = false, alt = false } = {}, map) {
+function resolveDrop2({ shift: shift3 = false, alt = false } = {}, map) {
   const mods = normaliseDropMods(map);
-  return shift2 ? mods.shift : alt ? mods.alt : mods.plain;
+  return shift3 ? mods.shift : alt ? mods.alt : mods.plain;
 }
 var VERBS = { main: "opens in the main window", sidebar: "opens in the sidebar", compass: "opens in Compass", region: "opens the region" };
 var KEY_NAMES = { shift: "Shift", alt: "Alt", meta: "Ctrl/Cmd" };
@@ -30872,7 +30883,7 @@ function navigateToTarget({ api, containerEl, target, sidebar = false }) {
   navigate(api, containerEl, target, sidebar, window2);
   return true;
 }
-function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, getMods, compassOn, openCompass, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61), linkWaitMs = 300 } = {}) {
+function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaAPI, getSettings, onNavigate, beforeNavigate, isRegion, openRegion, getMods, compassOn, openCompass, parse = parseRoamLink, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id63) => clearTimeout(id63), linkWaitMs = 300 } = {}) {
   if (!app || !containerEl?.addEventListener) return () => {
   };
   let down = null;
@@ -30945,8 +30956,8 @@ function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaA
       }
       const go = () => {
         if (target.region && !sidebar) {
-          const stop2 = holdTooltipHidden(containerEl.ownerDocument, setTimer);
-          Promise.resolve(openRegion(target.uid)).finally(() => setTimer(stop2, TOOLTIP_HOLD_MS));
+          const stop3 = holdTooltipHidden(containerEl.ownerDocument, setTimer);
+          Promise.resolve(openRegion(target.uid)).finally(() => setTimer(stop3, TOOLTIP_HOLD_MS));
         } else navigate(api, containerEl, target, sidebar, window2);
         onNavigate?.({ target, sidebar });
       };
@@ -30963,8 +30974,8 @@ function installLinkInterception({ app, containerEl, api = globalThis.roamAlphaA
         return;
       }
       const takenOver = () => {
-        const stop2 = holdTooltipHidden(containerEl.ownerDocument, setTimer);
-        setTimer(stop2, TOOLTIP_HOLD_MS);
+        const stop3 = holdTooltipHidden(containerEl.ownerDocument, setTimer);
+        setTimer(stop3, TOOLTIP_HOLD_MS);
       };
       if (decision === false) {
         takenOver();
@@ -31122,7 +31133,7 @@ function rovingIndex(index, n, key) {
 
 // src/view/embed-bar.js
 var BAR_DELAY_MS = 250;
-function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id61) => clearTimeout(id61) } = {}) {
+function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id63) => clearTimeout(id63) } = {}) {
   let bar = null;
   let owner = null;
   let getCtx = null;
@@ -31181,7 +31192,7 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
     e.preventDefault?.();
     focusAt(next);
   };
-  const stop2 = (e) => {
+  const stop3 = (e) => {
     e.stopPropagation?.();
   };
   function ensure() {
@@ -31191,8 +31202,8 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
     bar.setAttribute("role", "toolbar");
     bar.setAttribute("aria-label", "Embed tools");
     bar.addEventListener("keydown", onKey);
-    bar.addEventListener("mousedown", stop2);
-    bar.addEventListener("pointerdown", stop2);
+    bar.addEventListener("mousedown", stop3);
+    bar.addEventListener("pointerdown", stop3);
     return bar;
   }
   function openMenu(btn, spec) {
@@ -31375,8 +31386,8 @@ function createEmbedBar({ doc, delayMs = BAR_DELAY_MS, setTimer = (fn, ms) => se
       hide();
       if (bar) {
         bar.removeEventListener?.("keydown", onKey);
-        bar.removeEventListener?.("mousedown", stop2);
-        bar.removeEventListener?.("pointerdown", stop2);
+        bar.removeEventListener?.("mousedown", stop3);
+        bar.removeEventListener?.("pointerdown", stop3);
       }
       bar = null;
     }
@@ -31746,27 +31757,27 @@ function resolveRegionTarget(host, region) {
   if (sceneBox.error) return { error: `Region unavailable (${sceneBox.error})` };
   return { drawing, sceneBox, hash: drawing.hash };
 }
-async function renderRegionCrop({ region, target, cold, doc, api, settleMs, loadBitmap: loadBitmap2 = loadImageBitmap, covers } = {}) {
+async function renderRegionCrop({ region, target, cold, doc, api, settleMs, loadBitmap: loadBitmap2 = loadImageBitmap, covers: covers2 } = {}) {
   if (isImageKind2(region.kind)) {
     const bitmap = await loadBitmap2(target.url, { api });
     const f = region.kind === "imgrect" ? region.f : polyBBox(region.p);
     const crop2 = imageCropRect({ naturalWidth: bitmap.width, naturalHeight: bitmap.height, f });
     if (!crop2) return { error: "bad-crop" };
     const poly2 = region.kind === "imgpoly" ? polyToLocal(region.p, f) : void 0;
-    const blob2 = await cropToBlob(bitmap, crop2, { doc, poly: poly2, covers });
+    const blob2 = await cropToBlob(bitmap, crop2, { doc, poly: poly2, covers: covers2 });
     return { blob: blob2, w: crop2.sw, h: crop2.sh, settled: true };
   }
   const { drawing, sceneBox } = target;
   if (region.kind === "cframe") {
     const clip6 = clipCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
-    if (clip6.length) covers = [...covers ?? [], ...clip6];
+    if (clip6.length) covers2 = [...covers2 ?? [], ...clip6];
   }
   let labels;
   let band = null;
   if (region.kind === "frame") {
     band = frameBandCovers(drawing.elements, region.frameId ?? region.fr, sceneBox.bbox);
     if (band.covers.length) {
-      covers = [...covers ?? [], ...band.covers];
+      covers2 = [...covers2 ?? [], ...band.covers];
     }
   }
   const hasImage = drawing.elements.some((el) => !el.isDeleted && (el.type === "image" || el.fileId));
@@ -31795,7 +31806,7 @@ async function renderRegionCrop({ region, target, cold, doc, api, settleMs, load
       labels = [{ text: band.label.text, x: band.label.dx * k, y: (band.label.dy - 3) * k, size: 14 * k, maxW: band.label.maxW * k, bg: background }];
     }
   }
-  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers, labels, background });
+  const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, poly, covers: covers2, labels, background });
   return { blob, w: crop.sw, h: crop.sh, settled: rendered.settled !== false };
 }
 var GLYPH = '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1.5 5V1.5H5M9 1.5h3.5V5M12.5 9v3.5H9M5 12.5H1.5V9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -31861,7 +31872,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     const paint2 = () => rows2.forEach((row, k) => {
       if (row.style) row.style.backgroundColor = k === active2 ? "rgb(213, 218, 223)" : "";
     });
-    const labelOf3 = (link) => {
+    const labelOf4 = (link) => {
       if (link.type === "page") return link.title;
       try {
         const text2 = String(host.pullBlock(link.uid)?.string ?? "").replace(/\s+/g, " ").trim();
@@ -31887,7 +31898,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
       }
       const inner2 = doc.createElement("div");
       inner2.className = "rm-autocomplete-result";
-      inner2.textContent = labelOf3(link);
+      inner2.textContent = labelOf4(link);
       row.append?.(inner2);
       row.addEventListener?.("click", (ev) => {
         ev.preventDefault?.();
@@ -32012,12 +32023,12 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     }
   };
   const stopHover = (el, info) => {
-    const stop2 = (e) => e.stopPropagation();
-    el.addEventListener("mouseover", stop2);
-    el.addEventListener("mouseout", stop2);
+    const stop3 = (e) => e.stopPropagation();
+    el.addEventListener("mouseover", stop3);
+    el.addEventListener("mouseout", stop3);
     info.disposers.push(() => {
-      el.removeEventListener?.("mouseover", stop2);
-      el.removeEventListener?.("mouseout", stop2);
+      el.removeEventListener?.("mouseover", stop3);
+      el.removeEventListener?.("mouseout", stop3);
     });
   };
   const unclaim = (root, info) => {
@@ -32455,7 +32466,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     const e = cache.peek(keys.png);
     return e ? { entry: e, key: keys.png } : null;
   };
-  async function fetchEntry(region, target, keys, alive, covers) {
+  async function fetchEntry(region, target, keys, alive, covers2) {
     let entry = null;
     let entryKey = keys.svg || keys.png;
     if (keys.svg) entry = await cache.get(keys.svg);
@@ -32474,7 +32485,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
       if (!alive()) return { gone: true };
       let rendered;
       try {
-        rendered = await renderRegionCrop({ region, target, cold, doc, api, loadBitmap: loadBitmap2, covers: covers?.length ? covers : void 0 });
+        rendered = await renderRegionCrop({ region, target, cold, doc, api, loadBitmap: loadBitmap2, covers: covers2?.length ? covers2 : void 0 });
       } catch (error) {
         console.warn("[plexus] crop failed", error);
         rendered = { error: "render-failed" };
@@ -32574,7 +32585,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
     if (mode === "image" && btn.closest?.(".plexus-portal.plexus-embed")) mode = "thumbnail";
     return mode;
   };
-  const labelOf2 = (region, elements) => {
+  const labelOf3 = (region, elements) => {
     try {
       const src = host.labelSource?.(region.drawingUid) ?? { string: "", pageTitle: null };
       return regionLabel({
@@ -32828,7 +32839,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
       const override = overrideOf(ctx, uid, s);
       const mode = modeFor(btn, ctx, override, s);
       const capState = captionOf2(ctx, override, s);
-      const label = labelOf2(region);
+      const label = labelOf3(region);
       btn.setAttribute(CLAIMED, "1");
       btn.setAttribute("data-plexus-owner", "roam-plexus");
       btn.classList.add("plexus-hidden");
@@ -32985,9 +32996,9 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
           console.warn("[plexus] resize failed", error);
         }
       };
-      const nudgeWidth = (img, key, shift2) => {
+      const nudgeWidth = (img, key, shift3) => {
         const current19 = img?.getBoundingClientRect?.().width || info.w;
-        const next = keyWidth(current19, key, { shift: shift2 });
+        const next = keyWidth(current19, key, { shift: shift3 });
         if (next == null || !img) return false;
         img.style.width = `${next}px`;
         img.style.height = "auto";
@@ -33024,7 +33035,7 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
         } catch {
           others = [];
         }
-        const regions = others.filter((r) => r?.uid && r.uid !== uid && r.region?.supported && !isImageKind2(r.region.kind) && !RESERVED_KINDS.includes(r.region.kind)).slice(0, 200).map((r) => ({ uid: r.uid, label: labelOf2(r.region, drawing?.elements) }));
+        const regions = others.filter((r) => r?.uid && r.uid !== uid && r.region?.supported && !isImageKind2(r.region.kind) && !RESERVED_KINDS.includes(r.region.kind)).slice(0, 200).map((r) => ({ uid: r.uid, label: labelOf3(r.region, drawing?.elements) }));
         return viewChoices({ frames: frameChoices(drawing?.elements ?? []), regions, current: pickNow() ?? showValueOf(freshOverride(info)) });
       };
       const keepPick = async () => {
@@ -33416,11 +33427,11 @@ function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen, onRev
         const block = host.pullBlock(uid);
         const region = block ? parseRegion(block.string) : null;
         if (!region) return { label, error: "Region not found" };
-        label = labelOf2(region);
+        label = labelOf3(region);
         if (!region.supported || RESERVED_KINDS.includes(region.kind)) return { label, error: "Region unavailable" };
         const target = resolveRegionTarget(host, region);
         if (target.error) return { label, error: target.error };
-        if (target.drawing?.elements) label = labelOf2(region, target.drawing.elements);
+        if (target.drawing?.elements) label = labelOf3(region, target.drawing.elements);
         const keys = keysFor(uid, region, target);
         const s = settings();
         const hot = hotEntry(region, target, keys, s);
@@ -33782,7 +33793,7 @@ function renderSceneSvg(elements, appState = {}, opts = {}) {
     view2 = grow([opts.rect.x, opts.rect.y, opts.rect.x + opts.rect.width, opts.rect.y + opts.rect.height], margin);
   } else {
     if (Array.isArray(opts.ids)) {
-      const want = new Set(opts.ids.filter((id61) => visible.has(id61)));
+      const want = new Set(opts.ids.filter((id63) => visible.has(id63)));
       for (const el of pool) if (el.frameId && want.has(el.frameId) && !isFrame3(el)) want.add(el.id);
       for (const el of pool) if (el.containerId && want.has(el.containerId)) want.add(el.id);
       picked = pool.filter((el) => want.has(el.id));
@@ -33815,12 +33826,12 @@ function renderSceneSvg(elements, appState = {}, opts = {}) {
     const style = el.fillStyle;
     if (style !== "hachure" && style !== "cross-hatch" && style !== "zigzag" && style !== "zigzag-line") return color;
     const cross3 = style === "cross-hatch";
-    const id61 = `${cross3 ? "cross" : "hatch"}-${slug2(color)}`;
-    if (!defs.has(id61)) {
+    const id63 = `${cross3 ? "cross" : "hatch"}-${slug2(color)}`;
+    if (!defs.has(id63)) {
       const line = (x1, y1, x2, y2) => `<line${attrs({ x1, y1, x2, y2, stroke: color, "stroke-width": 1.5 })}/>`;
-      defs.set(id61, `<pattern${attrs({ id: id61, patternUnits: "userSpaceOnUse", width: 8, height: 8, patternTransform: "rotate(-45)" })}>${line(0, 0, 0, 8)}${cross3 ? line(0, 0, 8, 0) : ""}</pattern>`);
+      defs.set(id63, `<pattern${attrs({ id: id63, patternUnits: "userSpaceOnUse", width: 8, height: 8, patternTransform: "rotate(-45)" })}>${line(0, 0, 0, 8)}${cross3 ? line(0, 0, 8, 0) : ""}</pattern>`);
     }
-    return `url(#${id61})`;
+    return `url(#${id63})`;
   }
   const lineStyle = (el) => {
     const sw = Math.max(0.5, num14(el.strokeWidth, 2));
@@ -33956,9 +33967,9 @@ function renderSceneSvg(elements, appState = {}, opts = {}) {
     if (!piece) continue;
     if (el.frameId && frameIds.has(el.frameId) && clipFrames) {
       const frame2 = byId.get(el.frameId);
-      const id61 = `clip-${slug2(frame2.id)}`;
-      if (!defs.has(id61)) defs.set(id61, `<clipPath id="${esc3(id61)}"><rect${attrs({ x: frame2.x, y: frame2.y, width: Math.abs(num14(frame2.width)), height: Math.abs(num14(frame2.height)) })}/></clipPath>`);
-      piece = `<g clip-path="url(#${id61})">${piece}</g>`;
+      const id63 = `clip-${slug2(frame2.id)}`;
+      if (!defs.has(id63)) defs.set(id63, `<clipPath id="${esc3(id63)}"><rect${attrs({ x: frame2.x, y: frame2.y, width: Math.abs(num14(frame2.width)), height: Math.abs(num14(frame2.height)) })}/></clipPath>`);
+      piece = `<g clip-path="url(#${id63})">${piece}</g>`;
     }
     content += piece;
   }
@@ -34080,7 +34091,7 @@ function createRenderRef({
       const pad3 = finite10(padding) ? padding : region.pad ?? DEFAULT_PAD;
       if (region.kind === "area" || region.kind === "group") {
         const wanted = region.kind === "area" ? region.ids : liveElements(elements).filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
-        ids = withoutMarkerIds(elements, wanted.filter((id61) => live6.has(id61)));
+        ids = withoutMarkerIds(elements, wanted.filter((id63) => live6.has(id63)));
         if (!ids.length) return fail("NOT_FOUND", "Nothing from that region is in the drawing");
         opts.padding = pad3;
       } else if (region.kind === "frame" || region.kind === "cframe") {
@@ -34130,9 +34141,9 @@ function createRenderRef({
       const live6 = new Map(liveElements(elements).map((el) => [el.id, el]));
       if (region.kind === "area" || region.kind === "group") {
         const wanted = region.kind === "area" ? region.ids : liveElements(elements).filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
-        const ids = withoutMarkerIds(elements, wanted.filter((id61) => live6.has(id61)));
+        const ids = withoutMarkerIds(elements, wanted.filter((id63) => live6.has(id63)));
         if (!ids.length) return fail("NOT_FOUND", "Nothing from that region is in the drawing");
-        if (missingImage(ids.map((id61) => live6.get(id61)))) return null;
+        if (missingImage(ids.map((id63) => live6.get(id63)))) return null;
         opts.ids = ids;
         opts.padding = pad3;
       } else if (region.kind === "frame" || region.kind === "cframe") {
@@ -34690,7 +34701,7 @@ function createRegionGalleryRenderer({
   refreshMs = REFRESH_MS,
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   IntersectionObserverImpl = globalThis.IntersectionObserver
 } = {}) {
   const infos = /* @__PURE__ */ new Set();
@@ -35133,7 +35144,7 @@ function createSketchLogRenderer({
   refreshMs = REFRESH_MS2,
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   IntersectionObserverImpl = globalThis.IntersectionObserver
 } = {}) {
   const infos = /* @__PURE__ */ new Set();
@@ -36339,24 +36350,24 @@ function flipUnits(elements, selectedIds, { pull: pull2 = null } = {}) {
   const byId = new Map(live6.map((el) => [el.id, el]));
   const units = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id61 of selectedIds ?? []) {
-    let el = byId.get(id61);
+  for (const id63 of selectedIds ?? []) {
+    let el = byId.get(id63);
     if (!el) continue;
     if (el.type === "text" && el.containerId) el = containerOf(live6, el) ?? null;
     if (!el || !canCarry(el)) continue;
-    const group61 = outerGroup2(el);
+    const group63 = outerGroup2(el);
     let main = el;
-    if (group61) {
-      const members = live6.filter((m) => m.groupIds?.includes(group61) && canCarry(m) && !(m.type === "text" && m.containerId));
+    if (group63) {
+      const members = live6.filter((m) => m.groupIds?.includes(group63) && canCarry(m) && !(m.type === "text" && m.containerId));
       main = members.find((m) => {
         const back = backOf(all, m, { pull: pull2 });
         return back && back.kind !== "blocked" && back.kind !== "region";
       }) ?? members.reduce((best, m) => area(m) > area(best) ? m : best, members[0] ?? el);
     }
-    const key = group61 ? `g:${group61}` : main.id;
+    const key = group63 ? `g:${group63}` : main.id;
     if (seen.has(key)) continue;
     seen.add(key);
-    units.push({ id: main.id, el: main, group: group61, back: backOf(all, main, { pull: pull2 }) });
+    units.push({ id: main.id, el: main, group: group63, back: backOf(all, main, { pull: pull2 }) });
   }
   return units;
 }
@@ -36612,7 +36623,7 @@ function fitPatches(elements, frames, padding = 24) {
   for (const f of frames) {
     const current19 = byId.get(f.id);
     if (!current19 || !isFrame4(current19) || current19.locked) continue;
-    const box2 = boundsOf3([...unitIds(elements, current19)].map((id61) => byId.get(id61)).filter(Boolean));
+    const box2 = boundsOf3([...unitIds(elements, current19)].map((id63) => byId.get(id63)).filter(Boolean));
     if (!box2) {
       skipped2 += 1;
       continue;
@@ -36655,9 +36666,9 @@ function tidyPatches(elements, ordered, columns = 3, gap = 80) {
     const dy = slot.y - num15(f.y);
     if (!Number.isFinite(dx) || !Number.isFinite(dy) || dx === 0 && dy === 0) continue;
     out.set(f.id, translate(f, dx, dy));
-    for (const id61 of unitIds(elements, f)) {
-      const el = byId.get(id61);
-      if (el && !el.locked && !out.has(id61)) out.set(id61, translate(el, dx, dy));
+    for (const id63 of unitIds(elements, f)) {
+      const el = byId.get(id63);
+      if (el && !el.locked && !out.has(id63)) out.set(id63, translate(el, dx, dy));
     }
   }
   return out;
@@ -37230,11 +37241,11 @@ function installOutlineMarks({
   const later = idle ?? ((fn) => {
     const ric = win?.requestIdleCallback;
     if (typeof ric === "function") {
-      const id62 = ric.call(win, fn, { timeout: 1500 });
-      return () => win.cancelIdleCallback?.(id62);
+      const id64 = ric.call(win, fn, { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id64);
     }
-    const id61 = typeof win?.setTimeout === "function" ? win.setTimeout(fn, 50) : globalThis.setTimeout(fn, 50);
-    return () => typeof win?.clearTimeout === "function" ? win.clearTimeout(id61) : globalThis.clearTimeout(id61);
+    const id63 = typeof win?.setTimeout === "function" ? win.setTimeout(fn, 50) : globalThis.setTimeout(fn, 50);
+    return () => typeof win?.clearTimeout === "function" ? win.clearTimeout(id63) : globalThis.clearTimeout(id63);
   });
   const marks = /* @__PURE__ */ new Set();
   let observer = null;
@@ -37536,7 +37547,7 @@ function installOutlineMarks({
     sweepAll = true;
     schedule();
   };
-  const stop2 = () => {
+  const stop3 = () => {
     observer?.disconnect?.();
     observer = null;
     offIndex?.();
@@ -37550,7 +37561,7 @@ function installOutlineMarks({
   };
   const sync2 = () => {
     if (enabled2()) start();
-    else stop2();
+    else stop3();
   };
   sync2();
   return {
@@ -37559,7 +37570,7 @@ function installOutlineMarks({
     stats: () => ({ ...stats }),
     dispose() {
       if (disposed) return;
-      stop2();
+      stop3();
       disposed = true;
     }
   };
@@ -37585,9 +37596,9 @@ function startOutlineMarks({
   const view2 = doc?.defaultView ?? null;
   const win = {
     setTimeout: (fn, ms) => typeof view2?.setTimeout === "function" ? view2.setTimeout(fn, ms) : globalThis.setTimeout(fn, ms),
-    clearTimeout: (id61) => typeof view2?.clearTimeout === "function" ? view2.clearTimeout(id61) : globalThis.clearTimeout(id61),
+    clearTimeout: (id63) => typeof view2?.clearTimeout === "function" ? view2.clearTimeout(id63) : globalThis.clearTimeout(id63),
     setInterval: (fn, ms) => typeof view2?.setInterval === "function" ? view2.setInterval(fn, ms) : globalThis.setInterval(fn, ms),
-    clearInterval: (id61) => typeof view2?.clearInterval === "function" ? view2.clearInterval(id61) : globalThis.clearInterval(id61)
+    clearInterval: (id63) => typeof view2?.clearInterval === "function" ? view2.clearInterval(id63) : globalThis.clearInterval(id63)
   };
   const wait = () => new Promise((resolve) => {
     const ric = view2?.requestIdleCallback;
@@ -37681,8 +37692,8 @@ function uidOfMarked(el) {
   const inputs = block.querySelectorAll('[id^="block-input-"]');
   for (const input of inputs) {
     if (typeof el.contains === "function" && el.contains(input)) continue;
-    const id61 = typeof input?.id === "string" ? input.id : "";
-    if (id61.startsWith("block-input-")) return id61.slice(-9);
+    const id63 = typeof input?.id === "string" ? input.id : "";
+    if (id63.startsWith("block-input-")) return id63.slice(-9);
   }
   return "";
 }
@@ -37734,8 +37745,8 @@ function createSettingsNotifier({ read, notify }) {
     return out;
   };
 }
-var KEY_OF = new Map(Object.entries(SETTING_IDS).map(([key, id61]) => [id61, key]));
-var settingKey = (id61) => KEY_OF.get(id61) ?? id61;
+var KEY_OF = new Map(Object.entries(SETTING_IDS).map(([key, id63]) => [id63, key]));
+var settingKey = (id63) => KEY_OF.get(id63) ?? id63;
 
 // src/view/spotlight.js
 function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
@@ -37763,7 +37774,7 @@ function showSpotlight({ rect, doc, durationMs = 1400, motion = true }) {
 function selectedList(selectedIds) {
   if (Array.isArray(selectedIds)) return selectedIds;
   if (selectedIds instanceof Set) return [...selectedIds];
-  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id61) => selectedIds[id61]);
+  if (selectedIds && typeof selectedIds === "object") return Object.keys(selectedIds).filter((id63) => selectedIds[id63]);
   return [];
 }
 function indexElements(elements) {
@@ -37819,19 +37830,19 @@ function focusKeptIds(elements, selectedIds, depth) {
   const kept = [];
   const seen = /* @__PURE__ */ new Set();
   const queue = [];
-  const enqueue = (id61, dist6) => {
-    if (typeof id61 !== "string" || seen.has(id61)) return;
-    if (!isLive2(byId.get(id61))) return;
-    seen.add(id61);
-    kept.push(id61);
+  const enqueue = (id63, dist6) => {
+    if (typeof id63 !== "string" || seen.has(id63)) return;
+    if (!isLive2(byId.get(id63))) return;
+    seen.add(id63);
+    kept.push(id63);
     queue.push(dist6);
   };
-  for (const id61 of selectedList(selectedIds)) enqueue(id61, 0);
+  for (const id63 of selectedList(selectedIds)) enqueue(id63, 0);
   for (let i = 0; i < queue.length; i++) {
     if (queue[i] >= max) continue;
     const el = byId.get(kept[i]);
     if (!el) continue;
-    for (const id61 of hopTargets(el, byId)) enqueue(id61, queue[i] + 1);
+    for (const id63 of hopTargets(el, byId)) enqueue(id63, queue[i] + 1);
   }
   appendBoundText(kept, seen, byId);
   return kept;
@@ -37982,8 +37993,8 @@ function showFocusVeil({ doc, getHoles, subscribe: subscribe2 }) {
 function showTodoVeil({ doc, elements, textOf: textOf2, rectOf: rectOf3, subscribe: subscribe2 }) {
   const getHoles = () => {
     const holes = [];
-    for (const id61 of todoKeptIds(elements, textOf2)) {
-      const rect = typeof rectOf3 === "function" ? rectOf3(id61) : null;
+    for (const id63 of todoKeptIds(elements, textOf2)) {
+      const rect = typeof rectOf3 === "function" ? rectOf3(id63) : null;
       if (rect) holes.push(rect);
     }
     return holes;
@@ -38365,7 +38376,7 @@ function diffScenes(then, now) {
     else if (signatureOf(old) !== signatureOf(el)) out.changed.push(el.id);
     else out.same.push(el.id);
   }
-  for (const id61 of before.keys()) if (!seen.has(id61)) out.removed.push(id61);
+  for (const id63 of before.keys()) if (!seen.has(id63)) out.removed.push(id63);
   return out;
 }
 function sceneAsOf(current19, entries2, index = 0) {
@@ -38374,9 +38385,9 @@ function sceneAsOf(current19, entries2, index = 0) {
   const added = /* @__PURE__ */ new Set();
   for (const entry of list2) {
     for (const old of entry?.before ?? []) before.set(old.id, old);
-    for (const id61 of entry?.added ?? []) added.add(id61);
+    for (const id63 of entry?.added ?? []) added.add(id63);
   }
-  for (const id61 of added) before.delete(id61);
+  for (const id63 of added) before.delete(id63);
   const have = /* @__PURE__ */ new Set();
   const out = [];
   for (const el of current19 ?? []) {
@@ -38534,9 +38545,9 @@ function createWriteGuard({ toaster: toaster2, ringSize = 5, maxDrawings = MAX_D
     const added = /* @__PURE__ */ new Set();
     for (const entry of entries2) {
       for (const old of entry.before) before.set(old.id, old);
-      for (const id61 of entry.added) added.add(id61);
+      for (const id63 of entry.added) added.add(id63);
     }
-    for (const id61 of added) before.delete(id61);
+    for (const id63 of added) before.delete(id63);
     const current19 = app.getSceneElementsIncludingDeleted?.() ?? [];
     const byId = new Map(current19.map((e) => [e?.id, e]));
     const stamp4 = Date.now();
@@ -38620,12 +38631,12 @@ function galleryRows(rows2, limit = GALLERY_CAP2) {
     if (dt !== 0) return dt;
     return String(a?.uid ?? "").localeCompare(String(b?.uid ?? ""));
   });
-  const capped = sorted.slice(0, Math.max(0, limit));
-  const titles = capped.map((row) => String(row?.pageTitle ?? "").trim());
+  const capped2 = sorted.slice(0, Math.max(0, limit));
+  const titles = capped2.map((row) => String(row?.pageTitle ?? "").trim());
   const counts = /* @__PURE__ */ new Map();
   for (const title of titles) counts.set(title, (counts.get(title) || 0) + 1);
   const seen = /* @__PURE__ */ new Map();
-  return capped.map((row, i) => {
+  return capped2.map((row, i) => {
     const title = titles[i];
     const base3 = title || "Drawing";
     const n = (seen.get(title) || 0) + 1;
@@ -38676,7 +38687,7 @@ var MAX_KEYS = 2e3;
 var TAB_IDS = Object.freeze(["all", "drawings", "frames", "images", "icons", "library"]);
 var finite11 = (n) => typeof n === "number" && Number.isFinite(n);
 var num17 = (n, d = 0) => finite11(Number(n)) ? Number(n) : d;
-var itemKey = (kind, id61) => `${kind}:${id61}`;
+var itemKey = (kind, id63) => `${kind}:${id63}`;
 var wordsOf = (query) => String(query ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
 function matchesWords(item, words) {
   if (!words.length) return true;
@@ -38968,7 +38979,7 @@ function pageShapeRows(library, shapes2) {
   });
 }
 function builtinShapeRows(lib) {
-  const id61 = String(lib?.id ?? "");
+  const id63 = String(lib?.id ?? "");
   const name = String(lib?.name ?? "");
   const version = String(lib?.version ?? "1");
   const useIndex = typeof lib?.getIndex === "function";
@@ -38979,7 +38990,7 @@ function builtinShapeRows(lib) {
     const shapeId = item.id != null ? String(item.id) : String(i);
     const hasElements = Array.isArray(item.elements) && item.elements.length > 0;
     const n = hasElements ? item.elements.length : 0;
-    const rowId = `bi-${id61}-${shapeId}`;
+    const rowId = `bi-${id63}-${shapeId}`;
     const keywords = Array.isArray(item.keywords) ? item.keywords : [];
     const category = item.category ?? null;
     const kwText = keywords.length ? ` ${keywords.join(" ")}` : "";
@@ -38993,7 +39004,7 @@ function builtinShapeRows(lib) {
       rev: `${version}|${num17(item.created, i)}|${label}`,
       elements: hasElements ? item.elements : null,
       source: "builtin",
-      builtinId: id61,
+      builtinId: id63,
       builtinVersion: version,
       shapeId,
       category,
@@ -39200,12 +39211,12 @@ function dropScenePoint(state, rect, clientX, clientY) {
   const p = viewportToScene({ x: clientX, y: clientY, appState: { ...state ?? {}, offsetLeft: num17(rect?.left), offsetTop: num17(rect?.top) } });
   return finite11(p.x) && finite11(p.y) ? p : null;
 }
-function renameLibraryItem(items, id61, rawName) {
+function renameLibraryItem(items, id63, rawName) {
   const name = cleanName(rawName);
-  if (!name || id61 == null || !Array.isArray(items)) return null;
+  if (!name || id63 == null || !Array.isArray(items)) return null;
   let hit = false;
   const next = items.map((item) => {
-    if (item?.id !== id61) return item;
+    if (item?.id !== id63) return item;
     hit = true;
     return { ...item, name };
   });
@@ -39349,8 +39360,8 @@ function spliceAt(string, start, end, text2) {
   const next = `${before}${lead}${add}${trail}${after}`;
   return { string: next, caret: before.length + lead.length + add.length };
 }
-function parseInputId(id61) {
-  const m = /^block-input-(.+)-([A-Za-z0-9_-]{9})$/.exec(str2(id61));
+function parseInputId(id63) {
+  const m = /^block-input-(.+)-([A-Za-z0-9_-]{9})$/.exec(str2(id63));
   return m ? { windowId: m[1], uid: m[2] } : null;
 }
 function mainPlacement(rect, viewport = {}) {
@@ -39557,7 +39568,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
   const tabList = () => {
     const list2 = everyTab().filter((t) => where === "main" || !t.mainOnly);
     if (!onlyIds) return list2;
-    return onlyIds.map((id61) => list2.find((t) => t.id === id61)).filter(Boolean);
+    return onlyIds.map((id63) => list2.find((t) => t.id === id63)).filter(Boolean);
   };
   const panes = /* @__PURE__ */ new Map();
   const buttons = /* @__PURE__ */ new Map();
@@ -39790,14 +39801,14 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     }
     return pane;
   };
-  const show = (id61) => {
-    const t = tabList().find((x) => x.id === id61);
+  const show = (id63) => {
+    const t = tabList().find((x) => x.id === id63);
     if (!t || dead2) return false;
-    active2 = id61;
-    if (where !== "main") persist2({ active: id61 });
+    active2 = id63;
+    if (where !== "main") persist2({ active: id63 });
     const pane = renderTab(t);
     for (const [pid, p] of panes) {
-      const on_ = pid === id61;
+      const on_ = pid === id63;
       if (on_) {
         p.removeAttribute?.("hidden");
         removeClass(p, "plexus-sp-pane--off");
@@ -39807,7 +39818,7 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
       }
     }
     for (const [bid, b] of buttons) {
-      const sel = bid === id61;
+      const sel = bid === id63;
       b.setAttribute?.("aria-selected", sel ? "true" : "false");
       b.setAttribute?.("tabindex", sel ? "0" : "-1");
       if (sel) addClass(b, "is-active");
@@ -39816,10 +39827,10 @@ function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 
     try {
       t.onShow?.(pane);
     } catch (error) {
-      warn2(`tab ${id61} show`, error);
+      warn2(`tab ${id63} show`, error);
     }
     try {
-      onTab?.(id61);
+      onTab?.(id63);
     } catch (error) {
       warn2("tab callback", error);
     }
@@ -42151,8 +42162,8 @@ function createMmWriter({ api = globalThis.roamAlphaAPI, withLockFn = withLock, 
       if (excluded) return { ok: false, reason: "excluded", count: uids.size };
       if (expect.count != null && expect.count !== uids.size) return { ok: false, reason: "changed", count: uids.size };
       if (expect.string != null && expect.string !== (tree[":block/string"] ?? "")) return { ok: false, reason: "changed", count: uids.size };
-      for (const id61 of uids) {
-        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
+      for (const id63 of uids) {
+        const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id63]);
         if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return { ok: false, reason: "referenced", count: uids.size };
       }
       await api.data.block.delete({ block: { uid } });
@@ -42540,8 +42551,8 @@ function getPagePDFDimensions(pageSize = "A4", orientation = "landscape", margin
   if (want === "portrait" && w > h) [w, h] = [h, w];
   const m0 = isNum2(margin) && margin > 0 ? margin : 0;
   const m = Math.min(m0, Math.max(0, (Math.min(w, h) - 1) / 2));
-  const round7 = (n) => Math.round(n * 100) / 100;
-  return { width: round7(w), height: round7(h), contentWidth: round7(w - 2 * m), contentHeight: round7(h - 2 * m), margin: round7(m), orientation: w >= h ? "landscape" : "portrait" };
+  const round8 = (n) => Math.round(n * 100) / 100;
+  return { width: round8(w), height: round8(h), contentWidth: round8(w - 2 * m), contentHeight: round8(h - 2 * m), margin: round8(m), orientation: w >= h ? "landscape" : "portrait" };
 }
 var latin1 = (text2) => {
   const out = new Uint8Array(text2.length);
@@ -43200,7 +43211,7 @@ function createPDF(pages, opts = {}) {
     const page = pageInput(raw, index);
     const images = /* @__PURE__ */ new Map();
     const xobjects = [];
-    const states5 = /* @__PURE__ */ new Map();
+    const states6 = /* @__PURE__ */ new Map();
     const fonts = /* @__PURE__ */ new Set();
     let content = [];
     let box2;
@@ -43210,8 +43221,8 @@ function createPDF(pages, opts = {}) {
       const s = Math.round(Math.max(0, Math.min(1, strokeA)) * 1e3) / 1e3;
       if (f >= 1 && s >= 1) return "";
       const key = `${f}/${s}`;
-      if (!states5.has(key)) states5.set(key, `GS${states5.size + 1}`);
-      return `/${states5.get(key)} gs`;
+      if (!states6.has(key)) states6.set(key, `GS${states6.size + 1}`);
+      return `/${states6.get(key)} gs`;
     };
     const addImage = (spec) => {
       const made = rasterObject(spec);
@@ -43284,7 +43295,7 @@ function createPDF(pages, opts = {}) {
     const fontList = [...fonts];
     if (fontList.length) res.push(`/Font << ${fontList.map((f) => `/${f} ${fontObjs[f]} 0 R`).join(" ")} >>`);
     if (xobjects.length) res.push(`/XObject << ${xobjects.map(([nm, n]) => `/${nm} ${n} 0 R`).join(" ")} >>`);
-    if (states5.size) res.push(`/ExtGState << ${[...states5].map(([key, nm]) => {
+    if (states6.size) res.push(`/ExtGState << ${[...states6].map(([key, nm]) => {
       const [f, s] = key.split("/");
       return `/${nm} << /Type /ExtGState /ca ${f} /CA ${s} >>`;
     }).join(" ")} >>`);
@@ -43664,8 +43675,8 @@ function buildConnections(shapes2, pairs, opts, newId) {
 var chainPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [i, i + 1]);
 var hubPairs = (n) => Array.from({ length: Math.max(0, n - 1) }, (_, i) => [0, i + 1]);
 function orderedShapes(units, { order = "selection", selectionIds: selectionIds2 = [] } = {}) {
-  const rank = new Map((selectionIds2 || []).map((id61, i) => [id61, i]));
-  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id61) => rank.get(id61) ?? Infinity)) })).filter((it) => it.el);
+  const rank = new Map((selectionIds2 || []).map((id63, i) => [id63, i]));
+  const items = (units || []).map((u) => ({ el: representative(u), at: Math.min(...u.ids.map((id63) => rank.get(id63) ?? Infinity)) })).filter((it) => it.el);
   const cx = (el) => centerOf(el)[0];
   const cy = (el) => centerOf(el)[1];
   if (order === "x") items.sort((p, q) => cx(p.el) - cx(q.el) || cy(p.el) - cy(q.el));
@@ -44240,7 +44251,7 @@ function reroute(el, byId, prev, sId, eId) {
     if (routed) return routed;
   }
   const next = abs.map((p) => [...p]);
-  const shift2 = (target, index) => {
+  const shift3 = (target, index) => {
     const old = prev.get(target.id);
     if (!old) return;
     const [ax2, ay2] = centerOf(target);
@@ -44248,8 +44259,8 @@ function reroute(el, byId, prev, sId, eId) {
     next[index][0] += ax2 - bx;
     next[index][1] += ay2 - by;
   };
-  if (sOk) shift2(s, 0);
-  if (eOk) shift2(e, next.length - 1);
+  if (sOk) shift3(s, 0);
+  if (eOk) shift3(e, next.length - 1);
   if (next.every((p, i) => p[0] === abs[i][0] && p[1] === abs[i][1])) return null;
   return withAbsPoints(el, next);
 }
@@ -44504,10 +44515,10 @@ function placedSize({ naturalWidth, naturalHeight, width, height, scale }) {
   if (fin5(scale)) return { width: nw * scale, height: nh * scale };
   return fitSize(nw, nh);
 }
-function imageElement({ id: id61, fileId, x, y, width, height, anchor = "top-left", link = null, customData = null }) {
+function imageElement({ id: id63, fileId, x, y, width, height, anchor = "top-left", link = null, customData = null }) {
   const o = anchoredOrigin(x, y, width, height, anchor);
   return {
-    ...baseElement(id61, "image", o.x, o.y, width, height),
+    ...baseElement(id63, "image", o.x, o.y, width, height),
     strokeColor: "transparent",
     fileId,
     status: "saved",
@@ -44674,8 +44685,8 @@ function expandGroupUnits(live6, unitIds2) {
   let grew = true;
   while (grew) {
     grew = false;
-    for (const id61 of [...units]) {
-      const gids = byId.get(id61)?.groupIds;
+    for (const id63 of [...units]) {
+      const gids = byId.get(id63)?.groupIds;
       const outer = Array.isArray(gids) && gids.length ? gids[gids.length - 1] : null;
       if (!outer || seen.has(outer)) continue;
       seen.add(outer);
@@ -44688,10 +44699,10 @@ function expandGroupUnits(live6, unitIds2) {
     }
   }
   const frames = /* @__PURE__ */ new Set();
-  for (const id61 of units) {
-    const el = byId.get(id61);
+  for (const id63 of units) {
+    const el = byId.get(id63);
     if (isFrameEl2(el)) return { error: "A frame cannot be grouped" };
-    if (!listed.has(id61) && el.locked) return { error: `Element ${id61} is locked and sits in a group with the listed elements` };
+    if (!listed.has(id63) && el.locked) return { error: `Element ${id63} is locked and sits in a group with the listed elements` };
     frames.add(el.frameId ?? null);
   }
   if (frames.size > 1) return { error: "Elements in different frames cannot be grouped" };
@@ -44847,7 +44858,7 @@ function createSceneWatch({ keys, track: track2 }) {
       const changedIds = [];
       if (trackSet && elements !== scanned) {
         const now = versionsOf2(elements);
-        for (const id61 of /* @__PURE__ */ new Set([...now.keys(), ...prevVersions?.keys() ?? []])) if (now.get(id61) !== prevVersions?.get(id61)) changedIds.push(id61);
+        for (const id63 of /* @__PURE__ */ new Set([...now.keys(), ...prevVersions?.keys() ?? []])) if (now.get(id63) !== prevVersions?.get(id63)) changedIds.push(id63);
         prevVersions = now;
         scanned = elements;
       }
@@ -44880,8 +44891,8 @@ function imageBox(natural, { width, height } = {}) {
   if (h) return { width: nat ? h * nat.width / nat.height : h / 0.75, height: h };
   return nat ? fitSize(nat.width, nat.height) : { width: 480, height: 360 };
 }
-function newImageElement({ id: id61, fileId, url = null, center, box: box2 }) {
-  const el = placedImage({ elementId: id61, fileId, url: url || "x", x: center.x - box2.width / 2, y: center.y - box2.height / 2, width: box2.width, height: box2.height });
+function newImageElement({ id: id63, fileId, url = null, center, box: box2 }) {
+  const el = placedImage({ elementId: id63, fileId, url: url || "x", x: center.x - box2.width / 2, y: center.y - box2.height / 2, width: box2.width, height: box2.height });
   if (!url) delete el.customData;
   return el;
 }
@@ -45687,8 +45698,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   const created = [];
   const groups = [];
   let selection = null;
-  const get = (id61) => {
-    const el = work.get(id61);
+  const get = (id63) => {
+    const el = work.get(id63);
     return el && !el.isDeleted ? el : null;
   };
   const resolve = (ref) => typeof ref === "string" ? clientIds.get(ref) ?? ref : null;
@@ -45696,13 +45707,13 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     work.set(el.id, el);
     touched.add(el.id);
   };
-  const edit = (id61, patch) => {
-    const el = work.get(id61);
+  const edit = (id63, patch) => {
+    const el = work.get(id63);
     put({ ...el, ...patch });
-    return work.get(id61);
+    return work.get(id63);
   };
-  const labelOf2 = (id61) => {
-    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id61) return el;
+  const labelOf3 = (id63) => {
+    for (const el of work.values()) if (!el.isDeleted && el.type === "text" && el.containerId === id63) return el;
     return null;
   };
   const addBound = (targetId, entry) => {
@@ -45710,22 +45721,22 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const list2 = (t.boundElements || []).filter((b) => b.id !== entry.id);
     edit(targetId, { boundElements: [...list2, entry] });
   };
-  const dropBound = (targetId, id61) => {
+  const dropBound = (targetId, id63) => {
     const t = work.get(targetId);
-    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id61)) return;
-    const list2 = t.boundElements.filter((b) => b.id !== id61);
+    if (!t || !Array.isArray(t.boundElements) || !t.boundElements.some((b) => b.id === id63)) return;
+    const list2 = t.boundElements.filter((b) => b.id !== id63);
     edit(targetId, { boundElements: list2.length ? list2 : null });
   };
   const placeLabel = (owner) => {
-    const label = labelOf2(owner.id);
+    const label = labelOf3(owner.id);
     if (!label) return;
     const pos3 = owner.type === "arrow" ? arrowLabelRect(owner, label.width, label.height) : computeBoundTextPosition(owner, label);
     if (fin6(pos3.x) && fin6(pos3.y)) edit(label.id, { x: pos3.x, y: pos3.y });
   };
   const frameFor = (ref, fail6) => {
     if (ref === null) return null;
-    const id61 = resolve(ref);
-    const f = id61 && get(id61);
+    const id63 = resolve(ref);
+    const f = id63 && get(id63);
     if (!f || f.type !== "frame") {
       fail6(`frameId ${ref} is not a frame in this drawing`);
       return void 0;
@@ -45943,8 +45954,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     created.push({ ...spec.id !== void 0 ? { clientId: spec.id } : {}, id: el.id, ...labelEl ? { labelId: labelEl.id } : {} });
   };
   const doUpdate = (op, fail6) => {
-    const id61 = resolve(op.id);
-    const el = id61 && get(id61);
+    const id63 = resolve(op.id);
+    const el = id63 && get(id63);
     if (!el) return fail6(`No element ${op.id}`);
     if (!isPlain2(op.set) || !Object.keys(op.set).length) return fail6("set must be an object with at least one field");
     const set = op.set;
@@ -45963,7 +45974,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (set.roundness !== void 0 && !ROUNDABLE.has(el.type)) return fail6("roundness is for rectangles, diamonds, lines and arrows");
     if ((set.startArrowhead !== void 0 || set.endArrowhead !== void 0) && el.type !== "arrow") return fail6("startArrowhead and endArrowhead are for arrows only");
     const textStyle = textStyleOf(set);
-    const styled = Object.keys(textStyle).length ? el.type === "text" ? el : labelOf2(el.id) : null;
+    const styled = Object.keys(textStyle).length ? el.type === "text" ? el : labelOf3(el.id) : null;
     if (Object.keys(textStyle).length && !styled) return fail6("fontFamily, textAlign and verticalAlign are for text, or for a shape or arrow that has a label");
     if (el.type === "text" && (set.width !== void 0 || set.height !== void 0)) return fail6("text sizes itself; leave out width and height");
     if (el.type === "text" && el.containerId && (set.x !== void 0 || set.y !== void 0)) return fail6("a label follows its container; move the container");
@@ -46015,7 +46026,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       if (owner) placeLabel(owner);
     }
     if (next2.type !== "text") {
-      const label = labelOf2(next2.id);
+      const label = labelOf3(next2.id);
       if (label) {
         const follow = {};
         if (set.frameId !== void 0) follow.frameId = next2.frameId;
@@ -46028,12 +46039,12 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doDelete = (op, fail6) => {
-    const id61 = resolve(op.id);
-    const el = id61 && get(id61);
+    const id63 = resolve(op.id);
+    const el = id63 && get(id63);
     if (!el) return fail6(`No element ${op.id}`);
     if (el.locked) return fail6(`Element ${op.id} is locked; set locked to false first`);
     const doomed = [el.id];
-    const label = el.type !== "text" ? labelOf2(el.id) : null;
+    const label = el.type !== "text" ? labelOf3(el.id) : null;
     if (label) doomed.push(label.id);
     for (const gone2 of doomed) {
       edit(gone2, { isDeleted: true });
@@ -46055,8 +46066,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
   };
   const doMove = (op, fail6) => {
-    const id61 = resolve(op.id);
-    const el = id61 && get(id61);
+    const id63 = resolve(op.id);
+    const el = id63 && get(id63);
     if (!el) return fail6(`No element ${op.id}`);
     if (!fin6(op.dx) || !fin6(op.dy)) return fail6("dx and dy must be finite numbers");
     if (el.locked) return fail6(`Element ${op.id} is locked; set locked to false first`);
@@ -46108,8 +46119,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     created.push({ ...op.id !== void 0 ? { clientId: op.id } : {}, id: el.id });
   };
   const doImageMeta = (op, fail6) => {
-    const id61 = resolve(op.id);
-    const el = id61 && get(id61);
+    const id63 = resolve(op.id);
+    const el = id63 && get(id63);
     if (!el) return fail6(`No element ${op.id}`);
     if (el.type !== "image") return fail6("imageMeta is for image elements");
     if (el.locked) return fail6(`Element ${op.id} is locked; set locked to false first`);
@@ -46120,12 +46131,12 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   };
   const doConnect = (op, fail6) => {
     const a = (() => {
-      const id61 = resolve(op.from);
-      return id61 && get(id61);
+      const id63 = resolve(op.from);
+      return id63 && get(id63);
     })();
     const b = (() => {
-      const id61 = resolve(op.to);
-      return id61 && get(id61);
+      const id63 = resolve(op.to);
+      return id63 && get(id63);
     })();
     if (!a) return fail6(`No element ${op.from}`);
     if (!b) return fail6(`No element ${op.to}`);
@@ -46164,8 +46175,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (!Array.isArray(op.ids) || op.ids.length < 2 || op.ids.length > MAX_READ) return fail6("group needs a list of at least 2 ids");
     const members = /* @__PURE__ */ new Set();
     for (const ref of op.ids) {
-      const id61 = resolve(ref);
-      const el = id61 && get(id61);
+      const id63 = resolve(ref);
+      const el = id63 && get(id63);
       if (!el) return fail6(`No element ${ref}`);
       if (el.type === "text" && el.containerId) return fail6("a label follows its container; group the container");
       if (el.type === "frame" || el.type === "magicframe") return fail6("A frame cannot be grouped");
@@ -46173,14 +46184,14 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       members.add(el.id);
     }
     if (members.size < 2) return fail6("group needs at least 2 different elements");
-    const liveNow = order.map((id61) => work.get(id61)).filter((el) => el && !el.isDeleted);
+    const liveNow = order.map((id63) => work.get(id63)).filter((el) => el && !el.isDeleted);
     const grown = expandGroupUnits(liveNow, members);
     if (grown.error) return fail6(grown.error);
     const groupId = String(makeId2());
-    for (const id61 of grown.members) edit(id61, { groupIds: [...work.get(id61).groupIds || [], groupId] });
-    const placed = gatherMembers(order.map((id61) => work.get(id61)), grown.members);
+    for (const id63 of grown.members) edit(id63, { groupIds: [...work.get(id63).groupIds || [], groupId] });
+    const placed = gatherMembers(order.map((id63) => work.get(id63)), grown.members);
     order.splice(0, order.length, ...placed.elements.map((el) => el.id));
-    for (const id61 of placed.shifted) edit(id61, {});
+    for (const id63 of placed.shifted) edit(id63, {});
     groups.push({ groupId, ids: [...grown.units] });
     selection = [...grown.units];
   };
@@ -46192,8 +46203,8 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     } else {
       if (!Array.isArray(op.ids) || !op.ids.length || op.ids.length > MAX_READ) return fail6("ungroup needs ids or a groupId");
       for (const ref of op.ids) {
-        const id61 = resolve(ref);
-        const el = id61 && get(id61);
+        const id63 = resolve(ref);
+        const el = id63 && get(id63);
         if (!el) return fail6(`No element ${ref}`);
         if (!Array.isArray(el.groupIds) || !el.groupIds.length) return fail6(`Element ${ref} is not in a group`);
         gids.add(el.groupIds[el.groupIds.length - 1]);
@@ -46206,9 +46217,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       hit.push(el.id);
     }
     if (!hit.length) return fail6("No group with that id in this drawing");
-    for (const id61 of hit) edit(id61, { groupIds: work.get(id61).groupIds.filter((g) => !gids.has(g)) });
-    selection = hit.filter((id61) => {
-      const el = work.get(id61);
+    for (const id63 of hit) edit(id63, { groupIds: work.get(id63).groupIds.filter((g) => !gids.has(g)) });
+    selection = hit.filter((id63) => {
+      const el = work.get(id63);
       return !(el.type === "text" && el.containerId);
     });
   };
@@ -46216,9 +46227,9 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     if (!Array.isArray(op.ids) || op.ids.length > MAX_READ) return fail6("ids must be a list");
     const out = [];
     for (const ref of op.ids) {
-      const id61 = resolve(ref);
-      if (!id61 || !get(id61)) return fail6(`No element ${ref}`);
-      out.push(id61);
+      const id63 = resolve(ref);
+      if (!id63 || !get(id63)) return fail6(`No element ${ref}`);
+      out.push(id63);
     }
     selection = out;
   };
@@ -46272,19 +46283,19 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   });
   if (errors.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors };
   const now = Date.now();
-  const stamped = order.filter((id61) => !(createdIds.has(id61) && deletedIds.has(id61))).map((id61) => {
-    const el = work.get(id61);
-    if (!touched.has(id61) || createdIds.has(id61)) return el;
-    const old = original.get(id61);
+  const stamped = order.filter((id63) => !(createdIds.has(id63) && deletedIds.has(id63))).map((id63) => {
+    const el = work.get(id63);
+    if (!touched.has(id63) || createdIds.has(id63)) return el;
+    const old = original.get(id63);
     return { ...el, version: (old.version || 0) + 1, versionNonce: nonce6(), updated: now };
   });
   const next = followBound(source, stamped);
   const followed = next === stamped ? [] : next.filter((el, i) => el !== stamped[i]).map((el) => el.id);
-  const gone = (id61) => createdIds.has(id61) && deletedIds.has(id61);
-  const updated = [.../* @__PURE__ */ new Set([...touched, ...followed])].filter((id61) => !createdIds.has(id61) && !deletedIds.has(id61));
-  const deleted = [...deletedIds].filter((id61) => !createdIds.has(id61));
+  const gone = (id63) => createdIds.has(id63) && deletedIds.has(id63);
+  const updated = [.../* @__PURE__ */ new Set([...touched, ...followed])].filter((id63) => !createdIds.has(id63) && !deletedIds.has(id63));
+  const deleted = [...deletedIds].filter((id63) => !createdIds.has(id63));
   const made = created.filter((c) => !gone(c.id));
-  const chosen = selection ? selection.filter((id61) => !deletedIds.has(id61)) : selection;
+  const chosen = selection ? selection.filter((id63) => !deletedIds.has(id63)) : selection;
   return { next, created: made, updated, deleted, selection: chosen, groups, errors: [] };
 }
 var MAX_SELECTION = 500;
@@ -46422,9 +46433,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (sealed) throw new Error(SEALED);
   };
   const uniqueId = () => {
-    const id61 = String(genId());
-    if (byId.has(id61)) throw new Error(`Duplicate id ${id61}`);
-    return id61;
+    const id63 = String(genId());
+    if (byId.has(id63)) throw new Error(`Duplicate id ${id63}`);
+    return id63;
   };
   const measurer2 = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit3(text2, fontSize, family, maxWidth) {
@@ -46480,9 +46491,9 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (o.customData && !container) el.customData = structuredClone(o.customData);
     return el;
   }
-  const resolve = (id61) => {
-    const el = byId.get(id61);
-    if (!el) throw new Error(`Unknown element ${id61}`);
+  const resolve = (id63) => {
+    const el = byId.get(id63);
+    if (!el) throw new Error(`Unknown element ${id63}`);
     return el.type === "text" && el.containerId ? byId.get(el.containerId) : el;
   };
   const bindTo = (container, entry) => {
@@ -46705,8 +46716,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       const el = make("frame", x, y, need2(w, "width"), need2(h, "height"), { strokeColor: "#bbbbbb", strokeWidth: 2, roughness: 0, ...o });
       el.name = o.name ?? null;
       const children = [];
-      for (const id61 of o.children || []) {
-        const c = resolve(id61);
+      for (const id63 of o.children || []) {
+        const c = resolve(id63);
         if (c.type === "frame") throw new Error("A frame cannot hold a frame");
         if (!children.includes(c.id)) children.push(c.id);
       }
@@ -46725,11 +46736,11 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       return el.id;
     },
     // Adds a label to a line (loose text) or an arrow (bound text) made by this builder. Returns the text id.
-    label(id61, text2, o = {}) {
+    label(id63, text2, o = {}) {
       open7();
-      const el = byId.get(id61);
+      const el = byId.get(id63);
       if (!el || el.type !== "line" && el.type !== "arrow") throw new Error("label needs the id of a line or an arrow");
-      if (textOf2.has(id61) || labels.some((l) => l.id === id61)) throw new Error("That line already has a label");
+      if (textOf2.has(id63) || labels.some((l) => l.id === id63)) throw new Error("That line already has a label");
       if (text2 === void 0 || text2 === null || String(text2) === "") throw new Error("label text is empty");
       return addLabel(el, text2, o);
     },
@@ -46738,8 +46749,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       open7();
       if (!Array.isArray(ids) || ids.length < 2) throw new Error("group needs at least two ids");
       const members = /* @__PURE__ */ new Set();
-      for (const id61 of ids) {
-        const el = resolve(id61);
+      for (const id63 of ids) {
+        const el = resolve(id63);
         if (el.type === "frame") throw new Error("A frame cannot be grouped");
         members.add(el.id);
         if (textOf2.has(el.id)) members.add(textOf2.get(el.id));
@@ -46866,13 +46877,13 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       arrows.push({ id: el.id, from: from.id, to: to.id });
       return el.id;
     },
-    size(id61) {
-      const el = resolve(id61);
+    size(id63) {
+      const el = resolve(id63);
       return { width: el.width, height: el.height };
     },
-    place(id61, x, y) {
+    place(id63, x, y) {
       open7();
-      const el = resolve(id61);
+      const el = resolve(id63);
       el.x = need2(x, "x");
       el.y = need2(y, "y");
     },
@@ -46881,8 +46892,8 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       if (!LAYOUT_KINDS.includes(kind)) throw new Error(`Unknown layout ${kind}`);
       if (!Array.isArray(ids)) throw new Error("layout needs an array of ids");
       const items = [];
-      for (const id61 of ids) {
-        const el = resolve(id61);
+      for (const id63 of ids) {
+        const el = resolve(id63);
         if (el.type === "arrow" || el.type === "frame") continue;
         if (!items.includes(el)) items.push(el);
       }
@@ -46922,10 +46933,10 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
           hasIn.add(a.to);
         }
         const seen = /* @__PURE__ */ new Set();
-        const grow = (id61) => {
-          seen.add(id61);
-          const node = { uid: id61, children: [] };
-          for (const k of kids2.get(id61)) if (!seen.has(k)) node.children.push(grow(k));
+        const grow = (id63) => {
+          seen.add(id63);
+          const node = { uid: id63, children: [] };
+          for (const k of kids2.get(id63)) if (!seen.has(k)) node.children.push(grow(k));
           return node;
         };
         const roots = [];
@@ -47035,7 +47046,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
       return order;
     },
     ids: () => list2.map((e) => e.id),
-    has: (id61) => byId.has(id61),
+    has: (id63) => byId.has(id63),
     seal() {
       sealed = true;
     },
@@ -47094,14 +47105,14 @@ function parseChart(input) {
       skipped2 += 1;
       continue;
     }
-    const id61 = String(n.id);
-    if (known.has(id61)) {
+    const id63 = String(n.id);
+    if (known.has(id63)) {
       skipped2 += 1;
       continue;
     }
-    known.add(id61);
+    known.add(id63);
     const role = Object.hasOwn(CE_ROLE_COLOR, n.role) ? n.role : "neutral";
-    nodes.push({ id: id61, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
+    nodes.push({ id: id63, text: String(n.text ?? ""), role, category: n.category, terminator: Object.hasOwn(CE_TERM_COLOR, n.terminator) ? n.terminator : null });
   }
   if (!nodes.length) throw new Error("Chart has no usable nodes");
   const edges = [];
@@ -47147,18 +47158,18 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
   let leaf = 0;
   const forward = [];
   const state = /* @__PURE__ */ new Map();
-  const mark = (id61) => {
-    state.set(id61, 1);
-    for (const k of kids2.get(id61) || []) {
+  const mark = (id63) => {
+    state.set(id63, 1);
+    for (const k of kids2.get(id63) || []) {
       if (state.get(k) === 1) continue;
-      forward.push([id61, k]);
+      forward.push([id63, k]);
       if (!state.has(k)) mark(k);
     }
-    state.set(id61, 2);
+    state.set(id63, 2);
   };
   mark(root);
   depthOf.set(root, 0);
-  for (let round7 = 0; round7 < nodes.length; round7++) {
+  for (let round8 = 0; round8 < nodes.length; round8++) {
     let moved = false;
     for (const [e, c] of forward) {
       if (!depthOf.has(e)) continue;
@@ -47170,16 +47181,16 @@ function treeCentres(nodes, kids2, root, maxW, maxH) {
     }
     if (!moved) break;
   }
-  const walk3 = (id61) => {
-    if (seen.has(id61)) return rowOf.get(id61);
-    seen.add(id61);
-    const rows2 = (kids2.get(id61) || []).map((k) => walk3(k)).filter((r) => r !== void 0);
+  const walk3 = (id63) => {
+    if (seen.has(id63)) return rowOf.get(id63);
+    seen.add(id63);
+    const rows2 = (kids2.get(id63) || []).map((k) => walk3(k)).filter((r) => r !== void 0);
     if (!rows2.length) {
-      rowOf.set(id61, leaf++);
-      return rowOf.get(id61);
+      rowOf.set(id63, leaf++);
+      return rowOf.get(id63);
     }
-    rowOf.set(id61, (rows2[0] + rows2[rows2.length - 1]) / 2);
-    return rowOf.get(id61);
+    rowOf.set(id63, (rows2[0] + rows2[rows2.length - 1]) / 2);
+    return rowOf.get(id63);
   };
   walk3(root);
   for (const n of nodes) if (!seen.has(n.id)) {
@@ -47202,14 +47213,14 @@ function fishboneCentres(nodes, kids2, root, sizes, maxW, maxH) {
   const placed = /* @__PURE__ */ new Set([root]);
   centres.set(root, { x: headX + maxW / 2, y: 0 });
   lines.push({ kind: "spine", from: [0, 0], to: [headX + maxW / 2 - sizes.get(root).width / 2, 0] });
-  const branch = (id61, side, ax2, ay2) => {
-    if (placed.has(id61)) return;
-    placed.add(id61);
+  const branch = (id63, side, ax2, ay2) => {
+    if (placed.has(id63)) return;
+    placed.add(id63);
     const bx = ax2 - (170 + fx);
     const by = ay2 + side * 130 * fy;
-    centres.set(id61, { x: bx + maxW / 2, y: by });
-    lines.push({ kind: "bone", from: [ax2, ay2], to: [bx + maxW / 2 + sizes.get(id61).width / 2, by] });
-    (kids2.get(id61) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
+    centres.set(id63, { x: bx + maxW / 2, y: by });
+    lines.push({ kind: "bone", from: [ax2, ay2], to: [bx + maxW / 2 + sizes.get(id63).width / 2, by] });
+    (kids2.get(id63) || []).forEach((k, j) => branch(k, side, bx + 30, by + side * (70 + j * 80) * fy));
   };
   majors.forEach((m, i) => branch(m, i % 2 === 0 ? -1 : 1, headX - (i + 1) * headX / (M + 1), 0));
   let extra = 0;
@@ -47488,8 +47499,8 @@ function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], 
     choice.fixed = { w: Math.round(fw2), h: Math.round(fh), fit: raw.fixedFit === "fill" ? "fill" : "inside" };
   }
   if (area6 === "frame") {
-    const id61 = String(raw.frameId ?? "");
-    choice.frameId = frameList2.some((f) => f.id === id61) ? id61 : frameList2[0].id;
+    const id63 = String(raw.frameId ?? "");
+    choice.frameId = frameList2.some((f) => f.id === id63) ? id63 : frameList2[0].id;
   }
   if (area6 === "box") {
     const b = normalizeBoxRect(raw.box ?? raw.rect ?? box2);
@@ -48014,9 +48025,9 @@ function cloneElements(input, { newId = newElementId, now = Date.now(), offset =
   });
 }
 function boundTextFor(elements, target) {
-  const id61 = typeof target === "string" ? target : target?.id;
-  if (!id61 || !Array.isArray(elements)) return null;
-  return elements.find((el) => el && !el.isDeleted && el.type === "text" && el.containerId === id61) ?? null;
+  const id63 = typeof target === "string" ? target : target?.id;
+  if (!id63 || !Array.isArray(elements)) return null;
+  return elements.find((el) => el && !el.isDeleted && el.type === "text" && el.containerId === id63) ?? null;
 }
 var Z_MODES = Object.freeze(["front", "back", "forward", "backward"]);
 function reorderElements(all, ids, how) {
@@ -48102,18 +48113,18 @@ var ZONE = "#adb5bd";
 function stack(b, ids, cx, y, gap) {
   const out = [];
   let cur = y;
-  for (const id61 of ids) {
-    const { width, height } = b.size(id61);
+  for (const id63 of ids) {
+    const { width, height } = b.size(id63);
     const x = cx - width / 2;
-    b.place(id61, x, cur);
-    out.push({ id: id61, x, y: cur, width, height });
+    b.place(id63, x, cur);
+    out.push({ id: id63, x, y: cur, width, height });
     cur += height + gap;
   }
   return out;
 }
-function centreOn(b, id61, cx, cy) {
-  const { width, height } = b.size(id61);
-  b.place(id61, cx - width / 2, cy - height / 2);
+function centreOn(b, id63, cx, cy) {
+  const { width, height } = b.size(id63);
+  b.place(id63, cx - width / 2, cy - height / 2);
 }
 function haccpFlow(b, { origin }) {
   const cx = origin.x + 220;
@@ -48151,11 +48162,11 @@ function fishbone(b, { origin }) {
   const top = ["Method", "Machine", "Materials"];
   const bottom = ["People", "Measurement", "Environment"];
   const at = (label, i, above) => {
-    const id61 = b.box(label, { minWidth: 130 });
-    const s = b.size(id61);
+    const id63 = b.box(label, { minWidth: 130 });
+    const s = b.size(id63);
     const cx = origin.x + 120 + i * 220;
     const y = above ? spineY - 230 - s.height : spineY + 230;
-    b.place(id61, cx - s.width / 2, y);
+    b.place(id63, cx - s.width / 2, y);
     const from = above ? y + s.height : y;
     b.line(cx, from, [[0, 0], [70, spineY - from]]);
   };
@@ -48168,15 +48179,15 @@ function apolloCauseMap(b, { origin }) {
   const problem = b.box("Problem", { minWidth: 180, backgroundColor: "#ffe3e3" });
   centreOn(b, problem, cx(0), cy(0));
   const causes = [["Cause 1", -110], ["Cause 2", 110]].map(([t, y]) => {
-    const id61 = b.box(t, { minWidth: 160 });
-    centreOn(b, id61, cx(1), cy(y));
-    b.arrow(id61, problem);
-    return id61;
+    const id63 = b.box(t, { minWidth: 160 });
+    centreOn(b, id63, cx(1), cy(y));
+    b.arrow(id63, problem);
+    return id63;
   });
   [["Cause 1a", -170, 0], ["Cause 1b", -50, 0], ["Cause 2a", 110, 1]].forEach(([t, y, parent]) => {
-    const id61 = b.box(t, { minWidth: 160 });
-    centreOn(b, id61, cx(2), cy(y));
-    b.arrow(id61, causes[parent]);
+    const id63 = b.box(t, { minWidth: 160 });
+    centreOn(b, id63, cx(2), cy(y));
+    b.arrow(id63, causes[parent]);
   });
 }
 function sipoc(b, { origin }) {
@@ -48184,8 +48195,8 @@ function sipoc(b, { origin }) {
   const width = 170;
   const gap = 60;
   const headers = names.map((name, i) => {
-    const id61 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
-    return id61;
+    const id63 = b.box(name, { width, height: 48, x: origin.x + i * (width + gap), y: origin.y, backgroundColor: "#e7f5ff" });
+    return id63;
   });
   names.forEach((_, i) => b.rect(origin.x + i * (width + gap), origin.y + 48 + 24, width, 320, { strokeColor: ZONE, strokeStyle: "dashed" }));
   for (let i = 0; i < headers.length - 1; i++) b.arrow(headers[i], headers[i + 1]);
@@ -48197,9 +48208,9 @@ function swimlane(b, { origin }) {
   lanes.forEach((_, i) => b.rect(origin.x, origin.y + i * laneH, laneW, laneH, { strokeColor: ZONE }));
   lanes.forEach((name, i) => b.text(origin.x + 12, origin.y + i * laneH + 8, name, { fontSize: 16 }));
   const step = (text2, col, lane, type) => {
-    const id61 = b.box(text2, { type, minWidth: 100 });
-    centreOn(b, id61, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
-    return id61;
+    const id63 = b.box(text2, { type, minWidth: 100 });
+    centreOn(b, id63, origin.x + 150 + col * 185, origin.y + lane * laneH + laneH / 2 + 10);
+    return id63;
   };
   const ids = [
     step("Start", 0, 0, "ellipse"),
@@ -48222,8 +48233,8 @@ function swabSiteMap(b, { origin }) {
   for (const [name, x, y] of zones) b.text(ox + x + 12, oy + y + 10, name, { fontSize: 16 });
   const sites = [["S1", 320, 330], ["S2", 520, 330], ["S3", 250, 465], ["S4", 600, 465], ["S5", 420, 535], ["S6", 420, 605]];
   for (const [label, x, y] of sites) {
-    const id61 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
-    centreOn(b, id61, ox + x, oy + y);
+    const id63 = b.box(label, { type: "ellipse", fontSize: 16, backgroundColor: "#fff3bf" });
+    centreOn(b, id63, ox + x, oy + y);
   }
   b.text(ox + 880, oy, "Legend\nS1, S2: Zone 1\nS3, S4: Zone 2\nS5: Zone 3\nS6: Zone 4", { fontSize: 16 });
 }
@@ -48321,11 +48332,11 @@ function selectionToTemplate(elements, selectedIds) {
   const live6 = liveElements(elements);
   const byId = new Map(live6.map((el) => [el.id, el]));
   const set = /* @__PURE__ */ new Set();
-  for (const id61 of selectedIds || []) if (byId.has(id61)) set.add(id61);
-  for (const id61 of [...set]) {
-    const el = byId.get(id61);
+  for (const id63 of selectedIds || []) if (byId.has(id63)) set.add(id63);
+  for (const id63 of [...set]) {
+    const el = byId.get(id63);
     if (isFrameLike4(el)) {
-      for (const child of live6) if (child.frameId === id61 && child.type !== "text") set.add(child.id);
+      for (const child of live6) if (child.frameId === id63 && child.type !== "text") set.add(child.id);
     }
   }
   for (const el of live6) {
@@ -48336,10 +48347,10 @@ function selectionToTemplate(elements, selectedIds) {
     }
   }
   let skippedImages = 0;
-  for (const id61 of [...set]) {
-    const el = byId.get(id61);
+  for (const id63 of [...set]) {
+    const el = byId.get(id63);
     if (isImage(el) && !el.customData?.firebaseUrl) {
-      set.delete(id61);
+      set.delete(id63);
       skippedImages += 1;
     }
   }
@@ -48574,7 +48585,7 @@ var TYPE_CHECKS = {
   array: (v) => Array.isArray(v),
   object: (v) => isPlain3(v),
   function: (v) => typeof v === "function",
-  ids: (v) => typeof v === "string" || Array.isArray(v) && v.every((id61) => typeof id61 === "string"),
+  ids: (v) => typeof v === "string" || Array.isArray(v) && v.every((id63) => typeof id63 === "string"),
   any: () => true
 };
 function validateCall(call) {
@@ -48615,7 +48626,7 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
   const byId = new Map(live6.map((el) => [el.id, el]));
   const bound = /* @__PURE__ */ new Map();
   for (const el of live6) if (el.type === "text" && el.containerId) bound.set(el.containerId, el);
-  const labelOf2 = (el) => {
+  const labelOf3 = (el) => {
     if (!el) return "";
     if (el.type === "frame" || el.type === "magicframe") return oneLine(el.name);
     if (el.type === "text") return oneLine(rawText(el));
@@ -48629,14 +48640,14 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
   const frames = frameEls.map((f) => {
     const members = isMarker(byId.get(f.id)) ? markerMembers(live6, byId.get(f.id)) : live6.filter((el) => el.frameId === f.id);
     const contains = members.filter((el) => !(el.type === "text" && el.containerId) && !frameIds.has(el.id) && !titleIds2.has(el.id)).map((el) => el.id);
-    for (const id61 of contains) if (!frameOf5.has(id61)) frameOf5.set(id61, f.id);
+    for (const id63 of contains) if (!frameOf5.has(id63)) frameOf5.set(id63, f.id);
     return { id: f.id, name: oneLine(f.name), contains };
   });
   const embedIds = /* @__PURE__ */ new Set();
   const embeds = embedAnchors(live6).map((el) => {
     embedIds.add(el.id);
     const parsed = parseEmbedRef(el.customData.plexus.embed);
-    let label = labelOf2(el);
+    let label = labelOf3(el);
     if (!label && parsed?.kind === "block" && typeof resolveBlock === "function") {
       try {
         label = plainCaption(`((${parsed.uid}))`, resolveBlock);
@@ -48651,7 +48662,7 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
   for (const el of live6) {
     if (el.type === "arrow" || el.type === "line" || frameIds.has(el.id) || embedIds.has(el.id) || titleIds2.has(el.id) || isMarker(el)) continue;
     if (el.type === "text" && el.containerId) continue;
-    const label = labelOf2(el);
+    const label = labelOf3(el);
     if (!label) continue;
     const shape = { id: el.id, type: el.type, label };
     const frameId2 = frameOf5.get(el.id) ?? el.frameId;
@@ -48665,13 +48676,13 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
   const end = (binding) => {
     const target = binding?.elementId ? byId.get(binding.elementId) : null;
     if (!target) return void 0;
-    return { id: target.id, label: labelOf2(target) };
+    return { id: target.id, label: labelOf3(target) };
   };
   const arrows = [];
   for (const el of live6) {
     if (el.type !== "arrow") continue;
     const arrow = { id: el.id };
-    const label = labelOf2(el);
+    const label = labelOf3(el);
     if (label) arrow.label = label;
     const from = end(el.startBinding);
     const to = end(el.endBinding);
@@ -48684,8 +48695,8 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
     const region = entry?.region ?? parseRegion(entry?.string);
     if (!entry?.uid || !region) continue;
     const caption = plainCaption(region.caption ?? "", resolveBlock);
-    const members = region.frameId ? [byId.get(region.frameId)] : Array.isArray(region.ids) ? region.ids.map((id61) => byId.get(id61)) : [];
-    const derived = members.map(labelOf2).filter(Boolean).slice(0, 3).join(", ");
+    const members = region.frameId ? [byId.get(region.frameId)] : Array.isArray(region.ids) ? region.ids.map((id63) => byId.get(id63)) : [];
+    const derived = members.map(labelOf3).filter(Boolean).slice(0, 3).join(", ");
     const row = { uid: entry.uid, kind: region.kind, caption, label: caption || derived || `${region.kind} region`, cite: `((${entry.uid}))` };
     if (region.frameId) row.frameId = region.frameId;
     if (Array.isArray(region.ids)) row.ids = [...region.ids];
@@ -48700,7 +48711,7 @@ function describeScene(elements, { regions = [], resolveBlock, pull: pull2 = nul
     for (const s of shapes2) if (s.frameId === f.id) lines.push(`  ${shapeLine(s)}`);
     for (const e of embeds) if (frameOf5.get(e.id) === f.id || byId.get(e.id)?.frameId === f.id) lines.push(`  ${cardLine(e)}`);
   }
-  const inFrame3 = (id61) => frameIds.has(frameOf5.get(id61) ?? byId.get(id61)?.frameId);
+  const inFrame3 = (id63) => frameIds.has(frameOf5.get(id63) ?? byId.get(id63)?.frameId);
   for (const s of shapes2) if (!inFrame3(s.id)) lines.push(shapeLine(s));
   for (const e of embeds) if (!inFrame3(e.id)) lines.push(cardLine(e));
   for (const a of arrows) lines.push(`${name(a.from)} -> ${name(a.to)}${a.label ? ` (${cut3(a.label)})` : ""}`);
@@ -48794,8 +48805,8 @@ function selectedCard(elements, selectedIds) {
   const ids = selectedIds || [];
   if (!ids.length) return null;
   let element = null;
-  for (const id61 of ids) {
-    const resolved = cardElement(byId.get(id61), byId);
+  for (const id63 of ids) {
+    const resolved = cardElement(byId.get(id63), byId);
     if (!resolved) return null;
     if (!element) element = resolved;
     else if (element.id !== resolved.id) return null;
@@ -49236,15 +49247,15 @@ function layeredLocal(members, ctx) {
     else if (span > 1 && dummies + span - 1 <= DUMMY_CAP) {
       let prev = u;
       for (let r = rank[u] + 1; r < rank[v]; r += 1) {
-        const id61 = total++;
+        const id63 = total++;
         dummies += 1;
         itemRank.push(r);
         itemKey2.push((u + v) / 2);
         up.push([]);
         down.push([]);
-        layers[r].push(id61);
-        link(prev, id61);
-        prev = id61;
+        layers[r].push(id63);
+        link(prev, id63);
+        prev = id63;
       }
       link(prev, v);
     }
@@ -49524,12 +49535,12 @@ function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
   const comps = [];
   for (const s of order) {
     if (comp[s] >= 0) continue;
-    const id61 = comps.length;
+    const id63 = comps.length;
     const list2 = [s];
-    comp[s] = id61;
+    comp[s] = id63;
     for (let h = 0; h < list2.length; h += 1) {
       for (const nb of [out[list2[h]], inn[list2[h]]]) for (const v of nb) if (comp[v] < 0) {
-        comp[v] = id61;
+        comp[v] = id63;
         list2.push(v);
       }
     }
@@ -49745,7 +49756,7 @@ function planLayout(elements, ids, raw = {}, { rootId = null } = {}) {
   if (o.route && (moved || o.routing !== "keep")) {
     const labels = /* @__PURE__ */ new Map();
     for (const el of live6) if (el.type === "text" && el.containerId && !labels.has(el.containerId)) labels.set(el.containerId, el);
-    const now = (id61) => changes.get(id61) ?? byId.get(id61);
+    const now = (id63) => changes.get(id63) ?? byId.get(id63);
     for (const { el } of graph.arrows) {
       if (el.locked) continue;
       const s = now(el.startBinding.elementId);
@@ -49810,9 +49821,9 @@ function readNode(s, start) {
   let i = start;
   while (i < s.length && ID_CHAR.test(s[i])) i += 1;
   if (i === start) return null;
-  const id61 = s.slice(start, i);
-  if (id61 === "end") return null;
-  const node = { id: id61, label: null, shape: null };
+  const id63 = s.slice(start, i);
+  if (id63 === "end") return null;
+  const node = { id: id63, label: null, shape: null };
   const shape = SHAPES2.find(([open7]) => s.startsWith(open7, i));
   if (shape) {
     const [open7, closers, kind] = shape;
@@ -50058,15 +50069,15 @@ function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, 
   const minY = Math.min(...spots.map((p) => p.y));
   const boxes = parsed.nodes.map((_, i) => ({ x: origin.x + spots[i].x - minX, y: origin.y + spots[i].y - minY, w: sizes[i].width, h: sizes[i].height }));
   parsed.nodes.forEach((node, i) => builder.place(ids.get(node.id), boxes[i].x, boxes[i].y));
-  for (const group61 of parsed.subgraphs ?? []) {
-    const members = parsed.nodes.filter((node) => node.group === group61.id);
+  for (const group63 of parsed.subgraphs ?? []) {
+    const members = parsed.nodes.filter((node) => node.group === group63.id);
     if (!members.length) continue;
     const mine = members.map((node) => boxes[index.get(node.id)]);
     const x1 = Math.min(...mine.map((b) => b.x)) - FRAME_PAD3;
     const y1 = Math.min(...mine.map((b) => b.y)) - FRAME_PAD3 - 8;
     const x2 = Math.max(...mine.map((b) => b.x + b.w)) + FRAME_PAD3;
     const y2 = Math.max(...mine.map((b) => b.y + b.h)) + FRAME_PAD3;
-    builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group61.title, children: members.map((node) => ids.get(node.id)) });
+    builder.frame(x1, y1, x2 - x1, y2 - y1, { name: group63.title, children: members.map((node) => ids.get(node.id)) });
   }
   const out = builder.elements();
   bendMutualArrows(out, arrows, new Map(parsed.nodes.map((node, i) => [node.id, boxes[i]])), parsed.layout || "down");
@@ -50083,7 +50094,7 @@ function bendMutualArrows(elements, arrows, boxes, layout2) {
     if (!firstOf.has(`${a.from}>${a.to}`)) firstOf.set(`${a.from}>${a.to}`, i);
   });
   const byId = new Map(elements.map((el) => [el.id, el]));
-  const labelOf2 = (id61) => elements.find((child) => child.type === "text" && child.containerId === id61);
+  const labelOf3 = (id63) => elements.find((child) => child.type === "text" && child.containerId === id63);
   arrows.forEach((a, i) => {
     const back = firstOf.get(`${a.to}>${a.from}`);
     if (back === void 0) return;
@@ -50100,17 +50111,17 @@ function bendMutualArrows(elements, arrows, boxes, layout2) {
     const nx = -dy / len;
     const ny = dx / len;
     const half2 = (child) => child ? (child.width * Math.abs(nx) + child.height * Math.abs(ny)) / 2 : 0;
-    const mine = labelOf2(el.id);
-    const other = labelOf2(arrows[back].id);
+    const mine = labelOf3(el.id);
+    const other = labelOf3(arrows[back].id);
     const bow = Math.max(BEND_GAP, half2(mine) + half2(other) + 14);
     const apex = [el.x + dx / 2 + nx * bow, el.y + dy / 2 + ny * bow];
     const room = (b) => (b.w * Math.abs(nx) + b.h * Math.abs(ny)) / 2 - 3;
-    const shift2 = Math.max(HEAD_GAP, Math.min(HEAD_SHIFT, room(f), room(t)));
+    const shift3 = Math.max(HEAD_GAP, Math.min(HEAD_SHIFT, room(f), room(t)));
     const ux = dx / len;
     const uy = dy / len;
     const exit = (b, sx, sy) => {
-      const relx = nx * shift2;
-      const rely = ny * shift2;
+      const relx = nx * shift3;
+      const rely = ny * shift3;
       const tx = Math.abs(sx) > 1e-9 ? (Math.sign(sx) * b.w / 2 - relx) / sx : Infinity;
       const ty = Math.abs(sy) > 1e-9 ? (Math.sign(sy) * b.h / 2 - rely) / sy : Infinity;
       return Math.max(0, Math.min(tx, ty));
@@ -50118,8 +50129,8 @@ function bendMutualArrows(elements, arrows, boxes, layout2) {
     const cf = centre(f);
     const ct = centre(t);
     const gap = 4;
-    const start = [cf.x + nx * shift2 + ux * (exit(f, ux, uy) + gap), cf.y + ny * shift2 + uy * (exit(f, ux, uy) + gap)];
-    const end = [ct.x + nx * shift2 - ux * (exit(t, -ux, -uy) + gap), ct.y + ny * shift2 - uy * (exit(t, -ux, -uy) + gap)];
+    const start = [cf.x + nx * shift3 + ux * (exit(f, ux, uy) + gap), cf.y + ny * shift3 + uy * (exit(f, ux, uy) + gap)];
+    const end = [ct.x + nx * shift3 - ux * (exit(t, -ux, -uy) + gap), ct.y + ny * shift3 - uy * (exit(t, -ux, -uy) + gap)];
     const mid = [apex[0] - start[0], apex[1] - start[1]];
     const last22 = [end[0] - start[0], end[1] - start[1]];
     el.x = start[0];
@@ -50221,6 +50232,10 @@ function flowchartFromCards(elements, selectedIds) {
 
 // src/model/extras-compat.js
 var MIN_EXTRAS = Object.freeze({ api: 1, extras: "0.1.0" });
+var FEATURE_NEEDS = Object.freeze({
+  tex: Object.freeze({ extras: "0.1.0", fn: "tex2svg" }),
+  pdf: Object.freeze({ extras: "0.3.0", fn: "renderPdfPages" })
+});
 var EXTRAS_URL = "https://svyk.github.io/roam-plexus/extras/";
 var DEPENDENCY_HINT = `Install Plexus Extras from ${EXTRAS_URL}`;
 function compareVersions(a, b) {
@@ -50236,7 +50251,9 @@ function compareVersions(a, b) {
 var versionsOf = (extras) => {
   const v = extras?.versions;
   if (!v || typeof v !== "object") return null;
-  return { api: v.api ?? null, extras: v.extras == null ? null : String(v.extras), tex: v.tex == null ? null : String(v.tex) };
+  const out = { api: v.api ?? null, extras: v.extras == null ? null : String(v.extras), tex: v.tex == null ? null : String(v.tex) };
+  if (v.pdf != null) out.pdf = String(v.pdf);
+  return out;
 };
 function checkExtras(globalObj, { feature = "tex" } = {}) {
   let extras = null;
@@ -50245,14 +50262,15 @@ function checkExtras(globalObj, { feature = "tex" } = {}) {
   } catch {
     extras = null;
   }
-  const needed = { ...MIN_EXTRAS };
+  const need3 = FEATURE_NEEDS[feature] ?? FEATURE_NEEDS.tex;
+  const needed = { ...MIN_EXTRAS, extras: need3.extras };
   const found = versionsOf(extras);
-  const out = (reason) => ({ ok: !reason, reason, found, needed });
+  const out = (reason) => ({ ok: !reason, reason, found, needed, feature });
   if (!extras || typeof extras !== "object" || !found) return out("missing");
   if (found.api !== MIN_EXTRAS.api) return out("api");
-  if (!found.extras || compareVersions(found.extras, MIN_EXTRAS.extras) < 0) return out("old");
+  if (!found.extras || compareVersions(found.extras, need3.extras) < 0) return out("old");
   const f = extras.features?.[feature];
-  if (!f || typeof f.isActive !== "function" || typeof extras.tex2svg !== "function") return out("api");
+  if (!f || typeof f.isActive !== "function" || typeof extras[need3.fn] !== "function") return out(feature === "tex" ? "api" : "old");
   let failed = false;
   try {
     failed = typeof f.failed === "function" && f.failed() === true;
@@ -50270,13 +50288,18 @@ function extrasProblem(check) {
     case "api":
       return "This Plexus Extras does not match this Plexus. Update both.";
     case "failed":
-      return "Plexus Extras could not start LaTeX. Pick a LaTeX setting in Plexus Extras again to retry.";
+      return check.feature === "pdf" ? "Plexus Extras could not start PDF pages. Pick a PDF pages setting in Plexus Extras again to retry." : "Plexus Extras could not start LaTeX. Pick a LaTeX setting in Plexus Extras again to retry.";
     default:
       return "";
   }
 }
-function texGate(globalObj) {
-  const f = globalObj?.PlexusExtras?.features?.tex;
+function featureGate(globalObj, feature) {
+  let f = null;
+  try {
+    f = globalObj?.PlexusExtras?.features?.[feature] ?? null;
+  } catch {
+    f = null;
+  }
   const read = (fn, fallback) => {
     try {
       return typeof fn === "function" ? fn() : fallback;
@@ -50290,6 +50313,8 @@ function texGate(globalObj) {
     label: String(read(f?.label, "") ?? "")
   };
 }
+var texGate = (globalObj) => featureGate(globalObj, "tex");
+var pdfGate = (globalObj) => featureGate(globalObj, "pdf");
 function preambleInfo(globalObj) {
   const p = globalObj?.PlexusExtras?.preamble;
   if (!p || typeof p.info !== "function") return null;
@@ -50349,13 +50374,13 @@ function texEngine({ choice = "roam", roam = null, extras = null, prefer = null 
   const byId = { roam, extras };
   const first = prefer && usable2(byId[prefer]) ? prefer : texChoiceOf(choice);
   const ids = first === "extras" ? ["extras", "roam"] : ["roam", "extras"];
-  const order = ids.filter((id61) => usable2(byId[id61]));
+  const order = ids.filter((id63) => usable2(byId[id63]));
   const render = async (tex, opts = {}) => {
     let failure = null;
-    for (const id61 of order) {
+    for (const id63 of order) {
       try {
-        const svg = await byId[id61].tex2svg(tex, opts);
-        return { svg: String(svg ?? ""), renderer: id61 };
+        const svg = await byId[id63].tex2svg(tex, opts);
+        return { svg: String(svg ?? ""), renderer: id63 };
       } catch (error) {
         if (isTexError(error)) throw error;
         failure = failure ?? error;
@@ -51609,7 +51634,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       checkRect(o.rect);
       if (o.margin !== void 0 && !(Number.isFinite(o.margin) && o.margin >= 0)) throw new Error("margin must be 0 or more");
       const inside2 = new Set(inArea(liveElements(all()), o.rect, { margin: o.margin ?? 0 }).map((e) => e.id));
-      const kept = list2.filter((id61) => inside2.has(id61));
+      const kept = list2.filter((id63) => inside2.has(id63));
       if (!kept.length) throw new Error("Nothing in that area");
       return kept;
     }
@@ -51770,9 +51795,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
           const k = el.customData?.plexus?.addKey;
           if (!el.isDeleted && Number.isInteger(k) && kept.includes(k) && !byKey.has(k)) byKey.set(k, el.id);
         }
-        const keyOf = new Map([...byKey].map(([k, id61]) => [id61, k]));
+        const keyOf2 = new Map([...byKey].map(([k, id63]) => [id63, k]));
         const next = all().map((el) => {
-          const k = keyOf.get(el.id);
+          const k = keyOf2.get(el.id);
           if (k === void 0) return el;
           const orig = elements[k];
           const out = { ...el };
@@ -51786,28 +51811,28 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         if (select) {
           selection = {};
           groups = {};
-          for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
+          for (const el of next) if (keyOf2.has(el.id) && !el.containerId) selection[el.id] = true;
         }
-        const added = [...keyOf.keys()];
+        const added = [...keyOf2.keys()];
         const how = stackAt === "bottom" ? "back" : zIndex !== void 0 ? zIndex : null;
         const ordered = how === null || !added.length ? next : reorderElements(next, added, how).elements;
         writeGuard.guardedWrite(app, { drawingUid: uid, next: ordered, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
-        for (const [k, id61] of byKey) ids[k] = id61;
+        for (const [k, id63] of byKey) ids[k] = id63;
         if (scrollIntoView === true && added.length) {
-          const b = commonBounds(liveElements(all()).filter((e) => keyOf.has(e.id)));
+          const b = commonBounds(liveElements(all()).filter((e) => keyOf2.has(e.id)));
           if (b) scrollToPoint({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
         }
         return ids;
       },
       // options: repositionCursor (as for add) moves the element's centre, and its bound text, to that point;
       // scrollIntoView centres the view on it. Still one write.
-      update(id61, patch, options) {
+      update(id63, patch, options) {
         guard2();
         if (!isPlain5(patch)) throw new Error("patch must be an object");
         const uo = isPlain5(options) ? options : {};
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
-        const el = all().find((e) => e.id === id61);
-        if (!el) throw new Error(`No element ${id61}`);
+        const el = all().find((e) => e.id === id63);
+        if (!el) throw new Error(`No element ${id63}`);
         const unsafe = checkSafeFields(patch);
         if (unsafe) throw new Error(unsafe);
         const extra = { ...patch };
@@ -51826,10 +51851,10 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
             const dx = to.x - (b[0] + b[2]) / 2;
             const dy = to.y - (b[1] + b[3]) / 2;
             updated = { ...updated, x: (updated.x || 0) + dx, y: (updated.y || 0) + dy };
-            for (const t of all()) if (t.containerId === id61 && !t.isDeleted) moved.set(t.id, bump5(t, { x: (t.x || 0) + dx, y: (t.y || 0) + dy }));
+            for (const t of all()) if (t.containerId === id63 && !t.isDeleted) moved.set(t.id, bump5(t, { x: (t.x || 0) + dx, y: (t.y || 0) + dy }));
           }
         }
-        if (!write2(all().map((e) => e.id === id61 ? updated : moved.get(e.id) ?? e), "Update")) throw new Error("Not applied: update was refused");
+        if (!write2(all().map((e) => e.id === id63 ? updated : moved.get(e.id) ?? e), "Update")) throw new Error("Not applied: update was refused");
         if (uo.scrollIntoView === true) {
           const b = elementBounds(updated);
           if (b.every(Number.isFinite)) scrollToPoint({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
@@ -51899,7 +51924,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       select(ids) {
         guard2();
         const selection = {};
-        for (const id61 of ids || []) selection[id61] = true;
+        for (const id63 of ids || []) selection[id63] = true;
         app.updateScene({ appState: { selectedElementIds: selection, selectedGroupIds: {} } });
       },
       // Fits the view to the elements (the whole drawing when ids is empty). margin is extra room in scene units; select
@@ -52027,9 +52052,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         guard2();
         return commonGroup(pick4(ids));
       },
-      sameGroup(id61, { includeFrame = false } = {}) {
+      sameGroup(id63, { includeFrame = false } = {}) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id61);
+        const el = liveElements(all()).find((e) => e.id === id63);
         return el ? sameGroup(el, liveElements(all()), { includeFrame }).map((e) => structuredClone(e)) : [];
       },
       inFrame(frameId2, { includeFrame = false } = {}) {
@@ -52037,9 +52062,9 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         const frame3 = liveElements(all()).find((e) => e.id === frameId2 && (e.type === "frame" || e.type === "magicframe"));
         return frame3 ? inFrame2(frame3, liveElements(all()), { includeFrame }).map((e) => structuredClone(e)) : [];
       },
-      intersectLine(id61, a, b, opts) {
+      intersectLine(id63, a, b, opts) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id61);
+        const el = liveElements(all()).find((e) => e.id === id63);
         return el ? intersectLine(el, a, b, opts) : [];
       },
       inArea(rect, opts) {
@@ -52073,15 +52098,15 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         return out;
       },
       // Recomputes the size of a text element from its text (wrapped to maxWidth when given); bound text is re-centred.
-      refreshText(id61, { maxWidth } = {}) {
+      refreshText(id63, { maxWidth } = {}) {
         guard2();
         const els = all();
-        const el = els.find((e) => e.id === id61 && !e.isDeleted && e.type === "text");
-        if (!el) throw new Error(`No text element ${id61}`);
+        const el = els.find((e) => e.id === id63 && !e.isDeleted && e.type === "text");
+        if (!el) throw new Error(`No text element ${id63}`);
         const container = el.containerId ? els.find((e) => e.id === el.containerId && !e.isDeleted) ?? null : null;
         const next = refreshTextSize(el, { measure: measure3, maxWidth: container ? void 0 : maxWidth, container });
-        if (!next) throw new Error(`No text element ${id61}`);
-        if (!write2(els.map((e) => e.id === id61 ? next : e), "Refresh text")) throw new Error("Not applied: refresh was refused");
+        if (!next) throw new Error(`No text element ${id63}`);
+        if (!write2(els.map((e) => e.id === id63 ? next : e), "Refresh text")) throw new Error("Not applied: refresh was refused");
         return structuredClone(next);
       },
       // Puts the elements (and the bound text of each) in one new group. Returns the group id.
@@ -52238,27 +52263,27 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         return { id: el.id };
       },
       // Natural pixel size of an image element (its crop when it has one), read from the loaded file.
-      async imageOriginalSize(id61) {
+      async imageOriginalSize(id63) {
         guard2();
-        const el = liveElements(all()).find((e) => e.id === id61 && e.type === "image");
-        if (!el) throw new Error(`No image ${id61}`);
+        const el = liveElements(all()).find((e) => e.id === id63 && e.type === "image");
+        if (!el) throw new Error(`No image ${id63}`);
         const size = naturalSizeOf(el, el.crop ? null : await loadedSizeOf(el));
         guard2();
         if (!size) throw new Error("The image file is not loaded");
         return { width: size.width, height: size.height };
       },
       // Gives an image its natural proportions: same width and centre, height from the picture.
-      async resetImageRatio(id61) {
+      async resetImageRatio(id63) {
         guard2();
         const els = all();
-        const el = els.find((e) => e.id === id61 && !e.isDeleted && e.type === "image");
-        if (!el) throw new Error(`No image ${id61}`);
+        const el = els.find((e) => e.id === id63 && !e.isDeleted && e.type === "image");
+        if (!el) throw new Error(`No image ${id63}`);
         if (el.locked) throw new Error("The image is locked");
         const patch = restoreRatioPatch(el, el.crop ? null : await loadedSizeOf(el));
         guard2();
         if (!patch) throw new Error("The image file is not loaded");
         const updated = bump5(el, patch);
-        if (!write2(all().map((e) => e.id === id61 ? updated : e), "Reset image ratio")) throw new Error("Not applied: reset was refused");
+        if (!write2(all().map((e) => e.id === id63 ? updated : e), "Reset image ratio")) throw new Error("Not applied: reset was refused");
         return structuredClone(updated);
       },
       // The selected elements; a selected frame brings its children unless frameChildren is false.
@@ -52582,7 +52607,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
     for (const off of [...panelRestores]) off();
     panelRestores.clear();
   });
-  const outerTab = (id61) => typeof id61 === "string" && id61.startsWith(SCRIPT_TAB) ? id61.slice(SCRIPT_TAB.length) : id61;
+  const outerTab = (id63) => typeof id63 === "string" && id63.startsWith(SCRIPT_TAB) ? id63.slice(SCRIPT_TAB.length) : id63;
   const panelDocOf = () => {
     const d = win?.document;
     if (!d) throw new Error("The panel needs a page");
@@ -53403,14 +53428,14 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
         return defaultSelectionActions.add(provider);
       }
     }),
-    async run(id61, { answers, timeoutMs } = {}) {
+    async run(id63, { answers, timeoutMs } = {}) {
       let list2 = [];
       try {
         list2 = getCommands?.() ?? [];
       } catch {
         list2 = [];
       }
-      const row = list2.find((c) => c.id === id61);
+      const row = list2.find((c) => c.id === id63);
       if (!row) return { ok: false, error: "Unknown command" };
       if (Array.isArray(answers) && row.interactive) return { ok: false, error: "This command needs a person" };
       try {
@@ -53640,9 +53665,9 @@ function checkLayout(elements) {
     }
     if (isLinear3(el)) {
       for (const end of ["startBinding", "endBinding"]) {
-        const id61 = el[end]?.elementId;
-        if (!id61) continue;
-        const target = byId.get(id61);
+        const id63 = el[end]?.elementId;
+        if (!id63) continue;
+        const target = byId.get(id63);
         if (!target) add("DANGLING_BINDING", [el.id], "An arrow end is bound to a shape that is gone.", "Update the arrow's start or end, or delete it.");
       }
     }
@@ -53663,7 +53688,7 @@ function checkLayout(elements) {
         const a = lines[i];
         const b = lines[j];
         if (a.box[2] + OVERLAP_TOL < b.box[0] || b.box[2] + OVERLAP_TOL < a.box[0] || a.box[3] + OVERLAP_TOL < b.box[1] || b.box[3] + OVERLAP_TOL < a.box[1]) continue;
-        const common = [...a.ends].filter((id61) => b.ends.has(id61)).length;
+        const common = [...a.ends].filter((id63) => b.ends.has(id63)).length;
         const samePair = a.both && b.both && a.ends.size === 2 && b.ends.size === 2 && common === 2;
         if (common > 0 && !samePair) continue;
         let hit = false;
@@ -53768,7 +53793,7 @@ var MIN_WIDTH2 = 120;
 var FRAME_PAD4 = 40;
 var SIZED = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond"]);
 var isPlain6 = (v) => v != null && typeof v === "object" && !Array.isArray(v);
-var nodeKey = (id61) => `n/${id61}`;
+var nodeKey = (id63) => `n/${id63}`;
 function checkGraphInput({ nodes, edges, layout: layout2, at, frame: frame2 } = {}) {
   const errors = [];
   const warnings = [];
@@ -53840,12 +53865,12 @@ function checkGraphInput({ nodes, edges, layout: layout2, at, frame: frame2 } = 
 var nodeOp = (n, x, y, size) => {
   const fill = n.color === void 0 ? void 0 : GRAPH_COLORS[n.color] ?? n.color;
   const style = fill ? { backgroundColor: fill } : {};
-  const id61 = nodeKey(n.id);
-  if (n.shape === "sticky") return { op: "add", element: { id: id61, type: "sticky", x, y, text: n.label, ...style } };
-  if (n.shape === "text") return { op: "add", element: { id: id61, type: "text", x, y, text: n.label, ...style } };
+  const id63 = nodeKey(n.id);
+  if (n.shape === "sticky") return { op: "add", element: { id: id63, type: "sticky", x, y, text: n.label, ...style } };
+  if (n.shape === "text") return { op: "add", element: { id: id63, type: "text", x, y, text: n.label, ...style } };
   const type = n.shape === "ellipse" ? "ellipse" : n.shape === "diamond" ? "diamond" : "rectangle";
   const w = size ? Math.max(MIN_WIDTH2, n.width ?? 0, size.width) : n.width;
-  return { op: "add", element: { id: id61, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
+  return { op: "add", element: { id: id63, type, x, y, label: n.label, ...w !== void 0 ? { width: w } : {}, ...size ? { height: size.height } : {}, ...style } };
 };
 var LOOP_GAP = 36;
 var BIND_GAP3 = 4;
@@ -53881,7 +53906,7 @@ function splitMutualEdges(els, edges, edgeIds, ids, layout2) {
     if (!arrow || !from || !to || moved.has(arrow.id)) return;
     moved.set(arrow.id, routeAround(arrow, from, to, vertical));
   });
-  const nodeEls = Object.values(ids).map((id61) => byId.get(id61)).filter(Boolean);
+  const nodeEls = Object.values(ids).map((id63) => byId.get(id63)).filter(Boolean);
   const hits2 = (arrow, box2) => {
     const pts = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
     for (let i = 1; i < pts.length; i++) {
@@ -54124,11 +54149,11 @@ function parseLibraryFile(text2, { newId = randomId2, now = Date.now() } = {}) {
     if (!list2) continue;
     const elements = list2.filter(validElement).map(sanitizeElement);
     if (!elements.length) continue;
-    let id61 = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
-    if (seen.has(id61)) id61 = String(newId());
-    seen.add(id61);
+    let id63 = !Array.isArray(entry) && typeof entry.id === "string" && entry.id ? entry.id : String(newId());
+    if (seen.has(id63)) id63 = String(newId());
+    seen.add(id63);
     items.push({
-      id: id61,
+      id: id63,
       status: !Array.isArray(entry) && entry.status === "unpublished" ? "unpublished" : "published",
       created: !Array.isArray(entry) && finite16(entry.created) ? entry.created : now,
       name: !Array.isArray(entry) && typeof entry.name === "string" ? entry.name.slice(0, 200) : "",
@@ -54469,7 +54494,7 @@ var SHAPE_CATEGORIES = Object.freeze([
 ].map((c) => Object.freeze(c)));
 var BY_ID = new Map(SHAPE_CATEGORIES.map((c) => [c.id, c]));
 var BY_NAME = new Map(SHAPE_CATEGORIES.map((c) => [c.name.toLowerCase(), c]));
-var categoryById = (id61) => BY_ID.get(String(id61 ?? "")) ?? null;
+var categoryById = (id63) => BY_ID.get(String(id63 ?? "")) ?? null;
 function categoryOf(value) {
   const text2 = String(value ?? "").trim();
   if (!text2) return null;
@@ -55023,14 +55048,14 @@ function moveActionLabel(names = []) {
   return list2.length === 1 ? `Move to ${list2[0]}` : "Move to a library…";
 }
 function newItemIds(before, after) {
-  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id61) => id61 != null));
+  const had = new Set((Array.isArray(before) ? before : []).map((it) => it?.id).filter((id63) => id63 != null));
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   for (const it of Array.isArray(after) ? after : []) {
-    const id61 = it?.id;
-    if (id61 == null || had.has(id61) || seen.has(id61)) continue;
-    seen.add(id61);
-    out.push(id61);
+    const id63 = it?.id;
+    if (id63 == null || had.has(id63) || seen.has(id63)) continue;
+    seen.add(id63);
+    out.push(id63);
   }
   return out;
 }
@@ -55041,8 +55066,8 @@ function pickedChoices(choices, values) {
   return (choices ?? []).filter((c) => values?.[c.key]).map((c) => c.row);
 }
 var builtins = /* @__PURE__ */ new Map();
-function registerBuiltinLibrary({ id: id61, name, index = null, items = null, version = "1" } = {}) {
-  const key = String(id61 ?? "").trim();
+function registerBuiltinLibrary({ id: id63, name, index = null, items = null, version = "1" } = {}) {
+  const key = String(id63 ?? "").trim();
   const label = String(name ?? "").trim();
   if (!key || !label) throw new Error("A built-in library needs an id and a name");
   const ver = String(version || "1");
@@ -55720,9 +55745,9 @@ function normalizeShapeElements(elements, { keepStyle = false, newId = null, now
   const genId = typeof newId === "function" ? newId : () => `sh${Date.now().toString(36)}${(++seq2).toString(36)}`;
   const idMap2 = /* @__PURE__ */ new Map();
   const base3 = elements.map((raw) => {
-    const id61 = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : String(genId());
-    if (raw.id) idMap2.set(raw.id, id61);
-    const restored = restoreElement({ ...raw, id: id61 }, { now });
+    const id63 = typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : String(genId());
+    if (raw.id) idMap2.set(raw.id, id63);
+    const restored = restoreElement({ ...raw, id: id63 }, { now });
     restored.isDeleted = false;
     restored.locked = false;
     restored.frameId = null;
@@ -55822,7 +55847,7 @@ function prepareLibraryAdd({ library, name, category = null, keywords = [], elem
   };
 }
 function categoryPageTitleList() {
-  return ["book", "layout", "container", "connector", "diagram", "chart", "people", "thinking", "objects", "nature", "tech", "science", "symbols"].map((id61) => `${id61} (${categoryPageTitle(id61).replace(/^Shapes\//, "")})`).join(", ");
+  return ["book", "layout", "container", "connector", "diagram", "chart", "people", "thinking", "objects", "nature", "tech", "science", "symbols"].map((id63) => `${id63} (${categoryPageTitle(id63).replace(/^Shapes\//, "")})`).join(", ");
 }
 
 // src/host/library-watch.js
@@ -56165,22 +56190,22 @@ function libraryPages(env, seams = {}) {
     }
   };
   async function createBlockDirect({ parentUid, order = "last", uid, string = "", open: open7 }, { onWait = null } = {}) {
-    const id61 = uid || makeUid();
-    const block = { uid: id61, string, ...open7 === void 0 ? {} : { open: open7 } };
+    const id63 = uid || makeUid();
+    const block = { uid: id63, string, ...open7 === void 0 ? {} : { open: open7 } };
     await limiter.run(
       async () => {
         if (typeof api()?.data?.block?.create === "function") {
           await api().data.block.create({ location: { "parent-uid": parentUid, order }, block });
-          return id61;
+          return id63;
         }
-        return await host().createBlock({ parentUid, order, string, uid: id61, open: open7 });
+        return await host().createBlock({ parentUid, order, string, uid: id63, open: open7 });
       },
       {
         onWait,
-        alreadyLanded: () => pullBlockTree(id61) ? { landed: true, value: id61 } : { landed: false }
+        alreadyLanded: () => pullBlockTree(id63) ? { landed: true, value: id63 } : { landed: false }
       }
     );
-    return id61;
+    return id63;
   }
   async function updateBlockDirect(blockPatch, { onWait = null } = {}) {
     if (typeof api()?.data?.block?.update !== "function") return false;
@@ -56499,7 +56524,7 @@ function libraryPages(env, seams = {}) {
         }
       }
     }
-    function stop2() {
+    function stop3() {
       if (stopped) return;
       stopped = true;
       clearTimeout(timer);
@@ -56507,7 +56532,7 @@ function libraryPages(env, seams = {}) {
       for (const mark of marks.values()) drop(mark);
       marks.clear();
     }
-    return { sync, stop: stop2, count: () => marks.size };
+    return { sync, stop: stop3, count: () => marks.size };
   }
   async function create(rawName) {
     const check = checkLibraryName(rawName, list2().map((l) => l.name));
@@ -57214,21 +57239,21 @@ function compassApi(win) {
 function compassTarget({ drawingUid = null, focusedUid: focusedUid2 = null, pageUid = null } = {}) {
   return uidOf(drawingUid) || uidOf(focusedUid2) || uidOf(pageUid);
 }
-function textLinkAction({ alt = false, shift: shift2 = false, meta = false, compass = false, map } = {}) {
+function textLinkAction({ alt = false, shift: shift3 = false, meta = false, compass = false, map } = {}) {
   if (map) {
-    const action = resolveLinkClick({ shift: shift2, alt, meta }, map, { compass });
+    const action = resolveLinkClick({ shift: shift3, alt, meta }, map, { compass });
     return action === "compass" || action === "sidebar" ? action : "open";
   }
   if (alt && compass) return "compass";
-  return shift2 ? "sidebar" : "open";
+  return shift3 ? "sidebar" : "open";
 }
 function chooserRows(tokens2, { compass = false } = {}) {
   if (!Array.isArray(tokens2)) return [];
   const show = compass === true;
   return tokens2.map((token2) => ({ token: token2, compass: show }));
 }
-function commandsWithCompass(commands61, compass) {
-  const list2 = Array.isArray(commands61) ? commands61 : [];
+function commandsWithCompass(commands63, compass) {
+  const list2 = Array.isArray(commands63) ? commands63 : [];
   if (compass) return list2;
   return list2.filter((command) => command?.id !== "showInCompass");
 }
@@ -57515,7 +57540,7 @@ function createAgentTools({
     if (want && want !== ed.uid) return { code: "NOT_OPEN", error: `Drawing ${want} is not open (${ed.uid} is); open it full-screen first` };
     return ed;
   };
-  const sceneOf3 = (uid) => {
+  const sceneOf4 = (uid) => {
     const ed = openEditor();
     const want = clean(uid) || ed?.uid;
     if (!want) return { code: "NOT_OPEN", error: "No drawing is open; pass uid" };
@@ -57796,7 +57821,7 @@ function createAgentTools({
         label,
         captureUpdate: "IMMEDIATELY",
         next: plan.next,
-        ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id61) => [id61, true])), selectedGroupIds: {} } } : {}
+        ...select ? { appState: { selectedElementIds: Object.fromEntries(select.map((id63) => [id63, true])), selectedGroupIds: {} } } : {}
       });
     } catch (error) {
       return coded3("WRITE_FAILED", "write-failed", { message: String(error?.message || error), revision: rev2 });
@@ -57904,10 +57929,10 @@ function createAgentTools({
       additionalProperties: false
     },
     execute({ uid, selectedOnly = false, selectionOnly = false, ids, limit, cursor, revision: revision2, includeText = true, detail = "scene" } = {}) {
-      const s = sceneOf3(uid);
+      const s = sceneOf4(uid);
       if (s.error) return coded3(s.code, s.error);
       if (detail !== "scene" && detail !== "images") return coded3("BAD_INPUT", "detail must be scene or images");
-      if (ids !== void 0 && !(Array.isArray(ids) && ids.length <= 500 && ids.every((id61) => typeof id61 === "string" && id61))) return coded3("BAD_INPUT", "ids must be a list of at most 500 element ids");
+      if (ids !== void 0 && !(Array.isArray(ids) && ids.length <= 500 && ids.every((id63) => typeof id63 === "string" && id63))) return coded3("BAD_INPUT", "ids must be a list of at most 500 element ids");
       if (revision2 !== void 0 && typeof revision2 !== "string") return coded3("BAD_INPUT", "revision must be a string from a previous read");
       if (cursor !== void 0 && (typeof cursor !== "string" || !CURSOR.test(cursor))) return coded3("BAD_INPUT", "cursor must be a nextCursor from a previous page");
       const wantSelected = selectedOnly === true || selectionOnly === true;
@@ -57934,11 +57959,11 @@ function createAgentTools({
       if (ids !== void 0) {
         const live6 = /* @__PURE__ */ new Set();
         for (const el of s.elements) if (el && !el.isDeleted) live6.add(el.id);
-        const wanted = new Set(ids.filter((id61) => live6.has(id61)));
+        const wanted = new Set(ids.filter((id63) => live6.has(id63)));
         for (const el of s.elements) if (el && !el.isDeleted && el.type === "text" && el.containerId && wanted.has(el.containerId)) wanted.add(el.id);
-        const missing = ids.filter((id61) => !live6.has(id61));
+        const missing = ids.filter((id63) => !live6.has(id63));
         if (missing.length) missingIds = missing.slice(0, 50);
-        only = only ? new Set([...wanted].filter((id61) => only.has(id61))) : wanted;
+        only = only ? new Set([...wanted].filter((id63) => only.has(id63))) : wanted;
       }
       const cap = clamp7(limit, 1, READ_MAX, READ_DEFAULT);
       const summary = summarizeScene(s.elements, { includeText: text2, max: cap, offset, ...only ? { only } : {} });
@@ -57974,7 +57999,7 @@ function createAgentTools({
     },
     execute({ uid, format = "json" } = {}) {
       if (format !== "json" && format !== "text") return coded3("BAD_INPUT", "format must be json or text");
-      const s = sceneOf3(uid);
+      const s = sceneOf4(uid);
       if (s.error) return coded3(s.code, s.error);
       let regions = [];
       try {
@@ -57997,7 +58022,7 @@ function createAgentTools({
       additionalProperties: false
     },
     execute({ uid } = {}) {
-      const s = sceneOf3(uid);
+      const s = sceneOf4(uid);
       if (s.error) return coded3(s.code, s.error);
       return { ok: true, uid: s.uid, open: s.open, revision: sceneRevision(s.elements), count: s.elements.filter((el) => el && !el.isDeleted).length };
     }
@@ -58098,17 +58123,17 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    execute({ query, group: group61, limit } = {}) {
-      let commands61 = [];
+    execute({ query, group: group63, limit } = {}) {
+      let commands63 = [];
       try {
-        commands61 = publicApi?.commands?.() ?? [];
+        commands63 = publicApi?.commands?.() ?? [];
       } catch {
-        commands61 = [];
+        commands63 = [];
       }
-      if (!Array.isArray(commands61)) commands61 = [];
+      if (!Array.isArray(commands63)) commands63 = [];
       const words = clean(query).toLowerCase().split(/\s+/).filter(Boolean);
-      const wantGroup = clean(group61).toLowerCase();
-      const matches = commands61.filter((c) => {
+      const wantGroup = clean(group63).toLowerCase();
+      const matches = commands63.filter((c) => {
         if (wantGroup && String(c?.group ?? "").toLowerCase() !== wantGroup) return false;
         const hay = `${c?.label ?? ""} ${c?.id ?? ""} ${c?.group ?? ""}`.toLowerCase();
         return words.every((w) => hay.includes(w));
@@ -58135,9 +58160,9 @@ function createAgentTools({
       },
       additionalProperties: false
     },
-    async execute({ uid, id: id61, answers } = {}) {
+    async execute({ uid, id: id63, answers } = {}) {
       if (!clean(uid)) return coded3("BAD_INPUT", "uid is required; a write never guesses the open drawing", { recover: NEEDS_UID });
-      const want = clean(id61);
+      const want = clean(id63);
       if (!want) return coded3("BAD_INPUT", "id is required");
       if (!publicApi?.run) return coded3("UNAVAILABLE", "Commands are unavailable");
       const ed = liveTarget(uid);
@@ -58259,12 +58284,12 @@ function createAgentTools({
       if (policyProblem) return coded3("BAD_INPUT", policyProblem);
       if (imagePolicy !== void 0 && format !== "svg") return coded3("BAD_INPUT", "imagePolicy needs format svg");
       if (maxBytes !== void 0 && !(Number.isInteger(maxBytes) && maxBytes >= 1e3 && maxBytes <= MAX_BYTES_CAP)) return coded3("BAD_INPUT", "maxBytes must be a whole number from 1000 to 33554432");
-      if (originalIds !== void 0 && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id61) => typeof id61 === "string"))) return coded3("BAD_INPUT", "originalIds must be a list of element ids");
+      if (originalIds !== void 0 && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id63) => typeof id63 === "string"))) return coded3("BAD_INPUT", "originalIds must be a list of element ids");
       if (theme !== void 0 && theme !== "light" && theme !== "dark") return coded3("BAD_INPUT", "theme must be light or dark");
       if (padding !== void 0 && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded3("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
       if (maxPixels !== void 0 && !(Number.isInteger(maxPixels) && maxPixels >= 1e3 && maxPixels <= 4e8)) return coded3("BAD_INPUT", "maxPixels must be a whole number from 1000 to 400000000");
       if (maxPixels !== void 0 && format !== "png") return coded3("BAD_INPUT", "maxPixels needs format png");
-      if (selection !== void 0 && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id61) => typeof id61 === "string" && id61))) return coded3("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
+      if (selection !== void 0 && !(Array.isArray(selection) && selection.length > 0 && selection.length <= MAX_EXPORT_IDS && selection.every((id63) => typeof id63 === "string" && id63))) return coded3("BAD_INPUT", `selection must be a list of 1 to ${MAX_EXPORT_IDS} element ids`);
       if (area6 !== void 0 && !checkArea(area6)) return coded3("BAD_INPUT", "area must be {x, y, w, h} with finite numbers and w, h above 0");
       if ((selectionOnly === true ? 1 : 0) + (selection !== void 0 ? 1 : 0) + (area6 !== void 0 ? 1 : 0) > 1) return coded3("BAD_INPUT", "give only one of selectionOnly, selection and area");
       const live6 = theme !== void 0 || padding !== void 0 || selection !== void 0 || area6 !== void 0 || maxPixels !== void 0 || selectionOnly === true;
@@ -58275,7 +58300,7 @@ function createAgentTools({
         }
         if (selection !== void 0) {
           const have = new Set(all(ed2.app).filter((el) => el && !el.isDeleted).map((el) => el.id));
-          return selection.every((id61) => have.has(id61)) ? selection : coded3("NOT_FOUND", "selection names an element that is not in the drawing");
+          return selection.every((id63) => have.has(id63)) ? selection : coded3("NOT_FOUND", "selection names an element that is not in the drawing");
         }
         if (area6 !== void 0) {
           const ids2 = idsInArea(all(ed2.app), area6);
@@ -58351,7 +58376,7 @@ function createAgentTools({
         let pickIdsClosed;
         if (selection !== void 0) {
           const have = new Set(rawEls.map((el) => el.id));
-          if (!selection.every((id61) => have.has(id61))) return coded3("NOT_FOUND", "selection names an element that is not in the drawing");
+          if (!selection.every((id63) => have.has(id63))) return coded3("NOT_FOUND", "selection names an element that is not in the drawing");
           pickIdsClosed = selection;
         } else if (area6 !== void 0) {
           const hit = idsInArea(rawEls, area6);
@@ -58901,7 +58926,7 @@ function createAgentTools({
       additionalProperties: false
     },
     execute({ uid } = {}) {
-      const s = sceneOf3(uid);
+      const s = sceneOf4(uid);
       if (s.error) return coded3(s.code, s.error);
       const report4 = checkLayout(s.elements);
       return { ok: true, uid: s.uid, open: s.open, revision: sceneRevision(s.elements), ...report4 };
@@ -59171,7 +59196,7 @@ function createAgentTools({
       if (area6 === "selection") args.selectionOnly = true;
       if (area6 === "new") {
         const have = new Set(live6.map((el) => el.id));
-        const ids = (lastAdded.get(ed.uid) ?? []).filter((id61) => have.has(id61));
+        const ids = (lastAdded.get(ed.uid) ?? []).filter((id63) => have.has(id63));
         if (!ids.length) return coded3("BAD_INPUT", "Nothing was added by an earlier px_apply in this session; use area all");
         args.selection = ids;
       }
@@ -59648,7 +59673,7 @@ function createPackEnv({
   };
   const apply = (ed, label, next, { select: select2, appState, undo = true } = {}) => {
     try {
-      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id61) => [id61, true])), selectedGroupIds: {} } : appState;
+      const state = select2 ? { ...appState, selectedElementIds: Object.fromEntries(select2.map((id63) => [id63, true])), selectedGroupIds: {} } : appState;
       return !!guard2.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: undo === false ? "NEVER" : "IMMEDIATELY", next: healed(ed, next), ...state ? { appState: state } : {} });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
@@ -59772,12 +59797,12 @@ function createPackEnv({
           resolve(value);
         }
       };
-      const commands62 = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => {
+      const commands64 = items.map((item) => ({ id: item.id, label: item.label, detail: item.detail, group: item.group, run: () => {
         chosen = item;
         finish3(item);
       } }));
       try {
-        const handle = openList({ doc, commands: commands62, ctx: {}, zIndex: zIndex(), title, recents: false, ...typeof match === "function" ? { match } : {}, onClose: () => {
+        const handle = openList({ doc, commands: commands64, ctx: {}, zIndex: zIndex(), title, recents: false, ...typeof match === "function" ? { match } : {}, onClose: () => {
           setTimeout(() => finish3(chosen), 20);
         } });
         if (!handle) finish3(null);
@@ -59791,7 +59816,7 @@ function createPackEnv({
     try {
       const app = ed?.app;
       if (!app || typeof app.updateScene !== "function") return false;
-      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id61) => [id61, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
+      app.updateScene({ appState: { selectedElementIds: Object.fromEntries([...ids ?? []].map((id63) => [id63, true])), selectedGroupIds: {} }, captureUpdate: "NEVER" });
       return true;
     } catch (error) {
       console.warn("[plexus] pack select failed", error);
@@ -59911,9 +59936,9 @@ function createPackEnv({
   };
   const storedIds = new Set(Object.values(SETTING_IDS));
   const settingListeners = /* @__PURE__ */ new Set();
-  const writeSetting2 = (id61, value) => {
+  const writeSetting2 = (id63, value) => {
     if (typeof setSetting !== "function") return false;
-    const stored = Object.hasOwn(SETTING_IDS, id61) ? SETTING_IDS[id61] : storedIds.has(id61) ? id61 : null;
+    const stored = Object.hasOwn(SETTING_IDS, id63) ? SETTING_IDS[id63] : storedIds.has(id63) ? id63 : null;
     if (!stored) return false;
     return (async () => {
       try {
@@ -59924,7 +59949,7 @@ function createPackEnv({
       }
       for (const cb of [...settingListeners]) {
         try {
-          cb(id61, value);
+          cb(id63, value);
         } catch (error) {
           console.warn("[plexus] pack setting listener failed", error);
         }
@@ -59940,7 +59965,7 @@ function createPackEnv({
       settingListeners.delete(cb);
     };
   };
-  const commands61 = () => {
+  const commands63 = () => {
     try {
       const rows2 = getCommands?.();
       return Array.isArray(rows2) ? rows2 : [];
@@ -59990,7 +60015,7 @@ function createPackEnv({
     onEditorClosing,
     setSetting: writeSetting2,
     onSettingChange,
-    commands: commands61,
+    commands: commands63,
     selectionActions,
     ...typeof openCommands === "function" ? { openCommands: () => {
       try {
@@ -60133,15 +60158,15 @@ function importElements(json, { newId, center = { x: 0, y: 0 }, now = Date.now()
   const files = [];
   const given = doc.files && typeof doc.files === "object" ? doc.files : {};
   const refused = /* @__PURE__ */ new Set();
-  for (const id61 of wanted) {
-    const f = !UNSAFE_KEYS.has(id61) && Object.hasOwn(given, id61) ? given[id61] : null;
+  for (const id63 of wanted) {
+    const f = !UNSAFE_KEYS.has(id63) && Object.hasOwn(given, id63) ? given[id63] : null;
     if (!f || typeof f.dataURL !== "string") continue;
     const parsed = parseImageDataUrl(f.dataURL);
     if (!parsed || parsed.bytes > MAX_IMAGE_BYTES2) {
-      refused.add(id61);
+      refused.add(id63);
       continue;
     }
-    files.push({ id: id61, dataURL: f.dataURL, mimeType: parsed.mimeType, created: f.created ?? now });
+    files.push({ id: id63, dataURL: f.dataURL, mimeType: parsed.mimeType, created: f.created ?? now });
   }
   const noFile = elements.filter((el) => el.type === "image" && !files.some((f) => f.id === el.fileId) && !refused.has(el.fileId));
   const keep = elements.filter((el) => !noFile.includes(el));
@@ -60949,13 +60974,13 @@ function keepOpenMode(env, ed, state, { onLoaded } = {}) {
   const timer = (fn, ms) => {
     const set = win?.setTimeout ? win.setTimeout.bind(win) : setTimeout;
     const clear = win?.clearTimeout ? win.clearTimeout.bind(win) : clearTimeout;
-    const id61 = set(fn, ms);
-    return () => clear(id61);
+    const id63 = set(fn, ms);
+    return () => clear(id63);
   };
   const frame2 = (fn) => {
     if (win?.requestAnimationFrame) {
-      const id61 = win.requestAnimationFrame(fn);
-      return () => win.cancelAnimationFrame?.(id61);
+      const id63 = win.requestAnimationFrame(fn);
+      return () => win.cancelAnimationFrame?.(id63);
     }
     return timer(fn, 16);
   };
@@ -61108,7 +61133,7 @@ function setup2(env) {
     }
     closingFrames.clear();
     opened.clear();
-    for (const stop2 of keeping.values()) stop2();
+    for (const stop3 of keeping.values()) stop3();
     keeping.clear();
   };
 }
@@ -62752,9 +62777,9 @@ function selectionIds(elements, ids) {
   return movableUnits(elements, ids).flatMap((u) => u.elements.filter((el) => !isBoundText2(el)).map((el) => el.id));
 }
 function finiteOnly(map) {
-  for (const [id61, el] of map) {
+  for (const [id63, el] of map) {
     const nums = [el.x, el.y, el.width, el.height];
-    if (nums.some((v) => !fin10(v)) || Array.isArray(el.points) && el.points.some((p) => !fin10(p[0]) || !fin10(p[1]))) map.delete(id61);
+    if (nums.some((v) => !fin10(v)) || Array.isArray(el.points) && el.points.some((p) => !fin10(p[0]) || !fin10(p[1]))) map.delete(id63);
   }
   return map.size ? map : null;
 }
@@ -62775,7 +62800,7 @@ function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edg
   for (let i = 1; i < sorted.length; i++) {
     const u = sorted[i];
     const d = edges ? prevHi + gap - lo(u.bounds) : prevMid + gap - mid(u.bounds);
-    if (Math.abs(d) > 1e-9) for (const [id61, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id61, el);
+    if (Math.abs(d) > 1e-9) for (const [id63, el] of moveUnit2(elements, u, row ? d : 0, row ? 0 : d)) out.set(id63, el);
     prevHi = hi(u.bounds) + d;
     prevMid = mid(u.bounds) + d;
   }
@@ -62792,7 +62817,7 @@ function innerGap(elements, ids, { edge = "left", value = 10 } = {}) {
   const out = /* @__PURE__ */ new Map();
   for (let i = 1; i < units.length; i++) {
     const d = anchor + step * i - pick4(units[i].bounds);
-    if (Math.abs(d) > 1e-9) for (const [id61, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id61, el);
+    if (Math.abs(d) > 1e-9) for (const [id63, el] of moveUnit2(elements, units[i], horizontal ? d : 0, horizontal ? 0 : d)) out.set(id63, el);
   }
   return finiteOnly(out);
 }
@@ -62820,13 +62845,13 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
     }
     const per = slack / bands.length;
     bands.forEach((band, j) => {
-      const shift2 = per * j;
+      const shift3 = per * j;
       for (const el of band.items) {
-        const grown = bump(el, vertical ? { y: el.y + shift2, height: el.height + per } : { x: el.x + shift2, width: el.width + per });
+        const grown = bump(el, vertical ? { y: el.y + shift3, height: el.height + per } : { x: el.x + shift3, width: el.width + per });
         out.set(el.id, grown);
         for (const text2 of u.elements) {
           if (text2.type !== "text" || text2.containerId !== el.id) continue;
-          const pos3 = keepText ? repositionBoundText(grown, text2) : { x: text2.x + (vertical ? 0 : shift2), y: text2.y + (vertical ? shift2 : 0) };
+          const pos3 = keepText ? repositionBoundText(grown, text2) : { x: text2.x + (vertical ? 0 : shift3), y: text2.y + (vertical ? shift3 : 0) };
           out.set(text2.id, bump(text2, pos3));
         }
       }
@@ -62913,11 +62938,11 @@ function setBox(elements, ids, want = {}) {
       if (parent && isContainer(parent)) moved.set(el.id, bump(el, repositionBoundText(parent, el)));
       else moved.set(el.id, bump(el, { x: m.x + (el.x - b.minX) * m.sx, y: m.y + (el.y - b.minY) * m.sy }));
     }
-    for (const [id61, el] of moved) out.set(id61, el);
+    for (const [id63, el] of moved) out.set(id63, el);
   }
-  for (const [id61, el] of [...out]) {
-    const before = elements.find((e) => e.id === id61);
-    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id61);
+  for (const [id63, el] of [...out]) {
+    const before = elements.find((e) => e.id === id63);
+    if (before && ["x", "y", "width", "height"].every((k) => Math.abs((el[k] ?? 0) - (before[k] ?? 0)) < 1e-9)) out.delete(id63);
   }
   return finiteOnly(out);
 }
@@ -62972,7 +62997,7 @@ function boxEach(elements, ids, { padding = 24, rounded: rounded2 = true, newId 
     const b = u.bounds;
     const groupId = `g${newId()}`;
     added.push(makeBox([b.minX, b.minY, b.maxX, b.maxY], { shape: "rectangle", padding: pad3, rounded: rounded2, groupIds: [groupId], newId }));
-    for (const [id61, el] of withGroup(u.elements, groupId)) changed.set(id61, el);
+    for (const [id63, el] of withGroup(u.elements, groupId)) changed.set(id63, el);
   }
   if (added.some((el) => [el.x, el.y, el.width, el.height].some((v) => !fin10(v)))) return null;
   return { changed, added, ids: units.flatMap((u) => u.ids) };
@@ -63449,7 +63474,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
     const th = rot * k;
     const idMap2 = new Map(src.map((el) => [el.id, String(newId())]));
     const groups = /* @__PURE__ */ new Map();
-    const group61 = (g) => {
+    const group63 = (g) => {
       if (!groups.has(g)) groups.set(g, String(newId()));
       return groups.get(g);
     };
@@ -63479,7 +63504,7 @@ function repeatElements(elements, { copies, dx = 0, dy = 0, rotateDeg = 0, scale
         Object.assign(patch, { width: w, height: h, x: ncx - w / 2, y: ncy - h / 2 });
       }
       if (el.type === "text") patch.fontSize = Math.max(1, Math.round(el.fontSize * s * 100) / 100);
-      patch.groupIds = (el.groupIds || []).map(group61);
+      patch.groupIds = (el.groupIds || []).map(group63);
       patch.containerId = el.containerId && idMap2.has(el.containerId) ? idMap2.get(el.containerId) : null;
       patch.frameId = el.frameId && idMap2.has(el.frameId) ? idMap2.get(el.frameId) : null;
       if (el.boundElements) patch.boundElements = el.boundElements.filter((x) => idMap2.has(x.id)).map((x) => ({ ...x, id: idMap2.get(x.id) }));
@@ -63701,10 +63726,10 @@ function tokenize(src) {
       i += num40[0].length;
       continue;
     }
-    const id61 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
-    if (id61) {
-      toks.push({ t: "id", v: id61[0].toLowerCase(), pos: i + 1 });
-      i += id61[0].length;
+    const id63 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
+    if (id63) {
+      toks.push({ t: "id", v: id63[0].toLowerCase(), pos: i + 1 });
+      i += id63[0].length;
       continue;
     }
     if ("+-*/^(),".includes(ch)) {
@@ -63914,11 +63939,14 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
 
 // src/model/chart-tools.js
 var PALETTE = ["#1971c2", "#f08c00", "#2f9e44", "#e03131", "#6741d9", "#1098ad", "#c2255c", "#868e96"];
-var GRID = "#e9ecef";
-var INK2 = "#1e1e1e";
-var MUTED2 = "#495057";
+var CHART_TYPES = ["bars", "stacked-bars", "hbar", "lines", "pie", "donut", "scatter", "radar"];
+var THEMES2 = {
+  light: { ink: "#1e1e1e", muted: "#495057", grid: "#e9ecef", bg: "#ffffff" },
+  dark: { ink: "#e9ecef", muted: "#adb5bd", grid: "#343a40", bg: "#121212" }
+};
 var TAU5 = Math.PI * 2;
 var isNum9 = Number.isFinite;
+var colorOf = (j) => PALETTE[j % PALETTE.length];
 function splitLine(line, delim) {
   const cells = [];
   let cur = "";
@@ -63959,9 +63987,35 @@ function detectDelimiter(lines) {
   }
   return best ? best.delim : null;
 }
+var PIPE_SEP = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
+function splitPipe(line) {
+  let s = line.trim();
+  const cells = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "\\" && s[i + 1] === "|") {
+      cur += "|";
+      i++;
+    } else if (ch === "|") {
+      cells.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  cells.push(cur.trim());
+  if (s.startsWith("|")) cells.shift();
+  if (/(^|[^\\])\|$/.test(s) && cells.length) cells.pop();
+  return cells;
+}
+function isPipeTable(lines) {
+  if (lines.length < 2) return false;
+  const piped = (l) => /(^|[^\\])\|/.test(l);
+  if (!lines.every(piped)) return false;
+  return lines.some((l) => PIPE_SEP.test(l.trim())) || lines.every((l) => l.trim().startsWith("|"));
+}
 var NUMBER2 = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 function toNumber(cell2) {
-  let s = String(cell2 ?? "").replace(/[\s ]/g, "").replace(/^[$€£]/, "").replace(/%$/, "");
+  let s = String(cell2 ?? "").replace(/[\s ]/g, "").replace(/^[$€£]/, "").replace(/%$/, "");
   if (!s) return null;
   if (/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
   else if (/^[-+]?\d+,\d+$/.test(s)) s = s.replace(",", ".");
@@ -63971,19 +64025,32 @@ function toNumber(cell2) {
 }
 var HEADER_WORDS = /* @__PURE__ */ new Set(["month", "year", "date", "day", "week", "quarter", "name", "label", "category", "item", "group", "type", "series", "x"]);
 function parseTable(text2, { header: headerMode = "auto" } = {}) {
-  const lines = String(text2 ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
+  let lines = String(text2 ?? "").split(/\r?\n/).filter((l) => l.trim() !== "");
   if (!lines.length) throw new GenError("Paste some rows first");
-  if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
-  const delimiter = detectDelimiter(lines);
-  const rows2 = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
+  let delimiter;
+  let rows2;
+  let pipeHeader = false;
+  if (isPipeTable(lines)) {
+    delimiter = "|";
+    if (lines.length > 1 && PIPE_SEP.test(lines[1].trim())) pipeHeader = true;
+    lines = lines.filter((l) => !PIPE_SEP.test(l.trim()));
+    if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
+    rows2 = lines.map(splitPipe);
+  } else {
+    if (lines.length > 400) throw new GenError("Too many rows; the limit is 400");
+    delimiter = detectDelimiter(lines);
+    rows2 = lines.map((l) => delimiter ? splitLine(l, delimiter) : [l.trim()]);
+  }
+  if (!rows2.length) throw new GenError("No data rows");
   const width = Math.max(...rows2.map((r) => r.length));
   const num40 = (cell2) => toNumber(cell2);
   let header = false;
   if (headerMode === "yes" || headerMode === true) header = rows2.length > 1;
+  else if (headerMode === "auto" && pipeHeader) header = rows2.length > 1;
   else if (headerMode === "auto" && rows2.length > 1) {
     const first = rows2[0];
     if (width > 1) {
-      const firstText2 = first[0].trim() !== "" && num40(first[0]) === null;
+      const firstText2 = (first[0] ?? "").trim() !== "" && num40(first[0]) === null;
       const laterText = first.slice(1).some((c) => c.trim() !== "" && num40(c) === null);
       const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num40(c) !== null));
       header = laterNums && firstText2 && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
@@ -64006,7 +64073,59 @@ function parseTable(text2, { header: headerMode = "auto" } = {}) {
     }
   }
   if (!series.length || !series.some((s) => s.values.some((v) => v !== null))) throw new GenError("No numbers found");
-  return { labels, series, delimiter, header };
+  return { labels, series, delimiter, header, labelName: header && width > 1 ? rows2[0][0] || "" : "" };
+}
+function isTabularText(text2) {
+  const s = String(text2 ?? "");
+  if (!s.trim() || s.length > 2e5) return false;
+  const lines = s.split(/\r?\n/).filter((l) => l.trim() !== "");
+  if (lines.length < 2 || lines.length > 402) return false;
+  let t;
+  try {
+    t = parseTable(s);
+  } catch {
+    return false;
+  }
+  if (!t.delimiter || t.labels.length < 2) return false;
+  const rowsWithNumbers = t.labels.filter((_, i) => t.series.some((ser) => ser.values[i] !== null)).length;
+  return rowsWithNumbers >= 2 && rowsWithNumbers / t.labels.length >= 0.6;
+}
+var cellText = (s) => String(s ?? "").replace(/[\t\r\n]+/g, " ").trim();
+var CONTAINERS = /* @__PURE__ */ new Set(["rectangle", "ellipse", "diamond"]);
+function tableTextFromSelection(elements) {
+  const live6 = (elements ?? []).filter((el) => el && !el.isDeleted);
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const labelOf3 = /* @__PURE__ */ new Map();
+  for (const el of live6) if (el.type === "text" && el.containerId && byId.has(el.containerId)) labelOf3.set(el.containerId, el);
+  const cells = [];
+  for (const el of live6) {
+    if (CONTAINERS.has(el.type)) {
+      const t = labelOf3.get(el.id);
+      cells.push({ el, text: t ? cellText(t.originalText ?? t.text) : "" });
+    } else if (el.type === "text" && !(el.containerId && byId.has(el.containerId))) {
+      cells.push({ el, text: cellText(el.originalText ?? el.text) });
+    }
+  }
+  if (cells.length < 2) return null;
+  for (const c of cells) {
+    c.cx = c.el.x + (c.el.width || 0) / 2;
+    c.cy = c.el.y + (c.el.height || 0) / 2;
+  }
+  const heights = cells.map((c) => Math.abs(c.el.height || 0)).sort((a, b) => a - b);
+  const tol = Math.max(1, heights[Math.floor(heights.length / 2)] / 2);
+  cells.sort((a, b) => a.cy - b.cy);
+  const rows2 = [];
+  for (const c of cells) {
+    const row = rows2[rows2.length - 1];
+    if (row && Math.abs(c.cy - row.cy) <= tol) {
+      row.cells.push(c);
+      row.cy = row.cells.reduce((s, x) => s + x.cy, 0) / row.cells.length;
+    } else rows2.push({ cy: c.cy, cells: [c] });
+  }
+  if (rows2.length < 2) return null;
+  const lines = rows2.map((r) => r.cells.sort((a, b) => a.cx - b.cx).map((c) => c.text));
+  if (!lines.some((r) => r.some((t) => toNumber(t) !== null))) return null;
+  return lines.map((r) => r.join("	")).join("\n");
 }
 function niceScale(min, max, target = 5) {
   let lo = Math.min(min, max);
@@ -64030,28 +64149,62 @@ var fit2 = (mk, text2, maxW, fs) => {
   while (s.length > 1 && mk.width(`${s}…`, fs) > maxW) s = s.slice(0, -1);
   return `${s}…`;
 };
-function legend(mk, els, series, x, y, fs) {
-  series.forEach((s, i) => {
+var fmtValue = (v) => Math.abs(v) >= 1e3 ? fmtNum(Math.round(v)) : fmtNum(Number(Number(v).toPrecision(4)));
+var fmtPct = (p) => fmtNum(p >= 10 ? Math.round(p) : Math.round(p * 10) / 10);
+var VALUE_FS = 12;
+function legend(mk, els, entries2, x, y, fs, th) {
+  entries2.forEach((e, i) => {
     const ly = y + i * (fs * 1.25 + 10);
-    els.push(mk.shape("rectangle", x, ly + (fs * 1.25 - 14) / 2, 14, 14, { strokeColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length], strokeWidth: 1 }));
-    els.push(mk.text(x + 22, ly, s.name, { fontSize: fs }));
+    els.push(mk.shape("rectangle", x, ly + (fs * 1.25 - 14) / 2, 14, 14, { strokeColor: e.color, backgroundColor: e.color, strokeWidth: 1 }));
+    els.push(mk.text(x + 22, ly, e.name, { fontSize: fs, color: th.ink }));
   });
 }
-function cartesian(mk, { labels, series, plotW, plotH, title, kind }) {
-  const all = series.flatMap((s) => s.values).filter((v) => v !== null);
-  const sc = niceScale(Math.min(0, ...all), Math.max(0, ...all));
+var seriesLegend = (series) => series.map((s, j) => ({ name: s.name, color: colorOf(j) }));
+function sortTable(table, sort) {
+  if (sort !== "desc" && sort !== "asc") return table;
+  const key = table.series[0].values;
+  const order = table.labels.map((_, i) => i).sort((a, b) => {
+    const va = key[a];
+    const vb = key[b];
+    if (va === null && vb === null) return a - b;
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    return (sort === "desc" ? vb - va : va - vb) || a - b;
+  });
+  return {
+    ...table,
+    labels: order.map((i) => table.labels[i]),
+    series: table.series.map((s) => ({ ...s, values: order.map((i) => s.values[i]) }))
+  };
+}
+function cartesian(mk, { labels, series, plotW, plotH, title, kind, showValues, th }) {
+  const stacked = kind === "stacked-bars";
+  let lo;
+  let hi;
+  const pos3 = labels.map((_, i) => series.reduce((s, ser) => s + Math.max(0, ser.values[i] ?? 0), 0));
+  const neg = labels.map((_, i) => series.reduce((s, ser) => s + Math.min(0, ser.values[i] ?? 0), 0));
+  if (stacked) {
+    lo = Math.min(0, ...neg);
+    hi = Math.max(0, ...pos3);
+  } else {
+    const all = series.flatMap((s) => s.values).filter((v) => v !== null);
+    lo = Math.min(0, ...all);
+    hi = Math.max(0, ...all);
+  }
+  const sc = niceScale(lo, hi);
   const yOf = (v) => (sc.max - v) / (sc.max - sc.min) * plotH;
   const els = [];
   const slot = plotW / labels.length;
   const fs = 14;
   for (const t of sc.ticks) {
     const y = yOf(t);
-    els.push(mk.line([[0, y], [plotW, y]], { strokeColor: t === 0 ? INK2 : GRID, strokeWidth: 1 }));
-    els.push(mk.text(-8, y, fmtNum(t), { fontSize: fs, anchor: "right", valign: "middle", color: MUTED2 }));
+    els.push(mk.line([[0, y], [plotW, y]], { strokeColor: t === 0 ? th.ink : th.grid, strokeWidth: 1 }));
+    els.push(mk.text(-8, y, fmtNum(t), { fontSize: fs, anchor: "right", valign: "middle", color: th.muted }));
   }
-  els.push(mk.line([[0, 0], [0, plotH]], { strokeWidth: 1 }));
-  labels.forEach((l, i) => els.push(mk.text((i + 0.5) * slot, plotH + 8, fit2(mk, l, slot - 4, fs), { fontSize: fs, anchor: "center", color: MUTED2 })));
+  els.push(mk.line([[0, 0], [0, plotH]], { strokeWidth: 1, strokeColor: th.ink }));
+  labels.forEach((l, i) => els.push(mk.text((i + 0.5) * slot, plotH + 8, fit2(mk, l, slot - 4, fs), { fontSize: fs, anchor: "center", color: th.muted })));
   const n = series.length;
+  const valueText = (x, y, v, up) => els.push(mk.text(x, up ? y - 4 : y + 4, fmtValue(v), { fontSize: VALUE_FS, anchor: "center", valign: up ? "bottom" : "top", color: th.ink }));
   if (kind === "bars") {
     const barW = slot * 0.8 / n;
     series.forEach((s, j) => s.values.forEach((v, i) => {
@@ -64059,12 +64212,36 @@ function cartesian(mk, { labels, series, plotW, plotH, title, kind }) {
       const x = i * slot + slot * 0.1 + j * barW;
       const y0 = yOf(0);
       const y1 = yOf(v);
-      const color = PALETTE[j % PALETTE.length];
+      const color = colorOf(j);
       els.push(mk.shape("rectangle", x, Math.min(y0, y1), barW, Math.max(Math.abs(y1 - y0), 0.5), { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+      if (showValues) valueText(x + barW / 2, y1, v, v >= 0);
     }));
+  } else if (stacked) {
+    const barW = slot * 0.6;
+    labels.forEach((_, i) => {
+      let up = 0;
+      let down = 0;
+      const x = i * slot + slot * 0.2;
+      series.forEach((s, j) => {
+        const v = s.values[i];
+        if (v === null || v === 0) return;
+        const from = v > 0 ? up : down;
+        const to = from + v;
+        if (v > 0) up = to;
+        else down = to;
+        const y0 = yOf(from);
+        const y1 = yOf(to);
+        const color = colorOf(j);
+        els.push(mk.shape("rectangle", x, Math.min(y0, y1), barW, Math.max(Math.abs(y1 - y0), 0.5), { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+      });
+      if (showValues) {
+        if (up > 0 || down === 0) valueText(x + barW / 2, yOf(up), pos3[i], true);
+        if (down < 0) valueText(x + barW / 2, yOf(down), neg[i], false);
+      }
+    });
   } else {
     series.forEach((s, j) => {
-      const color = PALETTE[j % PALETTE.length];
+      const color = colorOf(j);
       let run = [];
       const flush = () => {
         if (run.length >= 2) els.push(mk.line(run, { strokeColor: color, strokeWidth: 2 }));
@@ -64076,15 +64253,139 @@ function cartesian(mk, { labels, series, plotW, plotH, title, kind }) {
       });
       flush();
       s.values.forEach((v, i) => {
-        if (v !== null) els.push(mk.shape("ellipse", (i + 0.5) * slot - 4, yOf(v) - 4, 8, 8, { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+        if (v === null) return;
+        els.push(mk.shape("ellipse", (i + 0.5) * slot - 4, yOf(v) - 4, 8, 8, { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+        if (showValues) valueText((i + 0.5) * slot, yOf(v) - 4, v, true);
       });
     });
   }
-  if (title) els.push(mk.text(plotW / 2, -44, title, { fontSize: 24, anchor: "center", valign: "bottom" }));
-  if (n >= 2) legend(mk, els, series, plotW + 32, 0, fs);
+  if (title) els.push(mk.text(plotW / 2, -44, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
+  if (n >= 2) legend(mk, els, seriesLegend(series), plotW + 32, 0, fs, th);
   return els;
 }
-function radar(mk, { labels, series, title }) {
+function hbars(mk, { labels, series, title, showValues, th }) {
+  const fs = 14;
+  const n = series.length;
+  const labelW = clamp8(Math.max(...labels.map((l) => mk.width(String(l), fs))) + 4, 40, 260);
+  const plotW = 480;
+  const plotH = clamp8(labels.length * (n * 18 + 14), 160, 1100);
+  const all = series.flatMap((s) => s.values).filter((v) => v !== null);
+  const sc = niceScale(Math.min(0, ...all), Math.max(0, ...all));
+  const xOf = (v) => (v - sc.min) / (sc.max - sc.min) * plotW;
+  const els = [];
+  const slot = plotH / labels.length;
+  for (const t of sc.ticks) {
+    const x = xOf(t);
+    els.push(mk.line([[x, 0], [x, plotH]], { strokeColor: t === 0 ? th.ink : th.grid, strokeWidth: 1 }));
+    els.push(mk.text(x, plotH + 8, fmtNum(t), { fontSize: fs, anchor: "center", color: th.muted }));
+  }
+  els.push(mk.line([[0, plotH], [plotW, plotH]], { strokeWidth: 1, strokeColor: th.ink }));
+  labels.forEach((l, i) => els.push(mk.text(-10, (i + 0.5) * slot, fit2(mk, l, labelW, fs), { fontSize: fs, anchor: "right", valign: "middle", color: th.muted })));
+  const barH = slot * 0.8 / n;
+  series.forEach((s, j) => s.values.forEach((v, i) => {
+    if (v === null) return;
+    const y = i * slot + slot * 0.1 + j * barH;
+    const x0 = xOf(0);
+    const x1 = xOf(v);
+    const color = colorOf(j);
+    els.push(mk.shape("rectangle", Math.min(x0, x1), y, Math.max(Math.abs(x1 - x0), 0.5), barH, { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+    if (showValues) els.push(mk.text(v >= 0 ? x1 + 6 : x1 - 6, y + barH / 2, fmtValue(v), { fontSize: VALUE_FS, anchor: v >= 0 ? "left" : "right", valign: "middle", color: th.ink }));
+  }));
+  if (title) els.push(mk.text(plotW / 2, -20, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
+  if (n >= 2) legend(mk, els, seriesLegend(series), plotW + (showValues ? 72 : 32), 0, fs, th);
+  return els;
+}
+var STEP = 6 * Math.PI / 180;
+function wedge(R, a0, a1, [cx, cy]) {
+  const steps = Math.max(2, Math.ceil((a1 - a0) / STEP));
+  const pts = [[cx, cy]];
+  for (let k = 0; k <= steps; k++) {
+    const a = a0 + (a1 - a0) * k / steps;
+    pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+  }
+  pts.push([cx, cy]);
+  return pts;
+}
+function pie(mk, { labels, series, title, showValues, donut, th }) {
+  const s = series[0];
+  const slices = [];
+  s.values.forEach((v, i) => {
+    if (v !== null && v > 0) slices.push({ label: labels[i], v, color: colorOf(slices.length) });
+  });
+  if (!slices.length) throw new GenError(`${donut ? "Donut" : "Pie"} needs positive numbers in the first column of values`);
+  const total = slices.reduce((a2, b) => a2 + b.v, 0);
+  const R = 150;
+  const r = donut ? R * 0.55 : 0;
+  const C2 = [R, R];
+  const fs = 14;
+  const els = [];
+  let a = -Math.PI / 2;
+  for (const sl of slices) {
+    sl.pct = sl.v / total * 100;
+    const a1 = a + sl.v / total * TAU5;
+    if (slices.length === 1) els.push(mk.shape("ellipse", 0, 0, 2 * R, 2 * R, { strokeColor: sl.color, backgroundColor: sl.color, strokeWidth: 1 }));
+    else els.push(mk.line(wedge(R, a, a1, C2), { strokeColor: sl.color, backgroundColor: sl.color, fillStyle: "solid", strokeWidth: 1 }));
+    sl.mid = (a + a1) / 2;
+    a = a1;
+  }
+  if (donut) els.push(mk.shape("ellipse", R - r, R - r, 2 * r, 2 * r, { strokeColor: th.bg, backgroundColor: th.bg, strokeWidth: 1 }));
+  for (const sl of slices) {
+    const txt = showValues ? `${fmtValue(sl.v)} (${fmtPct(sl.pct)}%)` : `${fmtPct(sl.pct)}%`;
+    const c = Math.cos(sl.mid);
+    const sn = Math.sin(sl.mid);
+    if (sl.pct >= 6) {
+      const rr = donut ? (R + r) / 2 : R * 0.62;
+      els.push(mk.text(R + rr * c, R + rr * sn, txt, { fontSize: 13, anchor: "center", valign: "middle", color: "#ffffff" }));
+    } else {
+      els.push(mk.line([[R + R * c, R + R * sn], [R + (R + 14) * c, R + (R + 14) * sn]], { strokeColor: th.muted, strokeWidth: 1 }));
+      els.push(mk.text(R + (R + 18) * c, R + (R + 18) * sn, txt, { fontSize: 12, anchor: c >= 0 ? "left" : "right", valign: "middle", color: th.muted }));
+    }
+  }
+  if (donut) {
+    els.push(mk.text(R, R - 4, fmtValue(total), { fontSize: 28, anchor: "center", valign: "bottom", color: th.ink }));
+    els.push(mk.text(R, R + 2, "Total", { fontSize: 13, anchor: "center", valign: "top", color: th.muted }));
+  }
+  if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
+  legend(mk, els, slices.map((sl) => ({ name: `${sl.label}: ${fmtValue(sl.v)} (${fmtPct(sl.pct)}%)`, color: sl.color })), 2 * R + 80, 0, fs, th);
+  return els;
+}
+function scatter(mk, { labels, series, labelName, title, showValues, th }) {
+  const nums = labels.map((l) => toNumber(l));
+  const numericX = nums.every((v) => v !== null);
+  const xs = numericX ? nums : labels.map((_, i) => i + 1);
+  const ys = series.flatMap((s) => s.values).filter((v) => v !== null);
+  const sx = niceScale(Math.min(...xs), Math.max(...xs));
+  const sy = niceScale(Math.min(...ys), Math.max(...ys));
+  const plotW = 480;
+  const plotH = 320;
+  const fs = 14;
+  const xOf = (v) => (v - sx.min) / (sx.max - sx.min) * plotW;
+  const yOf = (v) => (sy.max - v) / (sy.max - sy.min) * plotH;
+  const els = [];
+  for (const t of sy.ticks) {
+    els.push(mk.line([[0, yOf(t)], [plotW, yOf(t)]], { strokeColor: th.grid, strokeWidth: 1 }));
+    els.push(mk.text(-8, yOf(t), fmtNum(t), { fontSize: fs, anchor: "right", valign: "middle", color: th.muted }));
+  }
+  for (const t of sx.ticks) {
+    els.push(mk.line([[xOf(t), 0], [xOf(t), plotH]], { strokeColor: th.grid, strokeWidth: 1 }));
+    els.push(mk.text(xOf(t), plotH + 8, fmtNum(t), { fontSize: fs, anchor: "center", color: th.muted }));
+  }
+  els.push(mk.line([[0, 0], [0, plotH], [plotW, plotH]], { strokeWidth: 1, strokeColor: th.ink }));
+  els.push(mk.text(plotW / 2, plotH + 34, numericX ? labelName || "X" : "Row", { fontSize: fs, anchor: "center", color: th.ink }));
+  els.push(mk.text(-8, -12, series.length === 1 ? series[0].name : "Y", { fontSize: fs, anchor: "right", valign: "bottom", color: th.ink }));
+  series.forEach((s, j) => {
+    const color = colorOf(j);
+    s.values.forEach((v, i) => {
+      if (v === null) return;
+      els.push(mk.shape("ellipse", xOf(xs[i]) - 5, yOf(v) - 5, 10, 10, { strokeColor: color, backgroundColor: color, strokeWidth: 1 }));
+      if (showValues) els.push(mk.text(xOf(xs[i]), yOf(v) - 7, fmtValue(v), { fontSize: VALUE_FS, anchor: "center", valign: "bottom", color: th.ink }));
+    });
+  });
+  if (title) els.push(mk.text(plotW / 2, -44, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
+  if (series.length >= 2) legend(mk, els, seriesLegend(series), plotW + 32, 0, fs, th);
+  return els;
+}
+function radar(mk, { labels, series, title, th }) {
   if (labels.length < 3) throw new GenError("Radar needs at least three rows");
   const R = 150;
   const fs = 14;
@@ -64097,36 +64398,49 @@ function radar(mk, { labels, series, title }) {
     if (t <= 0) continue;
     const r = t / sc.max * R;
     const ring = Array.from({ length: n }, (_, i) => at(i, r));
-    els.push(mk.line([...ring, ring[0]], { strokeColor: GRID, strokeWidth: 1 }));
-    els.push(mk.text(R + 6, R - r, fmtNum(t), { fontSize: 12, valign: "middle", color: MUTED2 }));
+    els.push(mk.line([...ring, ring[0]], { strokeColor: th.grid, strokeWidth: 1 }));
+    els.push(mk.text(R + 6, R - r, fmtNum(t), { fontSize: 12, valign: "middle", color: th.muted }));
   }
   for (let i = 0; i < n; i++) {
-    els.push(mk.line([[R, R], at(i, R)], { strokeColor: GRID, strokeWidth: 1 }));
+    els.push(mk.line([[R, R], at(i, R)], { strokeColor: th.grid, strokeWidth: 1 }));
     const [lx, ly] = at(i, R + 24);
     const c = Math.cos(-Math.PI / 2 + TAU5 * i / n);
     const s = Math.sin(-Math.PI / 2 + TAU5 * i / n);
-    els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: MUTED2 }));
+    els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: th.muted }));
   }
   series.forEach((s, j) => {
     const pts = s.values.map((v, i) => at(i, clamp8(v ?? 0, 0, sc.max) / sc.max * R));
-    els.push(mk.line([...pts, pts[0]], { strokeColor: PALETTE[j % PALETTE.length], strokeWidth: 2 }));
+    els.push(mk.line([...pts, pts[0]], { strokeColor: colorOf(j), strokeWidth: 2 }));
   });
-  if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom" }));
-  if (series.length >= 2) legend(mk, els, series, 2 * R + 140, 0, fs);
+  if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
+  if (series.length >= 2) legend(mk, els, seriesLegend(series), 2 * R + 140, 0, fs, th);
   return els;
 }
-function chartElements({ text: text2, type = "bars", title = "", header = "auto", center = [0, 0], newId, measure: measure3 } = {}) {
-  const table = parseTable(text2, { header });
-  const { labels, series } = table;
-  if (!["bars", "lines", "radar"].includes(type)) throw new GenError("Pick bars, lines or radar");
-  checkCount(labels.length * (series.length + 2) + 40);
-  const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1 } });
+function estimateCount(type, rows2, nSeries, showValues = false) {
+  const v = showValues ? 2 : 1;
+  if (type === "pie" || type === "donut") return rows2 * (3 + v) + 10;
+  if (type === "radar") return rows2 * 2 + nSeries + 30;
+  if (type === "lines" || type === "scatter") return rows2 * nSeries * (1 + v) + nSeries * 3 + rows2 + 60;
+  return rows2 * (nSeries * v + 3) + nSeries * 2 + 60;
+}
+function chartElements({ text: text2, type = "bars", title = "", header = "auto", showValues = false, sort = "none", theme = "light", center = [0, 0], newId, measure: measure3 } = {}) {
+  if (!CHART_TYPES.includes(type)) throw new GenError("Pick bars, stacked bars, horizontal bars, lines, pie, donut, scatter or radar");
+  const parsed = parseTable(text2, { header });
+  const table = type === "scatter" ? parsed : sortTable(parsed, sort);
+  const { labels, series, labelName } = table;
+  checkCount(estimateCount(type, labels.length, series.length, !!showValues));
+  const th = THEMES2[theme] ?? THEMES2.light;
+  const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1, strokeColor: th.ink } });
   const t = String(title ?? "").trim();
+  const sv = !!showValues;
   let els;
-  if (type === "radar") els = radar(mk, { labels, series, title: t });
+  if (type === "radar") els = radar(mk, { labels, series, title: t, th });
+  else if (type === "pie" || type === "donut") els = pie(mk, { labels, series, title: t, showValues: sv, donut: type === "donut", th });
+  else if (type === "hbar") els = hbars(mk, { labels, series, title: t, showValues: sv, th });
+  else if (type === "scatter") els = scatter(mk, { labels, series, labelName, title: t, showValues: sv, th });
   else {
-    const per = type === "bars" ? series.length * 20 + 16 : 48;
-    els = cartesian(mk, { labels, series, plotW: clamp8(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type });
+    const per = type === "bars" ? series.length * 20 + 16 : type === "stacked-bars" ? 40 : 48;
+    els = cartesian(mk, { labels, series, plotW: clamp8(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type, showValues: sv, th });
   }
   return finish2(els, center);
 }
@@ -64182,7 +64496,7 @@ function cleanCode(text2) {
   }
   return { text: out, cut: cut5 };
 }
-function boundBox({ x, y, width, height, link = null, look, label, group: group61, newId }) {
+function boundBox({ x, y, width, height, link = null, look, label, group: group63, newId }) {
   const rect = newElement("rectangle", {
     x,
     y,
@@ -64195,7 +64509,7 @@ function boundBox({ x, y, width, height, link = null, look, label, group: group6
     ...look.stroke ? { strokeColor: look.stroke } : {},
     ...look.rounded ? {} : { roundness: null },
     link,
-    ...group61 ? { groupIds: [group61] } : {}
+    ...group63 ? { groupIds: [group63] } : {}
   }, { newId });
   if (!label.text) return { rect, text: null };
   const text2 = newElement("text", {
@@ -64212,7 +64526,7 @@ function boundBox({ x, y, width, height, link = null, look, label, group: group6
     lineHeight: LINE_HEIGHT5,
     containerId: rect.id,
     roughness: 0,
-    ...group61 ? { groupIds: [group61] } : {}
+    ...group63 ? { groupIds: [group63] } : {}
   }, { newId });
   rect.boundElements = [{ id: text2.id, type: "text" }];
   return { rect, text: text2 };
@@ -64253,9 +64567,9 @@ function codeImageSvg(text2) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="6" fill="#f8f9fa" stroke="#dee2e6"/><g font-family="Menlo, Consolas, 'Courier New', monospace" font-size="${IMG_FONT}" fill="#212529">${rows2}</g></svg>`;
   return { svg, width, height, body, cut: cut5 };
 }
-function codeImageElement({ id: id61, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
-  if (!id61 || !fileId || !isNum10(width) || !isNum10(height)) return null;
-  const el = placedImage({ elementId: id61, fileId, url: "x", x: num24(center.x) - width / 2, y: num24(center.y) - height / 2, width, height });
+function codeImageElement({ id: id63, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
+  if (!id63 || !fileId || !isNum10(width) || !isNum10(height)) return null;
+  const el = placedImage({ elementId: id63, fileId, url: "x", x: num24(center.x) - width / 2, y: num24(center.y) - height / 2, width, height });
   el.crop = null;
   el.index = null;
   el.customData = { [CODE_IMAGE_KEY]: { source: String(source ?? "") } };
@@ -64502,7 +64816,7 @@ function tableElements({ text: text2, header = "auto", center = { x: 0, y: 0 }, 
   const totalW = colW.reduce((a, b) => a + b, 0);
   const totalH = rowH.reduce((a, b) => a + b, 0);
   const x0 = num24(center.x) - totalW / 2;
-  const group61 = String(newId());
+  const group63 = String(newId());
   const elements = [];
   let y = num24(center.y) - totalH / 2;
   cells.forEach((r, ri) => {
@@ -64514,7 +64828,7 @@ function tableElements({ text: text2, header = "auto", center = { x: 0, y: 0 }, 
         width: colW[ci],
         height: rowH[ri],
         newId,
-        group: group61,
+        group: group63,
         look: { fill: parsed.header && ri === 0 ? HEADER_FILL : "transparent", strokeWidth: 1, roughness: 0, rounded: false },
         label: { text: cell2.empty ? "" : cell2.text, dx: (colW[ci] - cell2.geo.textW) / 2, dy: (rowH[ri] - cell2.geo.textH) / 2, width: cell2.geo.textW, height: cell2.geo.textH, fontSize: FONT_SIZE, fontFamily: 5, textAlign: "center", verticalAlign: "middle" }
       });
@@ -64648,7 +64962,7 @@ function cardinalityMarkers({ arrow, end, kind, newId }) {
   const [ux, uy] = frame2.u;
   const [nx, ny] = [-uy, ux];
   const at = (a, b) => [frame2.tip[0] - ux * a + nx * b, frame2.tip[1] - uy * a + ny * b];
-  const group61 = `card-${arrow.id}-${end}`;
+  const group63 = `card-${arrow.id}-${end}`;
   const style = {
     strokeColor: arrow.strokeColor,
     strokeWidth: sw,
@@ -64657,7 +64971,7 @@ function cardinalityMarkers({ arrow, end, kind, newId }) {
     opacity: fin12(arrow.opacity, 100),
     fillStyle: "solid",
     frameId: arrow.frameId ?? null,
-    groupIds: [group61],
+    groupIds: [group63],
     customData: { plexus: { cardinality: { arrow: arrow.id, end, kind } } }
   };
   return shapes2.map((s) => {
@@ -64704,7 +65018,7 @@ function nextShapeInDirection(elements, fromId, dir) {
   const from = live6.find((el) => el.id === fromId);
   if (!from || SKIP3.has(from.type)) return null;
   const [fx, fy] = centreOf2(from);
-  const group61 = new Set(from.groupIds ?? []);
+  const group63 = new Set(from.groupIds ?? []);
   const joined = /* @__PURE__ */ new Set();
   for (const el of live6) {
     if (el.type !== "arrow") continue;
@@ -64718,7 +65032,7 @@ function nextShapeInDirection(elements, fromId, dir) {
   const cone = Math.SQRT1_2 - 1e-9;
   for (const el of live6) {
     if (el.id === fromId || el.locked || SKIP3.has(el.type) || el.containerId) continue;
-    if (group61.size && el.groupIds?.some((g) => group61.has(g))) continue;
+    if (group63.size && el.groupIds?.some((g) => group63.has(g))) continue;
     const [cx, cy] = centreOf2(el);
     const dx = cx - fx;
     const dy = cy - fy;
@@ -64887,10 +65201,10 @@ function resetPasteMemory() {
 }
 function dragPlan(elements, ids, dx, dy) {
   const live6 = (elements ?? []).filter((el) => el && !el.isDeleted);
-  const movable = [...ids].filter((id61) => live6.some((el) => el.id === id61 && !el.locked));
+  const movable = [...ids].filter((id63) => live6.some((el) => el.id === id63 && !el.locked));
   if (!movable.length || !dx && !dy) return /* @__PURE__ */ new Map();
   const changed = moveUnit2(live6, { ids: movable }, dx, dy);
-  for (const [id61, el] of changed) if (el.locked) changed.delete(id61);
+  for (const [id63, el] of changed) if (el.locked) changed.delete(id63);
   const byId = new Map(live6.map((el) => [el.id, changed.get(el.id) ?? el]));
   for (const el of live6) {
     if (el.type !== "arrow" || changed.has(el.id) || el.locked) continue;
@@ -65083,7 +65397,7 @@ function setup4(env) {
   const writeOver = (d, wanted, opts) => env.apply(d.ed, "Move", (current19) => {
     const byId = new Map(current19.map((el) => [el.id, el]));
     const map = /* @__PURE__ */ new Map();
-    for (const [id61, el] of wanted) if (byId.has(id61)) map.set(id61, { ...el, version: (byId.get(id61).version || 0) + 1, versionNonce: Math.floor(Math.random() * 2 ** 31) });
+    for (const [id63, el] of wanted) if (byId.has(id63)) map.set(id63, { ...el, version: (byId.get(id63).version || 0) + 1, versionNonce: Math.floor(Math.random() * 2 ** 31) });
     return replaceById(current19, map);
   }, opts);
   const showDrag = (d) => {
@@ -65091,10 +65405,10 @@ function setup4(env) {
     if (drag !== d || env.editor()?.app !== d.ed.app) return;
     const changed = dragPlan(d.origin, d.ids, d.dx, d.dy);
     const wanted = new Map(d.origin.filter((el) => d.touched.has(el.id) && !changed.has(el.id)).map((el) => [el.id, el]));
-    for (const [id61, el] of changed) wanted.set(id61, el);
+    for (const [id63, el] of changed) wanted.set(id63, el);
     if (!wanted.size) return;
     writeOver(d, wanted, { undo: false });
-    for (const id61 of changed.keys()) d.touched.add(id61);
+    for (const id63 of changed.keys()) d.touched.add(id63);
   };
   const onMove = (e) => {
     const d = drag;
@@ -65465,7 +65779,7 @@ function buildTree(elements) {
       for (const c of n.children) n.ids.push(...c.ids);
       if (n.kind === "element" && text2) n.textEl = text2;
     }
-    const members = n.ids.map((id61) => byId.get(id61));
+    const members = n.ids.map((id63) => byId.get(id63));
     n.hidden = members.length > 0 && members.every((m) => isHiddenEl(m));
     n.locked = members.length > 0 && members.every((m) => m.locked === true && !isHiddenEl(m));
     n.search = `${n.name}
@@ -65524,8 +65838,8 @@ var containerKeys = (tree) => {
   return out;
 };
 function frameOfSelection(tree, selectedIds) {
-  for (const id61 of selectedIds ?? []) {
-    const n = tree.byKey.get(`e:${id61}`);
+  for (const id63 of selectedIds ?? []) {
+    const n = tree.byKey.get(`e:${id63}`);
     if (!n) continue;
     if (n.kind === "frame") return n.el.id;
     let p = n.parent;
@@ -65539,7 +65853,7 @@ var ancestorKeys = (node) => {
   for (let p = node?.parent; p; p = p.parent) out.push(p.key);
   return out;
 };
-var rowSelected = (node, selected) => node.selectIds.length > 0 && node.selectIds.every((id61) => selected.has(id61));
+var rowSelected = (node, selected) => node.selectIds.length > 0 && node.selectIds.every((id63) => selected.has(id63));
 function rangeIds(rows2, fromKey, toKey) {
   const a = rows2.findIndex((r) => r.key === fromKey);
   const b = rows2.findIndex((r) => r.key === toKey);
@@ -65547,13 +65861,13 @@ function rangeIds(rows2, fromKey, toKey) {
   const lo = Math.min(a < 0 ? b : a, b);
   const hi = Math.max(a < 0 ? b : a, b);
   const out = /* @__PURE__ */ new Set();
-  for (let i = lo; i <= hi; i += 1) for (const id61 of rows2[i].node.selectIds) out.add(id61);
+  for (let i = lo; i <= hi; i += 1) for (const id63 of rows2[i].node.selectIds) out.add(id63);
   return [...out];
 }
 function toggleIds(current19, node) {
   const set = new Set(current19);
-  if (rowSelected(node, set)) for (const id61 of node.selectIds) set.delete(id61);
-  else for (const id61 of node.selectIds) set.add(id61);
+  if (rowSelected(node, set)) for (const id63 of node.selectIds) set.delete(id63);
+  else for (const id63 of node.selectIds) set.add(id63);
   return [...set];
 }
 var selectionSignature = (ids) => [...ids ?? []].sort().join("|");
@@ -65673,14 +65987,14 @@ function renameTarget(elements, selectedIds) {
   const stack2 = [...tree.roots];
   while (stack2.length) {
     const n = stack2.pop();
-    if (n.selectIds.length && n.selectIds.every((id61) => picked.has(id61))) {
+    if (n.selectIds.length && n.selectIds.every((id63) => picked.has(id63))) {
       nodes.push(n);
       continue;
     }
     for (const c of n.children) stack2.push(c);
   }
   const covered = new Set(nodes.flatMap((n) => n.selectIds));
-  const loose = [...picked].filter((id61) => !covered.has(id61) && tree.byKey.has(`e:${id61}`));
+  const loose = [...picked].filter((id63) => !covered.has(id63) && tree.byKey.has(`e:${id63}`));
   if (nodes.length !== 1 || loose.length) return null;
   return nodes[0];
 }
@@ -65710,7 +66024,7 @@ function planMove(elements, tree, moveKeys, targetKey, place3) {
   }
   if (movers.some((m) => m.kind === "frame") && place3 === "inside") return none2;
   const moveIds = /* @__PURE__ */ new Set();
-  for (const m of movers) for (const id61 of m.ids) moveIds.add(id61);
+  for (const m of movers) for (const id63 of m.ids) moveIds.add(id63);
   const slots = [];
   arr.forEach((el, i) => {
     if (el && !el.isDeleted) slots.push(i);
@@ -65729,16 +66043,16 @@ function planMove(elements, tree, moveKeys, targetKey, place3) {
   const moving = live6.filter((el) => moveIds.has(el.id));
   const rest = live6.filter((el) => !moveIds.has(el.id));
   const where = new Map(rest.map((el, i) => [el.id, i]));
-  const targetIds = target.ids.filter((id61) => where.has(id61));
+  const targetIds = target.ids.filter((id63) => where.has(id63));
   let at;
   if (place3 === "inside") {
     at = where.has(target.el.id) ? where.get(target.el.id) : rest.length;
   } else if (!targetIds.length) {
     return none2;
   } else if (place3 === "before") {
-    at = Math.max(...targetIds.map((id61) => where.get(id61))) + 1;
+    at = Math.max(...targetIds.map((id63) => where.get(id63))) + 1;
   } else {
-    at = Math.min(...targetIds.map((id61) => where.get(id61)));
+    at = Math.min(...targetIds.map((id63) => where.get(id63)));
   }
   const order = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
   const was = new Map(live6.map((el, i) => [el.id, i]));
@@ -66071,7 +66385,7 @@ function createBindDotLayer({ doc, zIndex = 100001, onOpen } = {}) {
   let boxKey = "";
   let mounted = false;
   let dead2 = false;
-  const make = (id61) => {
+  const make = (id63) => {
     const node = doc.createElement("button");
     node.type = "button";
     node.className = "plexus-binddot";
@@ -66143,9 +66457,9 @@ function createBindDotLayer({ doc, zIndex = 100001, onOpen } = {}) {
           entry.node.style.transform = `translate(${Math.round(spot.left)}px, ${Math.round(spot.top)}px)`;
         }
       }
-      for (const [id61, entry] of [...nodes]) {
-        if (keep.has(id61)) continue;
-        nodes.delete(id61);
+      for (const [id63, entry] of [...nodes]) {
+        if (keep.has(id63)) continue;
+        nodes.delete(id63);
         dropEntry(entry);
       }
     },
@@ -66243,13 +66557,13 @@ function openEmbedPicker({
   footer.append(footerTitle);
   main.append(scroll, footer);
   root.append(input, main);
-  const stop2 = (e) => e.stopPropagation();
-  root.addEventListener("pointerdown", stop2);
+  const stop3 = (e) => e.stopPropagation();
+  root.addEventListener("pointerdown", stop3);
   root.addEventListener("mousedown", (e) => {
     if (e.target !== input) e.preventDefault();
     e.stopPropagation();
   });
-  root.addEventListener("click", stop2);
+  root.addEventListener("click", stop3);
   function place3() {
     const a = anchorRect || { left: 100, top: 100 };
     let left2 = a.left ?? 100;
@@ -66708,9 +67022,9 @@ function controller(env, deps = {}) {
     }
   };
   const setT = (fn, ms) => win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms);
-  const clearT = (id61) => win?.clearTimeout ? win.clearTimeout(id61) : clearTimeout(id61);
+  const clearT = (id63) => win?.clearTimeout ? win.clearTimeout(id63) : clearTimeout(id63);
   const reqFrame = (fn) => typeof win?.requestAnimationFrame === "function" ? win.requestAnimationFrame(fn) : setT(fn, 0);
-  const cancelFrame = (id61) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(id61) : clearT(id61);
+  const cancelFrame = (id63) => typeof win?.cancelAnimationFrame === "function" ? win.cancelAnimationFrame(id63) : clearT(id63);
   const pullBlock = (uid) => {
     if (!isValidUid(uid)) return null;
     try {
@@ -68961,7 +69275,7 @@ function resolveMatchElements(elements, target) {
     return hit ? [hit] : [];
   }
   if (Array.isArray(target.elementIds) && target.elementIds.length) {
-    const found = target.elementIds.map((id61) => ownerOf(byId.get(id61))).filter(Boolean);
+    const found = target.elementIds.map((id63) => ownerOf(byId.get(id63))).filter(Boolean);
     if (found.length) return found;
   }
   const needle = foldSpace(target.matchText).toLowerCase();
@@ -69236,7 +69550,7 @@ var GROUPS3 = Object.freeze([
 ]);
 var cell = (title, hint, col, row, extra = {}) => ({ title, hint, col, row, ...extra });
 var list = (rows2) => rows2.map(([title, hint]) => ({ title, hint }));
-var fw = (id61, group61, name, summary, layout2) => ({ id: id61, group: group61, name, summary, use: USE_WHEN[id61] ?? "", layout: layout2 });
+var fw = (id63, group63, name, summary, layout2) => ({ id: id63, group: group63, name, summary, use: USE_WHEN[id63] ?? "", layout: layout2 });
 var quad = (axes, cells) => ({ kind: "grid", cols: 2, cellW: 300, cellH: 170, axes, cells });
 var blank3 = (n) => Array.from({ length: n }, () => ({ title: "", hint: "" }));
 var FRAMEWORKS = Object.freeze([
@@ -70169,7 +70483,7 @@ var FRAMEWORKS = Object.freeze([
 function frameworksByGroup() {
   return GROUPS3.map((g) => ({ ...g, items: FRAMEWORKS.filter((f) => f.group === g.id) }));
 }
-var findFramework = (id61) => FRAMEWORKS.find((f) => f.id === id61) ?? null;
+var findFramework = (id63) => FRAMEWORKS.find((f) => f.id === id63) ?? null;
 var CATALOG_VERSION = "2026.12.1";
 var fnv2 = (text2) => {
   let h = 2166136261;
@@ -70224,8 +70538,8 @@ function diffLibraryShapes(installed, incoming) {
 var TITLE_SIZE = 20;
 var HINT_SIZE = 14;
 var FRAME_PAD5 = 40;
-var MUTED3 = "#868e96";
-var INK3 = "#1e1e1e";
+var MUTED2 = "#868e96";
+var INK2 = "#1e1e1e";
 var SOFT2 = "#495057";
 var LH = 1.25;
 var PAD2 = 12;
@@ -70287,7 +70601,7 @@ function makeKit2({ measure: measure3, newId }) {
       originalText: body,
       fontSize: size,
       textAlign: align,
-      strokeColor: o.color ?? INK3,
+      strokeColor: o.color ?? INK2,
       lineHeight: LH
     }, { newId }));
     if (o.fit) fits.set(el.id, o.fit);
@@ -70320,10 +70634,10 @@ function makeKit2({ measure: measure3, newId }) {
     const fit3 = [x, y, w, h];
     const common = { align: centre ? "center" : "left", maxW: iw, fit: fit3 };
     if (title) {
-      const t = text2(title, tx, ty, { size: TITLE_SIZE, color: INK3, ...common });
+      const t = text2(title, tx, ty, { size: TITLE_SIZE, color: INK2, ...common });
       ty += t.height + 6;
     }
-    if (hint) text2(hint, tx, ty, { size: HINT_SIZE, color: MUTED3, ...common });
+    if (hint) text2(hint, tx, ty, { size: HINT_SIZE, color: MUTED2, ...common });
   };
   const card = (x, y, w, h, title, hint, o = {}) => {
     const r = rect(x, y, w, h, { fill: o.fill, stroke: o.stroke, dash: o.dash });
@@ -70386,7 +70700,7 @@ function makeKit2({ measure: measure3, newId }) {
         el.x += ox;
         el.y += oy;
       }
-      for (const [id61, b] of fits) fits.set(id61, [b[0] + ox, b[1] + oy, b[2], b[3]]);
+      for (const [id63, b] of fits) fits.set(id63, [b[0] + ox, b[1] + oy, b[2], b[3]]);
     }
     Object.defineProperty(els, "fits", { value: fits, enumerable: false });
     return els;
@@ -70561,7 +70875,7 @@ function pyramidLayout(spec, ctx) {
     if (lv.hint) {
       const x = cx + W / 2 + 30;
       const lines = k.wrap(lv.hint, HINT_SIZE, spec.hintW ?? 300).length;
-      k.text(lv.hint, x, yt + (lh - lines * HINT_SIZE * LH) / 2, { size: HINT_SIZE, color: MUTED3, maxW: spec.hintW ?? 300, fit: [x, yt, spec.hintW ?? 300, lh] });
+      k.text(lv.hint, x, yt + (lh - lines * HINT_SIZE * LH) / 2, { size: HINT_SIZE, color: MUTED2, maxW: spec.hintW ?? 300, fit: [x, yt, spec.hintW ?? 300, lh] });
     }
   });
   return k.finish(ctx.origin);
@@ -70587,15 +70901,15 @@ function vennLayout(spec, ctx) {
     const bh = block(it);
     let ty = below ? y + r + 12 : y - r - 12 - bh;
     const tx = x;
-    const t = k.text(it.title, tx, ty, { align: "center", maxW: labelW, color: INK3 });
+    const t = k.text(it.title, tx, ty, { align: "center", maxW: labelW, color: INK2 });
     ty += t.height + 6;
-    if (it.hint) k.text(it.hint, tx, ty, { size: HINT_SIZE, color: MUTED3, align: "center", maxW: labelW });
+    if (it.hint) k.text(it.hint, tx, ty, { size: HINT_SIZE, color: MUTED2, align: "center", maxW: labelW });
   });
   if (spec.overlap) {
     const mid = three ? [sum2(centres.map((p) => p[0])) / 3, sum2(centres.map((p) => p[1])) / 3] : [(centres[0][0] + centres[1][0]) / 2, centres[0][1]];
     const room = three ? Math.max(60, (r - d / Math.sqrt(3)) * 1.35) : Math.max(80, 2 * r - d - 40);
     const lines = k.wrap(spec.overlap, 16, room);
-    const t = k.text(lines.join("\n"), mid[0], mid[1] - lines.length * 16 * LH / 2, { size: 16, align: "center", color: INK3 });
+    const t = k.text(lines.join("\n"), mid[0], mid[1] - lines.length * 16 * LH / 2, { size: 16, align: "center", color: INK2 });
     k.fits.set(t.id, [mid[0] - room / 2 - 6, mid[1] - room / 2, room + 12, room]);
   }
   return k.finish(ctx.origin);
@@ -70713,15 +71027,15 @@ function axesLayout(spec, ctx) {
   k.link(null, null, [ox, bottom], [ox, oy - 8], { width: 3 });
   const ly = bottom + 10 + (stops.length ? 30 : 0);
   if (spec.xEnds) {
-    k.text(spec.xEnds[0], ox, ly, { size: HINT_SIZE, color: MUTED3, maxW: W / 3 });
-    k.text(spec.xEnds[1], ox + W, ly, { size: HINT_SIZE, color: MUTED3, align: "right", maxW: W / 3 });
+    k.text(spec.xEnds[0], ox, ly, { size: HINT_SIZE, color: MUTED2, maxW: W / 3 });
+    k.text(spec.xEnds[1], ox + W, ly, { size: HINT_SIZE, color: MUTED2, align: "right", maxW: W / 3 });
   }
   if (spec.xLabel) k.text(spec.xLabel, ox + W / 2, ly, { size: 18, color: SOFT2, align: "center", maxW: W / 2 });
   if (spec.yLabel) k.text(spec.yLabel, ox, oy - 40, { size: 18, color: SOFT2, maxW: W });
   if (spec.yEnds) {
-    k.text(spec.yEnds[1], ox - 12, oy, { size: HINT_SIZE, color: MUTED3, align: "right", maxW: 100 });
+    k.text(spec.yEnds[1], ox - 12, oy, { size: HINT_SIZE, color: MUTED2, align: "right", maxW: 100 });
     const lowLines = k.wrap(spec.yEnds[0], HINT_SIZE, 100).length;
-    k.text(spec.yEnds[0], ox - 12, bottom - lowLines * HINT_SIZE * LH, { size: HINT_SIZE, color: MUTED3, align: "right", maxW: 100 });
+    k.text(spec.yEnds[0], ox - 12, bottom - lowLines * HINT_SIZE * LH, { size: HINT_SIZE, color: MUTED2, align: "right", maxW: 100 });
   }
   for (const l of spec.lines || []) {
     const a = P(l.from);
@@ -70734,7 +71048,7 @@ function axesLayout(spec, ctx) {
     const [px3, py] = P(m.at);
     k.ellipse(px3 - 6, py - 6, 12, 12, { stroke: STROKES[0], fill: STROKES[0], width: 1 });
     const lines = k.wrap(m.label, 16, 150).length;
-    k.text(m.label, px3, m.below ? py + 12 : py - 12 - lines * 16 * LH, { size: 16, align: "center", maxW: 150, color: INK3 });
+    k.text(m.label, px3, m.below ? py + 12 : py - 12 - lines * 16 * LH, { size: 16, align: "center", maxW: 150, color: INK2 });
   }
   return k.finish(ctx.origin);
 }
@@ -70789,14 +71103,14 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   const contentW = raw[2] - raw[0];
   const sumW = Math.max(contentW, 420);
   const k = makeKit2({ measure: measure3, newId });
-  const summary = fw2.summary ? k.text(fw2.summary, 0, 0, { size: HINT_SIZE, color: MUTED3, maxW: sumW }) : null;
+  const summary = fw2.summary ? k.text(fw2.summary, 0, 0, { size: HINT_SIZE, color: MUTED2, maxW: sumW }) : null;
   const shiftY = summary ? summary.height + 20 : 0;
   const elements = body;
   for (const el of elements) {
     el.x -= raw[0];
     el.y += shiftY - raw[1];
   }
-  for (const [id61, b] of fits) fits.set(id61, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
+  for (const [id63, b] of fits) fits.set(id63, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box2 = commonBounds(elements);
   const fx = num26(origin.x, 0);
@@ -70804,7 +71118,7 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   const dx = fx + FRAME_PAD5 - box2[0];
   const dy = fy + FRAME_PAD5 - box2[1];
   translateElements2(elements, dx, dy);
-  for (const [id61, b] of fits) fits.set(id61, [b[0] + dx, b[1] + dy, b[2], b[3]]);
+  for (const [id63, b] of fits) fits.set(id63, [b[0] + dx, b[1] + dy, b[2], b[3]]);
   const frame2 = {
     ...baseElement(String(newId()), "frame", fx, fy, Math.ceil(box2[2] - box2[0] + 2 * FRAME_PAD5), Math.ceil(box2[3] - box2[1] + 2 * FRAME_PAD5)),
     name: fw2.name,
@@ -70827,7 +71141,7 @@ function placeFramework(elements, centre, size, gap = 80) {
     const b = commonBounds([el]);
     if (b && b.every(Number.isFinite)) boxes.push(b);
   }
-  for (let round7 = 0; round7 < 200; round7 += 1) {
+  for (let round8 = 0; round8 < 200; round8 += 1) {
     let edge = null;
     for (const b of boxes) {
       if (b[0] < x + size.width + gap / 2 && b[2] > x - gap / 2 && b[1] < y + size.height && b[3] > y) edge = edge === null ? b[2] : Math.max(edge, b[2]);
@@ -71146,10 +71460,10 @@ function findShapeInstances(elements, shapeUid, { single = false, groupDepth = n
     return null;
   };
   const parent = new Map(stamped.map((el) => [el.id, el.id]));
-  const find = (id61) => {
-    let root = id61;
+  const find = (id63) => {
+    let root = id63;
     while (parent.get(root) !== root) root = parent.get(root);
-    let at = id61;
+    let at = id63;
     while (parent.get(at) !== root) {
       const next = parent.get(at);
       parent.set(at, root);
@@ -72939,7 +73253,7 @@ async function importDroppedLibraryFile(env, file, { onDone = null } = {}) {
 function setup6(env) {
   if (typeof env.onEditorOpen !== "function") return () => {
   };
-  let stop2 = () => {
+  let stop3 = () => {
   };
   const isPlexusLibrary = () => env.settings?.().libraryButton !== "Excalidraw library";
   const names = () => {
@@ -73029,19 +73343,19 @@ function setup6(env) {
     } } });
   };
   const offOpen = env.onEditorOpen((ed) => {
-    stop2();
-    stop2 = watchNativeAdds(ed?.app, onAdded, {
+    stop3();
+    stop3 = watchNativeAdds(ed?.app, onAdded, {
       shouldIntercept: () => !env.scripted?.() && isPlexusLibrary(),
       beforeAdd: beforeAdd(ed?.app)
     });
   });
   const offClose = env.onEditorClose?.(() => {
-    stop2();
-    stop2 = () => {
+    stop3();
+    stop3 = () => {
     };
   });
   return () => {
-    stop2();
+    stop3();
     closeLibraryImportDialog();
     try {
       offOpen?.();
@@ -75100,10 +75414,10 @@ function createResourceTab(spec, deps) {
       main.draggable = true;
       main.setAttribute?.("draggable", "true");
       main.addEventListener("dragstart", (e) => {
-        const group61 = (selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]).filter((i) => spec.canDrop?.(i) ?? true);
+        const group63 = (selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]).filter((i) => spec.canDrop?.(i) ?? true);
         let text3 = null;
         try {
-          text3 = spec.dragText?.(group61) || null;
+          text3 = spec.dragText?.(group63) || null;
         } catch (error) {
           warn8("drag text", error);
         }
@@ -75114,9 +75428,9 @@ function createResourceTab(spec, deps) {
           }
         } catch {
         }
-        if (group61.length > 1) {
+        if (group63.length > 1) {
           try {
-            const chip = mk("div", "plexus-rb-dragchip", `${group61.length} items`);
+            const chip = mk("div", "plexus-rb-dragchip", `${group63.length} items`);
             deps.doc.body.append(chip);
             e.dataTransfer?.setDragImage?.(chip, 0, 0);
             const timer = setTimeout(() => {
@@ -75129,7 +75443,7 @@ function createResourceTab(spec, deps) {
           } catch {
           }
         }
-        if (!text3 && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group61, point));
+        if (!text3 && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop(group63, point));
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
     }
@@ -75162,11 +75476,11 @@ function createResourceTab(spec, deps) {
         }
         const entries2 = spec.menu ? spec.menu(rec.item) ?? [] : [];
         const menu = [{ id: "collection", label: "Add to collection…" }, ...entries2.map((x) => ({ id: x.id, label: x.label })), { id: "info", label: "Resource information" }];
-        Promise.resolve(deps.openMenu(menu)).then((id61) => {
-          if (!id61 || !alive) return;
-          if (id61 === "collection") deps.askCollection(keys);
-          else if (id61 === "info") showInfo(rec);
-          else entries2.find((x) => x.id === id61)?.run(rec.item, keys.length > 1 ? byKeys(keys) : [rec.item]);
+        Promise.resolve(deps.openMenu(menu)).then((id63) => {
+          if (!id63 || !alive) return;
+          if (id63 === "collection") deps.askCollection(keys);
+          else if (id63 === "info") showInfo(rec);
+          else entries2.find((x) => x.id === id63)?.run(rec.item, keys.length > 1 ? byKeys(keys) : [rec.item]);
         }).catch((error) => warn8("menu", error));
         return;
       }
@@ -75610,7 +75924,7 @@ function createResourceTab(spec, deps) {
     const kindChips = /* @__PURE__ */ new Map();
     let allChip = null;
     const syncKinds = () => {
-      for (const [id61, chip] of kindChips) setPressed(chip, state.kinds.has(id61));
+      for (const [id63, chip] of kindChips) setPressed(chip, state.kinds.has(id63));
       if (allChip) setPressed(allChip, state.kinds.size === KINDS.length);
     };
     if (spec.kinds) {
@@ -76555,8 +76869,8 @@ function controller3(env) {
     if (picked.id === "new") return createNamed();
     return picked.id === "dev" ? DEVICE : picked.id.slice(4);
   };
-  const transferItems = async (group61, move2) => {
-    const shapes2 = (group61 ?? []).filter(isShape);
+  const transferItems = async (group63, move2) => {
+    const shapes2 = (group63 ?? []).filter(isShape);
     if (!shapes2.length) {
       env.toast("Select a shape first");
       return;
@@ -76585,8 +76899,8 @@ function controller3(env) {
     else env.toast(`${transferMessage({ move: move2, count, to, skipped: skipped2, failed })}${error ? `. ${error}` : ""}`);
     refresh();
   };
-  const removeShapes = async (group61) => {
-    const shapes2 = (group61 ?? []).filter(isShape);
+  const removeShapes = async (group63) => {
+    const shapes2 = (group63 ?? []).filter(isShape);
     if (!shapes2.length) return;
     const picked = await env.pick({ title: "Remove from library?", items: [{ id: "yes", label: `Remove ${plural9(shapes2.length, "shape")}` }, { id: "no", label: "Keep it" }] });
     if (picked?.id !== "yes") return;
@@ -76600,22 +76914,22 @@ function controller3(env) {
     env.toast(error && !removed ? error : `Removed ${plural9(removed, "shape")} from the library`, error && !removed ? { kind: "error" } : void 0);
     refresh();
   };
-  const copyBuiltinItems = (group61) => {
-    const items = (group61 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin").map((i) => ({ name: i.name, category: i.category ?? null, keywords: i.keywords ?? [], elements: builtinElements(i) })).filter((i) => Array.isArray(i.elements) && i.elements.length);
+  const copyBuiltinItems = (group63) => {
+    const items = (group63 ?? []).filter((i) => i?.kind === "library" && i.source === "builtin").map((i) => ({ name: i.name, category: i.category ?? null, keywords: i.keywords ?? [], elements: builtinElements(i) })).filter((i) => Array.isArray(i.elements) && i.elements.length);
     if (!items.length) return;
     openLibraryAdd(items);
   };
   const libraryMenu = (item) => {
     if (item?.kind === "library" && item.source === "builtin") {
-      return [{ id: "copy", label: "Copy to…", run: (it, group61) => copyBuiltinItems(group61) }];
+      return [{ id: "copy", label: "Copy to…", run: (it, group63) => copyBuiltinItems(group63) }];
     }
     if (!isShape(item)) return [];
     if (item.source === "library" && (item.libId == null || !deviceUsable())) return [];
     const used = item.source === "page" ? shapeUsageCache.get(item.blockUid ?? item.uid)?.count ?? 0 : 0;
     return [
-      { id: "move", label: "Move to library…", run: (it, group61) => transferItems(group61, true) },
-      { id: "copy", label: "Copy to library…", run: (it, group61) => transferItems(group61, false) },
-      { id: "remove", label: "Remove from library", run: (it, group61) => removeShapes(group61) },
+      { id: "move", label: "Move to library…", run: (it, group63) => transferItems(group63, true) },
+      { id: "copy", label: "Copy to library…", run: (it, group63) => transferItems(group63, false) },
+      { id: "remove", label: "Remove from library", run: (it, group63) => removeShapes(group63) },
       { id: "rename", label: "Rename…", run: renameShape },
       ...used > 0 ? [{ id: "update-uses", label: "Update all uses…", run: (it) => updateUses(it) }] : []
     ];
@@ -77318,9 +77632,9 @@ function controller3(env) {
     return true;
   };
   const openDrawing2 = (item, opts = {}) => {
-    const id61 = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
+    const id63 = typeof item === "string" ? item : item?.id ?? item?.drawingUid;
     const api = env.plexus();
-    if (!id61 || !api?.open) {
+    if (!id63 || !api?.open) {
       env.toast("Could not open that drawing");
       return void 0;
     }
@@ -77331,19 +77645,19 @@ function controller3(env) {
     }
     if (target) {
       const cur = env.editor();
-      if (cur && cur.drawingUid === id61 && !sidebar) {
+      if (cur && cur.drawingUid === id63 && !sidebar) {
         return glideToTarget(cur.app, target, { fromWhole: false }).catch(() => {
         });
       }
-      const ready = !cur && typeof api.whenOpen === "function" ? api.whenOpen(id61, { sidebar }) : api.open(id61, sidebar ? { sidebar: true } : void 0);
+      const ready = !cur && typeof api.whenOpen === "function" ? api.whenOpen(id63, { sidebar }) : api.open(id63, sidebar ? { sidebar: true } : void 0);
       return Promise.resolve(ready).then(async () => {
         const opened = env.editor();
-        if (opened?.app && opened.drawingUid === id61) {
+        if (opened?.app && opened.drawingUid === id63) {
           await glideToTarget(opened.app, target, { fromWhole: true });
         }
       }).catch(() => env.toast("Could not open that drawing"));
     }
-    return Promise.resolve(api.open(id61, sidebar ? { sidebar: true } : void 0)).catch(() => env.toast("Could not open that drawing"));
+    return Promise.resolve(api.open(id63, sidebar ? { sidebar: true } : void 0)).catch(() => env.toast("Could not open that drawing"));
   };
   const syncLibraryUsage = (visibleItems, tileNodeOf) => {
     const graphItems = (Array.isArray(visibleItems) ? visibleItems : []).filter(
@@ -77889,8 +78203,8 @@ function controller3(env) {
             chipRow.append(chip);
           }
           for (const { builtin: b, chip: state } of entries2) {
-            const group61 = doc.createElement("span");
-            group61.className = "plexus-rb-lib-chip-wrap";
+            const group63 = doc.createElement("span");
+            group63.className = "plexus-rb-lib-chip-wrap";
             const chip = doc.createElement("button");
             chip.type = "button";
             chip.className = "plexus-rb-chip plexus-rb-lib-chip plexus-rb-lib-chip--readonly";
@@ -77904,8 +78218,8 @@ function controller3(env) {
             installBtn.className = "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-lib-copyall";
             installBtn.textContent = state.buttonLabel;
             installBtn.setAttribute?.("data-install-builtin", b.id);
-            group61.append(chip, installBtn);
-            chipRow.append(group61);
+            group63.append(chip, installBtn);
+            chipRow.append(group63);
           }
           const devChip = doc.createElement("button");
           devChip.type = "button";
@@ -78056,7 +78370,7 @@ function controller3(env) {
         if (!groups.has(item.kind)) groups.set(item.kind, []);
         groups.get(item.kind).push(item);
       }
-      return [...groups].map(([kind, group61]) => fn(kindTab[kind], group61)).filter((x) => x !== void 0);
+      return [...groups].map(([kind, group63]) => fn(kindTab[kind], group63)).filter((x) => x !== void 0);
     };
     return {
       id: "all",
@@ -80134,9 +80448,9 @@ function openCaptureForm({
       k.node.tabIndex = on_ ? 0 : -1;
     }
   };
-  const setKind = (id61) => {
-    if (id61 === "visual" || id61 === "outline") {
-      state.kind = id61;
+  const setKind = (id63) => {
+    if (id63 === "visual" || id63 === "outline") {
+      state.kind = id63;
       paintKind();
     }
   };
@@ -80971,7 +81285,7 @@ function renderBlockSvg(tree, opts = {}) {
   const cap = MD_LINE_CAP;
   const rows2 = [];
   let count = 0;
-  let capped = false;
+  let capped2 = false;
   let y = PADDING;
   const lineH = (line, size) => {
     let h = size * LINE2;
@@ -80984,7 +81298,7 @@ function renderBlockSvg(tree, opts = {}) {
     const x0 = PADDING + depth * INDENT2;
     const colW = Math.max(24, (width - PADDING - x0) / ncol);
     grid.forEach((cells, r) => {
-      if (capped) return;
+      if (capped2) return;
       const laid = [];
       let h = 0;
       for (let c = 0; c < ncol; c++) {
@@ -80996,7 +81310,7 @@ function renderBlockSvg(tree, opts = {}) {
       }
       const lines = Math.max(1, ...laid.map((l) => l.length));
       if (count + lines > cap) {
-        capped = true;
+        capped2 = true;
         return;
       }
       count += lines;
@@ -81006,10 +81320,10 @@ function renderBlockSvg(tree, opts = {}) {
     });
   };
   const walk3 = (node, depth) => {
-    if (capped || !node || typeof node !== "object") return;
+    if (capped2 || !node || typeof node !== "object") return;
     if (isTableBlock(node)) {
       table(node, depth);
-      if (!capped) y += BLOCK_GAP;
+      if (!capped2) y += BLOCK_GAP;
       return;
     }
     const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
@@ -81017,9 +81331,9 @@ function renderBlockSvg(tree, opts = {}) {
     const x0 = PADDING + depth * INDENT2;
     const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure3, family });
     lines.forEach((line, k) => {
-      if (capped) return;
+      if (capped2) return;
       if (count >= cap) {
-        capped = true;
+        capped2 = true;
         return;
       }
       const lh = lineH(line, size);
@@ -81027,17 +81341,17 @@ function renderBlockSvg(tree, opts = {}) {
       count++;
       y += lh;
     });
-    if (capped) return;
+    if (capped2) return;
     y += BLOCK_GAP;
     for (const child of Array.isArray(node.children) ? node.children : []) walk3(child, depth + 1);
   };
   walk3(tree, 0);
-  if (capped) {
+  if (capped2) {
     rows2.push({ line: { segs: [{ text: "…", st: { muted: true }, x: 0, w: SZ }], w: SZ }, x0: PADDING, top: y, size: SZ, lh: SZ * LINE2, bold: false, bullet: false });
     count++;
     y += SZ * LINE2;
   }
-  const height = Math.max(Math.ceil(y + PADDING - (rows2.length && !capped ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
+  const height = Math.max(Math.ceil(y + PADDING - (rows2.length && !capped2 ? BLOCK_GAP : 0)), PADDING * 2 + Math.ceil(SZ * LINE2));
   const parts = [];
   let formulas = 0;
   const hasBg = pal.bg && pal.bg !== "transparent";
@@ -81094,7 +81408,7 @@ function renderBlockSvg(tree, opts = {}) {
   const css = clean3 ? `<style>${escapeXml4(clean3)}</style>` : "";
   const xlink = formulas ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : "";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xml:space="preserve" style="white-space:pre">${css}${parts.join("")}</svg>`;
-  return { svg, width, height, lines: count, capped, math: formulas };
+  return { svg, width, height, lines: count, capped: capped2, math: formulas };
 }
 function mdPlainText(tree, opts = {}) {
   const out = [];
@@ -81329,10 +81643,10 @@ function build(pane, deps) {
   let seq2 = 0;
   const row = (label, ...controls) => {
     const r = mk("div", "plexus-mdp-row");
-    const id61 = `plexus-mdp-${++seq2}`;
+    const id63 = `plexus-mdp-${++seq2}`;
     const l = mk("label", "plexus-mdp-label", label);
-    l.setAttribute?.("for", id61);
-    controls[0].id = id61;
+    l.setAttribute?.("for", id63);
+    controls[0].id = id63;
     const box2 = mk("div", "plexus-mdp-controls");
     box2.append(...controls);
     r.append(l, box2);
@@ -81458,7 +81772,7 @@ function build(pane, deps) {
     host = fresh2;
     editorWrap.append(fresh2);
   };
-  const mount = (uid, page) => {
+  const mount2 = (uid, page) => {
     if (mounted && mounted.uid === uid) return;
     unmount();
     const c = components();
@@ -81500,7 +81814,7 @@ function build(pane, deps) {
     source.textContent = st.page ? `Page: ${st.title}` : "Block";
     source.title = st.page ? st.title : `((${st.uid}))`;
     sidebarBtn.textContent = st.page ? "Open page in sidebar" : "Open block in sidebar";
-    mount(st.uid, st.page);
+    mount2(st.uid, st.page);
     const look = st.look ?? {};
     setValue3(widthRange, Math.min(MD_SLIDER_MAX, Math.max(MD_SLIDER_MIN, st.width)));
     setValue3(widthNum, st.width);
@@ -81603,18 +81917,18 @@ function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 10
       root.classList?.add("plexus-faded");
     }, FADE_MS);
   };
-  const iconNode = (name, id61) => {
+  const iconNode = (name, id63) => {
     const html = iconMarkup(name);
     if (!html) return null;
     const span = doc.createElement("span");
     span.className = "plexus-sbar-icon";
     span.innerHTML = html;
     span.setAttribute?.("aria-hidden", "true");
-    const transform = iconTransform(id61);
+    const transform = iconTransform(id63);
     if (transform) span.style.transform = transform;
     return span;
   };
-  const button = (label, title, handler, extra = "", icon2 = null, id61 = "", iconOnly = false) => {
+  const button = (label, title, handler, extra = "", icon2 = null, id63 = "", iconOnly = false) => {
     const b = doc.createElement("button");
     b.className = `plexus-sbar-button${extra}`;
     b.type = "button";
@@ -81622,7 +81936,7 @@ function createSelectionBar({ doc, actions = [], onRun, onMore, win, zIndex = 10
     const shape = known && iconOnly ? "icon" : barButtonShape(label, known);
     if (shape !== "icon") b.textContent = label;
     if (shape !== "text") {
-      const mark = iconNode(known, id61);
+      const mark = iconNode(known, id63);
       if (typeof b.prepend === "function") b.prepend(mark);
       else b.append(mark);
       if (shape === "icon") b.setAttribute?.("aria-label", label);
@@ -81731,7 +82045,7 @@ function selectionSignal(env) {
   let unsubScroll = null;
   let offOpen = null;
   let offClose = null;
-  const stateOf3 = () => editor?.app?.state ?? null;
+  const stateOf4 = () => editor?.app?.state ?? null;
   const emit = (set, arg) => {
     for (const fn of [...set]) {
       try {
@@ -81743,7 +82057,7 @@ function selectionSignal(env) {
   };
   const onChange = () => {
     if (!editor) return;
-    const state = stateOf3();
+    const state = stateOf4();
     const sig = sigOf2(state?.selectedElementIds);
     const key = stateKey(state, sig);
     if (key === lastKey) return;
@@ -81781,7 +82095,7 @@ function selectionSignal(env) {
       }
       try {
         unsubScroll = ed?.app?.onScrollChangeEmitter?.on?.(() => {
-          if (viewSubs2.size) emit(viewSubs2, { editor, state: stateOf3() });
+          if (viewSubs2.size) emit(viewSubs2, { editor, state: stateOf4() });
         }) ?? null;
       } catch {
         unsubScroll = null;
@@ -81790,7 +82104,7 @@ function selectionSignal(env) {
     }) ?? null;
     offClose = env.onEditorClose?.(() => closeEditor()) ?? null;
   };
-  const stop2 = () => {
+  const stop3 = () => {
     try {
       offOpen?.();
     } catch {
@@ -81817,7 +82131,7 @@ function selectionSignal(env) {
       done2 = true;
       set.delete(fn);
       if (!stateSubs.size && !viewSubs2.size) {
-        stop2();
+        stop3();
         signals.delete(env);
       }
     };
@@ -81923,10 +82237,10 @@ function setup11(env) {
     for (const k in state.selectedElementIds ?? {}) if (state.selectedElementIds[k]) ids.add(k);
     const els = env.live(app).filter((el) => ids.has(el.id));
     const selection = selectionSummary(els, ids);
-    const commands61 = env.commands?.() ?? [];
+    const commands63 = env.commands?.() ?? [];
     const pinned = parsePins(env.settings?.()?.toolbarPins);
     const provided = env.selectionActions?.list?.({ selection, elements: els, editor }) ?? [];
-    const actions = chooseActions({ provided, pinned, commands: commands61, selection, run: runRow });
+    const actions = chooseActions({ provided, pinned, commands: commands63, selection, run: runRow });
     return { els, actions, bounds: boundsOf3(els), key: sig.key };
   };
   const place3 = () => {
@@ -83135,7 +83449,7 @@ function finishEntry(targetUid2, entry) {
   staged.delete(targetUid2);
   if (!entry.removeIds?.length || !entry.sourceUid) return;
   const waiting = pendingRemoval.get(entry.sourceUid) ?? { ids: /* @__PURE__ */ new Set(), count: 0 };
-  for (const id61 of entry.removeIds) waiting.ids.add(id61);
+  for (const id63 of entry.removeIds) waiting.ids.add(id63);
   waiting.count += entry.removeIds.length;
   pendingRemoval.set(entry.sourceUid, waiting);
 }
@@ -83709,7 +84023,7 @@ function commands17(env, deps = {}) {
     last4.set("cardFrame", { preset, ...hasFrames ? { place: place3 } : { place: prev.place } });
     const size = cardPresetSize(preset);
     const name = cleanTitle(values.name) || null;
-    const id61 = env.newId();
+    const id63 = env.newId();
     const spot = (current19) => {
       const slot = place3 === "next" ? nextSlideSlot(current19) : null;
       if (slot) return { x: Math.round(slot.x), y: Math.round(slot.y) };
@@ -83723,15 +84037,15 @@ function commands17(env, deps = {}) {
     const plan = planOrders(now, 1);
     let ok2;
     if (!plan.rewrite.size) {
-      const frame2 = cardFrame({ preset, ...spot(now), order: plan.orders[0], name, id: id61 });
+      const frame2 = cardFrame({ preset, ...spot(now), order: plan.orders[0], name, id: id63 });
       if (!frame2) return;
       ok2 = env.insert(ed, "Add card frame", [frame2]);
     } else {
       ok2 = env.apply(ed, "Add card frame", (current19) => {
         const p = planOrders(current19, 1);
-        const frame2 = cardFrame({ preset, ...spot(current19), order: p.orders[0], name, id: id61 });
+        const frame2 = cardFrame({ preset, ...spot(current19), order: p.orders[0], name, id: id63 });
         return frame2 ? [...applyOrderRewrite(current19, p.rewrite), frame2] : current19;
-      }, { select: [id61] });
+      }, { select: [id63] });
     }
     env.toast(ok2 !== false ? `Added ${preset} card frame` : "Could not add the card frame", ok2 !== false ? void 0 : { kind: "error" });
   });
@@ -84221,9 +84535,9 @@ function remapPlan(elements, files, mapping, { now = Date.now() } = {}) {
       if (!svg || ![...svg.colours.keys()].some((c) => map.has(c))) continue;
       const text2 = recolourSvg(svg.text, map);
       if (text2 === svg.text) continue;
-      const id61 = `svg${fnv1a(text2)}${fnv1a(`${text2.length}:${text2.slice(0, 64)}`)}`;
-      if (!newFiles.has(id61)) newFiles.set(id61, { id: id61, dataURL: encodeSvgUrl(text2, svg.file.dataURL), mimeType: svg.file.mimeType, created: now });
-      patches.set(el.id, { fileId: id61 });
+      const id63 = `svg${fnv1a(text2)}${fnv1a(`${text2.length}:${text2.slice(0, 64)}`)}`;
+      if (!newFiles.has(id63)) newFiles.set(id63, { id: id63, dataURL: encodeSvgUrl(text2, svg.file.dataURL), mimeType: svg.file.mimeType, created: now });
+      patches.set(el.id, { fileId: id63 });
       pictures += 1;
       continue;
     }
@@ -84435,8 +84749,8 @@ function fitBox(kind, pts) {
       theta = angle;
     }
   };
-  const round7 = kind === "ellipse" && Math.max(fit3.a, fit3.b) / Math.min(fit3.a, fit3.b) <= 1.12;
-  if (round7 || Math.abs(theta) <= 6 * Math.PI / 180) snap(0);
+  const round8 = kind === "ellipse" && Math.max(fit3.a, fit3.b) / Math.min(fit3.a, fit3.b) <= 1.12;
+  if (round8 || Math.abs(theta) <= 6 * Math.PI / 180) snap(0);
   return { ...fit3, theta };
 }
 var turnAt = (p, i, k, m) => {
@@ -84794,7 +85108,7 @@ function findFaces(polylines, { tolerance } = {}) {
       for (let dy = -1; dy <= 1; dy += 1) {
         const list2 = grid.get(`${cx + dx}:${cy + dy}`);
         if (!list2) continue;
-        for (const id61 of list2) if (Math.abs(nodes[id61][0] - x) <= eps && Math.abs(nodes[id61][1] - y) <= eps) return id61;
+        for (const id63 of list2) if (Math.abs(nodes[id63][0] - x) <= eps && Math.abs(nodes[id63][1] - y) <= eps) return id63;
       }
     }
     nodes.push([x, y]);
@@ -84817,9 +85131,9 @@ function findFaces(polylines, { tolerance } = {}) {
     const ts = [...new Set(cuts2[i].map((t) => Math.round(t * 1e9) / 1e9))].sort((p, q) => p - q);
     let prev = null;
     for (const t of ts) {
-      const id61 = t <= 0 ? nodeAt(s[0], s[1]) : t >= 1 ? nodeAt(s[2], s[3]) : nodeAt(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t);
-      if (prev !== null) link(prev, id61);
-      prev = id61;
+      const id63 = t <= 0 ? nodeAt(s[0], s[1]) : t >= 1 ? nodeAt(s[2], s[3]) : nodeAt(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t);
+      if (prev !== null) link(prev, id63);
+      prev = id63;
     }
   });
   const N = nodes.length;
@@ -85007,13 +85321,13 @@ function tidyHandwriting(strokes) {
     const wide = gaps.filter((g) => g > 0.8 * xh);
     const smallTarget = median2(small);
     const wideTarget = median2(wide);
-    let shift2 = 0;
+    let shift3 = 0;
     const dx = /* @__PURE__ */ new Map([[sorted[0].id, 0]]);
     for (let k = 1; k < sorted.length; k += 1) {
       const g = gaps[k - 1];
       const target = g <= 0.05 * xh ? g : g <= 0.8 * xh ? smallTarget : wideTarget;
-      shift2 += target - g;
-      dx.set(sorted[k].id, shift2);
+      shift3 += target - g;
+      dx.set(sorted[k].id, shift3);
     }
     for (const i of its) {
       const move2 = { dx: dx.get(i.id) ?? 0, dy: dy.get(i.id) ?? 0 };
@@ -85083,14 +85397,14 @@ function bindConverted(current19, map, { tolerance = 16 } = {}) {
   const scene = (current19 ?? []).filter((el) => el && !el.isDeleted && !gone.has(el.id));
   const out = /* @__PURE__ */ new Map();
   const targets = /* @__PURE__ */ new Map();
-  for (const [id61, list2] of map) {
+  for (const [id63, list2] of map) {
     const made = list2[1];
     const bound = made ? bindEnds(made, scene.map((el) => targets.get(el.id) ?? el), { tolerance }) : null;
     if (!bound) {
-      out.set(id61, list2);
+      out.set(id63, list2);
       continue;
     }
-    out.set(id61, [list2[0], bound.element, ...list2.slice(2)]);
+    out.set(id63, [list2[0], bound.element, ...list2.slice(2)]);
     for (const [tid, t] of bound.targets) {
       const prev = targets.get(tid);
       targets.set(tid, prev ? bump(prev, { boundElements: withBoundArrow(prev, bound.element.id) }) : t);
@@ -85495,8 +85809,8 @@ function insertAt(current19, element, at) {
   out.splice(Math.min(Math.max(0, at), out.length), 0, element);
   return out;
 }
-function patchOne(current19, id61, patch) {
-  return current19.map((el) => el.id === id61 ? bump(el, patch) : el);
+function patchOne(current19, id63, patch) {
+  return current19.map((el) => el.id === id63 ? bump(el, patch) : el);
 }
 function sampleHex(ctx, x, y) {
   try {
@@ -86862,23 +87176,1515 @@ function commands20(env) {
   ];
 }
 
-// src/packs/embedtools.js
-var embedtools_exports = {};
-__export(embedtools_exports, {
+// src/packs/datebadges.js
+var datebadges_exports = {};
+__export(datebadges_exports, {
   commands: () => commands21,
   group: () => group21,
   id: () => id21,
   setup: () => setup15
 });
-var id21 = "embedtools";
-var group21 = "Embeds";
+
+// src/model/pin-meta.js
+var MONTHS5 = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
+var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var MONTH_INDEX = new Map(MONTHS5.map((m, i) => [m.toLowerCase(), i + 1]));
+var SHORT_MONTH_INDEX = new Map(SHORT_MONTHS.map((m, i) => [m.toLowerCase(), i + 1]));
+var DAILY_RE2 = /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,\s*(\d{4})$/i;
+var SHORT_DATE_RE = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?$/i;
+var ISO_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+var US_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+var CLASS_TAG2 = /#\.[^\s[\]]+|#\[\[\.[^\]]*\]\]/g;
+var AT_OWNER_RE = /@\s*\[\[([^\]]+)\]\]/;
+var AT_OWNER_GLOBAL_RE = /@\s*\[\[[^\]]+\]\]/g;
+var PAGE_REF_GLOBAL_RE = /\[\[([^\]]+)\]\]/g;
+var DONE_MACRO_RE = /\{\{(?:\[\[)?DONE(?:\]\])?\}\}/i;
+var DONE_CHECKBOX_RE = /^\s*(?:\[[xX]\]|☑)(?:\s|$)/;
+var DONE_TAG_RE = /(?:^|[\s(])(?:#\[\[(?:done|resolved)\]\]|\[\[(?:done|resolved)\]\]|#(done|resolved)(?=$|[\s.,;:!?)]))/i;
+var DONE_STATUS_VALUES = /* @__PURE__ */ new Set(["done", "resolved", "closed", "complete", "completed"]);
+var DONE_BOOL_VALUES = /* @__PURE__ */ new Set(["true", "yes", "done", "1"]);
+var pad2 = (n) => String(n).padStart(2, "0");
+var stripClass2 = (text2) => String(text2 ?? "").replace(CLASS_TAG2, " ").replace(/\s+/g, " ").trim();
+function ordinal3(day) {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
+  const mod10 = day % 10;
+  if (mod10 === 1) return `${day}st`;
+  if (mod10 === 2) return `${day}nd`;
+  if (mod10 === 3) return `${day}rd`;
+  return `${day}th`;
+}
+function validYmd(year, month, day) {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1e3 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+}
+function makeDue(year, month, day) {
+  if (!validYmd(year, month, day)) return null;
+  const iso = `${year}-${pad2(month)}-${pad2(day)}`;
+  const title = `${MONTHS5[month - 1]} ${ordinal3(day)}, ${year}`;
+  return { year, month, day, iso, title };
+}
+function parseDailyTitle2(title) {
+  const text2 = String(title ?? "").trim();
+  const m = DAILY_RE2.exec(text2);
+  if (!m) return null;
+  const month = MONTH_INDEX.get(m[1].toLowerCase());
+  const day = Number(m[2]);
+  const year = Number(m[3]);
+  return makeDue(year, month, day);
+}
+function formatShortDue(due) {
+  if (!due) return "";
+  const d = typeof due === "string" ? parseDateInput(due).due : due;
+  if (!d || !validYmd(Number(d.year), Number(d.month), Number(d.day))) return "";
+  return `${SHORT_MONTHS[Number(d.month) - 1]} ${Number(d.day)}`;
+}
+function parseDateInput(raw, now = /* @__PURE__ */ new Date()) {
+  let s = String(raw ?? "").trim();
+  if (!s) return { empty: true, due: null, error: null };
+  const ref = loneRef(s);
+  if (ref?.kind === "page") s = ref.title.trim();
+  const daily = parseDailyTitle2(s);
+  if (daily) return { empty: false, due: daily, error: null };
+  let m = ISO_RE.exec(s);
+  if (m) {
+    const due = makeDue(Number(m[1]), Number(m[2]), Number(m[3]));
+    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
+  }
+  m = SHORT_DATE_RE.exec(s);
+  if (m) {
+    const month = SHORT_MONTH_INDEX.get(m[1].slice(0, 3).toLowerCase());
+    const day = Number(m[2]);
+    const refDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : /* @__PURE__ */ new Date();
+    const year = m[3] ? Number(m[3]) : refDate.getFullYear();
+    const due = makeDue(year, month, day);
+    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
+  }
+  m = US_DATE_RE.exec(s);
+  if (m) {
+    const due = makeDue(Number(m[3]), Number(m[1]), Number(m[2]));
+    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
+  }
+  return { empty: false, due: null, error: "Enter a valid date" };
+}
+function cleanOwnerInput(raw) {
+  let s = String(raw ?? "").trim();
+  if (!s) return "";
+  if (s.startsWith("@")) s = s.slice(1).trim();
+  const ref = loneRef(s);
+  if (ref?.kind === "page") return ref.title.trim();
+  return s.replace(/^\[\[|\]\]$/g, "").trim();
+}
+function ownerInitials(name) {
+  const raw = cleanOwnerInput(name);
+  if (!raw) return "";
+  const tail = raw.includes("/") ? raw.slice(raw.lastIndexOf("/") + 1).trim() || raw : raw;
+  const words = tail.split(/[\s._-]+/).filter(Boolean);
+  if (!words.length) return "";
+  const firstChar = (w) => [...w][0] ?? "";
+  if (words.length === 1) return firstChar(words[0]).toUpperCase();
+  return (firstChar(words[0]) + firstChar(words[words.length - 1])).toUpperCase();
+}
+function localTodayIso(now) {
+  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : /* @__PURE__ */ new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function inlineLineAttrs(text2) {
+  const lines = String(text2 ?? "").split(/\r?\n/);
+  const out = [];
+  for (const line of lines) {
+    const parsed = parseAttr(line.trim());
+    if (!parsed) continue;
+    const tail = stripClass2(parsed.tail);
+    if (!tail) continue;
+    const ref = loneRef(tail);
+    out.push({ name: parsed.name, values: [ref?.kind === "page" ? { text: ref.title, title: ref.title } : { text: tail }] });
+  }
+  return out;
+}
+function firstInlineOwner(text2) {
+  const m = AT_OWNER_RE.exec(String(text2 ?? ""));
+  return m ? m[1].trim() || null : null;
+}
+function firstInlineDue(text2) {
+  const s = String(text2 ?? "");
+  const re = new RegExp(PAGE_REF_GLOBAL_RE.source, "g");
+  let m;
+  while (m = re.exec(s)) {
+    const before = s.slice(0, m.index).trimEnd();
+    if (before.endsWith("@")) continue;
+    const due = parseDailyTitle2(m[1]);
+    if (due) return due;
+  }
+  return null;
+}
+function attrFirstValue(attrs2, name) {
+  const hit = pickAttr(attrs2, name);
+  const first = hit?.values?.[0];
+  if (!first) return "";
+  return String(first.title ?? first.text ?? "").trim();
+}
+function isDoneBlock(text2, attrs2) {
+  const s = String(text2 ?? "");
+  if (DONE_MACRO_RE.test(s) || DONE_CHECKBOX_RE.test(s) || DONE_TAG_RE.test(s)) return true;
+  const status = attrFirstValue(attrs2, "Status").toLowerCase();
+  if (status && DONE_STATUS_VALUES.has(status)) return true;
+  const doneAttr = attrFirstValue(attrs2, "Done").toLowerCase();
+  if (doneAttr && DONE_BOOL_VALUES.has(doneAttr)) return true;
+  if (attrFirstValue(attrs2, "BT_attrCompleted")) return true;
+  return false;
+}
+function parsePinMeta(block, { now = /* @__PURE__ */ new Date(), proxies = null } = {}) {
+  const isObj2 = block && typeof block === "object";
+  const text2 = isObj2 ? String(block.string ?? "") : String(block ?? "");
+  const fromHarcs = isObj2 && Array.isArray(block.harcs) && block.harcs.length ? harcAttrs(block.harcs) : [];
+  const blockAttrs = fromHarcs.length ? fromHarcs : isObj2 ? outlineAttrs(block, { proxies }) : [];
+  const lineAttrs = inlineLineAttrs(text2);
+  const combinedAttrs = [...blockAttrs, ...lineAttrs];
+  let owner = cleanOwnerInput(attrFirstValue(combinedAttrs, "Owner")) || null;
+  if (!owner) owner = firstInlineOwner(text2);
+  let due = null;
+  const dueAttrRaw = attrFirstValue(combinedAttrs, "Due") || attrFirstValue(combinedAttrs, "BT_attrDue");
+  if (dueAttrRaw) due = parseDateInput(dueAttrRaw, now).due;
+  if (!due) due = firstInlineDue(text2);
+  const done2 = isDoneBlock(text2, combinedAttrs);
+  const today = localTodayIso(now);
+  const overdue = Boolean(due && !done2 && due.iso < today);
+  return {
+    owner,
+    ownerInitials: owner ? ownerInitials(owner) : "",
+    due,
+    dueShort: due ? formatShortDue(due) : "",
+    done: done2,
+    overdue
+  };
+}
+function pinChipState(meta) {
+  if (!meta || !meta.owner && !meta.due) return null;
+  const status = meta.done ? "done" : meta.overdue ? "overdue" : "open";
+  const ownerChip = meta.owner ? { text: meta.ownerInitials || ownerInitials(meta.owner), state: meta.done ? "done" : "open" } : null;
+  const dueChip = meta.due ? { text: meta.dueShort || formatShortDue(meta.due), state: status } : null;
+  const parts = [];
+  if (meta.owner) parts.push(meta.owner);
+  if (meta.due) parts.push(meta.owner ? meta.due.title : `Due ${meta.due.title}`);
+  const suffix = meta.done ? " (done)" : meta.overdue ? " (overdue)" : "";
+  return {
+    ownerChip,
+    dueChip,
+    status,
+    tooltip: `${parts.join(" · ")}${suffix}`
+  };
+}
+var byOrder6 = (a, b) => (a?.order ?? 0) - (b?.order ?? 0);
+function findAttrChild(block, attrName2) {
+  const want = attrName2.toLowerCase();
+  const children = Array.isArray(block?.children) ? [...block.children].sort(byOrder6) : [];
+  for (const child of children) {
+    const parsed = parseAttr(child?.string);
+    if (parsed && parsed.name.toLowerCase() === want) return { child, parsed };
+  }
+  return null;
+}
+function stripInlineOwner(text2) {
+  return String(text2 ?? "").replace(AT_OWNER_GLOBAL_RE, "").replace(/[ \t]{2,}/g, " ").trim();
+}
+function stripInlineDue(text2) {
+  const s = String(text2 ?? "");
+  let out = "";
+  let last22 = 0;
+  const re = new RegExp(PAGE_REF_GLOBAL_RE.source, "g");
+  let m;
+  while (m = re.exec(s)) {
+    const before = s.slice(0, m.index).trimEnd();
+    if (!before.endsWith("@") && parseDailyTitle2(m[1])) {
+      out += s.slice(last22, m.index);
+      last22 = m.index + m[0].length;
+    }
+  }
+  out += s.slice(last22);
+  return out.replace(/[ \t]{2,}/g, " ").trim();
+}
+function planPinMetaWrite(block, { owner = "", due = "" } = {}, { now = /* @__PURE__ */ new Date() } = {}) {
+  const parsedDue = parseDateInput(due, now);
+  if (parsedDue.error) return { error: parsedDue.error, owner: null, due: null, ops: [] };
+  const cleanOwner = cleanOwnerInput(owner);
+  const dueTitle = parsedDue.due?.title ?? "";
+  const ops = [];
+  let nextBlockString = String(block?.string ?? "");
+  let blockStringChanged = false;
+  const planAttr = (attrName2, pageTitle, stripInline) => {
+    const found = findAttrChild(block, attrName2);
+    if (pageTitle) {
+      const refText = `[[${pageTitle}]]`;
+      if (found) {
+        const { child, parsed } = found;
+        const tailClean = stripClass2(parsed.tail);
+        if (!tailClean) {
+          const kids2 = Array.isArray(child.children) ? [...child.children].sort(byOrder6) : [];
+          const valKids = kids2.filter((k) => !parseAttr(k?.string));
+          if (valKids.length >= 1 && valKids[0]?.uid) {
+            if (String(valKids[0].string ?? "").trim() !== refText) {
+              ops.push({ op: "update", uid: valKids[0].uid, string: refText });
+            }
+            for (const extra of valKids.slice(1)) {
+              if (extra?.uid) ops.push({ op: "delete", uid: extra.uid });
+            }
+          } else {
+            ops.push({ op: "update", uid: child.uid, string: `${parsed.name}:: ${refText}` });
+          }
+        } else {
+          const desired = `${parsed.name}:: ${refText}`;
+          if (String(child.string ?? "").trim() !== desired) {
+            ops.push({ op: "update", uid: child.uid, string: desired });
+          }
+        }
+      } else if (block?.uid) {
+        ops.push({ op: "create", parentUid: block.uid, order: "last", string: `${attrName2}:: ${refText}` });
+      }
+      return;
+    }
+    if (found) {
+      const { child, parsed } = found;
+      const kids2 = Array.isArray(child.children) ? [...child.children].sort(byOrder6) : [];
+      const attrKids = kids2.filter((k) => parseAttr(k?.string));
+      if (!attrKids.length) {
+        ops.push({ op: "delete", uid: child.uid });
+      } else {
+        if (stripClass2(parsed.tail)) ops.push({ op: "update", uid: child.uid, string: `${parsed.name}::` });
+        for (const vk of kids2.filter((k) => !parseAttr(k?.string))) {
+          if (vk?.uid) ops.push({ op: "delete", uid: vk.uid });
+        }
+      }
+    }
+    const stripped = stripInline(nextBlockString);
+    if (stripped !== nextBlockString) {
+      nextBlockString = stripped;
+      blockStringChanged = true;
+    }
+  };
+  planAttr("Owner", cleanOwner, stripInlineOwner);
+  planAttr("Due", dueTitle, stripInlineDue);
+  if (blockStringChanged && block?.uid) {
+    ops.push({ op: "update", uid: block.uid, string: nextBlockString });
+  }
+  return { error: null, owner: cleanOwner || null, due: parsedDue.due, ops };
+}
+
+// src/model/heat.js
+var NO_DATA_COLOUR = "#d9d9d9";
+var OTHER_COLOUR = "#b3b3b3";
+var NO_DATA_LABEL = "No data";
+var OTHER_LABEL = "Other";
+var SEQUENTIAL = ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"];
+var CATEGORICAL = ["#66c2a5", "#fc8d62", "#8da0cb", "#e78ac3", "#a6d854", "#ffd92f", "#e5c494"];
+var DAY_MS2 = 864e5;
+var NUMBER3 = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(?:%|[a-z/µ°]+\.?)?$/i;
+function parseNumber(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (value == null) return null;
+  const text2 = String(value).trim().replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const m = NUMBER3.exec(text2);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? n : null;
+}
+var blank4 = (v) => v == null || typeof v === "string" && v.trim() === "";
+function heatValues(regions, readValue) {
+  return (Array.isArray(regions) ? regions : []).map((entry) => {
+    let value = null;
+    try {
+      value = readValue(entry);
+    } catch {
+      value = null;
+    }
+    return { uid: entry?.uid, value: blank4(value) ? null : value };
+  });
+}
+var fmt5 = (n) => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+function heatScale(values, { kind = "auto" } = {}) {
+  const list2 = (Array.isArray(values) ? values : []).map((v) => v && typeof v === "object" && "value" in v ? v.value : v);
+  const present = list2.filter((v) => !blank4(v));
+  const missing = list2.length - present.length;
+  const nums = present.map(parseNumber);
+  const numeric = kind === "numeric" || kind === "auto" && present.length > 0 && nums.every((n) => n != null);
+  const noData = missing ? [{ label: NO_DATA_LABEL, colour: NO_DATA_COLOUR, count: missing }] : [];
+  if (numeric) {
+    const known = nums.filter((n) => n != null);
+    const lo = known.length ? Math.min(...known) : 0;
+    const hi = known.length ? Math.max(...known) : 0;
+    const steps = SEQUENTIAL.length;
+    const whole2 = hi !== lo && known.every(Number.isInteger);
+    const run = whole2 ? Math.ceil((hi - lo + 1) / steps) : 0;
+    const runs = whole2 ? Math.ceil((hi - lo + 1) / run) : 0;
+    const runColour = (i) => SEQUENTIAL[runs > 1 ? Math.round(i * (steps - 1) / (runs - 1)) : 0];
+    const width = (hi - lo) / steps;
+    const binOf = (n) => hi === lo ? Math.floor(steps / 2) : Math.min(steps - 1, Math.max(0, Math.floor((n - lo) / width)));
+    const colourAt = (n) => whole2 ? runColour(Math.min(runs - 1, Math.max(0, Math.floor((Math.round(n) - lo) / run)))) : SEQUENTIAL[binOf(n)];
+    const counts = new Array(steps).fill(0);
+    for (const n of known) counts[binOf(n)] += 1;
+    const legend3 = [];
+    if (hi === lo) {
+      if (known.length) legend3.push({ label: fmt5(lo), colour: SEQUENTIAL[binOf(lo)], count: known.length });
+    } else if (whole2) {
+      for (let i = 0; i < runs; i += 1) {
+        const a = lo + run * i;
+        const b = Math.min(hi, a + run - 1);
+        legend3.push({ label: a === b ? fmt5(a) : `${fmt5(a)} to ${fmt5(b)}`, colour: runColour(i), count: known.filter((n) => n >= a && n <= b).length });
+      }
+    } else {
+      for (let i = 0; i < steps; i += 1) {
+        const a = lo + width * i;
+        const b = i === steps - 1 ? hi : lo + width * (i + 1);
+        legend3.push({ label: `${fmt5(a)} to ${fmt5(b)}`, colour: SEQUENTIAL[i], count: counts[i] });
+      }
+    }
+    return {
+      kind: "numeric",
+      colourOf: (value) => {
+        const n = blank4(value) ? null : parseNumber(value);
+        return n == null ? NO_DATA_COLOUR : colourAt(n);
+      },
+      labelOf: (value) => blank4(value) ? NO_DATA_LABEL : String(value),
+      legend: [...legend3, ...noData]
+    };
+  }
+  const keyOf2 = (v) => String(v).trim().toLowerCase();
+  const groups = /* @__PURE__ */ new Map();
+  present.forEach((v, order) => {
+    const key = keyOf2(v);
+    const g = groups.get(key);
+    if (g) g.count += 1;
+    else groups.set(key, { label: String(v).trim(), count: 1, order });
+  });
+  const ranked = [...groups.entries()].sort((a, b) => b[1].count - a[1].count || a[1].order - b[1].order);
+  const colours = /* @__PURE__ */ new Map();
+  const legend2 = [];
+  let other = 0;
+  ranked.forEach(([key, g], i) => {
+    if (i < CATEGORICAL.length) {
+      colours.set(key, CATEGORICAL[i]);
+      legend2.push({ label: g.label, colour: CATEGORICAL[i], count: g.count });
+    } else other += g.count;
+  });
+  if (other) legend2.push({ label: OTHER_LABEL, colour: OTHER_COLOUR, count: other });
+  return {
+    kind: "categorical",
+    colourOf: (value) => blank4(value) ? NO_DATA_COLOUR : colours.get(keyOf2(value)) ?? OTHER_COLOUR,
+    labelOf: (value) => blank4(value) ? NO_DATA_LABEL : String(value).trim(),
+    legend: [...legend2, ...noData]
+  };
+}
+function heatMap(values, scale) {
+  const out = /* @__PURE__ */ new Map();
+  for (const { uid, value } of values) out.set(uid, { fill: scale.colourOf(value), label: scale.labelOf(value) });
+  return out;
+}
+var captionOf = (entry) => String(entry?.region?.caption ?? "").trim();
+function regionEntity(entry) {
+  const ref = loneRef(captionOf(entry));
+  if (ref?.kind === "page") return { kind: "page", title: ref.title };
+  if (ref?.kind === "block") return { kind: "block", uid: ref.uid };
+  return { kind: "self", uid: entry?.uid };
+}
+var targetOf = (entity) => entity.kind === "page" ? { title: entity.title } : { uid: entity.uid };
+var firstText = (attr2) => {
+  const text2 = attr2?.values?.find((v) => !blank4(v?.text))?.text;
+  return text2 == null ? null : String(text2).trim();
+};
+var REF_EXCLUDE = `[?b :block/string ?bs] (not [(clojure.string/starts-with? ?bs "{{[[${REGION_COMPONENT}]]")])`;
+function createHeatReader({ pull: pull2, q = null, now = () => Date.now() } = {}) {
+  const reader = createAttrReader({ pull: pull2, q });
+  function attrValue(entry, name) {
+    const entity = regionEntity(entry);
+    let got = firstText(pickAttr(reader.read(targetOf(entity)), name));
+    if (got == null && entity.kind !== "self") got = firstText(pickAttr(reader.read({ uid: entry.uid }), name));
+    return got;
+  }
+  function attrNames(entries2) {
+    const seen = /* @__PURE__ */ new Map();
+    for (const entry of entries2) {
+      const entity = regionEntity(entry);
+      const lists = [];
+      try {
+        lists.push(reader.read(targetOf(entity)));
+      } catch {
+      }
+      if (entity.kind !== "self") {
+        try {
+          lists.push(reader.read({ uid: entry.uid }));
+        } catch {
+        }
+      }
+      for (const list2 of lists) for (const a of list2) if (a?.name && !seen.has(a.name.toLowerCase())) seen.set(a.name.toLowerCase(), a.name);
+    }
+    return [...seen.values()];
+  }
+  function refCounts(entries2, { days = null } = {}) {
+    const titles = /* @__PURE__ */ new Set();
+    const uids = /* @__PURE__ */ new Set();
+    const ents = entries2.map((entry) => ({ entry, entity: regionEntity(entry) }));
+    for (const { entity } of ents) {
+      if (entity.kind === "page") titles.add(entity.title);
+      else uids.add(entity.uid);
+    }
+    const windowed = Number.isFinite(days) && days > 0;
+    const since = windowed ? now() - days * DAY_MS2 : null;
+    const win = windowed ? " [?b :edit/time ?e] [(> ?e ?since)]" : "";
+    const inputs = windowed ? " ?since" : "";
+    const tail = windowed ? [since] : [];
+    const byTitle = /* @__PURE__ */ new Map();
+    const byUid3 = /* @__PURE__ */ new Map();
+    if (titles.size) {
+      const query = `[:find ?k (count ?b) :in $ [?k ...]${inputs} :where [?p :node/title ?k] [?b :block/refs ?p]${win} ${REF_EXCLUDE}]`;
+      for (const row of q(query, [...titles], ...tail) ?? []) byTitle.set(row[0], Number(row[1]) || 0);
+    }
+    if (uids.size) {
+      const query = `[:find ?k (count ?b) :in $ [?k ...]${inputs} :where [?p :block/uid ?k] [?b :block/refs ?p]${win} ${REF_EXCLUDE}]`;
+      for (const row of q(query, [...uids], ...tail) ?? []) byUid3.set(row[0], Number(row[1]) || 0);
+    }
+    const out = /* @__PURE__ */ new Map();
+    for (const { entry, entity } of ents) out.set(entry.uid, (entity.kind === "page" ? byTitle.get(entity.title) : byUid3.get(entity.uid)) ?? 0);
+    return out;
+  }
+  return { attrValue, attrNames, refCounts };
+}
+function computeHeat(entries2, choice, reader) {
+  const by = choice?.by === "refs" ? "refs" : "attr";
+  let values;
+  if (by === "refs") {
+    let counts = /* @__PURE__ */ new Map();
+    try {
+      counts = reader.refCounts(entries2, { days: choice?.days ?? null });
+    } catch {
+      counts = null;
+    }
+    values = heatValues(entries2, (e) => counts ? counts.get(e.uid) ?? 0 : null);
+  } else {
+    const name = String(choice?.name ?? "").trim();
+    values = heatValues(entries2, (e) => reader.attrValue(e, name));
+  }
+  const scale = heatScale(values);
+  const title = by === "refs" ? choice?.days ? `References, last ${choice.days} days` : "References" : String(choice?.name ?? "").trim();
+  return { values, scale, map: heatMap(values, scale), legend: { title, rows: scale.legend }, title };
+}
+
+// src/model/date-badges.js
+var DAY_MS3 = 864e5;
+var UID2 = "[A-Za-z0-9_-]{9}";
+var EDIT_TIME = ":edit/time";
+var EDIT_NAMES = /* @__PURE__ */ new Set([":edit/time", "edit/time", "edited", "last edited", "edit time"]);
+var DONE_MACRO_START = /^\s*\{\{\s*(?:\[\[)?DONE(?:\]\])?\s*\}\}/i;
+var DONE_VALUE = /^(?:done|closed|complete|completed|resolved)$/i;
+var STATUS_NAMES = ["Status", "BT_attrStatus"];
+var PAGE_REF_RE2 = /\[\[([^\]]+)\]\]/g;
+var ISO_IN_TEXT = /\b(\d{4})-(\d{2})-(\d{2})\b/;
+var ROAM_URL_UID = new RegExp(`/page/(${UID2})(?:[/?#]|$)`);
+var DRAWN_KINDS = /* @__PURE__ */ new Set(["area", "group", "frame", "cframe", "rect", "poly", "box"]);
+var DONE_COLOUR = "#868e96";
+var NONE_COLOUR = "#d9d9d9";
+var LIGHT_FILLS = /* @__PURE__ */ new Set(["#fab005", NONE_COLOUR]);
+var inkFor2 = (colour4) => LIGHT_FILLS.has(String(colour4).toLowerCase()) ? "#212529" : "#ffffff";
+var STATE_LABELS = {
+  overdue: "Overdue",
+  today: "Today",
+  soon: "Due soon",
+  upcoming: "Upcoming",
+  recent: "Recent",
+  aging: "Aging",
+  stale: "Stale",
+  future: "In the future",
+  done: "Done",
+  none: "No date"
+};
+var STATE_ORDER = ["overdue", "today", "soon", "upcoming", "recent", "aging", "stale", "future", "done", "none"];
+var pad22 = (n) => String(n).padStart(2, "0");
+var blank5 = (v) => v == null || typeof v === "string" && v.trim() === "";
+var isEditTimeAttr = (name) => EDIT_NAMES.has(String(name ?? "").trim().toLowerCase());
+function localDayDelta(year, month, day, now = /* @__PURE__ */ new Date()) {
+  const ref = now instanceof Date && !Number.isNaN(now.getTime()) ? now : /* @__PURE__ */ new Date();
+  const target = Date.UTC(year, month - 1, day);
+  const today = Date.UTC(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  return Math.round((target - today) / DAY_MS3);
+}
+function fromYmd(year, month, day, now) {
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return { iso: `${year}-${pad22(month)}-${pad22(day)}`, date, daysDelta: localDayDelta(year, month, day, now) };
+}
+function fromInstant(ms, now) {
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return null;
+  return fromYmd(d.getFullYear(), d.getMonth() + 1, d.getDate(), now);
+}
+function parseDateValue(raw, now = /* @__PURE__ */ new Date()) {
+  if (raw == null) return null;
+  if (raw instanceof Date) return fromInstant(raw.getTime(), now);
+  if (typeof raw === "number") return Number.isFinite(raw) ? fromInstant(raw, now) : null;
+  const text2 = String(raw).trim();
+  if (!text2) return null;
+  if (/^\d{11,}$/.test(text2)) return fromInstant(Number(text2), now);
+  const direct = parseDateInput(text2, now);
+  if (direct?.due) return fromYmd(direct.due.year, direct.due.month, direct.due.day, now);
+  for (const m of text2.matchAll(PAGE_REF_RE2)) {
+    const daily = parseDailyTitle2(m[1]);
+    if (daily) return fromYmd(daily.year, daily.month, daily.day, now);
+  }
+  const iso = ISO_IN_TEXT.exec(text2);
+  if (iso) return fromYmd(Number(iso[1]), Number(iso[2]), Number(iso[3]), now);
+  return null;
+}
+function classifyDateDelta(daysDelta, { mode = "countdown", soonDays = 7, done: done2 = false } = {}) {
+  if (done2 === true) return { state: "done", colour: DONE_COLOUR, text: "Done" };
+  if (daysDelta == null || !Number.isFinite(daysDelta)) return { state: "none", colour: NONE_COLOUR, text: "No date" };
+  const soon = Number.isFinite(soonDays) && soonDays > 0 ? soonDays : 7;
+  if (mode === "age") {
+    if (daysDelta === 0) return { state: "today", colour: "#2f9e44", text: "Today" };
+    if (daysDelta > 0) return { state: "future", colour: "#1971c2", text: `in ${daysDelta}d` };
+    const age = -daysDelta;
+    if (age <= soon) return { state: "recent", colour: "#2f9e44", text: `${age}d ago` };
+    if (age <= soon * 4) return { state: "aging", colour: "#fab005", text: `${age}d ago` };
+    return { state: "stale", colour: "#f08c00", text: `${age}d ago` };
+  }
+  if (daysDelta < 0) return { state: "overdue", colour: "#e03131", text: `${-daysDelta}d overdue` };
+  if (daysDelta === 0) return { state: "today", colour: "#f08c00", text: "Today" };
+  if (daysDelta <= soon) return { state: "soon", colour: "#fab005", text: `in ${daysDelta}d` };
+  return { state: "upcoming", colour: "#2f9e44", text: `in ${daysDelta}d` };
+}
+function refTarget2(text2) {
+  if (typeof text2 !== "string" || !text2.trim()) return null;
+  const ref = loneRef(text2);
+  if (ref?.kind === "page") return { kind: "page", title: ref.title };
+  if (ref?.kind === "block") return { kind: "block", uid: ref.uid };
+  const m = ROAM_URL_UID.exec(text2.trim());
+  if (m) return { kind: "block", uid: m[1] };
+  return null;
+}
+function embedTarget(raw) {
+  if (typeof raw !== "string") return null;
+  const ref = parseEmbedRef(raw);
+  if (ref?.kind === "block") return { kind: "block", uid: ref.uid };
+  if (ref?.kind === "page") return { kind: "page", title: ref.title };
+  return null;
+}
+function backTarget(back) {
+  if (!back) return null;
+  if (typeof back === "string") return embedTarget(back) ?? refTarget2(back);
+  if (typeof back === "object") {
+    if (typeof back.uid === "string" && back.uid) return { kind: "block", uid: back.uid };
+    if (typeof back.title === "string" && back.title) return { kind: "page", title: back.title };
+  }
+  return null;
+}
+function extractCardTarget(el, elements = null) {
+  if (!el || el.isDeleted) return null;
+  const plexus = el.customData?.plexus;
+  const found = embedTarget(plexus?.embed) ?? backTarget(plexus?.back) ?? refTarget2(el.link);
+  if (found) return found;
+  if (el.type === "text") return refTarget2(el.originalText ?? el.text);
+  const bound = Array.isArray(elements) ? elements.find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id) : null;
+  return bound ? refTarget2(bound.link) ?? refTarget2(bound.originalText ?? bound.text) : null;
+}
+var valueTexts = (attr2) => {
+  const out = [];
+  for (const v of attr2?.values ?? []) {
+    if (!blank5(v?.text)) out.push(String(v.text).trim());
+    if (!blank5(v?.title)) out.push(String(v.title).trim());
+  }
+  return out;
+};
+function isTargetDone(attrs2, blockString) {
+  if (typeof blockString === "string" && DONE_MACRO_START.test(blockString)) return true;
+  for (const name of STATUS_NAMES) {
+    if (valueTexts(pickAttr(attrs2, name)).some((t) => DONE_VALUE.test(t.replace(/^\[\[|\]\]$/g, "").replace(/^#/, "").trim()))) return true;
+  }
+  return false;
+}
+var keyOf = (target) => target?.title != null ? `t:${target.title}` : `u:${target?.uid}`;
+var lookupOf2 = (target) => target?.title != null ? [":node/title", target.title] : [":block/uid", target?.uid];
+var READ_PATTERN = "[:block/string :edit/time :node/title]";
+function createDateBadgeReader({ pull: pull2, q = null } = {}) {
+  const attrReader = createAttrReader({ pull: pull2, q });
+  const cache = /* @__PURE__ */ new Map();
+  function readTarget(target) {
+    if (!target || target.uid == null && target.title == null) return { attrs: [], string: "", editTime: null };
+    const key = keyOf(target);
+    if (cache.has(key)) return cache.get(key);
+    let attrs2 = [];
+    let string = "";
+    let editTime = null;
+    try {
+      attrs2 = attrReader.read(target) ?? [];
+    } catch {
+      attrs2 = [];
+    }
+    try {
+      const got = pull2?.(READ_PATTERN, lookupOf2(target)) ?? null;
+      string = typeof got?.[":block/string"] === "string" ? got[":block/string"] : "";
+      const t = Number(got?.[":edit/time"]);
+      editTime = Number.isFinite(t) && t > 0 ? t : null;
+    } catch {
+    }
+    const out = { attrs: attrs2, string, editTime };
+    cache.set(key, out);
+    return out;
+  }
+  function rawOn(read, attr2) {
+    if (isEditTimeAttr(attr2)) return read.editTime;
+    const names = [attr2];
+    if (String(attr2).trim().toLowerCase() === "due") names.push("BT_attrDue");
+    for (const name of names) {
+      const texts = valueTexts(pickAttr(read.attrs, name));
+      if (texts.length) return texts;
+    }
+    return null;
+  }
+  function dateOf(target, regionUid = null, attr2 = "Due", now = /* @__PURE__ */ new Date()) {
+    const reads = [readTarget(target)];
+    if (regionUid && keyOf(target) !== `u:${regionUid}`) reads.push(readTarget({ uid: regionUid }));
+    const done2 = reads.some((r) => isTargetDone(r.attrs, r.string));
+    for (const read of reads) {
+      const raw = rawOn(read, attr2);
+      if (raw == null) continue;
+      const list2 = Array.isArray(raw) ? raw : [raw];
+      for (const value of list2) {
+        const parsed = parseDateValue(value, now);
+        if (parsed) return { raw: value, parsed, done: done2 };
+      }
+    }
+    return { raw: null, parsed: null, done: done2 };
+  }
+  function discoverDateAttrs(targets, now = /* @__PURE__ */ new Date()) {
+    const seen = /* @__PURE__ */ new Map();
+    for (const target of Array.isArray(targets) ? targets : []) {
+      const read = readTarget(target);
+      for (const a of read.attrs) {
+        const key = String(a?.name ?? "").toLowerCase();
+        if (!key || seen.has(key)) continue;
+        if (valueTexts(a).some((t) => parseDateValue(t, now))) seen.set(key, a.name);
+      }
+    }
+    return [...seen.values()];
+  }
+  return { readTarget, dateOf, discoverDateAttrs };
+}
+var targetOfEntity = (entity) => entity.kind === "page" ? { title: entity.title } : { uid: entity.uid };
+function regionTarget(entry) {
+  return targetOfEntity(regionEntity(entry));
+}
+var covers = (outer, inner2, slack = 1) => outer[0] <= inner2[0] + slack && outer[1] <= inner2[1] + slack && outer[2] >= inner2[2] - slack && outer[3] >= inner2[3] - slack;
+var attrTitle = (attr2) => isEditTimeAttr(attr2) ? "Last edited" : String(attr2);
+function cardLabel3(el, target, elements) {
+  if (target?.title) return target.title;
+  const own3 = el.type === "text" ? el.originalText ?? el.text : null;
+  const bound = Array.isArray(elements) ? elements.find((t) => t && !t.isDeleted && t.type === "text" && t.containerId === el.id) : null;
+  const text2 = String(own3 ?? bound?.originalText ?? bound?.text ?? "").replace(/\s+/g, " ").trim();
+  return text2 || (target?.uid ? `((${target.uid}))` : "Card");
+}
+function regionLabel2(entry, target) {
+  const caption = String(entry?.region?.caption ?? "").replace(/\s+/g, " ").trim();
+  if (target?.title) return target.title;
+  return caption || "Region";
+}
+function itemBoxes(items, { regions = [], elements = [], appState = {} } = {}) {
+  const live6 = liveElements(elements);
+  const index = { live: live6, byId: new Map(live6.map((el) => [el.id, el])) };
+  const byRegion = new Map((Array.isArray(regions) ? regions : []).map((r) => [r?.uid, r]));
+  const out = /* @__PURE__ */ new Map();
+  for (const item of Array.isArray(items) ? items : []) {
+    try {
+      if (item.kind === "region") {
+        const entry = byRegion.get(item.id);
+        const got = entry ? regionBBox(entry.region, live6, appState, index) : null;
+        if (got?.bbox) out.set(item.id, got.bbox);
+      } else {
+        const el = index.byId.get(item.elementId);
+        if (el) out.set(item.id, elementBounds(el));
+      }
+    } catch {
+    }
+  }
+  return out;
+}
+function computeDateBadges({ regions = [], elements = [], appState = {}, options = {}, reader } = {}) {
+  const { attr: attr2 = "Due", mode = "countdown", soonDays = 7, includeCards = true, includeRegions = true, now = /* @__PURE__ */ new Date() } = options;
+  const items = [];
+  const summary = { overdue: 0, today: 0, soon: 0, upcoming: 0, done: 0, none: 0, total: 0 };
+  const count = (state) => {
+    summary[state] = (summary[state] ?? 0) + 1;
+    summary.total += 1;
+  };
+  const live6 = liveElements(elements);
+  const index = { live: live6, byId: new Map(live6.map((el) => [el.id, el])) };
+  const regionBoxes = [];
+  const push = (base3, found) => {
+    const cls = classifyDateDelta(found.parsed?.daysDelta ?? null, { mode, soonDays, done: found.done });
+    if (!found.parsed) {
+      count("none");
+      return;
+    }
+    count(cls.state);
+    items.push({ ...base3, iso: found.parsed.iso, daysDelta: found.parsed.daysDelta, state: cls.state, colour: cls.colour, ink: inkFor2(cls.colour), text: cls.text });
+  };
+  if (includeRegions) {
+    for (const entry of Array.isArray(regions) ? regions : []) {
+      const region = entry?.region;
+      if (!entry?.uid || !region || !DRAWN_KINDS.has(region.kind)) continue;
+      let got = null;
+      try {
+        got = regionBBox(region, live6, appState, index);
+      } catch {
+        got = null;
+      }
+      if (!got?.bbox) continue;
+      const target = regionTarget(entry);
+      let found;
+      try {
+        found = reader.dateOf(target, entry.uid, attr2, now);
+      } catch {
+        found = { parsed: null, done: false };
+      }
+      regionBoxes.push({ key: keyOf(target), bbox: got.bbox });
+      push({ id: entry.uid, kind: "region", label: regionLabel2(entry, target), bbox: got.bbox, target, elementIds: Array.isArray(region.ids) ? [...region.ids] : [] }, found);
+    }
+  }
+  if (includeCards) {
+    for (const el of live6) {
+      if (el.type === "text" && el.containerId) continue;
+      const target = extractCardTarget(el, live6);
+      if (!target) continue;
+      const tgt = target.kind === "page" ? { title: target.title } : { uid: target.uid };
+      let bbox;
+      try {
+        bbox = elementBounds(el);
+      } catch {
+        continue;
+      }
+      if (!bbox?.every?.(Number.isFinite)) continue;
+      if (regionBoxes.some((r) => r.key === keyOf(tgt) && covers(r.bbox, bbox))) continue;
+      let found;
+      try {
+        found = reader.dateOf(tgt, null, attr2, now);
+      } catch {
+        found = { parsed: null, done: false };
+      }
+      push({ id: `el:${el.id}`, kind: "card", elementId: el.id, label: cardLabel3(el, tgt, live6), bbox, target: tgt, elementIds: [el.id] }, found);
+    }
+  }
+  const rows2 = STATE_ORDER.filter((state) => (summary[state] ?? 0) > 0).map((state) => {
+    const colour4 = state === "none" ? NONE_COLOUR : state === "done" ? DONE_COLOUR : classifyDateDelta(sampleDelta(state, soonDays), { mode, soonDays }).colour;
+    return { state, label: STATE_LABELS[state], colour: colour4, count: summary[state] };
+  });
+  const title = mode === "age" ? `Days since: ${attrTitle(attr2)}` : attrTitle(attr2);
+  return { items, legend: { title, rows: rows2 }, summary };
+}
+function sampleDelta(state, soonDays) {
+  const soon = Number.isFinite(soonDays) && soonDays > 0 ? soonDays : 7;
+  switch (state) {
+    case "overdue":
+      return -1;
+    case "today":
+      return 0;
+    case "soon":
+      return 1;
+    case "upcoming":
+      return soon + 1;
+    case "recent":
+      return -1;
+    case "aging":
+      return -(soon + 1);
+    case "stale":
+      return -(soon * 4 + 1);
+    case "future":
+      return 1;
+    default:
+      return null;
+  }
+}
+function summaryText(summary) {
+  const s = summary ?? {};
+  const head2 = `${s.overdue ?? 0} overdue · ${s.today ?? 0} today · ${s.soon ?? 0} due soon`;
+  return `${head2} (${s.upcoming ?? 0} upcoming, ${s.done ?? 0} done)`;
+}
+
+// src/view/date-badges-layer.js
+var SVG_NS4 = "http://www.w3.org/2000/svg";
+var PILL_TRANSFORM = "scale(var(--plexus-inv-zoom)) translate(-100%, -100%) translateY(-2px)";
+var OVERLAY_KEYS2 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
+function createDateBadgesLayer({
+  doc,
+  app,
+  containerEl = null,
+  native = native_exports,
+  zIndex = 1e3,
+  onSelect = () => {
+  },
+  onClose = () => {
+  },
+  onRefresh = null,
+  geometry = null,
+  raf,
+  caf
+}) {
+  const view2 = doc?.defaultView;
+  const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
+  const warn16 = (message, error) => console.warn("[plexus] date badges", message, error);
+  let root = null;
+  let stage = null;
+  let svg = null;
+  let legendNode = null;
+  let legendOff = [];
+  let nodes = /* @__PURE__ */ new Map();
+  let items = [];
+  let legend2 = null;
+  let unsubscribe2 = null;
+  let pendingFrame = null;
+  let onKey = null;
+  let disposed = false;
+  let rootKey = "";
+  let stageKey = "";
+  let svgKey = "";
+  let lastZoom = NaN;
+  let dark = null;
+  let coverHidden = false;
+  let sceneSig = null;
+  const mounted = () => root != null;
+  const listen = (node, type, fn, list2) => {
+    node.addEventListener(type, fn);
+    list2.push(() => node.removeEventListener(type, fn));
+  };
+  function sceneSignature7() {
+    const nonce9 = app?.scene?.getSceneNonce?.();
+    if (nonce9 != null) return `n${nonce9}`;
+    const elements = app?.getSceneElementsIncludingDeleted?.() ?? [];
+    let sum3 = elements.length;
+    for (const el of elements) sum3 += Number(el?.version) || 0;
+    return `v${sum3}:${elements.length}`;
+  }
+  function mount2() {
+    root = doc.createElement("div");
+    root.className = "plexus-portal plexus-date-badges";
+    root.style.zIndex = String(zIndex);
+    root.setAttribute?.("data-plexus-date-badges", "");
+    stage = doc.createElement("div");
+    stage.className = "plexus-date-badges-stage";
+    svg = doc.createElementNS ? doc.createElementNS(SVG_NS4, "svg") : doc.createElement("svg");
+    svg.setAttribute("class", "plexus-date-badges-svg");
+    stage.append(svg);
+    root.append(stage);
+    doc.body.append(root);
+    rootKey = "";
+    stageKey = "";
+    svgKey = "";
+    lastZoom = NaN;
+    dark = null;
+    coverHidden = false;
+    try {
+      unsubscribe2 = native.subscribeViewport(app, schedule);
+    } catch (error) {
+      warn16("subscribe failed", error);
+    }
+    onKey = (e) => {
+      if (e?.key !== "Escape") return;
+      close2();
+    };
+    doc.addEventListener("keydown", onKey);
+    sceneSig = sceneSignature7();
+  }
+  function makeNode(item) {
+    const outline = doc.createElementNS ? doc.createElementNS(SVG_NS4, "rect") : doc.createElement("rect");
+    outline.setAttribute("class", "plexus-date-badges-outline");
+    outline.setAttribute("vector-effect", "non-scaling-stroke");
+    outline.setAttribute("fill-opacity", "0.08");
+    outline.setAttribute("pointer-events", "none");
+    const pill = doc.createElement("button");
+    pill.type = "button";
+    pill.className = "plexus-date-badges-pill";
+    const off = [];
+    const node = { id: item.id, item, outline, pill, off, rectKey: "", posKey: "", look: "" };
+    listen(pill, "mousedown", (e) => {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+    }, off);
+    listen(pill, "pointerdown", (e) => e?.stopPropagation?.(), off);
+    listen(pill, "click", (e) => {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+      try {
+        onSelect(node.item, e);
+      } catch (error) {
+        warn16("select failed", error);
+      }
+    }, off);
+    svg.append(outline);
+    stage.append(pill);
+    return node;
+  }
+  function dropNode(node) {
+    for (const off of node.off.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    node.outline.remove();
+    node.pill.remove();
+  }
+  function syncItems() {
+    const keep = /* @__PURE__ */ new Set();
+    for (const item of items) {
+      keep.add(item.id);
+      let node = nodes.get(item.id);
+      if (!node) {
+        node = makeNode(item);
+        nodes.set(item.id, node);
+      }
+      node.item = item;
+      const look = `${item.colour}|${item.ink}|${item.text}|${item.label}`;
+      if (look !== node.look) {
+        node.look = look;
+        node.outline.setAttribute("stroke", String(item.colour));
+        node.outline.setAttribute("fill", String(item.colour));
+        node.pill.textContent = String(item.text);
+        node.pill.style.backgroundColor = String(item.colour);
+        node.pill.style.color = String(item.ink ?? "#ffffff");
+        node.pill.className = `plexus-date-badges-pill plexus-date-badges-pill--${item.state}`;
+        const tip = `${item.label} — ${item.text}${item.iso ? ` (${item.iso})` : ""}`;
+        node.pill.title = tip;
+        node.pill.setAttribute?.("aria-label", tip);
+      }
+    }
+    for (const [id63, node] of [...nodes]) {
+      if (keep.has(id63)) continue;
+      nodes.delete(id63);
+      dropNode(node);
+    }
+    syncGeometry();
+  }
+  function syncGeometry() {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const node of nodes.values()) {
+      const [x1, y1, x2, y2] = node.item.bbox;
+      if (x1 < minX) minX = x1;
+      if (y1 < minY) minY = y1;
+      if (x2 > maxX) maxX = x2;
+      if (y2 > maxY) maxY = y2;
+    }
+    if (!(minX <= maxX)) {
+      minX = 0;
+      minY = 0;
+      maxX = 0;
+      maxY = 0;
+    }
+    const key = `${minX}|${minY}|${maxX}|${maxY}`;
+    if (key !== svgKey) {
+      svgKey = key;
+      svg.style.left = `${minX}px`;
+      svg.style.top = `${minY}px`;
+      svg.style.width = `${Math.max(0, maxX - minX)}px`;
+      svg.style.height = `${Math.max(0, maxY - minY)}px`;
+    }
+    for (const node of nodes.values()) {
+      const [x1, y1, x2, y2] = node.item.bbox;
+      const rk = `${x1 - minX}|${y1 - minY}|${Math.max(0, x2 - x1)}|${Math.max(0, y2 - y1)}|${minX}|${minY}`;
+      if (rk !== node.rectKey) {
+        node.rectKey = rk;
+        node.outline.setAttribute("x", String(x1 - minX));
+        node.outline.setAttribute("y", String(y1 - minY));
+        node.outline.setAttribute("width", String(Math.max(0, x2 - x1)));
+        node.outline.setAttribute("height", String(Math.max(0, y2 - y1)));
+      }
+      const pk = `${x2}|${y1}`;
+      if (pk !== node.posKey) {
+        node.posKey = pk;
+        node.pill.style.left = `${x2}px`;
+        node.pill.style.top = `${y1}px`;
+        node.pill.style.transform = PILL_TRANSFORM;
+      }
+    }
+  }
+  function dropLegend() {
+    for (const off of legendOff.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    legendNode?.remove();
+    legendNode = null;
+  }
+  function button(className, text2, label, run) {
+    const b = doc.createElement("button");
+    b.type = "button";
+    b.className = className;
+    b.textContent = text2;
+    b.title = label;
+    b.setAttribute?.("aria-label", label);
+    listen(b, "mousedown", (e) => {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+    }, legendOff);
+    listen(b, "pointerdown", (e) => e?.stopPropagation?.(), legendOff);
+    listen(b, "click", (e) => {
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+      try {
+        run();
+      } catch (error) {
+        warn16(`${label} failed`, error);
+      }
+    }, legendOff);
+    return b;
+  }
+  function syncLegend() {
+    dropLegend();
+    if (!root || !legend2) return;
+    legendNode = doc.createElement("div");
+    legendNode.className = "plexus-date-badges-legend";
+    legendNode.setAttribute?.("role", "group");
+    legendNode.setAttribute?.("aria-label", "Date badges");
+    const head2 = doc.createElement("div");
+    head2.className = "plexus-date-badges-legend-head";
+    const title = doc.createElement("span");
+    title.className = "plexus-date-badges-legend-title";
+    title.textContent = String(legend2.title ?? "Dates");
+    head2.append(title);
+    if (typeof onRefresh === "function") head2.append(button("plexus-date-badges-refresh", "↻", "Refresh date badges", () => onRefresh()));
+    head2.append(button("plexus-date-badges-close", "×", "Hide date badges", () => close2()));
+    legendNode.append(head2);
+    for (const row of legend2.rows ?? []) {
+      const line = doc.createElement("div");
+      line.className = "plexus-date-badges-legend-row";
+      const swatch = doc.createElement("span");
+      swatch.className = "plexus-date-badges-legend-swatch";
+      swatch.style.backgroundColor = String(row.colour);
+      const label = doc.createElement("span");
+      label.className = "plexus-date-badges-legend-label";
+      label.textContent = String(row.label);
+      const count = doc.createElement("span");
+      count.className = "plexus-date-badges-legend-count";
+      count.textContent = String(row.count);
+      line.append(swatch, label, count);
+      legendNode.append(line);
+    }
+    root.append(legendNode);
+  }
+  function setVar(node, name, value) {
+    if (typeof node.style.setProperty === "function") node.style.setProperty(name, value);
+    else node.style[name] = value;
+  }
+  function layout2() {
+    if (!mounted()) return;
+    const st = app?.state ?? {};
+    const isDark = st.theme === "dark";
+    if (isDark !== dark) {
+      dark = isDark;
+      root.className = isDark ? "plexus-portal plexus-date-badges plexus-date-badges--dark" : "plexus-portal plexus-date-badges";
+    }
+    const cover = OVERLAY_KEYS2.some((k) => !!st[k]);
+    if (cover !== coverHidden) {
+      coverHidden = cover;
+      root.style.display = cover ? "none" : "";
+    }
+    if (cover) return;
+    const raw = containerEl?.getBoundingClientRect?.();
+    const clipped = raw != null && Number.isFinite(raw.left) && Number.isFinite(raw.top);
+    const box2 = clipped ? raw : { left: 0, top: 0, right: Infinity, bottom: Infinity };
+    const key = clipped ? `${box2.left}|${box2.top}|${box2.right}|${box2.bottom}` : "open";
+    if (key !== rootKey) {
+      rootKey = key;
+      root.style.left = `${box2.left}px`;
+      root.style.top = `${box2.top}px`;
+      root.style.width = clipped ? `${Math.max(0, box2.right - box2.left)}px` : "100vw";
+      root.style.height = clipped ? `${Math.max(0, box2.bottom - box2.top)}px` : "100vh";
+    }
+    const zoom = (typeof st.zoom === "number" ? st.zoom : st.zoom?.value) || 1;
+    if (zoom !== lastZoom) {
+      lastZoom = zoom;
+      setVar(stage, "--plexus-inv-zoom", String(1 / zoom));
+    }
+    const tx = (st.scrollX || 0) * zoom + (st.offsetLeft || 0) - box2.left;
+    const ty = (st.scrollY || 0) * zoom + (st.offsetTop || 0) - box2.top;
+    const sk = `translate(${tx}px, ${ty}px) scale(${zoom})`;
+    if (sk !== stageKey) {
+      stageKey = sk;
+      stage.style.transform = sk;
+    }
+  }
+  function frame2() {
+    if (!mounted()) return;
+    const sig = sceneSignature7();
+    if (sig !== sceneSig) {
+      sceneSig = sig;
+      if (typeof geometry === "function") {
+        try {
+          const boxes = geometry(items);
+          if (boxes instanceof Map && boxes.size) {
+            items = items.map((it) => boxes.has(it.id) ? { ...it, bbox: boxes.get(it.id) } : it);
+            for (const it of items) {
+              const n = nodes.get(it.id);
+              if (n) n.item = it;
+            }
+            syncGeometry();
+          }
+        } catch (error) {
+          warn16("geometry failed", error);
+        }
+      }
+    }
+    layout2();
+  }
+  function schedule() {
+    if (disposed || !mounted() || pendingFrame != null) return;
+    pendingFrame = requestFrame(() => {
+      pendingFrame = null;
+      try {
+        frame2();
+      } catch (error) {
+        warn16("update failed", error);
+      }
+    });
+  }
+  function update(result) {
+    if (disposed) return false;
+    if (!mounted()) mount2();
+    items = Array.isArray(result?.items) ? result.items.filter((it) => Array.isArray(it?.bbox) && it.bbox.length === 4) : [];
+    legend2 = result?.legend ?? null;
+    syncItems();
+    syncLegend();
+    layout2();
+    return true;
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (pendingFrame != null) {
+      try {
+        cancelFrame(pendingFrame);
+      } catch {
+      }
+      pendingFrame = null;
+    }
+    try {
+      unsubscribe2?.();
+    } catch (error) {
+      warn16("unsubscribe failed", error);
+    }
+    unsubscribe2 = null;
+    if (onKey) {
+      try {
+        doc.removeEventListener("keydown", onKey);
+      } catch {
+      }
+      onKey = null;
+    }
+    for (const node of nodes.values()) dropNode(node);
+    nodes = /* @__PURE__ */ new Map();
+    dropLegend();
+    root?.remove();
+    root = null;
+    stage = null;
+    svg = null;
+    items = [];
+    legend2 = null;
+  }
+  function close2() {
+    if (disposed) return;
+    dispose();
+    try {
+      onClose();
+    } catch (error) {
+      warn16("close failed", error);
+    }
+  }
+  return {
+    update,
+    dispose,
+    close: close2,
+    visible: () => mounted() && !disposed,
+    items: () => items.slice(),
+    root: () => root
+  };
+}
+
+// src/packs/datebadges.js
+var id21 = "datebadges";
+var group21 = "Regions";
+var NAMES_SHOWN = 6;
+var states3 = /* @__PURE__ */ new WeakMap();
+function stateOf2(env) {
+  let st = states3.get(env);
+  if (!st) {
+    st = { layer: null, drawingUid: null, options: null };
+    states3.set(env, st);
+  }
+  return st;
+}
+function stop(env) {
+  const st = stateOf2(env);
+  const layer = st.layer;
+  st.layer = null;
+  st.drawingUid = null;
+  if (!layer) return false;
+  try {
+    layer.dispose();
+  } catch (error) {
+    console.warn("[plexus] date badges dispose failed", error);
+  }
+  return true;
+}
+var readerFor = (env) => createDateBadgeReader({
+  pull: (pattern, lookup2) => env.api?.data?.pull?.(pattern, lookup2),
+  q: (query, ...args) => env.api?.data?.q?.(query, ...args)
+});
+function regionsOf(env, drawingUid) {
+  try {
+    return env.host?.regionsOf?.(drawingUid) ?? [];
+  } catch (error) {
+    console.warn("[plexus] date badges regions failed", error);
+    return [];
+  }
+}
+var sceneOf3 = (ed) => ({
+  elements: ed.app?.getSceneElementsIncludingDeleted?.() ?? [],
+  appState: ed.app?.state ?? {}
+});
+function compute(env, ed, options) {
+  const regions = regionsOf(env, ed.drawingUid);
+  const { elements, appState } = sceneOf3(ed);
+  const scope = options.scope ?? "both";
+  return computeDateBadges({
+    regions,
+    elements,
+    appState,
+    reader: readerFor(env),
+    options: {
+      attr: options.attr,
+      mode: options.mode,
+      soonDays: options.soonDays,
+      includeRegions: scope !== "cards",
+      includeCards: scope !== "regions",
+      now: /* @__PURE__ */ new Date()
+    }
+  });
+}
+function containerOf2(ed) {
+  try {
+    return ed.el?.closest?.(".excalidraw") ?? ed.el ?? null;
+  } catch {
+    return null;
+  }
+}
+function focusItem(env, ed, item) {
+  if (item.elementIds?.length) env.select?.(ed, item.elementIds);
+  try {
+    zoomTo(ed.app, item.bbox, { maxZoom: 2 });
+  } catch (error) {
+    console.warn("[plexus] date badges zoom failed", error);
+  }
+}
+function mount(env, ed, options, result) {
+  const st = stateOf2(env);
+  if (st.layer && st.drawingUid === ed.drawingUid && st.layer.visible()) {
+    st.layer.update(result);
+    st.options = options;
+    return st.layer;
+  }
+  stop(env);
+  const layer = createDateBadgesLayer({
+    doc: env.doc,
+    app: ed.app,
+    containerEl: containerOf2(ed),
+    native: native_exports,
+    zIndex: 1001,
+    onSelect: (item) => focusItem(env, ed, item),
+    onClose: () => {
+      if (stateOf2(env).layer === layer) {
+        stateOf2(env).layer = null;
+        stateOf2(env).drawingUid = null;
+      }
+    },
+    onRefresh: () => {
+      const cur = stateOf2(env);
+      if (cur.layer !== layer) return;
+      try {
+        layer.update(compute(env, ed, cur.options ?? options));
+      } catch (error) {
+        console.warn("[plexus] date badges refresh failed", error);
+      }
+    },
+    geometry: (items) => itemBoxes(items, { regions: regionsOf(env, ed.drawingUid), ...sceneOf3(ed) })
+  });
+  layer.update(result);
+  st.layer = layer;
+  st.drawingUid = ed.drawingUid;
+  st.options = options;
+  return layer;
+}
+function targetsOf2(env, ed) {
+  const out = [];
+  for (const entry of regionsOf(env, ed.drawingUid)) {
+    try {
+      out.push(regionTarget(entry));
+    } catch {
+    }
+  }
+  const live6 = liveElements(sceneOf3(ed).elements);
+  for (const el of live6) {
+    const t = extractCardTarget(el, live6);
+    if (t) out.push(t.kind === "page" ? { title: t.title } : { uid: t.uid });
+  }
+  return out.slice(0, 200);
+}
+function cleanOptions(values, last22) {
+  const raw = String(values?.attr ?? "").trim();
+  if (!raw) throw new Error("Enter an attribute name");
+  const attr2 = isEditTimeAttr(raw) ? EDIT_TIME : raw.replace(/::$/, "").trim();
+  const mode = values?.mode === "age" ? "age" : "countdown";
+  const soon = Number(values?.soonDays ?? last22?.soonDays ?? 7);
+  if (!Number.isFinite(soon) || soon < 1 || soon > 365) throw new Error("Due soon days must be 1 to 365");
+  const scope = ["regions", "cards"].includes(values?.scope) ? values.scope : "both";
+  return { attr: attr2, mode, soonDays: Math.round(soon), scope };
+}
+function setup15(env) {
+  const offClose = env.onEditorClose?.(() => stop(env)) ?? (() => {
+  });
+  return () => {
+    try {
+      offClose();
+    } catch {
+    }
+    stop(env);
+  };
+}
+function commands21(env) {
+  return [
+    {
+      id: "show",
+      label: "Date badges…",
+      keywords: ["due", "overdue", "deadline", "date", "age", "days since", "BT_attrDue", "countdown", "stale"],
+      when: "any",
+      interactive: true,
+      hint: "Read-only overdue and date-delta pills on regions and cards",
+      run: async () => {
+        const ed = env.need?.();
+        if (!ed) return { ok: false };
+        const st = stateOf2(env);
+        const last22 = st.options ?? { attr: "Due", mode: "countdown", soonDays: 7, scope: "both" };
+        let found = [];
+        try {
+          found = readerFor(env).discoverDateAttrs(targetsOf2(env, ed));
+        } catch (error) {
+          console.warn("[plexus] date badges names failed", error);
+        }
+        const shown = [...found.slice(0, NAMES_SHOWN), "Edited"].join(", ");
+        const values = await env.form({
+          title: "Date badges",
+          submitLabel: "Show",
+          fields: [
+            { key: "attr", label: `Date attribute (found: ${shown})`, value: last22.attr === EDIT_TIME ? "Edited" : last22.attr, placeholder: "Due" },
+            { key: "mode", label: "Show", type: "select", value: last22.mode, options: [{ value: "countdown", label: "Due / overdue" }, { value: "age", label: "Age / days since" }] },
+            { key: "soonDays", label: "Due soon within (days)", type: "number", value: last22.soonDays, min: 1, max: 365 },
+            { key: "scope", label: "On", type: "select", value: last22.scope, options: [{ value: "both", label: "Regions and cards" }, { value: "regions", label: "Regions" }, { value: "cards", label: "Cards" }] }
+          ]
+        });
+        if (!values) return { ok: false, cancelled: true };
+        let options;
+        try {
+          options = cleanOptions(values, last22);
+        } catch (error) {
+          env.toast(error.message, { kind: "error" });
+          return { ok: false };
+        }
+        let result;
+        try {
+          result = compute(env, ed, options);
+        } catch (error) {
+          console.warn("[plexus] date badges read failed", error);
+          env.toast("Could not read dates", { kind: "error" });
+          return { ok: false };
+        }
+        st.options = options;
+        if (!result.items.length) {
+          stop(env);
+          env.toast(`No dates found for ${options.attr === EDIT_TIME ? "Edited" : options.attr}`);
+          return { ok: false, summary: result.summary, items: 0 };
+        }
+        mount(env, ed, options, result);
+        return { ok: true, summary: result.summary, items: result.items.length };
+      }
+    },
+    {
+      id: "hide",
+      label: "Hide date badges",
+      keywords: ["due", "overdue", "clear", "off"],
+      when: "any",
+      hint: "Clears the date badges overlay",
+      run: () => {
+        const was = stop(env);
+        env.toast(was ? "Date badges cleared" : "Date badges are not showing");
+        return { ok: was };
+      }
+    },
+    {
+      id: "summary",
+      label: "Overdue summary",
+      keywords: ["due", "overdue", "count", "deadline", "BT_attrDue"],
+      when: "any",
+      hint: "Quick count of overdue and due-soon regions and cards",
+      run: () => {
+        const ed = env.need?.();
+        if (!ed) return { ok: false };
+        const soonDays = stateOf2(env).options?.soonDays ?? 7;
+        let result;
+        try {
+          result = compute(env, ed, { attr: "Due", mode: "countdown", soonDays, scope: "both" });
+        } catch (error) {
+          console.warn("[plexus] date badges summary failed", error);
+          env.toast("Could not read dates", { kind: "error" });
+          return { ok: false };
+        }
+        const dated = result.summary.total - result.summary.none;
+        env.toast(dated ? summaryText(result.summary) : "No Due dates on this drawing");
+        const overdueItems = result.items.filter((it) => it.state === "overdue").sort((a, b) => a.daysDelta - b.daysDelta).map(({ id: itemId, kind, label, iso, daysDelta, target }) => ({ id: itemId, kind, label, iso, daysDelta, target }));
+        return { ok: true, summary: result.summary, overdueItems };
+      }
+    }
+  ];
+}
+
+// src/packs/embedtools.js
+var embedtools_exports = {};
+__export(embedtools_exports, {
+  commands: () => commands22,
+  group: () => group22,
+  id: () => id22,
+  setup: () => setup16
+});
+var id22 = "embedtools";
+var group22 = "Embeds";
 var WHEN_EMBED = { min: 1, types: ["embeddable", "iframe", "rectangle"], match: isEmbed };
 var WHEN_WEB = { min: 1, types: ["embeddable", "iframe"] };
 var WHEN_CARD2 = { min: 1, types: ["rectangle"], match: isEmbed };
 var lastAnswers = /* @__PURE__ */ new Map();
 var WHOLE2 = "__whole";
 function makeRunners(env) {
-  const stateOf3 = (ed) => {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
@@ -86931,7 +88737,7 @@ function makeRunners(env) {
     if (!ed) return;
     const list2 = needEmbeds(ed);
     if (!list2) return;
-    const zoom = zoomOf6(stateOf3(ed));
+    const zoom = zoomOf6(stateOf4(ed));
     const ids = new Set(list2.map((el) => el.id));
     const plan = (current19) => new Map(current19.filter((el) => ids.has(el.id)).map((el) => [el.id, natural100(el, zoom) && bump(el, natural100(el, zoom))]).filter(([, next]) => next));
     if (!plan(env.all(ed.app)).size) return env.toast("Those embeds have no size to scale");
@@ -86942,7 +88748,7 @@ function makeRunners(env) {
     if (!ed) return;
     const list2 = needEmbeds(ed, { unlocked: false });
     if (!list2) return;
-    const view2 = fitEmbedView(list2, stateOf3(ed));
+    const view2 = fitEmbedView(list2, stateOf4(ed));
     if (!view2) return env.toast("The canvas has no size yet");
     env.setAppState(ed, { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY });
   };
@@ -87033,7 +88839,7 @@ function makeRunners(env) {
   };
   return { details: runDetails, at100: runAt100, fit: runFit, narrowBlock: runNarrow(false), narrowHeading: runNarrow(true), reload: runReload, open: runOpen, copy: runCopy };
 }
-function commands21(env) {
+function commands22(env) {
   const r = makeRunners(env);
   return [
     { id: "details", label: "Embed details…", keywords: ["embed", "link", "size", "zoom", "properties", "web"], when: WHEN_EMBED, hint: "Edit the link, size and content zoom of an embed", run: r.details },
@@ -87046,7 +88852,7 @@ function commands21(env) {
     { id: "copy-source", label: "Copy embed source", keywords: ["embed", "html", "address", "clipboard"], when: WHEN_WEB, hint: "Copies the page HTML, or the address for a web link", run: r.copy }
   ];
 }
-function setup15(env) {
+function setup16(env) {
   if (typeof env.selectionActions?.add !== "function") return () => {
   };
   const runners = makeRunners(env);
@@ -87073,12 +88879,12 @@ function setup15(env) {
 // src/packs/embedview.js
 var embedview_exports = {};
 __export(embedview_exports, {
-  commands: () => commands22,
-  group: () => group22,
-  id: () => id22
+  commands: () => commands23,
+  group: () => group23,
+  id: () => id23
 });
-var id22 = "embedview";
-var group22 = "Embeds";
+var id23 = "embedview";
+var group23 = "Embeds";
 var WHEN_CARD3 = { min: 1, types: ["rectangle"], match: (el) => embedCards([el]).length === 1 };
 function makeRunners2(env) {
   const need3 = () => {
@@ -87123,7 +88929,7 @@ function makeRunners2(env) {
   };
   return { title: runMode("title"), snippet: runMode("snippet"), full: runMode("full"), fit: runFit };
 }
-function commands22(env) {
+function commands23(env) {
   const r = makeRunners2(env);
   return [
     { id: "show-title", label: "Embed: show title only", keywords: ["embed", "one line", "collapse", "page", "block"], when: WHEN_CARD3, hint: "Shows one line of the page or block", run: r.title },
@@ -87137,11 +88943,122 @@ function commands22(env) {
 var extras_exports = {};
 __export(extras_exports, {
   closeDialogs: () => closeDialogs,
-  commands: () => commands23,
-  group: () => group23,
-  id: () => id23,
-  setup: () => setup16
+  commands: () => commands25,
+  group: () => group25,
+  id: () => id25,
+  setup: () => setup17
 });
+
+// src/model/extras-pdf.js
+var PDF_MAX_BYTES = 50 * 1024 * 1024;
+var PDF_MAX_PAGES = 30;
+var PDF_SCALES = Object.freeze([1, 1.5, 2, 3]);
+var PDF_LAYOUTS = Object.freeze(["column", "row", "grid"]);
+var PDF_META_KEY = "plexusPdf";
+function parsePdfPageSpec(spec, totalPages, { maxPages = PDF_MAX_PAGES } = {}) {
+  const total = Math.floor(Number(totalPages));
+  if (!Number.isFinite(total) || total < 1) return { error: "The PDF has no pages" };
+  const text2 = String(spec ?? "").trim().toLowerCase();
+  if (!text2 || text2 === "all") {
+    const pages2 = [];
+    for (let p = 1; p <= Math.min(total, maxPages); p += 1) pages2.push(p);
+    return { pages: pages2 };
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const pages = [];
+  for (const raw of text2.split(",")) {
+    const part = raw.trim();
+    if (!part) continue;
+    const m = /^(\d+)\s*(?:-\s*(\d+))?$/.exec(part);
+    if (!m) return { error: `"${part}" is not a page or a range like 1-5` };
+    const a = Number(m[1]);
+    const b = m[2] === void 0 ? a : Number(m[2]);
+    const step = a <= b ? 1 : -1;
+    for (let p = a; ; p += step) {
+      if (p < 1 || p > total) return { error: `Page ${p} is not in this PDF (it has ${total} page${total === 1 ? "" : "s"})` };
+      if (!seen.has(p)) {
+        seen.add(p);
+        pages.push(p);
+        if (pages.length > maxPages) return { error: `Pick up to ${maxPages} pages at a time` };
+      }
+      if (p === b) break;
+    }
+  }
+  if (!pages.length) return { error: "Pick at least one page" };
+  return { pages };
+}
+var FRAME_PAD6 = 16;
+var FRAME_TITLE = 8;
+function pdfPageElements({
+  rendered,
+  fileIds,
+  urls = [],
+  sourceName = "",
+  totalPages = 0,
+  center = { x: 0, y: 0 },
+  layout: layout2 = "column",
+  gap = 28,
+  frame: frame2 = false,
+  lock = false,
+  maxWidth = 720,
+  newId
+} = {}) {
+  const list2 = Array.isArray(rendered) ? rendered : [];
+  const ids = Array.isArray(fileIds) ? fileIds : [];
+  const mode = PDF_LAYOUTS.includes(layout2) ? layout2 : "column";
+  const space = Math.max(0, Number(gap) || 0) + (frame2 ? FRAME_PAD6 * 2 + FRAME_TITLE : 0);
+  const cap = Number(maxWidth) > 0 ? Number(maxWidth) : 720;
+  const sizes = list2.map((r) => {
+    const w = Math.max(1, Number(r?.width) || 1);
+    const h = Math.max(1, Number(r?.height) || 1);
+    const k = w > cap ? cap / w : 1;
+    return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) };
+  });
+  const cols = mode === "column" ? 1 : mode === "row" ? Math.max(1, sizes.length) : Math.max(1, Math.ceil(Math.sqrt(sizes.length)));
+  const colW = [];
+  const rowH = [];
+  sizes.forEach((s, i) => {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    colW[c] = Math.max(colW[c] ?? 0, s.width);
+    rowH[r] = Math.max(rowH[r] ?? 0, s.height);
+  });
+  const offset = (arr, n) => arr.slice(0, n).reduce((sum3, v) => sum3 + v + space, 0);
+  const totalW = colW.reduce((a, v) => a + v, 0) + space * Math.max(0, colW.length - 1);
+  const totalH = rowH.reduce((a, v) => a + v, 0) + space * Math.max(0, rowH.length - 1);
+  const cx = Number(center?.x ?? center?.[0]) || 0;
+  const cy = Number(center?.y ?? center?.[1]) || 0;
+  const left2 = cx - totalW / 2;
+  const top = cy - totalH / 2 + (frame2 ? FRAME_TITLE / 2 : 0);
+  const elements = [];
+  const imageIds = [];
+  const frameIds = [];
+  list2.forEach((r, i) => {
+    const fileId = ids[i];
+    if (!fileId) return;
+    const size = sizes[i];
+    const x = left2 + offset(colW, i % cols);
+    const y = top + offset(rowH, Math.floor(i / cols));
+    const url = typeof urls[i] === "string" && urls[i] ? urls[i] : null;
+    const el = placedImage({ elementId: String(newId()), fileId, url: url ?? "pending", x, y, width: size.width, height: size.height });
+    const meta = { page: Number(r?.page) || i + 1, totalPages: Number(totalPages) || 0, sourceName: String(sourceName ?? "") };
+    el.customData = { ...url ? { firebaseUrl: url } : {}, [PDF_META_KEY]: meta };
+    if (lock) el.locked = true;
+    imageIds.push(el.id);
+    if (frame2) {
+      const frameEl = {
+        ...baseElement(String(newId()), "frame", x - FRAME_PAD6, y - FRAME_PAD6 - FRAME_TITLE, size.width + FRAME_PAD6 * 2, size.height + FRAME_PAD6 * 2 + FRAME_TITLE),
+        name: meta.sourceName ? `${meta.sourceName} · p.${meta.page}` : `Page ${meta.page}`
+      };
+      el.frameId = frameEl.id;
+      frameIds.push(frameEl.id);
+      elements.push(el, frameEl);
+    } else {
+      elements.push(el);
+    }
+  });
+  return { elements, imageIds, frameIds };
+}
 
 // src/view/extras-dialogs.js
 var ISOLATED11 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
@@ -87503,14 +89420,334 @@ function openTexDialog({
   return { el: root, close: h.close, isOpen: () => !h.state.done, refresh: runPreview };
 }
 
+// src/packs/images.js
+var images_exports = {};
+__export(images_exports, {
+  commands: () => commands24,
+  group: () => group24,
+  id: () => id24,
+  invertRasterIn: () => invertRasterIn,
+  loadSizeIn: () => loadSizeIn,
+  pickImageFileIn: () => pickImageFileIn,
+  readDataURLIn: () => readDataURLIn,
+  withMime: () => withMime
+});
+var id24 = "images";
+var group24 = "Images";
+var HINT2 = "Select an image first";
+var UNREADABLE = "Could not read that image";
+var NO_FILE = "Could not add the image file";
+var filesOf2 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
+var plural11 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function loadSizeIn(win) {
+  return (dataURL) => new Promise((resolve, reject) => {
+    const Img = win?.Image;
+    if (!Img) {
+      reject(new Error("No image loader"));
+      return;
+    }
+    const img = new Img();
+    img.onload = () => {
+      const size = { width: img.naturalWidth, height: img.naturalHeight };
+      if (size.width > 0 && size.height > 0) resolve(size);
+      else reject(new Error("Empty image"));
+    };
+    img.onerror = () => reject(new Error("Image failed to load"));
+    img.src = dataURL;
+  });
+}
+function invertRasterIn(doc, win) {
+  return async (dataURL) => {
+    const size = await loadSizeIn(win)(dataURL);
+    const img = new win.Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error("Image failed to load"));
+      img.src = dataURL;
+    });
+    const canvas = doc.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, size.width, size.height);
+    pixels.data.set(invertPixels(pixels.data));
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL("image/png");
+  };
+}
+var IMAGE_ACCEPT = ".png,.jpg,.jpeg,.gif,.webp,.svg,image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
+function pickImageFileIn(doc, accept = IMAGE_ACCEPT) {
+  const win = doc?.defaultView;
+  return new Promise((resolve) => {
+    if (!doc?.createElement || !doc.body) {
+      resolve(null);
+      return;
+    }
+    const input = doc.createElement("input");
+    input.type = "file";
+    if (accept) input.accept = accept;
+    input.style.display = "none";
+    let done2 = false;
+    let timer = null;
+    const onFocus = () => {
+      timer = setTimeout(() => finish3(input.files?.[0] ?? null), 1e3);
+    };
+    const finish3 = (file) => {
+      if (done2) return;
+      done2 = true;
+      clearTimeout(timer);
+      try {
+        win?.removeEventListener?.("focus", onFocus);
+      } catch {
+      }
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener("change", () => finish3(input.files?.[0] ?? null));
+    input.addEventListener("cancel", () => finish3(null));
+    try {
+      win?.addEventListener?.("focus", onFocus, { once: true });
+    } catch {
+    }
+    doc.body.append(input);
+    input.click();
+  });
+}
+function readDataURLIn(win) {
+  return (file) => new Promise((resolve, reject) => {
+    const Reader = win?.FileReader ?? globalThis.FileReader;
+    const reader = new Reader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+function withMime(dataURL, mime) {
+  const comma = dataURL.indexOf(",");
+  if (comma < 0) return null;
+  if (dataURL.slice(0, comma).toLowerCase().startsWith(`data:${mime}`)) return dataURL;
+  return `data:${mime};base64,${dataURL.slice(comma + 1)}`;
+}
+function commands24(env, deps = {}) {
+  const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
+  const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
+  const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc));
+  const readDataURL = deps.readDataURL ?? ((file) => readDataURLIn(env.win)(file));
+  const targets = (editor) => env.selected(editor.app, { groups: true, boundText: false }).filter(isEditableImage);
+  async function naturalSizes(editor, images) {
+    const files = filesOf2(editor);
+    const sizes = /* @__PURE__ */ new Map();
+    for (const el of images) {
+      if (naturalSizeOf(el) || sizes.has(el.fileId)) continue;
+      const dataURL = files[el.fileId]?.dataURL;
+      if (!dataURL) {
+        env.toast(UNREADABLE);
+        return null;
+      }
+      try {
+        sizes.set(el.fileId, await loadSize(dataURL));
+      } catch {
+        env.toast(UNREADABLE);
+        return null;
+      }
+    }
+    return sizes;
+  }
+  const resizeRow = (rowId, label, keywords, patchOf, hint) => ({
+    id: rowId,
+    label,
+    keywords,
+    when: { min: 1, types: ["image"] },
+    hint,
+    run: async () => {
+      const editor = env.need();
+      if (!editor) return;
+      const images = targets(editor);
+      if (!images.length) return env.toast(HINT2);
+      const sizes = await naturalSizes(editor, images);
+      if (!sizes) return;
+      const ids = images.map((el) => el.id);
+      env.apply(editor, label, (current19) => {
+        const changed = /* @__PURE__ */ new Map();
+        for (const el of liveTargets(current19, ids)) {
+          const patch = patchOf(el, sizes.get(el.fileId));
+          if (patch) changed.set(el.id, bump(el, patch));
+        }
+        return replaceById(current19, changed);
+      }, { select: ids });
+    }
+  });
+  return [
+    {
+      id: "duplicate",
+      label: "Duplicate image as copy",
+      keywords: ["copy", "clone", "image file"],
+      when: { min: 1, types: ["image"] },
+      hint: "Makes a separate copy of the image file",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const images = targets(editor);
+        if (!images.length) return env.toast(HINT2);
+        const files = filesOf2(editor);
+        const newFiles = [];
+        const copies = [];
+        let missing = 0;
+        for (const el of images) {
+          const file = files[el.fileId];
+          if (!file?.dataURL) {
+            missing += 1;
+            continue;
+          }
+          const fileId = env.newId();
+          newFiles.push({ id: fileId, dataURL: file.dataURL, mimeType: file.mimeType, created: Date.now() });
+          copies.push(duplicateImage(el, { id: env.newId(), fileId }));
+        }
+        if (!copies.length) return env.toast(UNREADABLE);
+        if (!env.addFiles(editor, newFiles)) return env.toast(NO_FILE);
+        env.insert(editor, "Duplicate image as copy", copies);
+        if (missing) env.toast(`${plural11(missing, "image")} had no file to copy`);
+      }
+    },
+    resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch, "Sets the image back to its own pixel size"),
+    resizeRow("restore-ratio", "Restore image proportions", ["aspect", "ratio", "stretch", "unsquash"], (el, loaded) => restoreRatioPatch(el, loaded), "Undoes stretching and keeps the width"),
+    {
+      id: "invert",
+      label: "Invert image colours",
+      keywords: ["negative", "dark mode", "reverse colours", "svg"],
+      when: { min: 1, types: ["image"] },
+      hint: "Flips the colours of the selected images",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const images = targets(editor);
+        if (!images.length) return env.toast(HINT2);
+        const files = filesOf2(editor);
+        const made = /* @__PURE__ */ new Map();
+        for (const el of images) {
+          if (made.has(el.fileId)) continue;
+          const file = files[el.fileId];
+          if (!file?.dataURL) {
+            env.toast(UNREADABLE);
+            return;
+          }
+          let dataURL = null;
+          let mimeType = "image/png";
+          if (isSvgDataURL(file.dataURL) || file.mimeType === "image/svg+xml") {
+            const flipped = toggleSvgInvert(svgTextFromDataURL(file.dataURL));
+            if (flipped) {
+              dataURL = svgDataURLFromText(flipped);
+              mimeType = "image/svg+xml";
+            }
+          } else {
+            try {
+              dataURL = await invertRaster(file.dataURL);
+            } catch {
+              dataURL = null;
+            }
+          }
+          if (!dataURL) {
+            env.toast(UNREADABLE);
+            return;
+          }
+          made.set(el.fileId, { id: env.newId(), dataURL, mimeType, created: Date.now() });
+        }
+        if (!env.addFiles(editor, [...made.values()])) return env.toast(NO_FILE);
+        const ids = images.map((el) => el.id);
+        env.apply(editor, "Invert image colours", (current19) => {
+          const changed = /* @__PURE__ */ new Map();
+          for (const el of liveTargets(current19, ids)) {
+            const next = made.get(el.fileId);
+            if (next) changed.set(el.id, bump(el, { fileId: next.id }));
+          }
+          return replaceById(current19, changed);
+        }, { select: ids });
+      }
+    },
+    {
+      id: "replace",
+      label: "Replace image…",
+      keywords: ["swap", "new picture", "file", "upload"],
+      when: { min: 1, types: ["image"] },
+      hint: "Swaps the picture and keeps the size and place",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        if (env.scripted?.()) return env.toast("Replace image needs a file picker");
+        const images = targets(editor);
+        if (!images.length) return env.toast(HINT2);
+        if (images.length > 1) return env.toast("Select one image to replace");
+        const target = images[0];
+        const file = await pickFile2();
+        if (!file) return;
+        if (file.size > MAX_REPLACE_BYTES) return env.toast("That image is over 4 MB");
+        const mime = imageMimeOf(file);
+        if (!mime) return env.toast("Pick a png, jpeg, gif, webp or svg image");
+        let dataURL;
+        let size;
+        try {
+          dataURL = withMime(await readDataURL(file), mime);
+          size = dataURL ? await loadSize(dataURL) : null;
+        } catch {
+          size = null;
+        }
+        if (!size) return env.toast(UNREADABLE);
+        const fileId = env.newId();
+        if (!env.addFiles(editor, [{ id: fileId, dataURL, mimeType: mime, created: Date.now() }])) return env.toast(NO_FILE);
+        env.apply(editor, "Replace image", (current19) => {
+          const changed = /* @__PURE__ */ new Map();
+          for (const el of liveTargets(current19, [target.id])) {
+            const patch = replacePatch(el, { fileId, ...size });
+            if (patch) changed.set(el.id, bump(el, patch));
+          }
+          return replaceById(current19, changed);
+        }, { select: [target.id] });
+      }
+    },
+    {
+      id: "fit-frame",
+      label: "Fit image to frame",
+      keywords: ["frame", "scale", "contain", "padding"],
+      when: { min: 1, types: ["image"] },
+      hint: "Scales the image to sit inside its frame",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const images = targets(editor);
+        if (!images.length) return env.toast(HINT2);
+        const ids = images.map((el) => el.id);
+        const plan = (scene) => {
+          const changed = /* @__PURE__ */ new Map();
+          let skipped2 = 0;
+          for (const el of liveTargets(scene, ids)) {
+            const frame2 = el.frameId ? scene.find((f) => f.id === el.frameId && !f.isDeleted && isFrameLike3(f)) : null;
+            const patch = frame2 ? fitIntoFramePatch(el, frame2) : null;
+            if (patch) changed.set(el.id, bump(el, patch));
+            else skipped2 += 1;
+          }
+          return { changed, skipped: skipped2 };
+        };
+        const now = plan(env.live(editor.app));
+        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural11(now.skipped, "image")} not in a frame`);
+        env.apply(editor, "Fit image to frame", (current19) => replaceById(current19, plan(current19).changed), { select: [...now.changed.keys()] });
+        if (now.skipped) env.toast(`Skipped ${plural11(now.skipped, "image")} outside a frame`);
+      }
+    }
+  ];
+}
+
 // src/packs/extras.js
-var id23 = "extras";
-var group23 = "Text";
+var id25 = "extras";
+var group25 = "Text";
 var HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
 var HINT_RESET = "Puts each selected formula back to its natural size";
 var HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 var HINT_EDIT = "Opens the formula's TeX again";
 var OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
+var HINT_PDF = "Imports pages of a local PDF as images; needs Plexus Extras";
+var PDF_OFF_MESSAGE = "PDF import is off. Turn it on in Roam Settings, Plexus Extras, PDF pages";
+var PDF_ACCEPT = "application/pdf,.pdf";
 var last5 = /* @__PURE__ */ new Map();
 var dialogs2 = /* @__PURE__ */ new Set();
 var isFormula = (el) => !!texOf(el);
@@ -87535,7 +89772,7 @@ var choiceOf = (env) => {
     return "roam";
   }
 };
-function commands23(env, deps = {}) {
+function commands25(env, deps = {}) {
   const win = () => deps.win ?? env.win;
   const openNeeded = deps.openNeeded ?? openExtrasNeededDialog;
   const openTex = deps.openTex ?? openTexDialog;
@@ -87639,7 +89876,7 @@ function commands23(env, deps = {}) {
     }
     const ok2 = env.apply(editor, "Reset LaTeX size", (current19) => {
       const byId = new Map(current19.map((el) => [el.id, el]));
-      return replaceById(current19, new Map(resetSizePatches(picked, current19).map(({ id: id61, patch }) => [id61, bump(byId.get(id61), patch)])));
+      return replaceById(current19, new Map(resetSizePatches(picked, current19).map(({ id: id63, patch }) => [id63, bump(byId.get(id63), patch)])));
     });
     if (!ok2) return env.scripted?.() ? { ok: false, code: "BAD_INPUT" } : void 0;
     return env.scripted?.() ? { ok: true, count } : void 0;
@@ -87754,6 +89991,182 @@ function commands23(env, deps = {}) {
     }));
     return void 0;
   };
+  const pickPdf = deps.pickPdfFile ?? (() => pickImageFileIn(env.doc, PDF_ACCEPT));
+  const readBytes = deps.readPdfBytes ?? (async (file) => new Uint8Array(await file.arrayBuffer()));
+  const bytesOf = (value) => {
+    if (value instanceof Uint8Array) return value;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    if (typeof value === "string" && value.startsWith("data:")) return dataURLToBytes(value)?.bytes ?? null;
+    return null;
+  };
+  const defaultPages = (n) => n > 5 ? "1-5" : n === 1 ? "1" : `1-${n}`;
+  const allowPdf = async (extras, scripted) => {
+    const gate = pdfGate(win());
+    if (gate.active) return true;
+    if (gate.mode === "off") {
+      env.toast(PDF_OFF_MESSAGE);
+      return scripted ? { ok: false, code: "FEATURE_OFF", hint: PDF_OFF_MESSAGE } : void 0;
+    }
+    const hint = "Allow PDF pages in Plexus Extras settings";
+    if (scripted) return { ok: false, code: "FEATURE_OFF", hint };
+    const answer = await env.form({
+      title: "Allow PDF pages?",
+      submitLabel: "Allow",
+      fields: [{
+        key: "allow",
+        type: "select",
+        label: "Plexus Extras reads the PDF in Roam and turns pages into images",
+        value: "minutes",
+        options: [{ value: "minutes", label: "For 30 minutes" }, { value: "session", label: "For this session" }, { value: "permanent", label: "Always" }]
+      }]
+    });
+    if (!answer) return void 0;
+    const kind = ["minutes", "session", "permanent"].includes(answer.allow) ? answer.allow : "minutes";
+    let enabled2 = false;
+    try {
+      enabled2 = extras.features.pdf.enable(kind, 30) !== false;
+    } catch {
+      enabled2 = false;
+    }
+    if (!enabled2) {
+      env.toast("Plexus Extras did not allow PDF pages", { kind: "error" });
+      return void 0;
+    }
+    return true;
+  };
+  const pdfError = (error) => {
+    if (error?.code === "FEATURE_OFF") return PDF_OFF_MESSAGE;
+    if (error?.code === "RENDERER_FAILED") return extrasProblem({ reason: "failed", feature: "pdf" });
+    return String(error?.message || error || "Could not read that PDF");
+  };
+  const uploadPage = async (page, name) => {
+    const send = env.api?.file?.upload;
+    const FileCtor = win()?.File ?? globalThis.File;
+    if (typeof send !== "function" || typeof FileCtor !== "function") return null;
+    const decoded = dataURLToBytes(page.dataURL);
+    if (!decoded) return null;
+    const ext = page.mimeType === "image/jpeg" ? "jpg" : "png";
+    try {
+      const file = new FileCtor([decoded.bytes], `${name}-p${page.page}.${ext}`, { type: page.mimeType || decoded.mime });
+      return parseUploadResult(await send.call(env.api.file, { file, toast: { hide: true } }))?.url ?? null;
+    } catch (error) {
+      console.warn("[plexus] PDF page upload failed", error);
+      return null;
+    }
+  };
+  const runPdf = async () => {
+    const scripted = !!env.scripted?.();
+    const check = checkExtras(win(), { feature: "pdf" });
+    if (!check.ok) return unavailable(check);
+    const extras = win().PlexusExtras;
+    const editor = env.need();
+    if (!editor) return scripted ? { ok: false, code: "NOT_OPEN" } : void 0;
+    const allowed = await allowPdf(extras, scripted);
+    if (allowed !== true) return allowed;
+    const bad = (error) => {
+      if (scripted) return { ok: false, code: "BAD_INPUT", error };
+      env.toast(error, { kind: "error" });
+      return void 0;
+    };
+    let bytes = null;
+    let fileName3 = "";
+    let answer = null;
+    if (scripted) {
+      answer = await env.form({
+        title: "Insert PDF pages",
+        fields: [
+          { key: "bytes", type: "text", label: "PDF bytes or data URL", value: "" },
+          { key: "fileName", type: "text", label: "File name", value: "" },
+          { key: "pages", type: "text", label: "Pages", value: "" },
+          { key: "scale", type: "select", label: "Sharpness", value: "2", options: PDF_SCALES.map((v) => ({ value: String(v), label: `${v}x` })) },
+          { key: "layout", type: "select", label: "Layout", value: "column", options: PDF_LAYOUTS.map((v) => ({ value: v, label: v })) },
+          { key: "frame", type: "checkbox", label: "Put each page in a frame", value: false },
+          { key: "lock", type: "checkbox", label: "Lock pages for markup", value: false }
+        ]
+      });
+      if (!answer) return { ok: false, code: "BAD_INPUT", error: "No answer" };
+      bytes = bytesOf(answer.bytes);
+      fileName3 = String(answer.fileName ?? "").trim();
+      if (!bytes?.length) return bad("Give the PDF as bytes or a data URL");
+    } else {
+      const file = await pickPdf();
+      if (!file) return void 0;
+      fileName3 = String(file.name ?? "");
+      if (file.size > PDF_MAX_BYTES) return bad(`${shortName(fileName3 || "That PDF")} is over 50 MB`);
+      try {
+        bytes = await readBytes(file);
+      } catch {
+        bytes = null;
+      }
+      if (!bytes?.length) return bad("Could not read that PDF");
+    }
+    if (bytes.length > PDF_MAX_BYTES) return bad("That PDF is over 50 MB");
+    const sourceName = fileName3.replace(/\.pdf$/i, "");
+    let info = null;
+    try {
+      info = await extras.inspectPdf(bytes);
+    } catch (error) {
+      return bad(pdfError(error));
+    }
+    const numPages = Number(info?.numPages) || 0;
+    if (numPages < 1) return bad("That PDF has no pages");
+    let values = answer;
+    if (!scripted) {
+      const prev = last5.get("pdf") ?? {};
+      values = await env.form({
+        title: `Insert pages from ${shortName(fileName3 || "PDF")} (${numPages} page${numPages === 1 ? "" : "s"})`,
+        submitLabel: "Insert",
+        fields: [
+          { key: "pages", type: "text", label: "Pages", value: defaultPages(numPages), hint: `e.g. 1-5 or 1, 3, 7 (up to ${PDF_MAX_PAGES} pages)` },
+          { key: "scale", type: "select", label: "Sharpness", value: String(prev.scale ?? 2), options: [{ value: "1.5", label: "1.5x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }] },
+          { key: "layout", type: "select", label: "Layout", value: prev.layout ?? "column", options: [{ value: "column", label: "Column (vertical)" }, { value: "row", label: "Row (horizontal)" }, { value: "grid", label: "Grid" }] },
+          { key: "frame", type: "checkbox", label: "Put each page in a frame", value: prev.frame ?? false },
+          { key: "lock", type: "checkbox", label: "Lock pages for markup", value: prev.lock ?? false }
+        ]
+      });
+      if (!values) return void 0;
+    }
+    const spec = String(values.pages ?? "").trim() || defaultPages(numPages);
+    const parsed = parsePdfPageSpec(spec, numPages);
+    if (parsed.error) return bad(parsed.error);
+    const scale = PDF_SCALES.includes(Number(values.scale)) ? Number(values.scale) : 2;
+    const layout2 = PDF_LAYOUTS.includes(values.layout) ? values.layout : "column";
+    const frame2 = values.frame === true || values.frame === "true";
+    const lock = values.lock === true || values.lock === "true";
+    if (!scripted) last5.set("pdf", { scale, layout: layout2, frame: frame2, lock });
+    let out = null;
+    try {
+      out = await extras.renderPdfPages(bytes, { pages: parsed.pages.join(","), scale });
+    } catch (error) {
+      return bad(pdfError(error));
+    }
+    const rendered = (out?.rendered ?? []).filter((r) => typeof r?.dataURL === "string" && r.dataURL.startsWith("data:image/"));
+    if (!rendered.length) return bad("Could not draw those pages");
+    const name = (sourceName || "pdf").replace(/[^\w.-]+/g, "-").slice(0, 40) || "pdf";
+    const urls = [];
+    for (const page of rendered) urls.push(await uploadPage(page, name));
+    const created = Date.now();
+    const files = rendered.map((page) => ({ id: env.newId(), dataURL: page.dataURL, mimeType: page.mimeType || "image/png", created }));
+    if (env.editor?.() && env.editor().app !== editor.app) return bad("Open a drawing full-screen first");
+    if (!env.addFiles(editor, files)) return bad("Could not add the page images");
+    const built = pdfPageElements({
+      rendered,
+      fileIds: files.map((f) => f.id),
+      urls,
+      sourceName,
+      totalPages: numPages,
+      center: env.center(editor.app),
+      layout: layout2,
+      frame: frame2,
+      lock,
+      newId: env.newId
+    });
+    if (!env.insert(editor, "Insert PDF pages", built.elements)) return bad("Could not change the drawing");
+    const count = built.imageIds.length;
+    env.toast(`Inserted ${count} PDF page${count === 1 ? "" : "s"}`);
+    return scripted ? { ok: true, count, ids: built.imageIds, frameIds: built.frameIds, uploaded: urls.filter(Boolean).length } : void 0;
+  };
   return [
     {
       id: "latex",
@@ -87789,10 +90202,19 @@ function commands23(env, deps = {}) {
       hint: HINT_PREAMBLE,
       interactive: true,
       run: () => runPreamble()
+    },
+    {
+      id: "pdf-pages",
+      label: "Insert PDF pages…",
+      keywords: ["pdf", "document", "pages", "import", "extras", "annotate", "slides"],
+      when: "any",
+      hint: HINT_PDF,
+      interactive: true,
+      run: () => runPdf()
     }
   ];
 }
-function setup16(env) {
+function setup17(env) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
   const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {
   });
@@ -87806,13 +90228,13 @@ function setup16(env) {
 // src/packs/files.js
 var files_exports = {};
 __export(files_exports, {
-  commands: () => commands25,
+  commands: () => commands26,
   fetchBlobIn: () => fetchBlobIn,
-  group: () => group25,
-  id: () => id25,
+  group: () => group26,
+  id: () => id26,
   matchImagesToTheme: () => matchImagesToTheme,
   renderMaskIn: () => renderMaskIn,
-  setup: () => setup17
+  setup: () => setup18
 });
 
 // src/host/theme-watch.js
@@ -87896,12 +90318,12 @@ function readMetaChildren(pullBlock, drawingUid) {
   const meta = (block?.children ?? []).find((c) => isMetaString(c.string));
   return meta ? pullBlock(meta.uid)?.children ?? [] : [];
 }
-function annotateImageElement({ url, fileId, width, height, id: id61, source = null }) {
+function annotateImageElement({ url, fileId, width, height, id: id63, source = null }) {
   const w = Math.round(num34(width));
   const h = Math.round(num34(height));
-  if (!id61 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
+  if (!id63 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
   return {
-    ...baseElement(String(id61), "image", 0, 0, w, h),
+    ...baseElement(String(id63), "image", 0, 0, w, h),
     strokeColor: "transparent",
     locked: true,
     status: "saved",
@@ -88353,14 +90775,14 @@ function installRoamMenus({ api, host, actions, regionref, getSettings = () => (
   const clearMemo = () => {
     for (const m of memos) m.clear();
   };
-  const memoize = (compute) => {
+  const memoize = (compute2) => {
     const memo4 = /* @__PURE__ */ new Map();
     memos.push(memo4);
     return (key, ...args) => {
       const t = now();
       const hit = memo4.get(key);
       if (hit && t - hit.t < MEMO_MS3) return hit.data;
-      const data = compute(...args);
+      const data = compute2(...args);
       memo4.set(key, { t, data });
       if (memo4.size > 50) memo4.delete(memo4.keys().next().value);
       return data;
@@ -88821,7 +91243,7 @@ function installAnnotateMenu({ api, run, contextImage = () => null } = {}) {
 function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 16));
-  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id61) => clearTimeout(id61));
+  const cancel = caf ?? win?.cancelAnimationFrame?.bind(win) ?? ((id63) => clearTimeout(id63));
   let pending2 = null;
   let disposed = false;
   let point = null;
@@ -88979,7 +91401,7 @@ function installCanvasMenu({ doc, app, containerEl, getItems, raf, caf } = {}) {
 }
 function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, guard: guard2, point, tools, mindmap, arrange: arrange2, openPicker, noteAt, toScene, showTag, snip, customKeys, mac = /mac|iphone|ipad/i.test(String(globalThis.navigator?.platform ?? "")) } = {}) {
   const overrides2 = customKeys !== void 0 ? parseCustomKeys(customKeys) : null;
-  const kbd = (id61) => hotkeyFor(id61, { mac, ...overrides2 ? { overrides: overrides2 } : {} });
+  const kbd = (id63) => hotkeyFor(id63, { mac, ...overrides2 ? { overrides: overrides2 } : {} });
   const can = (fn) => {
     try {
       return !!fn();
@@ -89128,326 +91550,9 @@ function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, gua
   ];
 }
 
-// src/packs/images.js
-var images_exports = {};
-__export(images_exports, {
-  commands: () => commands24,
-  group: () => group24,
-  id: () => id24,
-  invertRasterIn: () => invertRasterIn,
-  loadSizeIn: () => loadSizeIn,
-  pickImageFileIn: () => pickImageFileIn,
-  readDataURLIn: () => readDataURLIn,
-  withMime: () => withMime
-});
-var id24 = "images";
-var group24 = "Images";
-var HINT2 = "Select an image first";
-var UNREADABLE = "Could not read that image";
-var NO_FILE = "Could not add the image file";
-var filesOf2 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
-var plural11 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-function loadSizeIn(win) {
-  return (dataURL) => new Promise((resolve, reject) => {
-    const Img = win?.Image;
-    if (!Img) {
-      reject(new Error("No image loader"));
-      return;
-    }
-    const img = new Img();
-    img.onload = () => {
-      const size = { width: img.naturalWidth, height: img.naturalHeight };
-      if (size.width > 0 && size.height > 0) resolve(size);
-      else reject(new Error("Empty image"));
-    };
-    img.onerror = () => reject(new Error("Image failed to load"));
-    img.src = dataURL;
-  });
-}
-function invertRasterIn(doc, win) {
-  return async (dataURL) => {
-    const size = await loadSizeIn(win)(dataURL);
-    const img = new win.Image();
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = () => reject(new Error("Image failed to load"));
-      img.src = dataURL;
-    });
-    const canvas = doc.createElement("canvas");
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0);
-    const pixels = ctx.getImageData(0, 0, size.width, size.height);
-    pixels.data.set(invertPixels(pixels.data));
-    ctx.putImageData(pixels, 0, 0);
-    return canvas.toDataURL("image/png");
-  };
-}
-var IMAGE_ACCEPT = ".png,.jpg,.jpeg,.gif,.webp,.svg,image/png,image/jpeg,image/gif,image/webp,image/svg+xml";
-function pickImageFileIn(doc, accept = IMAGE_ACCEPT) {
-  const win = doc?.defaultView;
-  return new Promise((resolve) => {
-    if (!doc?.createElement || !doc.body) {
-      resolve(null);
-      return;
-    }
-    const input = doc.createElement("input");
-    input.type = "file";
-    if (accept) input.accept = accept;
-    input.style.display = "none";
-    let done2 = false;
-    let timer = null;
-    const onFocus = () => {
-      timer = setTimeout(() => finish3(input.files?.[0] ?? null), 1e3);
-    };
-    const finish3 = (file) => {
-      if (done2) return;
-      done2 = true;
-      clearTimeout(timer);
-      try {
-        win?.removeEventListener?.("focus", onFocus);
-      } catch {
-      }
-      input.remove();
-      resolve(file);
-    };
-    input.addEventListener("change", () => finish3(input.files?.[0] ?? null));
-    input.addEventListener("cancel", () => finish3(null));
-    try {
-      win?.addEventListener?.("focus", onFocus, { once: true });
-    } catch {
-    }
-    doc.body.append(input);
-    input.click();
-  });
-}
-function readDataURLIn(win) {
-  return (file) => new Promise((resolve, reject) => {
-    const Reader = win?.FileReader ?? globalThis.FileReader;
-    const reader = new Reader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-function withMime(dataURL, mime) {
-  const comma = dataURL.indexOf(",");
-  if (comma < 0) return null;
-  if (dataURL.slice(0, comma).toLowerCase().startsWith(`data:${mime}`)) return dataURL;
-  return `data:${mime};base64,${dataURL.slice(comma + 1)}`;
-}
-function commands24(env, deps = {}) {
-  const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
-  const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
-  const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc));
-  const readDataURL = deps.readDataURL ?? ((file) => readDataURLIn(env.win)(file));
-  const targets = (editor) => env.selected(editor.app, { groups: true, boundText: false }).filter(isEditableImage);
-  async function naturalSizes(editor, images) {
-    const files = filesOf2(editor);
-    const sizes = /* @__PURE__ */ new Map();
-    for (const el of images) {
-      if (naturalSizeOf(el) || sizes.has(el.fileId)) continue;
-      const dataURL = files[el.fileId]?.dataURL;
-      if (!dataURL) {
-        env.toast(UNREADABLE);
-        return null;
-      }
-      try {
-        sizes.set(el.fileId, await loadSize(dataURL));
-      } catch {
-        env.toast(UNREADABLE);
-        return null;
-      }
-    }
-    return sizes;
-  }
-  const resizeRow = (rowId, label, keywords, patchOf, hint) => ({
-    id: rowId,
-    label,
-    keywords,
-    when: { min: 1, types: ["image"] },
-    hint,
-    run: async () => {
-      const editor = env.need();
-      if (!editor) return;
-      const images = targets(editor);
-      if (!images.length) return env.toast(HINT2);
-      const sizes = await naturalSizes(editor, images);
-      if (!sizes) return;
-      const ids = images.map((el) => el.id);
-      env.apply(editor, label, (current19) => {
-        const changed = /* @__PURE__ */ new Map();
-        for (const el of liveTargets(current19, ids)) {
-          const patch = patchOf(el, sizes.get(el.fileId));
-          if (patch) changed.set(el.id, bump(el, patch));
-        }
-        return replaceById(current19, changed);
-      }, { select: ids });
-    }
-  });
-  return [
-    {
-      id: "duplicate",
-      label: "Duplicate image as copy",
-      keywords: ["copy", "clone", "image file"],
-      when: { min: 1, types: ["image"] },
-      hint: "Makes a separate copy of the image file",
-      run: () => {
-        const editor = env.need();
-        if (!editor) return;
-        const images = targets(editor);
-        if (!images.length) return env.toast(HINT2);
-        const files = filesOf2(editor);
-        const newFiles = [];
-        const copies = [];
-        let missing = 0;
-        for (const el of images) {
-          const file = files[el.fileId];
-          if (!file?.dataURL) {
-            missing += 1;
-            continue;
-          }
-          const fileId = env.newId();
-          newFiles.push({ id: fileId, dataURL: file.dataURL, mimeType: file.mimeType, created: Date.now() });
-          copies.push(duplicateImage(el, { id: env.newId(), fileId }));
-        }
-        if (!copies.length) return env.toast(UNREADABLE);
-        if (!env.addFiles(editor, newFiles)) return env.toast(NO_FILE);
-        env.insert(editor, "Duplicate image as copy", copies);
-        if (missing) env.toast(`${plural11(missing, "image")} had no file to copy`);
-      }
-    },
-    resizeRow("original-size", "Image to original size", ["natural", "100%", "pixels", "reset size"], originalSizePatch, "Sets the image back to its own pixel size"),
-    resizeRow("restore-ratio", "Restore image proportions", ["aspect", "ratio", "stretch", "unsquash"], (el, loaded) => restoreRatioPatch(el, loaded), "Undoes stretching and keeps the width"),
-    {
-      id: "invert",
-      label: "Invert image colours",
-      keywords: ["negative", "dark mode", "reverse colours", "svg"],
-      when: { min: 1, types: ["image"] },
-      hint: "Flips the colours of the selected images",
-      run: async () => {
-        const editor = env.need();
-        if (!editor) return;
-        const images = targets(editor);
-        if (!images.length) return env.toast(HINT2);
-        const files = filesOf2(editor);
-        const made = /* @__PURE__ */ new Map();
-        for (const el of images) {
-          if (made.has(el.fileId)) continue;
-          const file = files[el.fileId];
-          if (!file?.dataURL) {
-            env.toast(UNREADABLE);
-            return;
-          }
-          let dataURL = null;
-          let mimeType = "image/png";
-          if (isSvgDataURL(file.dataURL) || file.mimeType === "image/svg+xml") {
-            const flipped = toggleSvgInvert(svgTextFromDataURL(file.dataURL));
-            if (flipped) {
-              dataURL = svgDataURLFromText(flipped);
-              mimeType = "image/svg+xml";
-            }
-          } else {
-            try {
-              dataURL = await invertRaster(file.dataURL);
-            } catch {
-              dataURL = null;
-            }
-          }
-          if (!dataURL) {
-            env.toast(UNREADABLE);
-            return;
-          }
-          made.set(el.fileId, { id: env.newId(), dataURL, mimeType, created: Date.now() });
-        }
-        if (!env.addFiles(editor, [...made.values()])) return env.toast(NO_FILE);
-        const ids = images.map((el) => el.id);
-        env.apply(editor, "Invert image colours", (current19) => {
-          const changed = /* @__PURE__ */ new Map();
-          for (const el of liveTargets(current19, ids)) {
-            const next = made.get(el.fileId);
-            if (next) changed.set(el.id, bump(el, { fileId: next.id }));
-          }
-          return replaceById(current19, changed);
-        }, { select: ids });
-      }
-    },
-    {
-      id: "replace",
-      label: "Replace image…",
-      keywords: ["swap", "new picture", "file", "upload"],
-      when: { min: 1, types: ["image"] },
-      hint: "Swaps the picture and keeps the size and place",
-      run: async () => {
-        const editor = env.need();
-        if (!editor) return;
-        if (env.scripted?.()) return env.toast("Replace image needs a file picker");
-        const images = targets(editor);
-        if (!images.length) return env.toast(HINT2);
-        if (images.length > 1) return env.toast("Select one image to replace");
-        const target = images[0];
-        const file = await pickFile2();
-        if (!file) return;
-        if (file.size > MAX_REPLACE_BYTES) return env.toast("That image is over 4 MB");
-        const mime = imageMimeOf(file);
-        if (!mime) return env.toast("Pick a png, jpeg, gif, webp or svg image");
-        let dataURL;
-        let size;
-        try {
-          dataURL = withMime(await readDataURL(file), mime);
-          size = dataURL ? await loadSize(dataURL) : null;
-        } catch {
-          size = null;
-        }
-        if (!size) return env.toast(UNREADABLE);
-        const fileId = env.newId();
-        if (!env.addFiles(editor, [{ id: fileId, dataURL, mimeType: mime, created: Date.now() }])) return env.toast(NO_FILE);
-        env.apply(editor, "Replace image", (current19) => {
-          const changed = /* @__PURE__ */ new Map();
-          for (const el of liveTargets(current19, [target.id])) {
-            const patch = replacePatch(el, { fileId, ...size });
-            if (patch) changed.set(el.id, bump(el, patch));
-          }
-          return replaceById(current19, changed);
-        }, { select: [target.id] });
-      }
-    },
-    {
-      id: "fit-frame",
-      label: "Fit image to frame",
-      keywords: ["frame", "scale", "contain", "padding"],
-      when: { min: 1, types: ["image"] },
-      hint: "Scales the image to sit inside its frame",
-      run: () => {
-        const editor = env.need();
-        if (!editor) return;
-        const images = targets(editor);
-        if (!images.length) return env.toast(HINT2);
-        const ids = images.map((el) => el.id);
-        const plan = (scene) => {
-          const changed = /* @__PURE__ */ new Map();
-          let skipped2 = 0;
-          for (const el of liveTargets(scene, ids)) {
-            const frame2 = el.frameId ? scene.find((f) => f.id === el.frameId && !f.isDeleted && isFrameLike3(f)) : null;
-            const patch = frame2 ? fitIntoFramePatch(el, frame2) : null;
-            if (patch) changed.set(el.id, bump(el, patch));
-            else skipped2 += 1;
-          }
-          return { changed, skipped: skipped2 };
-        };
-        const now = plan(env.live(editor.app));
-        if (!now.changed.size) return env.toast(images.length === 1 ? "That image is not in a frame" : `${plural11(now.skipped, "image")} not in a frame`);
-        env.apply(editor, "Fit image to frame", (current19) => replaceById(current19, plan(current19).changed), { select: [...now.changed.keys()] });
-        if (now.skipped) env.toast(`Skipped ${plural11(now.skipped, "image")} outside a frame`);
-      }
-    }
-  ];
-}
-
 // src/packs/files.js
-var id25 = "files";
-var group25 = "Images";
+var id26 = "files";
+var group26 = "Images";
 var last6 = /* @__PURE__ */ new Map();
 var filesOf3 = (ed) => ed?.app?.files ?? ed?.app?.getFiles?.() ?? {};
 var plural12 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -89474,9 +91579,9 @@ function annotatorFor(env) {
   }
   return made;
 }
-function setup17(env) {
+function setup18(env) {
   const win = env.win ?? env.doc?.defaultView ?? globalThis;
-  let stop2 = null;
+  let stop3 = null;
   let timer = null;
   const clear = () => {
     if (timer != null) {
@@ -89499,12 +91604,12 @@ function setup17(env) {
     timer = win.setTimeout?.(settle, THEME_SETTLE_MS) ?? null;
   };
   const open7 = () => {
-    if (!stop2) stop2 = subscribeThemeChange(env.doc, onFlip);
+    if (!stop3) stop3 = subscribeThemeChange(env.doc, onFlip);
   };
   const close2 = () => {
     clear();
-    stop2?.();
-    stop2 = null;
+    stop3?.();
+    stop3 = null;
   };
   const offOpen = env.onEditorOpen?.(open7);
   const offClose = env.onEditorClose?.(close2);
@@ -89586,7 +91691,7 @@ function fetchBlobIn(win) {
     return res.blob();
   };
 }
-function commands25(env, deps = {}) {
+function commands26(env, deps = {}) {
   const loadSize = deps.loadSize ?? ((dataURL) => loadSizeIn(env.win)(dataURL));
   const invertRaster = deps.invertRaster ?? ((dataURL) => invertRasterIn(env.doc, env.win)(dataURL));
   const pickFile2 = deps.pickFile ?? (() => pickImageFileIn(env.doc, ""));
@@ -90005,13 +92110,13 @@ function commands25(env, deps = {}) {
 var flip_exports = {};
 __export(flip_exports, {
   FLIP_HOTKEY: () => FLIP_HOTKEY,
-  commands: () => commands26,
+  commands: () => commands27,
   drawingAbove: () => drawingAbove,
-  group: () => group26,
-  id: () => id26,
+  group: () => group27,
+  id: () => id27,
   openDrawingFull: () => openDrawingFull,
   pullWatcher: () => pullWatcher,
-  setup: () => setup18
+  setup: () => setup19
 });
 
 // src/view/flip-draw.js
@@ -90199,7 +92304,7 @@ function createDrawingFlip({
     else toggle.classList.remove("plexus-flip-toggle-inbar");
   }
   function buildToggle() {
-    const stop2 = (e) => {
+    const stop3 = (e) => {
       e.stopPropagation?.();
     };
     toggle = doc.createElement("div");
@@ -90214,7 +92319,7 @@ function createDrawingFlip({
       b.setAttribute("title", title);
       b.addEventListener("click", (e) => {
         e.preventDefault?.();
-        stop2(e);
+        stop3(e);
         void run();
       });
       return b;
@@ -90228,7 +92333,7 @@ function createDrawingFlip({
     dot.hidden = true;
     tabBack.append(dot);
     toggle.append(tabFront, tabBack);
-    for (const type of ["pointerdown", "mousedown", "dblclick"]) toggle.addEventListener(type, stop2);
+    for (const type of ["pointerdown", "mousedown", "dblclick"]) toggle.addEventListener(type, stop3);
     homeToggle();
     const MO = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver;
     if (MO) {
@@ -90280,7 +92385,7 @@ function createDrawingFlip({
       panel.addEventListener(type, fn);
       stopOffs.push(() => panel.removeEventListener(type, fn));
     };
-    const stop2 = (e) => e.stopPropagation();
+    const stop3 = (e) => e.stopPropagation();
     for (const type of KEY_EVENTS2) {
       on2(type, type === "keydown" || type === "keyup" ? (e) => {
         if (MENU_KEYS2.has(e.key) && menuOpen()) return;
@@ -90292,7 +92397,7 @@ function createDrawingFlip({
         }
         if (e.key === "Escape" && isText(e.target)) return;
         e.stopPropagation();
-      } : stop2);
+      } : stop3);
     }
     for (const type of POINTER_EVENTS) {
       if (type === "mousedown") {
@@ -90303,10 +92408,10 @@ function createDrawingFlip({
           }
         });
       } else {
-        on2(type, stop2);
+        on2(type, stop3);
       }
     }
-    on2("click", stop2);
+    on2("click", stop3);
   }
   function installKeyGuard() {
     const onKey = (e) => {
@@ -90817,8 +92922,8 @@ function createDrawingFlip({
 }
 
 // src/packs/flip.js
-var id26 = "flip";
-var group26 = "Select and view";
+var id27 = "flip";
+var group27 = "Select and view";
 var FLIP_HOTKEY = "Shift+Alt+F";
 var FRONT_WIDTH = 480;
 var LINEAGE_CAP2 = 12;
@@ -90953,7 +93058,7 @@ function pullWatcher(api) {
     };
   };
 }
-function setup18(env) {
+function setup19(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.createElement) return () => {
   };
   let flip = null;
@@ -90992,7 +93097,7 @@ function setup18(env) {
     drop();
   };
 }
-function commands26(env) {
+function commands27(env) {
   return [
     {
       id: "flip-drawing",
@@ -91076,10 +93181,10 @@ function commands26(env) {
 var flipstudy_exports = {};
 __export(flipstudy_exports, {
   cardAttrs: () => cardAttrs,
-  commands: () => commands27,
-  group: () => group27,
-  id: () => id27,
-  setup: () => setup19
+  commands: () => commands28,
+  group: () => group28,
+  id: () => id28,
+  setup: () => setup20
 });
 
 // src/model/flip-study.js
@@ -91215,7 +93320,7 @@ function canonicalMap(elements, pull2) {
     }
     return groupMain.get(g);
   };
-  const resolveId = (id61) => mainOf(byId.get(id61))?.id ?? null;
+  const resolveId = (id63) => mainOf(byId.get(id63))?.id ?? null;
   return { all, live: live6, byId, resolveId };
 }
 var flat = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim();
@@ -91254,8 +93359,8 @@ function hasOutgoingFlow(elements, selectedIds, pull2 = null) {
   const ids = Array.isArray(selectedIds) ? selectedIds : [];
   if (!ids.length) return false;
   const g = buildArrowGraph(elements, pull2);
-  for (const id61 of ids) {
-    const canon = g.resolveId(id61);
+  for (const id63 of ids) {
+    const canon = g.resolveId(id63);
     if (canon && (g.edges.get(canon)?.length ?? 0) > 0) return true;
   }
   return false;
@@ -91264,18 +93369,18 @@ function reachable(edges, from) {
   const seen = /* @__PURE__ */ new Set();
   const stack2 = [...(edges.get(from) ?? []).map((e) => e.to)];
   while (stack2.length) {
-    const id61 = stack2.pop();
-    if (seen.has(id61)) continue;
-    seen.add(id61);
-    for (const e of edges.get(id61) ?? []) if (!seen.has(e.to)) stack2.push(e.to);
+    const id63 = stack2.pop();
+    if (seen.has(id63)) continue;
+    seen.add(id63);
+    for (const e of edges.get(id63) ?? []) if (!seen.has(e.to)) stack2.push(e.to);
   }
   return seen;
 }
 function startOrder(g, startIds) {
   const picked = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id61 of startIds ?? []) {
-    const c = g.resolveId(id61);
+  for (const id63 of startIds ?? []) {
+    const c = g.resolveId(id63);
     if (c && !seen.has(c)) {
       seen.add(c);
       picked.push(c);
@@ -91287,9 +93392,9 @@ function startOrder(g, startIds) {
     return num35(ea?.y) - num35(eb?.y) || num35(ea?.x) - num35(eb?.x) || String(a).localeCompare(String(b));
   };
   picked.sort(byPlace);
-  const reach = new Map(picked.map((id61) => [id61, reachable(g.edges, id61)]));
-  const entry = picked.filter((id61) => !picked.some((other) => other !== id61 && reach.get(other).has(id61)));
-  const rest = picked.filter((id61) => !entry.includes(id61));
+  const reach = new Map(picked.map((id63) => [id63, reachable(g.edges, id63)]));
+  const entry = picked.filter((id63) => !picked.some((other) => other !== id63 && reach.get(other).has(id63)));
+  const rest = picked.filter((id63) => !entry.includes(id63));
   return [...entry, ...rest];
 }
 function normalizeDepths(entries2) {
@@ -91300,8 +93405,8 @@ function normalizeDepths(entries2) {
     if (!lines.length) continue;
     const depthOf = (line) => Math.floor((line.length - line.trimStart().length) / 2);
     const want = depthOf(lines[0]);
-    const shift2 = Math.min(want, prev + 1) - want;
-    const moved = lines.map((line) => `${"  ".repeat(Math.max(0, depthOf(line) + shift2))}${line.trimStart()}`);
+    const shift3 = Math.min(want, prev + 1) - want;
+    const moved = lines.map((line) => `${"  ".repeat(Math.max(0, depthOf(line) + shift3))}${line.trimStart()}`);
     out.push(moved);
     prev = depthOf(moved[moved.length - 1]);
   }
@@ -91314,8 +93419,8 @@ function arrowOutlinePlan(elements, startIds, readBlock, { onlyText = true, incl
   const entries2 = [];
   const backUids = /* @__PURE__ */ new Set();
   let cards = 0;
-  const inspect = (id61) => {
-    const el = g.byId.get(id61);
+  const inspect = (id63) => {
+    const el = g.byId.get(id63);
     if (!el) return null;
     const back = backOf(g.all, el, { pull: readBlock });
     const label = frontLabel(g.all, el, 120, { pull: readBlock });
@@ -91327,18 +93432,18 @@ function arrowOutlinePlan(elements, startIds, readBlock, { onlyText = true, incl
       else hasCard = hasBackContent(safeRead(readBlock, back.uid), back.kind, readBlock, modeOf(mode));
       if (hasCard && typeof matches === "function") {
         try {
-          hasCard = !!matches({ id: id61, el, back, label });
+          hasCard = !!matches({ id: id63, el, back, label });
         } catch {
           hasCard = false;
         }
       }
     }
-    return { id: id61, el, back, label, text: ownText(g.all, el), hasCard };
+    return { id: id63, el, back, label, text: ownText(g.all, el), hasCard };
   };
-  const walk3 = (id61, depth, incomingLabel, isRoot) => {
-    if (visited.has(id61)) return;
-    visited.add(id61);
-    const info = inspect(id61);
+  const walk3 = (id63, depth, incomingLabel, isRoot) => {
+    if (visited.has(id63)) return;
+    visited.add(id63);
+    const info = inspect(id63);
     if (!info) return;
     let nodeDepth = depth;
     if (incomingLabel) {
@@ -91352,9 +93457,9 @@ function arrowOutlinePlan(elements, startIds, readBlock, { onlyText = true, incl
       if (info.back?.uid) backUids.add(info.back.uid);
     } else if (info.text) {
       entries2.push([`${"  ".repeat(nodeDepth)}- ${heading(info.text)}`]);
-      if (isRoot || (g.edges.get(id61)?.length ?? 0) > 0) nextDepth = nodeDepth + 1;
+      if (isRoot || (g.edges.get(id63)?.length ?? 0) > 0) nextDepth = nodeDepth + 1;
     }
-    const kids2 = (g.edges.get(id61) ?? []).filter((e) => !visited.has(e.to));
+    const kids2 = (g.edges.get(id63) ?? []).filter((e) => !visited.has(e.to));
     const branchDepth = kids2.length > 1 ? nodeDepth + 1 : nextDepth;
     for (const edge of kids2) walk3(edge.to, branchDepth, edge.label, false);
   };
@@ -91394,7 +93499,7 @@ function createFlipStudy({
   zIndex = () => 1e3
 } = {}) {
   let run = null;
-  const live6 = (app, id61) => (app?.getSceneElementsIncludingDeleted?.() ?? []).find((el) => el && el.id === id61 && !el.isDeleted) ?? null;
+  const live6 = (app, id63) => (app?.getSceneElementsIncludingDeleted?.() ?? []).find((el) => el && el.id === id63 && !el.isDeleted) ?? null;
   const placeBar = () => {
     const bar = run?.bar;
     if (!bar?.style) return;
@@ -91418,7 +93523,7 @@ function createFlipStudy({
     if (run.shuffleBtn) run.shuffleBtn.setAttribute("aria-pressed", run.shuffle ? "true" : "false");
     placeBar();
   };
-  const flippedNow = (id61) => !!flip()?.layer?.isFlipped?.(id61);
+  const flippedNow = (id63) => !!flip()?.layer?.isFlipped?.(id63);
   async function backCurrent() {
     const card = run?.cards[run.index];
     if (!card || !run.mine.has(card.id)) return;
@@ -91435,13 +93540,13 @@ function createFlipStudy({
     await backCurrent();
     if (!run || token2 !== run.token) return;
     const ed = editor();
-    if (!ed?.app || ed.app !== run.app) return stop2();
+    if (!ed?.app || ed.app !== run.app) return stop3();
     let i = index;
     const n = run.cards.length;
     for (let tries = 0; tries < n && !live6(ed.app, run.cards[i].id); tries += 1) i = (i + (run.dir || 1) + n) % n;
     const card = run.cards[i];
     const el = live6(ed.app, card.id);
-    if (!el) return stop2();
+    if (!el) return stop3();
     run.index = i;
     try {
       if (flippedNow(card.id)) await flip()?.layer?.flipBack?.(card.id);
@@ -91473,7 +93578,7 @@ function createFlipStudy({
     run.mine.add(card.id);
     api.flipSelection();
   }
-  function stop2() {
+  function stop3() {
     const current19 = run;
     if (!current19) return;
     run = null;
@@ -91495,9 +93600,9 @@ function createFlipStudy({
     } catch {
     }
     const layer = flip()?.layer;
-    for (const id61 of current19.mine) {
+    for (const id63 of current19.mine) {
       try {
-        if (layer?.isFlipped?.(id61)) void layer.flipBack(id61);
+        if (layer?.isFlipped?.(id63)) void layer.flipBack(id63);
       } catch {
       }
     }
@@ -91519,7 +93624,7 @@ function createFlipStudy({
     if (!action) return;
     event.preventDefault?.();
     event.stopPropagation?.();
-    if (action === "stop") stop2();
+    if (action === "stop") stop3();
     else if (action === "flip") turn2();
     else void step(action === "next" ? 1 : -1);
   }
@@ -91539,7 +93644,7 @@ function createFlipStudy({
     stopBtn.className = "plexus-study-btn";
     stopBtn.textContent = "Stop";
     stopBtn.setAttribute("type", "button");
-    stopBtn.addEventListener("click", () => stop2());
+    stopBtn.addEventListener("click", () => stop3());
     bar.append(text2, shuffleBtn, stopBtn);
     host.append(bar);
     return { bar, text: text2, shuffleBtn };
@@ -91553,7 +93658,7 @@ function createFlipStudy({
     paint();
   }
   async function start(cards, { shuffle = false } = {}) {
-    if (run) stop2();
+    if (run) stop3();
     const ed = editor();
     if (!ed?.app || !ed.el || !cards?.length) return false;
     const view2 = (() => {
@@ -91611,12 +93716,12 @@ function createFlipStudy({
     await show(0);
     return true;
   }
-  return { start, stop: stop2, step, turn: turn2, toggleShuffle, active: () => !!run, current: () => run ? run.cards[run.index] ?? null : null, dispose: stop2 };
+  return { start, stop: stop3, step, turn: turn2, toggleShuffle, active: () => !!run, current: () => run ? run.cards[run.index] ?? null : null, dispose: stop3 };
 }
 
 // src/packs/flipstudy.js
-var id27 = "flipstudy";
-var group27 = "Cards";
+var id28 = "flipstudy";
+var group28 = "Cards";
 var lastPage = "";
 var lastAttr = "";
 var lastAttrValue = "";
@@ -91661,7 +93766,7 @@ function cardAttrs(read, card, readBlock) {
   const fromDraw = (read({ uid: back.uid }) ?? []).filter((a) => !DRAWING_OWN_ATTRS.has(key(a)) && !seen.has(key(a)));
   return [...fromNotes, ...fromDraw];
 }
-function setup19(env) {
+function setup20(env) {
   if (typeof env.onEditorClose !== "function") return () => {
   };
   const offClose = env.onEditorClose(() => {
@@ -91811,7 +93916,7 @@ function commandsFor(env) {
   };
   return { runStudy, runOutline };
 }
-function commands27(env) {
+function commands28(env) {
   const run = commandsFor(env);
   return [
     {
@@ -91847,12 +93952,12 @@ function commands27(env) {
 // src/packs/frames.js
 var frames_exports = {};
 __export(frames_exports, {
-  commands: () => commands28,
+  commands: () => commands29,
   globalRendering: () => globalRendering,
-  group: () => group28,
-  id: () => id28,
+  group: () => group29,
+  id: () => id29,
   resetFrameRendering: () => resetFrameRendering,
-  setup: () => setup20
+  setup: () => setup21
 });
 
 // src/model/fuzzy.js
@@ -91889,8 +93994,8 @@ function fuzzyScore(query, label) {
 }
 
 // src/packs/frames.js
-var id28 = "frames";
-var group28 = "Frames";
+var id29 = "frames";
+var group29 = "Frames";
 var last7 = /* @__PURE__ */ new Map();
 var MAX_COLUMNS = 50;
 var MAX_GAP = 5e3;
@@ -91925,8 +94030,8 @@ function showRendering(env, ed, rendering) {
   }
   if (renderingDiffers(state, rendering)) env.setAppState(ed, { frameRendering: { ...rendering } });
 }
-function commands28(env) {
-  const stateOf3 = (ed) => {
+function commands29(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
@@ -91944,7 +94049,7 @@ function commands28(env) {
     return readingOrder4(frames(ed).filter((f) => ids.has(f.id)));
   };
   const show = (ed, frame2) => {
-    const patch = zoomPatch(frame2, stateOf3(ed));
+    const patch = zoomPatch(frame2, stateOf4(ed));
     if (!patch) return env.toast("The canvas has no size yet");
     env.setAppState(ed, patch);
     env.select(ed, [frame2.id]);
@@ -91956,7 +94061,7 @@ function commands28(env) {
     if (!ed) return;
     const ordered = readingOrder4(navFrames(ed));
     if (!ordered.length) return noFrames();
-    const next = stepFrame(ordered, stepStart(ordered, idSet(ed.app), stateOf3(ed), dir), dir);
+    const next = stepFrame(ordered, stepStart(ordered, idSet(ed.app), stateOf4(ed), dir), dir);
     if (next) show(ed, next);
   };
   const ranged = (value, min, max, what) => {
@@ -92179,7 +94284,7 @@ function commands28(env) {
     }
   ];
 }
-function setup20(env) {
+function setup21(env) {
   const off = env.onEditorOpen?.((ed) => {
     const g = globalRendering(env);
     if (g.enabled && g.name && g.outline && g.clip && !sessionRendering) return;
@@ -92195,14 +94300,14 @@ var frameworks_exports = {};
 __export(frameworks_exports, {
   applyLibraryUpdates: () => applyLibraryUpdates,
   checkLibraryUpdates: () => checkLibraryUpdates,
-  commands: () => commands29,
-  group: () => group29,
-  id: () => id29,
-  setup: () => setup21,
+  commands: () => commands30,
+  group: () => group30,
+  id: () => id30,
+  setup: () => setup22,
   sourcedLibraries: () => sourcedLibraries
 });
-var id29 = "frameworks";
-var group29 = "Frameworks";
+var id30 = "frameworks";
+var group30 = "Frameworks";
 function insertFramework(env, editor, fw2) {
   const ctx = { measure: env.measure, newId: env.newId };
   let built;
@@ -92332,7 +94437,7 @@ async function runLibraryUpdateCheck(env) {
   const done2 = `Added ${plural13(res.added, "shape")}${res.replaced ? `, replaced ${plural13(res.replaced, "shape")}` : ""}`;
   return env.toast(res.errors.length ? `${done2}. ${res.errors.join("; ")}` : done2, res.errors.length ? { kind: "error" } : void 0);
 }
-function commands29(env) {
+function commands30(env) {
   return [
     {
       id: "framework",
@@ -92378,7 +94483,7 @@ function commands29(env) {
   ];
 }
 var CHIP_TEXT = "Start from a framework…";
-function setup21(env) {
+function setup22(env) {
   let dismissed = false;
   let chip = null;
   let undo = [];
@@ -92464,16 +94569,16 @@ function setup21(env) {
 // src/packs/generate.js
 var generate_exports = {};
 __export(generate_exports, {
-  commands: () => commands30,
-  group: () => group30,
-  id: () => id30
+  commands: () => commands31,
+  group: () => group31,
+  id: () => id31
 });
-var id30 = "generate";
-var group30 = "Generate";
+var id31 = "generate";
+var group31 = "Generate";
 var last8 = /* @__PURE__ */ new Map();
-async function ask(env, key, title, fields, submitLabel) {
+async function ask(env, key, title, fields, submitLabel, prefill = {}) {
   const mem = last8.get(key) ?? {};
-  const values = await env.form({ title, submitLabel, fields: fields.map((f) => ({ ...f, value: mem[f.key] ?? f.value })) });
+  const values = await env.form({ title, submitLabel, fields: fields.map((f) => ({ ...f, value: prefill[f.key] ?? mem[f.key] ?? f.value })) });
   if (!values) return null;
   last8.set(key, values);
   return values;
@@ -92509,7 +94614,69 @@ function calendar(env, key, title, build2, defaultCell) {
     }
   };
 }
-function commands30(env) {
+var CHART_DEFAULT = "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20";
+var CHART_TYPE_OPTIONS = [
+  { value: "bars", label: "Bars" },
+  { value: "stacked-bars", label: "Stacked bars" },
+  { value: "hbar", label: "Horizontal bars" },
+  { value: "lines", label: "Lines" },
+  { value: "pie", label: "Pie" },
+  { value: "donut", label: "Donut" },
+  { value: "scatter", label: "Scatter" },
+  { value: "radar", label: "Radar" }
+];
+var CHART_FIELDS = [
+  { key: "data", label: "Data (first column = labels)", type: "textarea", value: CHART_DEFAULT, hint: "Paste rows from a spreadsheet or a Markdown table; tab, comma, semicolon or pipes." },
+  { key: "type", label: "Type", type: "select", value: "bars", options: CHART_TYPE_OPTIONS },
+  { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
+  { key: "sort", label: "Order", type: "select", value: "none", options: [{ value: "none", label: "As pasted" }, { value: "desc", label: "High to low" }, { value: "asc", label: "Low to high" }] },
+  { key: "showValues", label: "Show value labels", type: "checkbox", value: false },
+  { key: "title", label: "Title (optional)", type: "text", value: "" }
+];
+function themeOf(app) {
+  let st = app?.state;
+  if (!st) {
+    try {
+      st = app?.getAppState?.();
+    } catch {
+      st = null;
+    }
+  }
+  return st?.theme === "dark" ? "dark" : "light";
+}
+var shift2 = (els, dx, dy) => els.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy }));
+function commands31(env, deps = {}) {
+  const readClipboard = deps.readClipboard ?? (async () => String(await env.win?.navigator?.clipboard?.readText?.() ?? ""));
+  const clip6 = async () => {
+    if (env.scripted?.()) return "";
+    try {
+      const t = await readClipboard();
+      return typeof t === "string" ? t : "";
+    } catch {
+      return "";
+    }
+  };
+  const chartForm = async (editor, label, prefill, place3 = (els) => els) => {
+    const v = await ask(env, "chart", label, CHART_FIELDS, "Insert", prefill);
+    if (!v) return;
+    try {
+      const els = chartElements({
+        text: v.data,
+        type: v.type,
+        title: v.title,
+        header: v.header,
+        showValues: !!v.showValues,
+        sort: v.sort,
+        theme: themeOf(editor.app),
+        center: centerOf2(env, editor.app),
+        newId: env.newId,
+        measure: env.measure
+      });
+      env.insert(editor, label, place3(els));
+    } catch (error) {
+      report(env, error);
+    }
+  };
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -92665,24 +94832,34 @@ function commands30(env) {
     {
       id: "chart",
       label: "Chart from table…",
-      keywords: ["bar", "line", "radar", "spreadsheet", "csv", "paste", "graph", "data"],
+      keywords: ["bar", "line", "radar", "pie", "donut", "scatter", "stacked", "pareto", "spreadsheet", "csv", "markdown", "paste", "graph", "data"],
       when: "any",
-      hint: "Builds a bar, line or radar chart from pasted rows",
+      hint: "Builds a native chart from pasted rows or the clipboard",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
-        const v = await ask(env, "chart", "Chart from table", [
-          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
-          { key: "type", label: "Type", type: "select", value: "bars", options: [{ value: "bars", label: "Bars" }, { value: "lines", label: "Lines" }, { value: "radar", label: "Radar" }] },
-          { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
-          { key: "title", label: "Title (optional)", type: "text", value: "" }
-        ], "Insert");
-        if (!v) return;
-        try {
-          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, header: v.header, center: centerOf2(env, editor.app), newId: env.newId, measure: env.measure }));
-        } catch (error) {
-          report(env, error);
-        }
+        const text2 = await clip6();
+        await chartForm(editor, "Chart from table", isTabularText(text2) ? { data: text2.trim() } : {});
+      }
+    },
+    {
+      id: "chart-selection",
+      label: "Chart from selection…",
+      keywords: ["chart", "table", "grid", "bar", "pie", "graph", "selection", "cells"],
+      when: { min: 2 },
+      hint: "Turns a selected grid of boxes or text into a native chart",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, { groups: true, boundText: true });
+        const text2 = tableTextFromSelection(sel);
+        if (!text2) return env.toast("Select a table grid with numbers first");
+        const box2 = boundsOf7(sel.filter((el) => !el.isDeleted));
+        await chartForm(editor, "Chart from selection", { data: text2 }, (els) => {
+          const b = boundsOf7(els);
+          if (!box2 || !b) return els;
+          return shift2(els, box2.maxX + 80 - b.minX, box2.cy - b.cy);
+        });
       }
     }
   ];
@@ -92692,10 +94869,10 @@ function commands30(env) {
 var gestures_exports = {};
 __export(gestures_exports, {
   MIDDLE_DRAG_RATE: () => MIDDLE_DRAG_RATE,
-  commands: () => commands32,
-  group: () => group32,
-  id: () => id32,
-  setup: () => setup23,
+  commands: () => commands33,
+  group: () => group33,
+  id: () => id33,
+  setup: () => setup24,
   wheelDevice: () => wheelDevice,
   wheelZooms: () => wheelZooms
 });
@@ -92704,7 +94881,7 @@ __export(gestures_exports, {
 var STEP_NATIVE = 10;
 var STEP_MIN = 5;
 var STEP_MAX = 50;
-var FRAME_PAD6 = 16;
+var FRAME_PAD7 = 16;
 var KEY_IDS = Object.freeze(["find", "wrap", "autoresize"]);
 var num36 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var clamp12 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -92742,14 +94919,14 @@ function parseGestureKeys(value) {
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out = {};
-  for (const id61 of KEY_IDS) {
-    const v = raw[id61];
-    if (v === true || v === false) out[id61] = v;
-    else if (v === "true" || v === "false") out[id61] = v === "true";
+  for (const id63 of KEY_IDS) {
+    const v = raw[id63];
+    if (v === true || v === false) out[id63] = v;
+    else if (v === "true" || v === "false") out[id63] = v === "true";
   }
   return out;
 }
-var keyOn = (fromSettings, fromSession, id61) => fromSettings?.[id61] ?? fromSession?.[id61] ?? true;
+var keyOn = (fromSettings, fromSession, id63) => fromSettings?.[id63] ?? fromSession?.[id63] ?? true;
 var labelOf = (scene, c) => scene.find((t) => t.type === "text" && !t.isDeleted && t.containerId === c.id);
 var emptyPlan2 = () => ({ changed: /* @__PURE__ */ new Map(), added: [], before: /* @__PURE__ */ new Map(), select: [] });
 function planWrap(selection, scene, { newId } = {}) {
@@ -92786,18 +94963,18 @@ function planWrap(selection, scene, { newId } = {}) {
   for (const t of live6) if (t.type === "text" && t.containerId && members.has(t.containerId) && !members.has(t.id) && !t.locked) members.set(t.id, t);
   const b = commonBounds([...members.values()]);
   if (!b) return { error: "Select a text, a labelled box or two shapes" };
-  const id61 = String(typeof newId === "function" ? newId() : `plx${Math.random().toString(36).slice(2, 12)}`);
+  const id63 = String(typeof newId === "function" ? newId() : `plx${Math.random().toString(36).slice(2, 12)}`);
   const frame2 = {
-    ...baseElement(id61, "frame", b[0] - FRAME_PAD6, b[1] - FRAME_PAD6, b[2] - b[0] + FRAME_PAD6 * 2, b[3] - b[1] + FRAME_PAD6 * 2),
+    ...baseElement(id63, "frame", b[0] - FRAME_PAD7, b[1] - FRAME_PAD7, b[2] - b[0] + FRAME_PAD7 * 2, b[3] - b[1] + FRAME_PAD7 * 2),
     strokeColor: "#bbbbbb",
     strokeWidth: 2,
     roughness: 0,
     name: null
   };
   const plan = emptyPlan2();
-  for (const el of members.values()) plan.changed.set(el.id, bump(el, { frameId: id61 }));
+  for (const el of members.values()) plan.changed.set(el.id, bump(el, { frameId: id63 }));
   plan.added.push(frame2);
-  plan.select = [id61];
+  plan.select = [id63];
   return { kind: "frame", plan };
 }
 function toggleAutoResize(texts, { measure: measure3 }) {
@@ -92808,13 +94985,13 @@ function toggleAutoResize(texts, { measure: measure3 }) {
   for (const el of list2) {
     const spec = wrap ? { width: clamp12(Math.ceil(num36(el.width, 20)), 20, 5e3) } : { auto: true };
     const one2 = fitTextWidth([el], spec, { measure: measure3 });
-    if (one2) for (const [id61, next] of one2.changed) plan.changed.set(id61, next);
+    if (one2) for (const [id63, next] of one2.changed) plan.changed.set(id63, next);
   }
   return plan.changed.size ? { mode: wrap ? "wrap" : "auto", plan } : null;
 }
 
 // src/view/lasso-overlay.js
-var SVG_NS4 = "http://www.w3.org/2000/svg";
+var SVG_NS5 = "http://www.w3.org/2000/svg";
 var STEP_PX = 3;
 function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
   let cancel = () => {
@@ -92829,9 +95006,9 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
     overlay.style.zIndex = String(zIndex);
     let path = null;
     if (doc.createElementNS) {
-      const svg = doc.createElementNS(SVG_NS4, "svg");
+      const svg = doc.createElementNS(SVG_NS5, "svg");
       svg.setAttribute("class", "plexus-lasso");
-      path = doc.createElementNS(SVG_NS4, "path");
+      path = doc.createElementNS(SVG_NS5, "path");
       svg.append(path);
       overlay.append(svg);
     }
@@ -92902,14 +95079,14 @@ function startLassoOverlay({ doc, rect, zIndex = 100003 } = {}) {
 // src/packs/tags.js
 var tags_exports = {};
 __export(tags_exports, {
-  commands: () => commands31,
-  group: () => group31,
+  commands: () => commands32,
+  group: () => group32,
   hasAnyTags: () => hasAnyTags,
-  id: () => id31,
+  id: () => id32,
   openTagFindFor: () => openTagFindFor,
   refreshTagCarrier: () => refreshTagCarrier,
   selectByTag: () => selectByTag,
-  setup: () => setup22,
+  setup: () => setup23,
   tagShapes: () => tagShapes
 });
 
@@ -93085,9 +95262,9 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
   });
   on2(list2, "click", (e) => {
     for (let n = e.target; n && n !== list2; n = n.parentNode) {
-      const id61 = n.getAttribute?.("data-id");
-      if (id61) {
-        go(rows2.findIndex((r) => r.id === id61));
+      const id63 = n.getAttribute?.("data-id");
+      if (id63) {
+        go(rows2.findIndex((r) => r.id === id63));
         try {
           input.focus();
         } catch {
@@ -93125,8 +95302,8 @@ function openTagFind({ doc, elements, select, reveal, zIndex = 100003, onClose =
 }
 
 // src/packs/tags.js
-var id31 = "tags";
-var group31 = "Select and view";
+var id32 = "tags";
+var group32 = "Select and view";
 var CANVAS6 = "canvas.excalidraw__canvas.interactive";
 var ANY = "\0any";
 var plural14 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
@@ -93228,11 +95405,11 @@ function openTagFindFor(env, ed) {
   const handle = openTagFind({
     doc: env.doc,
     elements: () => env.live(ed.app),
-    select: (id61) => {
-      env.select(ed, [id61]);
+    select: (id63) => {
+      env.select(ed, [id63]);
     },
-    reveal: (id61) => {
-      const el = env.live(ed.app).find((x) => x.id === id61);
+    reveal: (id63) => {
+      const el = env.live(ed.app).find((x) => x.id === id63);
       const patch = el ? revealPatch2(ed.app.state, el) : null;
       if (patch) env.setAppState(ed, patch);
     },
@@ -93369,12 +95546,12 @@ function hoverDot(env) {
     dot.dispose();
   };
 }
-function setup22(env) {
+function setup23(env) {
   if (typeof env.onEditorOpen !== "function" || !env.doc?.body) return () => {
   };
   return hoverDot(env);
 }
-function commands31(env) {
+function commands32(env) {
   return [
     {
       id: "tag-shapes",
@@ -93414,8 +95591,8 @@ function commands31(env) {
 }
 
 // src/packs/gestures.js
-var id32 = "gestures";
-var group32 = "Select and view";
+var id33 = "gestures";
+var group33 = "Select and view";
 var CANVAS7 = "canvas.excalidraw__canvas.interactive";
 var CLICK_SLOP_PX2 = 4;
 var PICK_TOLERANCE_PX3 = 8;
@@ -93573,7 +95750,7 @@ async function persistSetting(env, key, value) {
     return false;
   }
 }
-function commands32(env) {
+function commands33(env) {
   return [
     {
       id: "lasso",
@@ -93707,7 +95884,7 @@ function commands32(env) {
     }
   ];
 }
-function setup23(env) {
+function setup24(env) {
   const doc = env.doc;
   let down = null;
   let pending2 = null;
@@ -93732,7 +95909,7 @@ function setup23(env) {
   dropCache = () => {
     cache = null;
   };
-  const keyEnabled = (id61) => keyOn(prefs().keys, keySession, id61);
+  const keyEnabled = (id63) => keyOn(prefs().keys, keySession, id63);
   const dropOrphanLasso = () => {
     if (activeLasso && !env.editor()) {
       activeLasso.cancel();
@@ -94006,16 +96183,1206 @@ function setup23(env) {
   };
 }
 
+// src/packs/graphanalysis.js
+var graphanalysis_exports = {};
+__export(graphanalysis_exports, {
+  OVERLAY_CAP: () => OVERLAY_CAP,
+  commands: () => commands34,
+  group: () => group34,
+  id: () => id34,
+  setup: () => setup25
+});
+
+// src/model/graph-analysis.js
+var COMPONENT_PALETTE = Object.freeze(["#7f3c8d", "#11a579", "#3969ac", "#f2b701", "#e73f74", "#80ba5a", "#e68310", "#008695"]);
+var ISOLATED_COLOUR = "#adb5bd";
+var BETWEENNESS_CAP = 300;
+var NOT_NODE = /* @__PURE__ */ new Set(["arrow", "line", "frame", "magicframe", "selection"]);
+var LABEL_MAX5 = 60;
+var cleanLabel3 = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim().slice(0, LABEL_MAX5);
+function bboxOf2(el) {
+  try {
+    const b = elementBounds(el);
+    return b.every(Number.isFinite) ? b : null;
+  } catch {
+    return null;
+  }
+}
+var pushTo = (map, key, value) => {
+  const list2 = map.get(key);
+  if (list2) list2.push(value);
+  else map.set(key, [value]);
+};
+function buildCanvasGraph(elements) {
+  const live6 = liveElements(elements).filter((el) => !isMarker(el) && !isMarkerTitle(el));
+  const byId = new Map(live6.map((el) => [el.id, el]));
+  const textOf2 = /* @__PURE__ */ new Map();
+  for (const el of live6) {
+    if (el.type === "text" && typeof el.containerId === "string" && el.containerId && !textOf2.has(el.containerId)) textOf2.set(el.containerId, el);
+  }
+  const nodes = /* @__PURE__ */ new Map();
+  for (const el of live6) {
+    if (typeof el.id !== "string" || NOT_NODE.has(el.type)) continue;
+    if (el.type === "text" && typeof el.containerId === "string" && el.containerId && byId.has(el.containerId)) continue;
+    const text2 = textOf2.get(el.id)?.text ?? (el.type === "text" ? el.text : "");
+    nodes.set(el.id, { id: el.id, el, label: cleanLabel3(text2) || el.type, bbox: bboxOf2(el) });
+  }
+  const resolve = (id63) => {
+    if (typeof id63 !== "string") return null;
+    if (nodes.has(id63)) return id63;
+    const el = byId.get(id63);
+    if (el?.type === "text" && nodes.has(el.containerId)) return el.containerId;
+    return null;
+  };
+  const out = /* @__PURE__ */ new Map();
+  const inn = /* @__PURE__ */ new Map();
+  const undirected = /* @__PURE__ */ new Map();
+  for (const id63 of nodes.keys()) {
+    out.set(id63, []);
+    inn.set(id63, []);
+    undirected.set(id63, []);
+  }
+  const edges = [];
+  for (const el of live6) {
+    if (el.type !== "arrow") continue;
+    const start = resolve(el.startBinding?.elementId);
+    const end = resolve(el.endBinding?.elementId);
+    if (!start || !end) continue;
+    const headStart = !!el.startArrowhead;
+    const headEnd = !!el.endArrowhead;
+    const bidirectional = headStart === headEnd;
+    const reversed = headStart && !headEnd;
+    const from = reversed ? end : start;
+    const to = reversed ? start : end;
+    const selfLoop = from === to;
+    const edge = { id: el.id, el, from, to, bidirectional, selfLoop, label: cleanLabel3(textOf2.get(el.id)?.text) };
+    edges.push(edge);
+    if (selfLoop) continue;
+    out.get(from).push({ to, edgeId: el.id });
+    inn.get(to).push({ from, edgeId: el.id });
+    if (bidirectional) {
+      out.get(to).push({ to: from, edgeId: el.id });
+      inn.get(from).push({ from: to, edgeId: el.id });
+    }
+    undirected.get(from).push({ to, edgeId: el.id });
+    undirected.get(to).push({ to: from, edgeId: el.id });
+  }
+  return { nodes, edges, edgeById: new Map(edges.map((e) => [e.id, e])), out, in: inn, undirected, resolve };
+}
+function resolveNodeId(graph, id63) {
+  return graph?.resolve?.(id63) ?? null;
+}
+function resolveNodeIds(graph, ids) {
+  const seen = /* @__PURE__ */ new Set();
+  const outIds = [];
+  for (const id63 of ids ?? []) {
+    const n = resolveNodeId(graph, id63);
+    if (n && !seen.has(n)) {
+      seen.add(n);
+      outIds.push(n);
+    }
+  }
+  return outIds;
+}
+var labelOf2 = (graph, id63) => graph.nodes.get(id63)?.label ?? id63;
+function bfsPath(graph, fromId, toId, adjacency) {
+  const parent = /* @__PURE__ */ new Map([[fromId, null]]);
+  const queue = [fromId];
+  for (let i = 0; i < queue.length; i++) {
+    const u = queue[i];
+    if (u === toId) break;
+    for (const { to, edgeId: edgeId2 } of adjacency.get(u) ?? []) {
+      if (parent.has(to)) continue;
+      parent.set(to, { prev: u, edgeId: edgeId2 });
+      queue.push(to);
+    }
+  }
+  if (!parent.has(toId)) return null;
+  const nodeIds = [toId];
+  const edgeIds = [];
+  for (let step = parent.get(toId); step; step = parent.get(step.prev)) {
+    edgeIds.push(step.edgeId);
+    nodeIds.push(step.prev);
+  }
+  return { nodeIds: nodeIds.reverse(), edgeIds: edgeIds.reverse() };
+}
+function shortestPath(graph, fromId, toId, { directed = true, fallbackUndirected = true } = {}) {
+  const none2 = { found: false, directed, nodeIds: [], edgeIds: [], length: -1, labels: [] };
+  if (!graph?.nodes?.has(fromId) || !graph.nodes.has(toId)) return { ...none2, reason: "not-a-node" };
+  const done2 = (path2, isDirected) => ({
+    found: true,
+    directed: isDirected,
+    nodeIds: path2.nodeIds,
+    edgeIds: path2.edgeIds,
+    length: path2.edgeIds.length,
+    labels: path2.nodeIds.map((id63) => labelOf2(graph, id63))
+  });
+  if (directed) {
+    const path2 = bfsPath(graph, fromId, toId, graph.out);
+    if (path2) return done2(path2, true);
+    if (!fallbackUndirected) return { ...none2, reason: "no-path" };
+  }
+  const path = bfsPath(graph, fromId, toId, graph.undirected);
+  return path ? done2(path, false) : { ...none2, directed: false, reason: "no-path" };
+}
+function reachOne(graph, starts, adjacency, maxDepth, edgesOut, key) {
+  const dist6 = /* @__PURE__ */ new Map();
+  const queue = [];
+  for (const id63 of starts) {
+    if (!dist6.has(id63)) {
+      dist6.set(id63, 0);
+      queue.push(id63);
+    }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const u = queue[i];
+    const d = dist6.get(u);
+    if (d >= maxDepth) continue;
+    for (const step of adjacency.get(u) ?? []) {
+      const v = step[key];
+      edgesOut.add(step.edgeId);
+      if (dist6.has(v)) continue;
+      dist6.set(v, d + 1);
+      queue.push(v);
+    }
+  }
+  return dist6;
+}
+function reachability(graph, startIds, { direction = "downstream", maxDepth = 50 } = {}) {
+  const starts = [...startIds ?? []].filter((id63) => graph?.nodes?.has(id63));
+  const depth = Number.isFinite(maxDepth) && maxDepth >= 0 ? maxDepth : 50;
+  const edgeSet = /* @__PURE__ */ new Set();
+  const distances = /* @__PURE__ */ new Map();
+  const sides = /* @__PURE__ */ new Map();
+  const merge = (dist6, side) => {
+    for (const [id63, d] of dist6) {
+      const known = distances.get(id63);
+      if (known == null || d < known) {
+        distances.set(id63, d);
+        sides.set(id63, d === 0 ? "start" : side);
+      }
+    }
+  };
+  if (direction === "downstream" || direction === "both") merge(reachOne(graph, starts, graph.out, depth, edgeSet, "to"), "down");
+  if (direction === "upstream" || direction === "both") merge(reachOne(graph, starts, graph.in, depth, edgeSet, "from"), "up");
+  const nodeIds = [...distances.keys()];
+  const edgeIds = [...edgeSet].filter((id63) => {
+    const e = graph.edgeById.get(id63);
+    return e && distances.has(e.from) && distances.has(e.to);
+  });
+  let maxHop = 0;
+  for (const d of distances.values()) if (d > maxHop) maxHop = d;
+  return { startIds: starts, direction, distances, sides, nodeIds, edgeIds, maxHop };
+}
+function neighbourLists(graph) {
+  const ids = [...graph.nodes.keys()];
+  const index = new Map(ids.map((id63, i) => [id63, i]));
+  const lists = ids.map((id63) => {
+    const seen = /* @__PURE__ */ new Set();
+    for (const { to } of graph.out.get(id63) ?? []) if (to !== id63) seen.add(index.get(to));
+    return [...seen];
+  });
+  return { ids, lists };
+}
+function brandes(graph) {
+  const { ids, lists } = neighbourLists(graph);
+  const n = ids.length;
+  const cb = new Float64Array(n);
+  const sigma = new Float64Array(n);
+  const dist6 = new Int32Array(n);
+  const delta = new Float64Array(n);
+  const preds = Array.from({ length: n }, () => []);
+  const stack2 = new Int32Array(n);
+  const queue = new Int32Array(n);
+  for (let s = 0; s < n; s++) {
+    for (let i = 0; i < n; i++) {
+      sigma[i] = 0;
+      dist6[i] = -1;
+      delta[i] = 0;
+      preds[i].length = 0;
+    }
+    sigma[s] = 1;
+    dist6[s] = 0;
+    let head2 = 0, tail = 0, top = 0;
+    queue[tail++] = s;
+    while (head2 < tail) {
+      const v = queue[head2++];
+      stack2[top++] = v;
+      for (const w of lists[v]) {
+        if (dist6[w] < 0) {
+          dist6[w] = dist6[v] + 1;
+          queue[tail++] = w;
+        }
+        if (dist6[w] === dist6[v] + 1) {
+          sigma[w] += sigma[v];
+          preds[w].push(v);
+        }
+      }
+    }
+    while (top > 0) {
+      const w = stack2[--top];
+      for (const v of preds[w]) delta[v] += sigma[v] / sigma[w] * (1 + delta[w]);
+      if (w !== s) cb[w] += delta[w];
+    }
+  }
+  return new Map(ids.map((id63, i) => [id63, cb[i]]));
+}
+function hubMetrics(graph, { betweennessCap = BETWEENNESS_CAP } = {}) {
+  const between = graph.nodes.size <= betweennessCap ? brandes(graph) : null;
+  const metrics = /* @__PURE__ */ new Map();
+  for (const [id63, node] of graph.nodes) {
+    const outDegree = (graph.out.get(id63) ?? []).length;
+    const inDegree = (graph.in.get(id63) ?? []).length;
+    const degree = (graph.undirected.get(id63) ?? []).length;
+    metrics.set(id63, { id: id63, label: node.label, inDegree, outDegree, degree, betweenness: between ? between.get(id63) : null, role: "node" });
+  }
+  const ranked = [...metrics.values()].sort((a, b) => b.degree - a.degree || (b.betweenness ?? 0) - (a.betweenness ?? 0) || a.label.localeCompare(b.label) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const connected = ranked.filter((m) => m.degree > 0);
+  const top = Math.max(1, Math.ceil(connected.length * 0.2));
+  const cutoff = connected[top - 1]?.degree ?? Infinity;
+  connected.forEach((m, i) => {
+    if (m.degree >= 2 && (i < top || m.degree >= 3 && m.degree >= cutoff)) m.role = "hub";
+  });
+  const counts = { hubs: 0, sources: 0, sinks: 0, nodes: 0, orphans: 0, total: metrics.size };
+  for (const m of metrics.values()) {
+    if (m.degree === 0) m.role = "orphan";
+    else if (m.role !== "hub") {
+      if (m.inDegree === 0 && m.outDegree > 0) m.role = "source";
+      else if (m.outDegree === 0 && m.inDegree > 0) m.role = "sink";
+    }
+    if (m.role === "hub") counts.hubs++;
+    else if (m.role === "source") counts.sources++;
+    else if (m.role === "sink") counts.sinks++;
+    else if (m.role === "orphan") counts.orphans++;
+    else counts.nodes++;
+  }
+  return { metrics, ranked, counts, betweennessComputed: !!between };
+}
+function connectedComponents(graph) {
+  const seen = /* @__PURE__ */ new Set();
+  const groups = [];
+  for (const id63 of graph.nodes.keys()) {
+    if (seen.has(id63)) continue;
+    seen.add(id63);
+    const nodeIds = [id63];
+    for (let i = 0; i < nodeIds.length; i++) {
+      for (const { to } of graph.undirected.get(nodeIds[i]) ?? []) {
+        if (!seen.has(to)) {
+          seen.add(to);
+          nodeIds.push(to);
+        }
+      }
+    }
+    groups.push(nodeIds);
+  }
+  const order = new Map(groups.map((g, i) => [g, i]));
+  groups.sort((a, b) => b.length - a.length || order.get(a) - order.get(b));
+  const compOf = /* @__PURE__ */ new Map();
+  const components = [];
+  const isolatedIds = [];
+  for (const nodeIds of groups) {
+    if (nodeIds.length < 2) {
+      isolatedIds.push(nodeIds[0]);
+      continue;
+    }
+    const index = components.length;
+    for (const id63 of nodeIds) compOf.set(id63, index);
+    components.push({
+      index,
+      nodeIds,
+      edgeIds: [],
+      size: nodeIds.length,
+      colour: COMPONENT_PALETTE[index % COMPONENT_PALETTE.length],
+      label: `Cluster ${index + 1}`
+    });
+  }
+  const isolatedSet = new Set(isolatedIds);
+  const isolatedEdges = [];
+  for (const e of graph.edges) {
+    if (compOf.has(e.from)) components[compOf.get(e.from)].edgeIds.push(e.id);
+    else if (isolatedSet.has(e.from)) isolatedEdges.push(e.id);
+  }
+  return {
+    components,
+    isolatedIds,
+    isolated: { nodeIds: isolatedIds, edgeIds: isolatedEdges, size: isolatedIds.length, colour: ISOLATED_COLOUR, label: "Isolated" },
+    totalComponents: components.length + isolatedIds.length
+  };
+}
+function findCycles(graph, { includeBidirectional = false } = {}) {
+  const ids = [...graph.nodes.keys()];
+  const index = new Map(ids.map((id63, i) => [id63, i]));
+  const n = ids.length;
+  const adj = Array.from({ length: n }, () => []);
+  for (const e of graph.edges) {
+    if (e.selfLoop || e.bidirectional && !includeBidirectional) continue;
+    const u = index.get(e.from), v = index.get(e.to);
+    adj[u].push(v);
+    if (e.bidirectional) adj[v].push(u);
+  }
+  const order = new Int32Array(n).fill(-1);
+  const low = new Int32Array(n);
+  const onStack = new Uint8Array(n);
+  const sccStack = [];
+  const sccs = [];
+  let counter = 0;
+  const callV = [];
+  const callI = [];
+  for (let root = 0; root < n; root++) {
+    if (order[root] >= 0) continue;
+    order[root] = low[root] = counter++;
+    sccStack.push(root);
+    onStack[root] = 1;
+    callV.push(root);
+    callI.push(0);
+    while (callV.length) {
+      const top = callV.length - 1;
+      const v = callV[top];
+      const i = callI[top];
+      if (i < adj[v].length) {
+        callI[top] = i + 1;
+        const w = adj[v][i];
+        if (order[w] < 0) {
+          order[w] = low[w] = counter++;
+          sccStack.push(w);
+          onStack[w] = 1;
+          callV.push(w);
+          callI.push(0);
+        } else if (onStack[w] && order[w] < low[v]) low[v] = order[w];
+        continue;
+      }
+      callV.pop();
+      callI.pop();
+      if (callV.length) {
+        const parent = callV[callV.length - 1];
+        if (low[v] < low[parent]) low[parent] = low[v];
+      }
+      if (low[v] === order[v]) {
+        const comp = [];
+        let w;
+        do {
+          w = sccStack.pop();
+          onStack[w] = 0;
+          comp.push(w);
+        } while (w !== v);
+        sccs.push(comp);
+      }
+    }
+  }
+  const selfLoops = /* @__PURE__ */ new Map();
+  for (const e of graph.edges) if (e.selfLoop) pushTo(selfLoops, e.from, e.id);
+  const raw = [];
+  for (const comp of sccs) {
+    const nodeIds = comp.map((i) => ids[i]).reverse();
+    if (nodeIds.length >= 2 || selfLoops.has(nodeIds[0])) raw.push(nodeIds);
+  }
+  raw.sort((a, b) => b.length - a.length);
+  const groupOf2 = /* @__PURE__ */ new Map();
+  const groups = raw.map((nodeIds, i) => {
+    for (const id63 of nodeIds) groupOf2.set(id63, i);
+    return { index: i, nodeIds, edgeIds: [], size: nodeIds.length, colour: COMPONENT_PALETTE[i % COMPONENT_PALETTE.length] };
+  });
+  for (const e of graph.edges) {
+    const g = groupOf2.get(e.from);
+    if (g == null || groupOf2.get(e.to) !== g) continue;
+    if (e.selfLoop || !e.bidirectional || includeBidirectional) groups[g].edgeIds.push(e.id);
+  }
+  const cycleNodeIds = /* @__PURE__ */ new Set();
+  const cycleEdgeIds = /* @__PURE__ */ new Set();
+  for (const g of groups) {
+    for (const id63 of g.nodeIds) cycleNodeIds.add(id63);
+    for (const id63 of g.edgeIds) cycleEdgeIds.add(id63);
+  }
+  return { count: groups.length, groups, cycleNodeIds, cycleEdgeIds };
+}
+
+// src/view/graph-analysis-layer.js
+var SVG_NS6 = "http://www.w3.org/2000/svg";
+var PAD4 = 5;
+var HOLE_PAD = 6;
+var OVERLAY_KEYS3 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
+var finiteBox = (b) => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite);
+function boundsOf8(el) {
+  try {
+    const b = elementBounds(el);
+    return finiteBox(b) ? b : null;
+  } catch {
+    return null;
+  }
+}
+function arrowPoints(el) {
+  const pts = absPoints(el).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  const angle = Number(el.angle) || 0;
+  if (!angle || pts.length < 2) return pts;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const [x, y] of pts) {
+    x1 = Math.min(x1, x);
+    y1 = Math.min(y1, y);
+    x2 = Math.max(x2, x);
+    y2 = Math.max(y2, y);
+  }
+  const c = [(x1 + x2) / 2, (y1 + y2) / 2];
+  return pts.map((p) => rotatePoint(p, c, angle));
+}
+function createGraphAnalysisLayer({
+  doc,
+  app,
+  containerEl = null,
+  native = native_exports,
+  zIndex = 100001,
+  onSelectIds = null,
+  onClose = null,
+  raf,
+  caf,
+  veil = showFocusVeil
+} = {}) {
+  const view2 = doc?.defaultView;
+  const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
+  const warn16 = (message, error) => console.warn("[plexus]", message, error);
+  const make = (tag) => doc.createElement(tag);
+  const makeSvg = (tag) => typeof doc.createElementNS === "function" ? doc.createElementNS(SVG_NS6, tag) : doc.createElement(tag);
+  let root = null;
+  let stage = null;
+  let svg = null;
+  let legend2 = null;
+  let current19 = null;
+  let nodeItems = [];
+  let edgeItems = [];
+  let unsubscribe2 = null;
+  let removeVeil = null;
+  let pendingFrame = null;
+  let placeListeners = /* @__PURE__ */ new Set();
+  let sceneSig = null;
+  let rootKey = "";
+  let stageKey = "";
+  let lastZoom = NaN;
+  let dark = null;
+  let covered = false;
+  let disposed = false;
+  const offs = [];
+  const on2 = (node, type, fn, opts) => {
+    node.addEventListener(type, fn, opts);
+    offs.push(() => node.removeEventListener(type, fn, opts));
+  };
+  function sceneSignature7() {
+    const nonce9 = app?.scene?.getSceneNonce?.();
+    if (nonce9 != null) return `n${nonce9}`;
+    const elements = app?.getSceneElementsIncludingDeleted?.() ?? [];
+    let sum3 = elements.length;
+    for (const el of elements) sum3 += Number(el?.version) || 0;
+    return `v${sum3}:${elements.length}`;
+  }
+  function liveById() {
+    const map = /* @__PURE__ */ new Map();
+    for (const el of app?.getSceneElementsIncludingDeleted?.() ?? []) if (el && !el.isDeleted && typeof el.id === "string") map.set(el.id, el);
+    return map;
+  }
+  function geometry() {
+    const byId = liveById();
+    for (const item of nodeItems) {
+      const el = byId.get(item.id);
+      const b = el ? boundsOf8(el) : null;
+      item.bbox = b;
+      if (!b) {
+        item.rect.setAttribute("display", "none");
+        if (item.badge) item.badge.style.display = "none";
+        continue;
+      }
+      item.rect.removeAttribute?.("display");
+      item.rect.setAttribute("x", String(b[0] - PAD4));
+      item.rect.setAttribute("y", String(b[1] - PAD4));
+      item.rect.setAttribute("width", String(Math.max(0, b[2] - b[0] + PAD4 * 2)));
+      item.rect.setAttribute("height", String(Math.max(0, b[3] - b[1] + PAD4 * 2)));
+      if (item.badge) {
+        item.badge.style.display = "";
+        item.badge.style.left = `${b[2] + PAD4}px`;
+        item.badge.style.top = `${b[1] - PAD4}px`;
+      }
+    }
+    for (const item of edgeItems) {
+      const el = byId.get(item.id);
+      const pts = el ? arrowPoints(el) : [];
+      item.bbox = el ? boundsOf8(el) : null;
+      if (pts.length < 2) {
+        item.line.setAttribute("display", "none");
+        continue;
+      }
+      item.line.removeAttribute?.("display");
+      item.line.setAttribute("points", pts.map(([x, y]) => `${x},${y}`).join(" "));
+    }
+  }
+  function setVar(node, name, value) {
+    if (typeof node.style.setProperty === "function") node.style.setProperty(name, value);
+    else node.style[name] = value;
+  }
+  function layout2() {
+    if (!root) return;
+    const st = app?.state ?? {};
+    const isDark = st.theme === "dark";
+    if (isDark !== dark) {
+      dark = isDark;
+      root.className = isDark ? "plexus-portal plexus-graph-analysis plexus-graph-analysis--dark" : "plexus-portal plexus-graph-analysis";
+    }
+    const cover = OVERLAY_KEYS3.some((k) => !!st[k]);
+    if (cover !== covered) {
+      covered = cover;
+      root.style.display = cover ? "none" : "";
+    }
+    if (cover) return;
+    const raw = containerEl?.getBoundingClientRect?.();
+    const clipped = raw != null && Number.isFinite(raw.left) && Number.isFinite(raw.top);
+    const box2 = clipped ? raw : { left: 0, top: 0, right: Infinity, bottom: Infinity };
+    const key = clipped ? `${box2.left}|${box2.top}|${box2.right}|${box2.bottom}` : "open";
+    if (key !== rootKey) {
+      rootKey = key;
+      root.style.left = `${box2.left}px`;
+      root.style.top = `${box2.top}px`;
+      root.style.width = clipped ? `${Math.max(0, box2.right - box2.left)}px` : "100vw";
+      root.style.height = clipped ? `${Math.max(0, box2.bottom - box2.top)}px` : "100vh";
+    }
+    const zoom = (typeof st.zoom === "number" ? st.zoom : st.zoom?.value) || 1;
+    if (zoom !== lastZoom) {
+      lastZoom = zoom;
+      setVar(stage, "--plexus-inv-zoom", String(1 / zoom));
+    }
+    const tx = (st.scrollX || 0) * zoom + (st.offsetLeft || 0) - box2.left;
+    const ty = (st.scrollY || 0) * zoom + (st.offsetTop || 0) - box2.top;
+    const sk = `translate(${tx}px, ${ty}px) scale(${zoom})`;
+    if (sk !== stageKey) {
+      stageKey = sk;
+      stage.style.transform = sk;
+    }
+  }
+  function update() {
+    if (!root) return;
+    const sig = sceneSignature7();
+    if (sig !== sceneSig) {
+      sceneSig = sig;
+      geometry();
+    }
+    layout2();
+    for (const cb of [...placeListeners]) {
+      try {
+        cb();
+      } catch (error) {
+        warn16("graph analysis veil place failed", error);
+      }
+    }
+  }
+  function schedule() {
+    if (disposed || !root || pendingFrame != null) return;
+    pendingFrame = requestFrame(() => {
+      pendingFrame = null;
+      try {
+        update();
+      } catch (error) {
+        warn16("graph analysis update failed", error);
+      }
+    });
+  }
+  function holes() {
+    const out = [];
+    if (!current19) return out;
+    const byId = liveById();
+    for (const id63 of current19.veilIds) {
+      const el = byId.get(id63);
+      const b = el ? boundsOf8(el) : null;
+      if (!b) continue;
+      try {
+        const r = native.viewportRectOf(app, b);
+        out.push({ left: r.left - HOLE_PAD, top: r.top - HOLE_PAD, width: r.width + HOLE_PAD * 2, height: r.height + HOLE_PAD * 2 });
+      } catch {
+      }
+    }
+    return out;
+  }
+  function stop3(e) {
+    e?.stopPropagation?.();
+  }
+  function stopMouse(e) {
+    e?.preventDefault?.();
+    e?.stopPropagation?.();
+  }
+  function button(className, text2, title, fn) {
+    const btn = make("button");
+    btn.type = "button";
+    btn.className = className;
+    btn.textContent = text2;
+    if (title) {
+      btn.title = title;
+      btn.setAttribute?.("aria-label", title);
+    }
+    on2(btn, "mousedown", stopMouse);
+    on2(btn, "pointerdown", stop3);
+    on2(btn, "click", (e) => {
+      stopMouse(e);
+      try {
+        fn();
+      } catch (error) {
+        warn16("graph analysis button failed", error);
+      }
+    });
+    return btn;
+  }
+  function buildLegend(spec) {
+    const card = make("div");
+    card.className = "plexus-graph-analysis-legend";
+    card.setAttribute?.("role", "group");
+    card.setAttribute?.("aria-label", String(spec.title ?? "Graph analysis"));
+    on2(card, "pointerdown", stop3);
+    on2(card, "wheel", stop3);
+    const head2 = make("div");
+    head2.className = "plexus-graph-analysis-legend-head";
+    const title = make("span");
+    title.className = "plexus-graph-analysis-legend-title";
+    title.textContent = String(spec.title ?? "Graph analysis");
+    head2.append(title, button("plexus-graph-analysis-close", "×", "Clear graph analysis", () => close2()));
+    card.append(head2);
+    const summary = Array.isArray(spec.summary) ? spec.summary : spec.summary ? [spec.summary] : [];
+    for (const line of summary) {
+      const p = make("div");
+      p.className = "plexus-graph-analysis-summary";
+      p.textContent = String(line);
+      card.append(p);
+    }
+    for (const row of spec.legend ?? []) {
+      const line = make("div");
+      line.className = "plexus-graph-analysis-row";
+      const swatch = make("span");
+      swatch.className = "plexus-graph-analysis-swatch";
+      swatch.style.backgroundColor = String(row.colour);
+      const label = make("span");
+      label.className = "plexus-graph-analysis-label";
+      label.textContent = String(row.label ?? "");
+      line.append(swatch, label);
+      if (row.count != null) {
+        const count = make("span");
+        count.className = "plexus-graph-analysis-count";
+        count.textContent = String(row.count);
+        line.append(count);
+      }
+      card.append(line);
+    }
+    const ids = [...spec.selectIds ?? []];
+    if (ids.length && typeof onSelectIds === "function") {
+      const actions = make("div");
+      actions.className = "plexus-graph-analysis-actions";
+      actions.append(button("plexus-graph-analysis-select", "Select matching", `Select these ${ids.length} elements`, () => onSelectIds(ids)));
+      card.append(actions);
+    }
+    return card;
+  }
+  function clearContent() {
+    for (const off of offs.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    nodeItems = [];
+    edgeItems = [];
+    if (svg) while (svg.firstChild) svg.firstChild.remove();
+    if (stage) {
+      for (const child of [...stage.children ?? []]) if (child !== svg) child.remove();
+    }
+    legend2?.remove();
+    legend2 = null;
+    try {
+      removeVeil?.();
+    } catch (error) {
+      warn16("graph analysis veil remove failed", error);
+    }
+    removeVeil = null;
+    placeListeners = /* @__PURE__ */ new Set();
+  }
+  function mountRoot2() {
+    root = make("div");
+    root.className = "plexus-portal plexus-graph-analysis";
+    root.style.zIndex = String(zIndex);
+    stage = make("div");
+    stage.className = "plexus-graph-analysis-stage";
+    svg = makeSvg("svg");
+    svg.setAttribute("class", "plexus-graph-analysis-svg");
+    stage.append(svg);
+    root.append(stage);
+    doc.body.append(root);
+    rootKey = "";
+    stageKey = "";
+    lastZoom = NaN;
+    dark = null;
+    covered = false;
+    sceneSig = null;
+    try {
+      unsubscribe2 = native.subscribeViewport(app, schedule);
+    } catch (error) {
+      warn16("graph analysis subscribe failed", error);
+    }
+  }
+  function onKey(e) {
+    if (e?.key !== "Escape") return;
+    close2();
+  }
+  function show(spec = {}) {
+    if (disposed || !doc?.body || !app) return false;
+    if (!root) mountRoot2();
+    clearContent();
+    const nodes = Array.isArray(spec.nodes) ? spec.nodes : [];
+    const edges = Array.isArray(spec.edges) ? spec.edges : [];
+    current19 = {
+      ...spec,
+      veilIds: new Set(spec.veilIds ?? [...nodes.map((n) => n.id), ...edges.map((e) => e.id)])
+    };
+    for (const e of edges) {
+      const line = makeSvg("polyline");
+      line.setAttribute("class", "plexus-graph-analysis-edge");
+      line.setAttribute("vector-effect", "non-scaling-stroke");
+      line.setAttribute("stroke", String(e.colour ?? "#1971c2"));
+      svg.append(line);
+      edgeItems.push({ id: e.id, line, bbox: null });
+    }
+    for (const n of nodes) {
+      const rect = makeSvg("rect");
+      rect.setAttribute("class", "plexus-graph-analysis-node");
+      rect.setAttribute("vector-effect", "non-scaling-stroke");
+      rect.setAttribute("rx", "6");
+      rect.setAttribute("stroke", String(n.colour ?? "#1971c2"));
+      svg.append(rect);
+      let badge = null;
+      if (n.badge != null && n.badge !== "") {
+        badge = make("div");
+        badge.className = "plexus-graph-analysis-badge";
+        badge.textContent = String(n.badge);
+        badge.style.backgroundColor = String(n.colour ?? "#1971c2");
+        if (n.title) badge.title = String(n.title);
+        stage.append(badge);
+      }
+      nodeItems.push({ id: n.id, rect, badge, bbox: null });
+    }
+    legend2 = buildLegend(spec);
+    root.append(legend2);
+    on2(doc, "keydown", onKey, { capture: true });
+    sceneSig = null;
+    update();
+    if (spec.dimOthers && typeof veil === "function") {
+      try {
+        removeVeil = veil({
+          doc,
+          getHoles: holes,
+          subscribe: (place3) => {
+            placeListeners.add(place3);
+            return () => placeListeners.delete(place3);
+          }
+        });
+      } catch (error) {
+        warn16("graph analysis veil failed", error);
+      }
+    }
+    return true;
+  }
+  function teardown() {
+    if (pendingFrame != null) {
+      cancelFrame(pendingFrame);
+      pendingFrame = null;
+    }
+    clearContent();
+    try {
+      unsubscribe2?.();
+    } catch (error) {
+      warn16("graph analysis unsubscribe failed", error);
+    }
+    unsubscribe2 = null;
+    root?.remove();
+    root = null;
+    stage = null;
+    svg = null;
+    current19 = null;
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    teardown();
+  }
+  function close2() {
+    if (disposed) return;
+    dispose();
+    try {
+      onClose?.();
+    } catch (error) {
+      warn16("graph analysis close failed", error);
+    }
+  }
+  return {
+    show,
+    dispose,
+    close: close2,
+    refresh: () => {
+      sceneSig = null;
+      schedule();
+    },
+    visible: () => root != null,
+    spec: () => current19,
+    root: () => root
+  };
+}
+
+// src/packs/graphanalysis.js
+var id34 = "graphanalysis";
+var group34 = "Select and view";
+var OVERLAY_CAP = 400;
+var LEGEND_ROWS = 8;
+var PATH_COLOUR = "#1971c2";
+var ROLE_LOOK = Object.freeze({
+  hub: { colour: "#e03131", label: "Hubs" },
+  source: { colour: "#2f9e44", label: "Sources (only outgoing)" },
+  sink: { colour: "#1971c2", label: "Sinks (only incoming)" },
+  node: { colour: "#868e96", label: "Other connected" },
+  orphan: { colour: ISOLATED_COLOUR, label: "Not connected" }
+});
+var SIDE_LOOK = Object.freeze({
+  start: { colour: "#1971c2", label: "Start" },
+  down: { colour: "#2f9e44", label: "Downstream" },
+  up: { colour: "#e8590c", label: "Upstream" }
+});
+var DIRECTIONS3 = [
+  { value: "downstream", label: "Downstream (follow arrows)" },
+  { value: "upstream", label: "Upstream (against arrows)" },
+  { value: "both", label: "Both ways" }
+];
+var plural15 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+var round6 = (n) => n == null ? null : Math.round(n * 100) / 100;
+var controllers7 = /* @__PURE__ */ new WeakMap();
+function controller6(env) {
+  const known = controllers7.get(env);
+  if (known) return known;
+  let active2 = null;
+  const clear = () => {
+    const was = active2;
+    active2 = null;
+    if (!was) return false;
+    try {
+      was.layer.dispose();
+    } catch (error) {
+      console.warn("[plexus] graph analysis clear failed", error);
+    }
+    return true;
+  };
+  const show = (ed, spec) => {
+    clear();
+    const layer = createGraphAnalysisLayer({
+      doc: env.doc,
+      app: ed.app,
+      containerEl: ed.el ?? null,
+      onSelectIds: (ids) => {
+        const now = env.editor();
+        if (!now || now.app !== ed.app) return;
+        env.select(now, ids);
+      },
+      onClose: () => {
+        if (active2?.layer === layer) active2 = null;
+      }
+    });
+    if (!layer.show(spec)) {
+      layer.dispose();
+      return false;
+    }
+    active2 = { layer, drawingUid: ed.drawingUid ?? null };
+    return true;
+  };
+  const made = { show, clear, active: () => active2 };
+  controllers7.set(env, made);
+  return made;
+}
+function graphOf(env, ed) {
+  return buildCanvasGraph(env.all(ed.app));
+}
+function selectedNodes(env, ed, graph) {
+  return resolveNodeIds(graph, env.selectedIds(ed.app) ?? []);
+}
+function capped(list2) {
+  return list2.length > OVERLAY_CAP ? list2.slice(0, OVERLAY_CAP) : list2;
+}
+function legendRows(rows2) {
+  if (rows2.length <= LEGEND_ROWS) return rows2;
+  const rest = rows2.slice(LEGEND_ROWS - 1);
+  return [...rows2.slice(0, LEGEND_ROWS - 1), { colour: rest[0].colour, label: `${plural15(rest.length, "more cluster")}`, count: rest.reduce((s, r) => s + (r.count ?? 0), 0) }];
+}
+function runShortestPath(env) {
+  const ed = env.need();
+  if (!ed) return void 0;
+  const graph = graphOf(env, ed);
+  const sel = selectedNodes(env, ed, graph);
+  if (sel.length !== 2) {
+    env.toast("Select exactly two shapes");
+    return void 0;
+  }
+  let [a, b] = sel;
+  let path = shortestPath(graph, a, b, { fallbackUndirected: false });
+  const back = shortestPath(graph, b, a, { fallbackUndirected: false });
+  if (back.found && (!path.found || back.length < path.length)) {
+    path = back;
+    [a, b] = [b, a];
+  }
+  if (!path.found) path = shortestPath(graph, a, b, { directed: false });
+  const result = { found: path.found, directed: path.directed, length: path.length, from: a, to: b, nodeIds: path.nodeIds, edgeIds: path.edgeIds, labels: path.labels };
+  if (!path.found) {
+    if (!env.scripted?.()) env.toast("No arrow path connects these two shapes");
+    return result;
+  }
+  if (env.scripted?.()) return result;
+  const hops = plural15(path.length, "hop");
+  const summary = path.directed ? [`${hops}: ${path.labels.join(" → ")}`] : [`No directed path; undirected path is ${hops}`, path.labels.join(" — ")];
+  controller6(env).show(ed, {
+    title: "Shortest path",
+    summary,
+    nodes: path.nodeIds.map((nid2, i) => ({ id: nid2, colour: PATH_COLOUR, badge: String(i + 1), title: graph.nodes.get(nid2)?.label })),
+    edges: path.edgeIds.map((eid) => ({ id: eid, colour: PATH_COLOUR })),
+    legend: [{ colour: PATH_COLOUR, label: path.directed ? "Path (follows arrows)" : "Path (ignores direction)", count: path.nodeIds.length }],
+    selectIds: [...path.nodeIds, ...path.edgeIds],
+    dimOthers: true
+  });
+  return result;
+}
+async function runTrace(env) {
+  const ed = env.need();
+  if (!ed) return void 0;
+  const starts = selectedNodes(env, ed, graphOf(env, ed));
+  if (!starts.length) {
+    env.toast("Select a shape (not an arrow) first");
+    return void 0;
+  }
+  const v = await env.form({
+    title: "Trace connected flow",
+    submitLabel: "Trace",
+    rememberKey: "graphanalysis.trace",
+    fields: [
+      { key: "direction", label: "Direction", type: "select", value: "downstream", options: DIRECTIONS3 },
+      { key: "depth", label: "Most hops", type: "number", value: 50 }
+    ]
+  });
+  if (!v) return void 0;
+  const direction = DIRECTIONS3.some((d) => d.value === v.direction) ? v.direction : "downstream";
+  const depth = Number.isFinite(Number(v.depth)) && Number(v.depth) >= 0 ? Math.floor(Number(v.depth)) : 50;
+  const now = env.editor();
+  if (!now || now.app !== ed.app) return void 0;
+  const graph = graphOf(env, ed);
+  const reach = reachability(graph, starts, { direction, maxDepth: depth });
+  const hops = Object.fromEntries(reach.distances);
+  const result = { direction, maxDepth: depth, startIds: reach.startIds, nodeIds: reach.nodeIds, edgeIds: reach.edgeIds, maxHop: reach.maxHop, hops };
+  if (env.scripted?.()) return result;
+  const reached = reach.nodeIds.length - reach.startIds.length;
+  if (!reached) env.toast(direction === "upstream" ? "Nothing leads into the selection" : direction === "downstream" ? "Nothing leads out of the selection" : "Nothing is connected to the selection");
+  const counts = { start: 0, down: 0, up: 0 };
+  const nodes = capped(reach.nodeIds).map((nid2) => {
+    const side = reach.sides.get(nid2) ?? "start";
+    counts[side]++;
+    const d = reach.distances.get(nid2);
+    const badge = side === "start" ? "0" : side === "down" ? `+${d}` : `−${d}`;
+    return { id: nid2, colour: SIDE_LOOK[side].colour, badge, title: `${graph.nodes.get(nid2)?.label ?? nid2}: ${plural15(d, "hop")}` };
+  });
+  const sideOfEdge = (eid) => {
+    const e = graph.edgeById.get(eid);
+    const s = reach.sides.get(e?.to) === "up" || reach.sides.get(e?.from) === "up" ? "up" : "down";
+    return SIDE_LOOK[s].colour;
+  };
+  controller6(env).show(ed, {
+    title: "Connected flow",
+    summary: [`${plural15(reached, "shape")} reached, up to ${plural15(reach.maxHop, "hop")}`],
+    nodes,
+    edges: capped(reach.edgeIds).map((eid) => ({ id: eid, colour: sideOfEdge(eid) })),
+    legend: ["start", "down", "up"].filter((s) => counts[s] > 0).map((s) => ({ colour: SIDE_LOOK[s].colour, label: SIDE_LOOK[s].label, count: counts[s] })),
+    selectIds: [...reach.nodeIds, ...reach.edgeIds],
+    dimOthers: true
+  });
+  return result;
+}
+function runHubs(env) {
+  const ed = env.need();
+  if (!ed) return void 0;
+  const graph = graphOf(env, ed);
+  if (!graph.nodes.size) {
+    env.toast("This drawing has no shapes");
+    return void 0;
+  }
+  const hubs = hubMetrics(graph);
+  const ranked = hubs.ranked.map((m) => ({ ...m, betweenness: round6(m.betweenness) }));
+  const result = { counts: hubs.counts, betweennessComputed: hubs.betweennessComputed, edges: graph.edges.length, ranked };
+  if (env.scripted?.()) return result;
+  let hubRank = 0;
+  const nodes = capped(hubs.ranked).map((m) => {
+    const look = ROLE_LOOK[m.role];
+    const badge = m.role === "hub" ? `#${++hubRank}` : m.role === "orphan" ? "0" : `${m.outDegree}↗ ${m.inDegree}↙`;
+    const between = m.betweenness == null ? "" : ` · betweenness ${round6(m.betweenness)}`;
+    return { id: m.id, colour: look.colour, badge, title: `${m.label}: ${m.role} · in ${m.inDegree} · out ${m.outDegree} · degree ${m.degree}${between}` };
+  });
+  const summary = [`${plural15(graph.nodes.size, "shape")} · ${plural15(graph.edges.length, "arrow")}`];
+  if (!hubs.betweennessComputed) summary.push(`Betweenness skipped above ${BETWEENNESS_CAP} shapes`);
+  if (hubs.ranked.length > OVERLAY_CAP) summary.push(`Showing the top ${OVERLAY_CAP}`);
+  const countOf = { hub: hubs.counts.hubs, source: hubs.counts.sources, sink: hubs.counts.sinks, node: hubs.counts.nodes, orphan: hubs.counts.orphans };
+  controller6(env).show(ed, {
+    title: "Hubs and degree",
+    summary,
+    nodes,
+    edges: [],
+    legend: Object.keys(ROLE_LOOK).filter((r) => countOf[r] > 0).map((r) => ({ colour: ROLE_LOOK[r].colour, label: ROLE_LOOK[r].label, count: countOf[r] })),
+    selectIds: hubs.ranked.filter((m) => m.role === "hub").map((m) => m.id),
+    dimOthers: false
+  });
+  return result;
+}
+function runComponents(env) {
+  const ed = env.need();
+  if (!ed) return void 0;
+  const graph = graphOf(env, ed);
+  if (!graph.nodes.size) {
+    env.toast("This drawing has no shapes");
+    return void 0;
+  }
+  const cc = connectedComponents(graph);
+  const result = {
+    totalComponents: cc.totalComponents,
+    components: cc.components.map(({ index, size, nodeIds, edgeIds, colour: colour4, label }) => ({ index, size, nodeIds, edgeIds, colour: colour4, label })),
+    isolatedIds: cc.isolatedIds
+  };
+  if (env.scripted?.()) return result;
+  const nodes = [];
+  const edges = [];
+  for (const c of cc.components) {
+    c.nodeIds.forEach((nid2, i) => nodes.push({ id: nid2, colour: c.colour, badge: i === 0 ? `C${c.index + 1}` : null, title: `${c.label}: ${plural15(c.size, "shape")}` }));
+    for (const eid of c.edgeIds) edges.push({ id: eid, colour: c.colour });
+  }
+  for (const nid2 of cc.isolatedIds) nodes.push({ id: nid2, colour: ISOLATED_COLOUR, badge: null });
+  const rows2 = legendRows(cc.components.map((c) => ({ colour: c.colour, label: c.label, count: c.size })));
+  if (cc.isolatedIds.length) rows2.push({ colour: ISOLATED_COLOUR, label: "Isolated", count: cc.isolatedIds.length });
+  const summary = [`${plural15(cc.components.length, "cluster")} · ${plural15(cc.isolatedIds.length, "isolated shape")}`];
+  if (nodes.length > OVERLAY_CAP) summary.push(`Showing the first ${OVERLAY_CAP} shapes`);
+  const largest2 = cc.components[0];
+  controller6(env).show(ed, {
+    title: "Connected clusters",
+    summary,
+    nodes: capped(nodes),
+    edges: capped(edges),
+    legend: rows2,
+    selectIds: largest2 ? [...largest2.nodeIds, ...largest2.edgeIds] : [],
+    dimOthers: false
+  });
+  return result;
+}
+function runCycles(env) {
+  const ed = env.need();
+  if (!ed) return void 0;
+  const graph = graphOf(env, ed);
+  const cycles = findCycles(graph);
+  const result = {
+    count: cycles.count,
+    groups: cycles.groups.map(({ index, size, nodeIds, edgeIds, colour: colour4 }) => ({ index, size, nodeIds, edgeIds, colour: colour4 })),
+    nodeIds: [...cycles.cycleNodeIds],
+    edgeIds: [...cycles.cycleEdgeIds]
+  };
+  if (env.scripted?.()) return result;
+  if (!cycles.count) {
+    env.toast("No arrow cycles found");
+    return result;
+  }
+  const nodes = [];
+  const edges = [];
+  for (const g of cycles.groups) {
+    const badge = g.size === 1 ? "Loop" : `C${g.index + 1}`;
+    for (const nid2 of g.nodeIds) nodes.push({ id: nid2, colour: g.colour, badge, title: `Cycle ${g.index + 1}: ${plural15(g.size, "shape")}` });
+    for (const eid of g.edgeIds) edges.push({ id: eid, colour: g.colour });
+  }
+  const rows2 = legendRows(cycles.groups.map((g) => ({ colour: g.colour, label: g.size === 1 ? `Cycle ${g.index + 1} (self-loop)` : `Cycle ${g.index + 1}`, count: g.size })));
+  controller6(env).show(ed, {
+    title: "Arrow cycles",
+    summary: [`${plural15(cycles.count, "feedback loop")} · ${plural15(cycles.cycleNodeIds.size, "shape")}`, "Two-way arrows are not counted as loops"],
+    nodes: capped(nodes),
+    edges: capped(edges),
+    legend: rows2,
+    selectIds: [...cycles.cycleNodeIds, ...cycles.cycleEdgeIds],
+    dimOthers: true
+  });
+  return result;
+}
+function setup25(env) {
+  const c = controller6(env);
+  const off = env.onEditorClose?.(() => c.clear());
+  return () => {
+    try {
+      off?.();
+    } catch {
+    }
+    c.clear();
+    controllers7.delete(env);
+  };
+}
+function commands34(env) {
+  return [
+    {
+      id: "shortest-path",
+      label: "Shortest path between selected",
+      when: { min: 2, max: 2 },
+      keywords: ["graph", "route", "connection", "hops", "arrows", "between", "analysis"],
+      hint: "Highlights the shortest arrow path between two shapes",
+      run: () => runShortestPath(env)
+    },
+    {
+      id: "trace",
+      label: "Trace connected flow…",
+      when: { min: 1 },
+      interactive: true,
+      keywords: ["graph", "downstream", "upstream", "reach", "dependencies", "flow", "hops", "analysis"],
+      hint: "Highlights downstream, upstream or both hops",
+      run: () => runTrace(env)
+    },
+    {
+      id: "hubs",
+      label: "Analyse canvas hubs & degree",
+      when: "any",
+      keywords: ["graph", "degree", "centrality", "betweenness", "source", "sink", "orphan", "analysis"],
+      hint: "Shows hub, source, sink and degree badges",
+      run: () => runHubs(env)
+    },
+    {
+      id: "components",
+      label: "Show connected components",
+      when: "any",
+      keywords: ["graph", "clusters", "islands", "groups", "isolated", "analysis"],
+      hint: "Colours each connected cluster of shapes",
+      run: () => runComponents(env)
+    },
+    {
+      id: "cycles",
+      label: "Find arrow cycles",
+      when: "any",
+      keywords: ["graph", "loops", "feedback", "circular", "scc", "analysis"],
+      hint: "Highlights feedback loops in canvas arrows",
+      run: () => runCycles(env)
+    },
+    {
+      id: "clear",
+      label: "Clear graph analysis",
+      when: "any",
+      keywords: ["graph", "overlay", "hide", "dismiss", "analysis"],
+      hint: "Removes the graph analysis overlay",
+      run: () => {
+        const cleared = controller6(env).clear();
+        if (!cleared && !env.scripted?.()) env.toast("No graph analysis is showing");
+        return { cleared };
+      }
+    }
+  ];
+}
+
 // src/packs/habits.js
 var habits_exports = {};
 __export(habits_exports, {
   PASTE_GUARD_MS: () => PASTE_GUARD_MS,
   SETTLE_DEBOUNCE_MS: () => SETTLE_DEBOUNCE_MS,
   STICKY_DEBOUNCE_MS: () => STICKY_DEBOUNCE_MS,
-  commands: () => commands33,
-  group: () => group33,
-  id: () => id33,
-  setup: () => setup24
+  commands: () => commands35,
+  group: () => group35,
+  id: () => id35,
+  setup: () => setup26
 });
 
 // src/model/habits-tools.js
@@ -94277,8 +97644,8 @@ function selectedStickyBoxes(elements, selectedIds) {
   const byId = new Map(live6.map((el) => [el.id, el]));
   const seen = /* @__PURE__ */ new Set();
   const out = [];
-  for (const id61 of picked) {
-    const el = byId.get(id61);
+  for (const id63 of picked) {
+    const el = byId.get(id63);
     if (!el || el.locked) continue;
     const box2 = isStickyBox(el) ? el : el.containerId && isStickyBox(byId.get(el.containerId)) ? byId.get(el.containerId) : null;
     if (box2 && !box2.locked && !seen.has(box2.id)) {
@@ -94302,8 +97669,8 @@ function planMakeSticky(elements, selectedIds, {
   for (const el of live6) if (isStickyFooter(el)) footers.set(el.customData.plexusStickyFooter, el);
   const rects = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id61 of picked) {
-    const el = byId.get(id61);
+  for (const id63 of picked) {
+    const el = byId.get(id63);
     if (!el || el.locked) continue;
     const rect = el.type === "rectangle" ? el : el.type === "text" && el.containerId ? byId.get(el.containerId) : null;
     if (!rect || rect.type !== "rectangle" || rect.locked || seen.has(rect.id)) continue;
@@ -94673,10 +98040,10 @@ function planDuplicateNumbering(prevElements, nextElements, { measure: measure3 
   const footers = /* @__PURE__ */ new Set();
   for (const el of nextElements ?? []) if (isStickyFooter(el)) footers.add(el.customData.plexusStickyFooter);
   const changed = /* @__PURE__ */ new Map();
-  for (const group61 of byKind.values()) {
-    group61.sort((a, b) => a.y - b.y || a.x - b.x);
-    const base3 = Math.max(...group61.map((g) => g.parsed.value));
-    group61.forEach((item, idx) => {
+  for (const group63 of byKind.values()) {
+    group63.sort((a, b) => a.y - b.y || a.x - b.x);
+    const base3 = Math.max(...group63.map((g) => g.parsed.value));
+    group63.forEach((item, idx) => {
       const nextRaw = formatListMarker(item.parsed, base3 + 1 + idx);
       if (!nextRaw || nextRaw === item.raw) return;
       const { textEl, container } = item;
@@ -94813,7 +98180,7 @@ function nextFlowTarget(elements, fromId, dir, { excludeIds = null } = {}) {
 function extendSelectionIds(elements, currentIds, nextEl) {
   const out = new Set(Array.isArray(currentIds) ? currentIds : []);
   if (nextEl?.id) {
-    for (const id61 of expandSelection(elements, [nextEl.id])) out.add(id61);
+    for (const id63 of expandSelection(elements, [nextEl.id])) out.add(id63);
   }
   return [...out];
 }
@@ -94840,8 +98207,8 @@ function planCreationStamps(elements, knownIds, now = Date.now(), { skipIds = nu
 }
 
 // src/packs/habits.js
-var id33 = "habits";
-var group33 = "Canvas";
+var id35 = "habits";
+var group35 = "Canvas";
 var STICKY_DEBOUNCE_MS = 80;
 var SETTLE_DEBOUNCE_MS = 40;
 var PASTE_GUARD_MS = 800;
@@ -94876,7 +98243,7 @@ function primaryOfUnit(unit3) {
   if (!unit3?.elements?.length) return null;
   return unit3.elements.find((el) => !el.containerId && !isStickyFooter(el) && el.type !== "arrow" && el.type !== "line" && el.type !== "freedraw") ?? unit3.elements.find((el) => !el.containerId) ?? unit3.elements[0];
 }
-function commands33(env) {
+function commands35(env) {
   return [
     {
       id: "sticky-colour",
@@ -94954,7 +98321,7 @@ function commands33(env) {
     }
   ];
 }
-function setup24(env) {
+function setup26(env) {
   const doc = env.doc;
   const win = env.win ?? globalThis;
   const clock = () => typeof env.now === "function" ? env.now() : Date.now();
@@ -95243,10 +98610,10 @@ function setup24(env) {
 // src/packs/inspect.js
 var inspect_exports = {};
 __export(inspect_exports, {
-  commands: () => commands34,
-  group: () => group34,
-  id: () => id34,
-  setup: () => setup25
+  commands: () => commands36,
+  group: () => group36,
+  id: () => id36,
+  setup: () => setup27
 });
 
 // src/model/inspect-tools.js
@@ -95254,7 +98621,7 @@ var RAD = Math.PI / 180;
 var TAU6 = Math.PI * 2;
 var isLinearLike2 = (el) => el.type === "line" || el.type === "arrow" || el.type === "freedraw";
 var isText2 = (el) => el.type === "text";
-var round6 = (n, digits = 2) => {
+var round7 = (n, digits = 2) => {
   const k = 10 ** digits;
   return Math.round(n * k) / k;
 };
@@ -95272,7 +98639,7 @@ var FIELDS = Object.freeze([
 ]);
 var fieldOf = (key) => FIELDS.find((f) => f.key === key) ?? null;
 var NUMERIC = FIELDS.filter((f) => !f.select).map((f) => f.key);
-function targetsOf2(elements, ids) {
+function targetsOf3(elements, ids) {
   const want = new Set(ids ?? []);
   const live6 = liveElements(elements ?? []);
   const out = [];
@@ -95291,7 +98658,7 @@ var textOfIn = (live6) => {
 function rawValue(el, key, ctx) {
   switch (key) {
     case "angle":
-      return round6((fin15(el.angle) % TAU6 + TAU6) % TAU6 / RAD, 2);
+      return round7((fin15(el.angle) % TAU6 + TAU6) % TAU6 / RAD, 2);
     case "fontSize":
       return isText2(el) ? el.fontSize : ctx.textOf(el)?.fontSize;
     case "roundness":
@@ -95302,7 +98669,7 @@ function rawValue(el, key, ctx) {
 }
 function readFields(elements, ids) {
   const live6 = liveElements(elements ?? []);
-  const targets = targetsOf2(live6, ids);
+  const targets = targetsOf3(live6, ids);
   const ctx = { textOf: textOfIn(live6) };
   const fields = {};
   for (const f of FIELDS) {
@@ -95317,7 +98684,7 @@ function readFields(elements, ids) {
       const v = rawValue(subjects[i], f.key, ctx);
       same3 = f.select ? v === first : Math.abs(fin15(v) - fin15(first)) < 1e-9;
     }
-    const value = typeof first === "number" ? round6(first, f.digits ?? 2) : first;
+    const value = typeof first === "number" ? round7(first, f.digits ?? 2) : first;
     fields[f.key] = { applies: true, mixed: !same3, value: same3 && value !== void 0 ? value : null };
   }
   return { count: targets.length, fields };
@@ -95349,12 +98716,12 @@ var clampTo = (field, n) => {
   if (Number.isFinite(field.max)) v = Math.min(field.max, v);
   return v;
 };
-var stepOf2 = (key, { shift: shift2 = false } = {}) => (fieldOf(key)?.step ?? 1) * (shift2 ? 10 : 1);
-function scrubValue(start, dx, key, { shift: shift2 = false } = {}) {
+var stepOf2 = (key, { shift: shift3 = false } = {}) => (fieldOf(key)?.step ?? 1) * (shift3 ? 10 : 1);
+function scrubValue(start, dx, key, { shift: shift3 = false } = {}) {
   const field = fieldOf(key);
   if (!field || field.select || !Number.isFinite(start) || !Number.isFinite(dx)) return null;
-  const raw = start + Math.round(dx / 2) * stepOf2(key, { shift: shift2 });
-  return round6(clampTo(field, raw), field.digits ?? 2);
+  const raw = start + Math.round(dx / 2) * stepOf2(key, { shift: shift3 });
+  return round7(clampTo(field, raw), field.digits ?? 2);
 }
 function setAngle(el, radians) {
   return bump(el, { angle: radians });
@@ -95372,7 +98739,7 @@ function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
   const field = fieldOf(key);
   if (!field) return { changed: /* @__PURE__ */ new Map(), error: "Unknown field" };
   const live6 = liveElements(elements ?? []);
-  const targets = targetsOf2(live6, ids);
+  const targets = targetsOf3(live6, ids);
   const ctx = { textOf: textOfIn(live6) };
   const subjects = targets.filter((el) => field.applies(el, ctx));
   if (!subjects.length) return { changed: /* @__PURE__ */ new Map(), error: "Nothing selected has that" };
@@ -95435,7 +98802,7 @@ var applyEdit = (current19, plan) => plan.changed.size ? applyPlan(current19, { 
 function tagsOfSelection(elements, ids) {
   const counts = /* @__PURE__ */ new Map();
   const notes = [];
-  for (const el of targetsOf2(elements, ids)) {
+  for (const el of targetsOf3(elements, ids)) {
     for (const t of tagsOf2(el)) {
       const key = t.toLowerCase();
       const row = counts.get(key) ?? { tag: t, page: pageOfTag(t), count: 0 };
@@ -95458,7 +98825,7 @@ function linksOfSelection(elements, ids, { limit = 30 } = {}) {
     seen.add(key);
     out.push(row);
   };
-  for (const el of targetsOf2(live6, ids)) {
+  for (const el of targetsOf3(live6, ids)) {
     const own3 = classifyLink(el.link);
     if (own3?.kind === "page") add({ kind: "page", title: own3.title, label: own3.title, from: "link" });
     else if (own3?.kind === "block") add({ kind: "block", uid: own3.uid, label: `((${own3.uid}))`, from: "link" });
@@ -95548,9 +98915,9 @@ function createInspectorTab(deps) {
       let input;
       if (f.select) {
         input = mk("select", "plexus-ins-input plexus-ins-select");
-        const blank5 = mk("option", "", "Mixed");
-        blank5.value = "";
-        input.append(blank5);
+        const blank6 = mk("option", "", "Mixed");
+        blank6.value = "";
+        input.append(blank6);
         for (const o of f.select) {
           const opt2 = mk("option", "", o.label);
           opt2.value = o.value;
@@ -96018,11 +99385,11 @@ function openRoamLink(env, link, { sidebar = false } = {}) {
 }
 
 // src/packs/inspect.js
-var id34 = "inspect";
-var group34 = "Select and view";
-var controllers7 = /* @__PURE__ */ new WeakMap();
-function controller6(env) {
-  const known = controllers7.get(env);
+var id36 = "inspect";
+var group36 = "Select and view";
+var controllers8 = /* @__PURE__ */ new WeakMap();
+function controller7(env) {
+  const known = controllers8.get(env);
   if (known) return known;
   const edOf = () => env.editor();
   const idsOf3 = (ed) => env.selectedIds(ed.app) ?? [];
@@ -96140,21 +99507,21 @@ function controller6(env) {
     } catch {
     }
     unregister = null;
-    controllers7.delete(env);
+    controllers8.delete(env);
   };
   const made = { tab, open: open7, ensureTab, dispose };
-  controllers7.set(env, made);
+  controllers8.set(env, made);
   return made;
 }
-function setup25(env) {
-  const c = controller6(env);
+function setup27(env) {
+  const c = controller7(env);
   c.ensureTab();
   return () => {
     closeAllSidePanels(env.doc);
     c.dispose();
   };
 }
-function commands34(env) {
+function commands36(env) {
   return [
     {
       id: "inspect",
@@ -96164,7 +99531,7 @@ function commands34(env) {
       interactive: true,
       hint: "Shows the size, position and style of the selection",
       run: () => {
-        controller6(env).open();
+        controller7(env).open();
       }
     }
   ];
@@ -96173,10 +99540,10 @@ function commands34(env) {
 // src/packs/layers.js
 var layers_exports = {};
 __export(layers_exports, {
-  commands: () => commands35,
-  group: () => group35,
-  id: () => id35,
-  setup: () => setup26
+  commands: () => commands37,
+  group: () => group37,
+  id: () => id37,
+  setup: () => setup28
 });
 
 // src/model/layer-ops.js
@@ -96236,7 +99603,7 @@ function planUngroup(elements, nodes) {
   const groups = topNodes(nodes).filter((n) => n.kind === "group");
   if (!groups.length) return fail3("Select a group to ungroup");
   const gidOf = /* @__PURE__ */ new Map();
-  for (const g of groups) for (const id61 of g.ids) gidOf.set(id61, g.gid);
+  for (const g of groups) for (const id63 of g.ids) gidOf.set(id63, g.gid);
   const changed = mapLive(elements, [...gidOf.keys()], (el) => {
     const gid = gidOf.get(el.id);
     const ids = Array.isArray(el.groupIds) ? el.groupIds : [];
@@ -96321,7 +99688,7 @@ function planMoveToLayer(elements, tree, nodes, targetKey) {
   const chain = [target.gid, ...groupAncestors(target).map((g) => g.gid)];
   const frameId2 = frameIdOfNode(target);
   const mine = /* @__PURE__ */ new Map();
-  for (const m of movers) for (const id61 of m.ids) mine.set(id61, m);
+  for (const m of movers) for (const id63 of m.ids) mine.set(id63, m);
   const changed = mapLive(elements, [...mine.keys()], (el) => {
     const groupIds = [...innerPrefix(el, mine.get(el.id)), ...chain];
     const same3 = frameOf4(el) === frameId2 && groupIds.length === (el.groupIds ?? []).length && groupIds.every((g, i) => g === el.groupIds[i]);
@@ -96336,7 +99703,7 @@ function planMoveToLayer(elements, tree, nodes, targetKey) {
 }
 
 // src/view/layers-panel.js
-var SVG_NS5 = "http://www.w3.org/2000/svg";
+var SVG_NS7 = "http://www.w3.org/2000/svg";
 var DRAG_SLOP = 4;
 var EDGE4 = 24;
 var FALLBACK_HEIGHT = 400;
@@ -96371,7 +99738,7 @@ var setOn = (node, c, on2) => {
   }
 };
 function svgIcon(doc, paths) {
-  const svg = doc.createElementNS(SVG_NS5, "svg");
+  const svg = doc.createElementNS(SVG_NS7, "svg");
   svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("width", "14");
   svg.setAttribute("height", "14");
@@ -96382,7 +99749,7 @@ function svgIcon(doc, paths) {
   svg.setAttribute("stroke-linejoin", "round");
   svg.setAttribute("aria-hidden", "true");
   for (const d of paths) {
-    const p = doc.createElementNS(SVG_NS5, "path");
+    const p = doc.createElementNS(SVG_NS7, "path");
     p.setAttribute("d", d);
     svg.append(p);
   }
@@ -96687,11 +100054,11 @@ function createLayersTab(deps) {
       const focus = focusKey ? tree.byKey.get(focusKey) : null;
       return focus ? [focus] : [];
     };
-    const enabledFor = (id61, nodes) => {
+    const enabledFor = (id63, nodes) => {
       const top = topNodes(nodes);
       if (!top.length) return false;
       const level = top.every((n) => n.parent === top[0].parent);
-      switch (id61) {
+      switch (id63) {
         case "group":
           return top.length >= 2 && level && !top.some((n) => n.kind === "frame");
         case "ungroup":
@@ -96709,12 +100076,12 @@ function createLayersTab(deps) {
     let moveSig = "";
     const syncActions = () => {
       const nodes = actionNodes();
-      for (const [id61, b] of actionBtns) {
-        const on3 = enabledFor(id61, nodes);
+      for (const [id63, b] of actionBtns) {
+        const on3 = enabledFor(id63, nodes);
         if (on3) b.removeAttribute("disabled");
         else b.setAttribute("disabled", "");
         b.disabled = !on3;
-        if (id61 === "lock") b.textContent = lockWord(nodes);
+        if (id63 === "lock") b.textContent = lockWord(nodes);
       }
       const targets = nodes.length && tree ? layerTargets(tree, nodes) : [];
       const sig2 = targets.map((t) => t.key + t.label).join("|") + (nodes.length ? "+" : "-");
@@ -96734,11 +100101,11 @@ function createLayersTab(deps) {
       if (moveSelect.disabled) moveSelect.setAttribute("disabled", "");
       else moveSelect.removeAttribute("disabled");
     };
-    const planAction = (id61, elements, keys, targetKey) => {
+    const planAction = (id63, elements, keys, targetKey) => {
       const t = buildTree(elements);
       const nodes = keys.map((k) => t.byKey.get(k)).filter(Boolean);
       if (!nodes.length) return { error: "That layer is gone" };
-      switch (id61) {
+      switch (id63) {
         case "group":
           return planGroup(elements, nodes, deps.newId);
         case "ungroup":
@@ -96753,13 +100120,13 @@ function createLayersTab(deps) {
           return changed.size ? { elements: applyChangedTo(elements, changed), moved: changed.size, select: null, label: locking ? "Lock layers" : "Unlock layers" } : { elements, moved: 0 };
         }
         default:
-          return planOrder(elements, t, nodes, id61);
+          return planOrder(elements, t, nodes, id63);
       }
     };
-    const doAction = (id61, keys, targetKey = null) => {
+    const doAction = (id63, keys, targetKey = null) => {
       const ed = edit();
       if (!ed || !tree || !keys.length) return false;
-      const probe = planAction(id61, sceneNow(ed), keys, targetKey);
+      const probe = planAction(id63, sceneNow(ed), keys, targetKey);
       if (probe.error) {
         try {
           deps.toast?.(probe.error);
@@ -96769,7 +100136,7 @@ function createLayersTab(deps) {
       }
       if (!probe.moved) return false;
       return write2(probe.label, (cur) => {
-        const r = planAction(id61, cur, keys, targetKey);
+        const r = planAction(id63, cur, keys, targetKey);
         return r.error || !r.moved ? null : r.elements;
       }, probe.select);
     };
@@ -96944,8 +100311,8 @@ function createLayersTab(deps) {
     };
     const firstSelectedNode = () => {
       if (!tree) return null;
-      for (const id61 of selected) {
-        const n = tree.byKey.get(`e:${id61}`);
+      for (const id63 of selected) {
+        const n = tree.byKey.get(`e:${id63}`);
         if (n) return n;
       }
       return null;
@@ -97016,7 +100383,7 @@ function createLayersTab(deps) {
       const label = nodes.every((n) => n.hidden) ? "Show layers" : "Hide layers";
       const hiding = label === "Hide layers";
       const hiddenSet = new Set(ids);
-      const keep = hiding ? [...selected].filter((id61) => !hiddenSet.has(id61)) : null;
+      const keep = hiding ? [...selected].filter((id63) => !hiddenSet.has(id63)) : null;
       write2(label, (current19) => {
         const { changed } = toggleHidden(current19, ids);
         return changed.size ? applyChangedTo(current19, changed) : null;
@@ -97498,12 +100865,12 @@ function createLayersTab(deps) {
 }
 
 // src/packs/layers.js
-var id35 = "layers";
-var group35 = "Select and view";
-var controllers8 = /* @__PURE__ */ new WeakMap();
-var plural15 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
-function controller7(env) {
-  const known = controllers8.get(env);
+var id37 = "layers";
+var group37 = "Select and view";
+var controllers9 = /* @__PURE__ */ new WeakMap();
+var plural16 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+function controller8(env) {
+  const known = controllers9.get(env);
   if (known) return known;
   const edOf = () => env.editor();
   const tab = createLayersTab({
@@ -97589,14 +100956,14 @@ function controller7(env) {
     } catch {
     }
     unregister = null;
-    controllers8.delete(env);
+    controllers9.delete(env);
   };
   const made = { tab, open: open7, ensureTab, onEditor, dispose };
-  controllers8.set(env, made);
+  controllers9.set(env, made);
   return made;
 }
-function setup26(env) {
-  const c = controller7(env);
+function setup28(env) {
+  const c = controller8(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClose = env.onEditorClose?.(() => closeAllSidePanels(env.doc));
@@ -97674,9 +101041,9 @@ function showAll(env) {
     const el = shown.get(i);
     return !(el.type === "text" && el.containerId);
   }) });
-  if (shown.size > 1) env.toast(`Showed ${plural15(shown.size, "element")}`);
+  if (shown.size > 1) env.toast(`Showed ${plural16(shown.size, "element")}`);
 }
-function commands35(env) {
+function commands37(env) {
   return [
     {
       id: "layers",
@@ -97686,7 +101053,7 @@ function commands35(env) {
       interactive: true,
       hint: "Opens the layer list in the side panel",
       run: () => {
-        controller7(env).open();
+        controller8(env).open();
       }
     },
     {
@@ -97719,19 +101086,19 @@ function commands35(env) {
 // src/packs/layout.js
 var layout_exports = {};
 __export(layout_exports, {
-  commands: () => commands36,
-  group: () => group36,
-  id: () => id36
+  commands: () => commands38,
+  group: () => group38,
+  id: () => id38
 });
-var id36 = "layout";
-var group36 = "Arrange";
+var id38 = "layout";
+var group38 = "Arrange";
 var memory4 = /* @__PURE__ */ new Map();
 var last9 = () => ({ ...LAYOUT_DEFAULTS, ...memory4.get("last") ?? {} });
 var MANY2 = "Select two or more shapes first";
 var NONE2 = "Select the shapes to lay out first";
 var LOCKED = "Those shapes are locked";
 var WHEN = { min: 2 };
-function commands36(env) {
+function commands38(env) {
   const run = async ({ label, kind, direction, ask: ask2 }) => {
     const editor = env.need();
     if (!editor) return;
@@ -97826,10 +101193,10 @@ function commands36(env) {
 var lines_exports = {};
 __export(lines_exports, {
   ARC_KEY: () => ARC_KEY,
-  commands: () => commands37,
-  group: () => group37,
-  id: () => id37,
-  setup: () => setup27
+  commands: () => commands39,
+  group: () => group39,
+  id: () => id39,
+  setup: () => setup29
 });
 
 // src/model/polygon-tools.js
@@ -97934,22 +101301,22 @@ function makeVertices(tol) {
       for (let dj = -1; dj <= 1; dj++) {
         const list3 = cells.get(cellKey(ci + di, cj + dj));
         if (!list3) continue;
-        for (const id62 of list3) {
-          if (Math.abs(pts[id62][0] - x) <= tol && Math.abs(pts[id62][1] - y) <= tol) return id62;
+        for (const id64 of list3) {
+          if (Math.abs(pts[id64][0] - x) <= tol && Math.abs(pts[id64][1] - y) <= tol) return id64;
         }
       }
     }
-    const id61 = pts.length;
+    const id63 = pts.length;
     pts.push([x, y]);
     const key = cellKey(ci, cj);
     const list2 = cells.get(key);
-    if (list2) list2.push(id61);
-    else cells.set(key, [id61]);
-    return id61;
+    if (list2) list2.push(id63);
+    else cells.set(key, [id63]);
+    return id63;
   };
   return { pts, add };
 }
-function boundsOf8(regions) {
+function boundsOf9(regions) {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -97971,7 +101338,7 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
   const copy2 = (rings2) => rings2.map((r) => r.map((p) => [p[0], p[1]]));
   if (!A.length) return op === "union" || op === "xor" ? copy2(B) : [];
   if (!B.length) return op === "intersect" ? [] : copy2(A);
-  const all = boundsOf8([A, B]);
+  const all = boundsOf9([A, B]);
   const diag = Math.hypot(all.maxX - all.minX, all.maxY - all.minY);
   const tol = 1e-9 * Math.max(diag, 1);
   const verts = makeVertices(tol);
@@ -97982,9 +101349,9 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
     for (const ring of rings2) {
       const ids = [];
       for (const p of ring) {
-        const id61 = verts.add(p[0], p[1]);
-        seen[src].add(id61);
-        if (!ids.length || ids[ids.length - 1] !== id61) ids.push(id61);
+        const id63 = verts.add(p[0], p[1]);
+        seen[src].add(id63);
+        if (!ids.length || ids[ids.length - 1] !== id63) ids.push(id63);
       }
       while (ids.length > 1 && ids[0] === ids[ids.length - 1]) ids.pop();
       for (let i = 0; i < ids.length; i++) {
@@ -97996,7 +101363,7 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
   };
   addRegion(A, 0);
   addRegion(B, 1);
-  for (const id61 of seen[0]) if (seen[1].has(id61)) special.add(id61);
+  for (const id63 of seen[0]) if (seen[1].has(id63)) special.add(id63);
   const split = (seg, t, v) => {
     (seg.splits ?? (seg.splits = [])).push({ t, v });
     special.add(v);
@@ -98096,8 +101463,8 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
     if (slot) slot.push(e);
     else shared2.set(key, [e]);
   }
-  const bA = boundsOf8([A]);
-  const bB = boundsOf8([B]);
+  const bA = boundsOf9([A]);
+  const bB = boundsOf9([B]);
   const inside2 = (p, other, b) => {
     if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minY || p[1] > b.maxY) return false;
     return pointInRegion(p, other);
@@ -98105,8 +101472,8 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
   let prev = null;
   for (const e of edges) {
     const key = Math.min(e.u, e.v) * nv + Math.max(e.u, e.v);
-    const group61 = shared2.get(key);
-    const mate = group61.find((o) => o !== e && o.src !== e.src);
+    const group63 = shared2.get(key);
+    const mate = group63.find((o) => o !== e && o.src !== e.src);
     if (mate) {
       const same3 = mate.u === e.u;
       if (e.src === 1) continue;
@@ -98180,7 +101547,7 @@ function clipRegions(regionA, regionB, op, { minArea = 1e-9 } = {}) {
       cur = best.v;
     }
     if (cur !== first.u) continue;
-    const ring = cleanRing(ids.map((id61) => [pts[id61][0], pts[id61][1]]), tol);
+    const ring = cleanRing(ids.map((id63) => [pts[id63][0], pts[id63][1]]), tol);
     if (ring.length >= 3 && Math.abs(signedArea(ring)) >= minArea) rings.push(ring);
   }
   return rings;
@@ -98492,9 +101859,9 @@ function arcOf(el) {
   let stored = el.customData?.[ARC_KEY];
   let d = normalArc(stored);
   if (!d) {
-    const pie = el.customData?.plexus?.pie;
-    if (!pie) return null;
-    d = normalArc({ kind: "pie", cx: pie.cx, cy: pie.cy, rx: pie.rx, ry: pie.ry, startDeg: pie.start, sweepDeg: pie.sweep, rot: pie.rot ?? 0 });
+    const pie2 = el.customData?.plexus?.pie;
+    if (!pie2) return null;
+    d = normalArc({ kind: "pie", cx: pie2.cx, cy: pie2.cy, rx: pie2.rx, ry: pie2.ry, startDeg: pie2.start, sweepDeg: pie2.sweep, rot: pie2.rot ?? 0 });
     if (!d) return null;
     stored = { box: arcBox(arcAbsPoints(d)) };
   }
@@ -98552,8 +101919,8 @@ function arcFromPiece(ellipse, piecePoints, closed = true) {
 }
 
 // src/packs/lines.js
-var id37 = "lines";
-var group37 = "Lines";
+var id39 = "lines";
+var group39 = "Lines";
 var last10 = /* @__PURE__ */ new Map();
 var selectOpts = { groups: true, boundText: true };
 var live4 = (el) => el && !el.locked && !el.isDeleted;
@@ -98576,7 +101943,7 @@ var tagArc = (el, desc) => {
   const patch = arcPatch(el, desc);
   return patch ? { ...el, customData: patch.customData } : el;
 };
-function commands37(env) {
+function commands39(env) {
   return [
     {
       id: "shape-to-line",
@@ -98816,7 +102183,7 @@ function commands37(env) {
         }
         const made = pieWedge(source, start, sweep, { newId: env.newId });
         if (!made) return env.toast("That ellipse has no size");
-        const wedge = tagArc(made, {
+        const wedge2 = tagArc(made, {
           kind: "pie",
           cx: source.x + source.width / 2,
           cy: source.y + source.height / 2,
@@ -98826,8 +102193,8 @@ function commands37(env) {
           sweepDeg: sweep,
           rot: Number.isFinite(source.angle) ? source.angle : 0
         });
-        if (ellipse) write(env, editor, "Pie wedge", { replaced: replaceMap([[ellipse, [wedge]]]), select: [wedge.id] });
-        else env.insert(editor, "Pie wedge", [wedge]);
+        if (ellipse) write(env, editor, "Pie wedge", { replaced: replaceMap([[ellipse, [wedge2]]]), select: [wedge2.id] });
+        else env.insert(editor, "Pie wedge", [wedge2]);
         return void 0;
       }
     },
@@ -98870,7 +102237,7 @@ function commands37(env) {
   ];
 }
 var HANDLE_PX = 12;
-var SVG_NS6 = "http://www.w3.org/2000/svg";
+var SVG_NS8 = "http://www.w3.org/2000/svg";
 var viewState = (ed) => {
   const st = ed.app?.state ?? {};
   const rect = ed.el?.getBoundingClientRect?.();
@@ -98879,14 +102246,14 @@ var viewState = (ed) => {
 function selectedArc(env, ed) {
   const st = ed.app?.state ?? {};
   if (st.editingTextElement || st.editingLinearElement || st.newElement || st.multiElement || st.selectedElementsAreBeingDragged) return null;
-  const ids = Object.keys(st.selectedElementIds ?? {}).filter((id61) => st.selectedElementIds[id61]);
+  const ids = Object.keys(st.selectedElementIds ?? {}).filter((id63) => st.selectedElementIds[id63]);
   if (ids.length !== 1) return null;
   const el = env.live(ed.app).find((x) => x.id === ids[0]);
   if (!el || el.locked) return null;
   const desc = arcOf(el);
   return desc ? { el, desc } : null;
 }
-function setup27(env) {
+function setup29(env) {
   const doc = env.doc;
   const win = env.win ?? globalThis;
   if (!doc?.createElement) return () => {
@@ -98911,11 +102278,11 @@ function setup27(env) {
     if (layer) return layer;
     const root = doc.createElement("div");
     root.className = "plexus-portal plexus-arc-handles";
-    const svg = doc.createElementNS?.(SVG_NS6, "svg");
+    const svg = doc.createElementNS?.(SVG_NS8, "svg");
     let path = null;
     if (svg) {
       svg.setAttribute("class", "plexus-arc-preview");
-      path = doc.createElementNS(SVG_NS6, "polyline");
+      path = doc.createElementNS(SVG_NS8, "polyline");
       svg.appendChild(path);
       root.appendChild(svg);
     }
@@ -99068,10 +102435,10 @@ function setup27(env) {
 // src/packs/linkcopy.js
 var linkcopy_exports = {};
 __export(linkcopy_exports, {
-  commands: () => commands38,
-  group: () => group38,
-  id: () => id38,
-  setup: () => setup28
+  commands: () => commands40,
+  group: () => group40,
+  id: () => id40,
+  setup: () => setup30
 });
 
 // src/model/link-copy.js
@@ -99225,19 +102592,19 @@ function chooserItems(links, hops = []) {
   const lookup2 = /* @__PURE__ */ new Map();
   const listed = /* @__PURE__ */ new Set();
   (Array.isArray(links) ? links : []).forEach((item, i) => {
-    const id61 = `l${i}`;
-    lookup2.set(id61, item);
+    const id63 = `l${i}`;
+    lookup2.set(id63, item);
     if (item.title) listed.add(item.title.toLowerCase());
-    items.push({ id: id61, label: item.kind === "url" ? item.url : item.ref });
+    items.push({ id: id63, label: item.kind === "url" ? item.url : item.ref });
   });
   let n = 0;
   for (const raw of Array.isArray(hops) ? hops : []) {
     const title = String(raw ?? "").trim();
     if (!title || listed.has(title.toLowerCase())) continue;
     listed.add(title.toLowerCase());
-    const id61 = `h${n++}`;
-    lookup2.set(id61, { kind: "page", title, ref: `[[${title}]]`, source: "hop" });
-    items.push({ id: id61, label: `Linked from there: [[${title}]]` });
+    const id63 = `h${n++}`;
+    lookup2.set(id63, { kind: "page", title, ref: `[[${title}]]`, source: "hop" });
+    items.push({ id: id63, label: `Linked from there: [[${title}]]` });
     if (n >= HOP_CAP) break;
   }
   return { items, lookup: lookup2 };
@@ -99327,8 +102694,8 @@ async function storeRelation(env, drawingUid, title, name) {
 }
 
 // src/packs/linkcopy.js
-var id38 = "linkcopy";
-var group38 = "Links";
+var id40 = "linkcopy";
+var group40 = "Links";
 var CANVAS9 = "canvas.excalidraw__canvas.interactive";
 var PRESS_MS = 500;
 var PRESS_SLOP_PX = 10;
@@ -99347,8 +102714,8 @@ var onCanvas7 = (target) => {
     return false;
   }
 };
-function commands38(env) {
-  const stateOf3 = (ed) => {
+function commands40(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
@@ -99478,7 +102845,7 @@ function commands38(env) {
     { id: "link-details", label: "Link details…", keywords: ["edit link", "remove link", "target", "alias", "relation"], when: { min: 1 }, hint: "Shows, edits or removes the link on a shape", run: details }
   ];
 }
-function setup28(env) {
+function setup30(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -99623,13 +102990,13 @@ function setup28(env) {
 var linkmarks_exports = {};
 __export(linkmarks_exports, {
   attachLocalFile: () => attachLocalFile,
-  commands: () => commands39,
-  group: () => group39,
-  id: () => id39,
+  commands: () => commands41,
+  group: () => group41,
+  id: () => id41,
   localFileInfo: () => localFileInfo,
   openMark: () => openMark,
   placeholderPatch: () => placeholderPatch,
-  setup: () => setup29
+  setup: () => setup31
 });
 
 // src/view/link-glyphs.js
@@ -99643,7 +103010,7 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
   let boxKey = "";
   let mounted = false;
   let dead2 = false;
-  const make = (id61) => {
+  const make = (id63) => {
     const node = doc.createElement("button");
     node.type = "button";
     node.setAttribute?.("tabindex", "-1");
@@ -99651,7 +103018,7 @@ function createGlyphLayer({ doc, zIndex = 100001, onOpen } = {}) {
       e?.preventDefault?.();
       e?.stopPropagation?.();
       try {
-        onOpen?.(id61, { sidebar: !!e?.shiftKey });
+        onOpen?.(id63, { sidebar: !!e?.shiftKey });
       } catch (error) {
         console.warn("[plexus] link mark failed", error);
       }
@@ -99724,9 +103091,9 @@ Click to copy` : "Copy link";
         const want = inHole({ left: left2, top, right: left2 + GLYPH_SIZE, bottom: top + GLYPH_SIZE }, holes) ? "hidden" : "";
         if (entry.node.style.visibility !== want) entry.node.style.visibility = want;
       }
-      for (const [id61, entry] of [...nodes]) {
-        if (keep.has(id61)) continue;
-        nodes.delete(id61);
+      for (const [id63, entry] of [...nodes]) {
+        if (keep.has(id63)) continue;
+        nodes.delete(id63);
         entry.node.remove();
       }
     },
@@ -99946,7 +103313,7 @@ function installTextLinks({
   measure: measure3,
   now = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
-  caf = (id61) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id61),
+  caf = (id63) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id63),
   compassOn = () => false,
   openCompass,
   getMods = () => void 0
@@ -100055,7 +103422,7 @@ function installTextLinks({
       return `((${uid}))`;
     }
   }
-  const labelOf2 = (t) => tokenLabel(t, blockLabel);
+  const labelOf3 = (t) => tokenLabel(t, blockLabel);
   function closeChooser(refocus2 = true) {
     const c = chooser;
     if (!c) return;
@@ -100085,9 +103452,9 @@ function installTextLinks({
         r.style.backgroundColor = k === i ? "rgb(213, 218, 223)" : "";
       });
     };
-    const choose = (token2, { shift: shift2 = false, compass = false } = {}) => {
+    const choose = (token2, { shift: shift3 = false, compass = false } = {}) => {
       closeChooser(false);
-      go(token2, compass ? { action: "compass" } : { shiftKey: !!shift2 });
+      go(token2, compass ? { action: "compass" } : { shiftKey: !!shift3 });
     };
     chooserRows(tokens2, { compass: compassWanted() }).forEach((rowModel, k) => {
       const token2 = rowModel.token;
@@ -100098,7 +103465,7 @@ function installTextLinks({
       row.style.borderRadius = "2px";
       const inner2 = doc.createElement("div");
       inner2.className = "rm-autocomplete-result";
-      inner2.textContent = labelOf2(token2);
+      inner2.textContent = labelOf3(token2);
       row.append(inner2);
       if (rowModel.compass) {
         const button = doc.createElement("button");
@@ -100124,10 +103491,10 @@ function installTextLinks({
       rows2.push(row);
     });
     root.append(scroll);
-    const stop2 = (ev) => ev.stopPropagation();
-    root.addEventListener("keyup", stop2);
-    root.addEventListener("keypress", stop2);
-    root.addEventListener("pointerdown", stop2);
+    const stop3 = (ev) => ev.stopPropagation();
+    root.addEventListener("keyup", stop3);
+    root.addEventListener("keypress", stop3);
+    root.addEventListener("pointerdown", stop3);
     root.addEventListener("mousedown", (ev) => {
       ev.preventDefault?.();
       ev.stopPropagation();
@@ -100615,15 +103982,15 @@ function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
 }
 
 // src/packs/linkmarks.js
-var id39 = "linkmarks";
-var group39 = "Links";
-var OVERLAY_KEYS2 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
-var controllers9 = /* @__PURE__ */ new WeakMap();
-function controller8(env) {
-  let ctl = controllers9.get(env);
+var id41 = "linkmarks";
+var group41 = "Links";
+var OVERLAY_KEYS4 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
+var controllers10 = /* @__PURE__ */ new WeakMap();
+function controller9(env) {
+  let ctl = controllers10.get(env);
   if (!ctl) {
     ctl = { override: null, refresh: null };
-    controllers9.set(env, ctl);
+    controllers10.set(env, ctl);
   }
   return ctl;
 }
@@ -100767,12 +104134,12 @@ function openMark(env, ref, { sidebar = false } = {}) {
   else env.toast("Could not open that link", { kind: "error" });
   return false;
 }
-function setup29(env) {
+function setup31(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
   };
-  const ctl = controller8(env);
+  const ctl = controller9(env);
   let ed = null;
   let offScene = null;
   let offScroll = null;
@@ -100858,7 +104225,7 @@ function setup29(env) {
     if (!layer) layer = createGlyphLayer({ doc, onOpen: open7 });
     layer.update(areaOf(state), spots, () => uiHoles(doc, ed.el?.closest?.(".excalidraw") ?? ed.el ?? null));
     decorate();
-    layer.setHidden(OVERLAY_KEYS2.some((k) => !!state[k]) || !!state.zenModeEnabled);
+    layer.setHidden(OVERLAY_KEYS4.some((k) => !!state[k]) || !!state.zenModeEnabled);
   };
   const schedule = () => {
     if (raf != null || !ed) return;
@@ -100935,7 +104302,7 @@ function setup29(env) {
     ctl.refresh = null;
   };
 }
-function commands39(env) {
+function commands41(env) {
   return [
     {
       id: "toggle",
@@ -100944,7 +104311,7 @@ function commands39(env) {
       when: "any",
       hint: "Shows or hides the mark beside shapes that link",
       run: () => {
-        const ctl = controller8(env);
+        const ctl = controller9(env);
         ctl.override = !enabled(env, ctl);
         ctl.refresh?.();
         env.toast(ctl.override ? "Link marks on" : "Link marks off");
@@ -100973,9 +104340,9 @@ function commands39(env) {
 // src/packs/links.js
 var links_exports = {};
 __export(links_exports, {
-  commands: () => commands40,
-  group: () => group40,
-  id: () => id40,
+  commands: () => commands42,
+  group: () => group42,
+  id: () => id42,
   preferShape: () => preferShape
 });
 
@@ -100983,12 +104350,12 @@ __export(links_exports, {
 var USES_CAP = 200;
 var text = (value) => typeof value === "string" ? value : "";
 var internal = (string) => text(string).trimStart().startsWith("{{[[plexus-");
-function targetsFor(selection, { elements = [], regions = [], backOf: backOf2 = null, drawingUid = "", regionUid = null, labelOf: labelOf2 = null } = {}) {
+function targetsFor(selection, { elements = [], regions = [], backOf: backOf2 = null, drawingUid = "", regionUid = null, labelOf: labelOf3 = null } = {}) {
   const rows2 = (Array.isArray(regions) ? regions : []).filter((r) => r?.uid && r.region?.supported);
   const labelRegion = (row) => {
     let label = "";
     try {
-      label = text(labelOf2?.(row));
+      label = text(labelOf3?.(row));
     } catch {
       label = "";
     }
@@ -101050,24 +104417,24 @@ function groupUses(rows2, { targets = [], cap = USES_CAP } = {}) {
   const num40 = (v) => Number.isFinite(v) ? v : 0;
   kept.sort((a, b) => order.get(a.target) - order.get(b.target) || text(a.pageTitle).localeCompare(text(b.pageTitle)) || num40(a.order) - num40(b.order) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
   const limit = Number.isFinite(cap) && cap > 0 ? cap : USES_CAP;
-  const capped = kept.length > limit;
-  const cut5 = capped ? kept.slice(0, limit) : kept;
+  const capped2 = kept.length > limit;
+  const cut5 = capped2 ? kept.slice(0, limit) : kept;
   const groups = [];
   for (const row of cut5) {
-    let group61 = groups[groups.length - 1];
-    if (!group61 || group61.target.uid !== row.target) {
-      group61 = { target: targets[order.get(row.target)], count: 0, pages: [] };
-      groups.push(group61);
+    let group63 = groups[groups.length - 1];
+    if (!group63 || group63.target.uid !== row.target) {
+      group63 = { target: targets[order.get(row.target)], count: 0, pages: [] };
+      groups.push(group63);
     }
-    let page = group61.pages[group61.pages.length - 1];
+    let page = group63.pages[group63.pages.length - 1];
     if (!page || page.pageTitle !== text(row.pageTitle)) {
       page = { pageTitle: text(row.pageTitle), rows: [] };
-      group61.pages.push(page);
+      group63.pages.push(page);
     }
     page.rows.push(row);
-    group61.count += 1;
+    group63.count += 1;
   }
-  return { groups, total: new Set(cut5.map((r) => r.uid)).size, capped };
+  return { groups, total: new Set(cut5.map((r) => r.uid)).size, capped: capped2 };
 }
 
 // src/view/where-used.js
@@ -101100,13 +104467,13 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
   scroll.className = "rm-autocomplete__results-scroll";
   main.append(head2, scroll);
   root.append(main);
-  const stop2 = (e) => e.stopPropagation?.();
-  root.addEventListener("pointerdown", stop2);
+  const stop3 = (e) => e.stopPropagation?.();
+  root.addEventListener("pointerdown", stop3);
   root.addEventListener("mousedown", (e) => {
     e.preventDefault?.();
-    stop2(e);
+    stop3(e);
   });
-  root.addEventListener("click", stop2);
+  root.addEventListener("click", stop3);
   function close2() {
     if (dead2) return;
     dead2 = true;
@@ -101137,12 +104504,12 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
     empty.textContent = "Not referenced anywhere yet";
     scroll.append(empty);
   }
-  for (const group61 of groups) {
+  for (const group63 of groups) {
     const label = doc.createElement("div");
     label.className = "plexus-picker-header plexus-whereused-group";
-    label.textContent = `${group61.target?.label ?? "Region"} (${group61.count})`;
+    label.textContent = `${group63.target?.label ?? "Region"} (${group63.count})`;
     scroll.append(label);
-    for (const page of group61.pages) {
+    for (const page of group63.pages) {
       const title = doc.createElement("div");
       title.className = "plexus-whereused-page";
       title.textContent = page.pageTitle;
@@ -101154,9 +104521,9 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
         btn.setAttribute("data-uid", row.uid);
         const body = doc.createElement("span");
         body.className = "plexus-whereused-text";
-        body.textContent = cut4(plain3(row.string, row.refs, group61.target), TEXT_MAX2) || "Empty block";
+        body.textContent = cut4(plain3(row.string, row.refs, group63.target), TEXT_MAX2) || "Empty block";
         btn.append(body);
-        const crumbs = (row.path ?? []).map((p) => cut4(plain3(p, row.refs, group61.target), CRUMB_MAX)).filter(Boolean);
+        const crumbs = (row.path ?? []).map((p) => cut4(plain3(p, row.refs, group63.target), CRUMB_MAX)).filter(Boolean);
         if (crumbs.length) {
           const trail = doc.createElement("span");
           trail.className = "plexus-whereused-crumbs";
@@ -101164,7 +104531,7 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
           btn.append(trail);
         }
         btn.addEventListener("click", (e) => {
-          stop2(e);
+          stop3(e);
           try {
             onOpen?.(row.uid, { sidebar: !e.shiftKey });
           } catch (error) {
@@ -101189,8 +104556,8 @@ function openWhereUsed({ doc, result, onOpen, container, zIndex = 0, onClose } =
 }
 
 // src/packs/links.js
-var id40 = "links";
-var group40 = "Links";
+var id42 = "links";
+var group42 = "Links";
 var CANVAS10 = "canvas.excalidraw__canvas.interactive";
 var last12 = /* @__PURE__ */ new Map();
 function preferShape(hits2) {
@@ -101201,15 +104568,15 @@ function preferShape(hits2) {
   const area6 = (el) => Math.abs((el.width || 0) * (el.height || 0));
   return pool.reduce((best, el) => area6(el) < area6(best) ? el : best, pool[0]);
 }
-function commands40(env) {
-  const stateOf3 = (ed) => {
+function commands42(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
       return {};
     }
   };
-  const plural21 = (n, one2, many2) => `${n} ${n === 1 ? one2 : many2}`;
+  const plural22 = (n, one2, many2) => `${n} ${n === 1 ? one2 : many2}`;
   const clipboardText2 = async () => {
     if (env.scripted?.()) return "";
     try {
@@ -101262,7 +104629,7 @@ function commands40(env) {
     if (!parsed) return env.toast(spec.bad(raw));
     if (parsed.link && spec.check && !spec.check(parsed)) return env.toast(spec.missing);
     last12.set(spec.key, raw.trim());
-    write2(ed, spec.title, found, parsed.link, (n) => `Linked ${plural21(n, "shape", "shapes")}`);
+    write2(ed, spec.title, found, parsed.link, (n) => `Linked ${plural22(n, "shape", "shapes")}`);
     const name = String(values.relation ?? "").trim();
     if (relation && name && parsed.title) env.toast(await storeRelation(env, ed.drawingUid, parsed.title, name));
   };
@@ -101309,7 +104676,7 @@ function commands40(env) {
     const picked = carriersByLink(env.live(ed.app), linked2);
     if (!picked.length) return env.toast(linked2 ? "No shapes with links" : "Every shape has a link");
     env.select(ed, picked.map((el) => el.id));
-    env.toast(plural21(picked.length, "shape selected", "shapes selected"));
+    env.toast(plural22(picked.length, "shape selected", "shapes selected"));
   };
   const pageKnown = (title) => {
     if (typeof env.host?.pageUidByTitle !== "function") return true;
@@ -101387,7 +104754,7 @@ function commands40(env) {
         for (const off of offs.splice(0)) off();
         resolve(value);
       };
-      const stop2 = (e) => {
+      const stop3 = (e) => {
         try {
           e.preventDefault?.();
           e.stopPropagation?.();
@@ -101404,7 +104771,7 @@ function commands40(env) {
       };
       const onDown = (e) => {
         if (!onCanvas9(e.target) || (e.button ?? 0) > 0) return;
-        stop2(e);
+        stop3(e);
         const cur = env.editor?.() ?? ed;
         const state = cur?.app?.state ?? {};
         const rect = e.target.getBoundingClientRect?.() ?? { left: 0, top: 0 };
@@ -101418,11 +104785,11 @@ function commands40(env) {
         finish3(hit.id);
       };
       const swallow4 = (e) => {
-        if (onCanvas9(e.target)) stop2(e);
+        if (onCanvas9(e.target)) stop3(e);
       };
       const onKey = (e) => {
         if (e.key === "Escape") {
-          stop2(e);
+          stop3(e);
           finish3(null);
         }
       };
@@ -101478,7 +104845,7 @@ function commands40(env) {
     if (!ed) return;
     const host = env.host;
     if (typeof host?.blocksReferencing !== "function") return env.toast("Could not read the graph", { kind: "error" });
-    const labelOf2 = (row) => {
+    const labelOf3 = (row) => {
       const src = host.labelSource?.(row.region.drawingUid) ?? { string: "", pageTitle: null };
       return regionLabel({
         kind: row.region.kind,
@@ -101496,7 +104863,7 @@ function commands40(env) {
         regions,
         drawingUid: ed.drawingUid,
         regionUid: env.selectedRegionUid?.() ?? null,
-        labelOf: labelOf2,
+        labelOf: labelOf3,
         backOf: (all, el) => backOf(all, el, { pull: (uid) => host.labelSource?.(uid) })
       });
       if (!list2.length) return env.toast("Nothing to look up");
@@ -101696,7 +105063,7 @@ function commands40(env) {
           "Remove links",
           { ...found, targets: found.targets.filter((el) => typeof el.link === "string" && el.link.trim()) },
           null,
-          (n) => `Removed ${plural21(n, "link", "links")}`
+          (n) => `Removed ${plural22(n, "link", "links")}`
         );
       }
     },
@@ -101719,7 +105086,7 @@ function commands40(env) {
         if (!lines.length) return env.toast("No links on the selection");
         try {
           await env.win.navigator.clipboard.writeText(lines.join("\n"));
-          env.toast(`Copied ${plural21(lines.length, "link", "links")}`);
+          env.toast(`Copied ${plural22(lines.length, "link", "links")}`);
         } catch (error) {
           console.warn("[plexus] copy links failed", error);
           env.toast("Could not copy to the clipboard", { kind: "error" });
@@ -101740,7 +105107,7 @@ function commands40(env) {
         const item = await env.pick({ title: "Links in this drawing", items: rows2.map((r) => ({ id: r.id, label: r.label })) });
         const hit = item && rows2.find((r) => r.id === item.id);
         if (!hit || !canCarry(hit.el)) return;
-        const patch = revealPatch(hit.el, stateOf3(ed));
+        const patch = revealPatch(hit.el, stateOf4(ed));
         if (patch) env.setAppState(ed, patch);
         env.select(ed, [hit.id]);
       }
@@ -101751,15 +105118,15 @@ function commands40(env) {
 // src/packs/markers.js
 var markers_exports = {};
 __export(markers_exports, {
-  commands: () => commands41,
-  group: () => group41,
-  id: () => id41
+  commands: () => commands43,
+  group: () => group43,
+  id: () => id43
 });
-var id41 = "markers";
-var group41 = "Frames";
+var id43 = "markers";
+var group43 = "Frames";
 var last13 = /* @__PURE__ */ new Map();
-function commands41(env) {
-  const stateOf3 = (ed) => {
+function commands43(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
@@ -101861,7 +105228,7 @@ function commands41(env) {
     const mode = values.mode === "shrink" ? "shrink" : "grow";
     let ratio = SCREEN_RATIOS[shape];
     if (shape === "screen") {
-      const s = stateOf3(ed);
+      const s = stateOf4(ed);
       ratio = Number(s.width) / Number(s.height);
       if (!(Number.isFinite(ratio) && ratio > 0)) return env.toast("The canvas has no size yet");
     }
@@ -101898,10 +105265,10 @@ function commands41(env) {
 // src/packs/mask.js
 var mask_exports = {};
 __export(mask_exports, {
-  commands: () => commands42,
+  commands: () => commands44,
   fetchFileIn: () => fetchFileIn,
-  group: () => group42,
-  id: () => id42,
+  group: () => group44,
+  id: () => id44,
   loadImageIn: () => loadImageIn,
   renderMaskIn: () => renderMaskIn2
 });
@@ -102103,8 +105470,8 @@ function unmaskedImage(image) {
 }
 
 // src/packs/mask.js
-var id42 = "mask";
-var group42 = "Images";
+var id44 = "mask";
+var group44 = "Images";
 var MASK_SHAPE_TYPES = ["rectangle", "ellipse", "diamond", "line", "freedraw"];
 var HINT3 = "Select one image and the shapes that cut it out";
 var UNREADABLE2 = "Could not read that image";
@@ -102191,7 +105558,7 @@ function renderMaskIn2(doc) {
     return canvas.toDataURL("image/png");
   };
 }
-function commands42(env, deps = {}) {
+function commands44(env, deps = {}) {
   const load = deps.load ?? ((dataURL) => loadImageIn(env.win)(dataURL));
   const render = deps.render ?? ((job2) => renderMaskIn2(env.doc)(job2));
   const fetchFile = deps.fetchFile ?? ((url) => fetchFileIn(env)(url));
@@ -102315,9 +105682,9 @@ function commands42(env, deps = {}) {
 var mermaid_exports = {};
 __export(mermaid_exports, {
   SOURCE_KEY: () => SOURCE_KEY,
-  commands: () => commands43,
-  group: () => group43,
-  id: () => id43,
+  commands: () => commands45,
+  group: () => group45,
+  id: () => id45,
   selectedSource: () => selectedSource,
   swapDiagram: () => swapDiagram
 });
@@ -102484,15 +105851,15 @@ function parseGantt(lines) {
     const tags = /* @__PURE__ */ new Set();
     while (items.length && GANTT_TAGS.has(items[0])) tags.add(items.shift());
     if (!items.length || items.every((s) => !s)) throw new MermaidError(n, "a start, an end or a duration after the colon");
-    let id61 = null;
+    let id63 = null;
     let start = "";
     let end = "";
     const looksDate = (s) => /^\d[\d\-/.: ]*$/.test(s) && !DURATION.test(s);
     const isStart = (s) => looksDate(s) || /^after\s+\S/i.test(s);
-    if (items.length >= 3) [id61, start, end] = items;
+    if (items.length >= 3) [id63, start, end] = items;
     else if (items.length === 2) {
       if (isStart(items[0])) [start, end] = items;
-      else [id61, end] = items;
+      else [id63, end] = items;
     } else [end] = items;
     if (start && !isStart(start)) throw new MermaidError(n, "a start date or `after <id>`");
     if (!(looksDate(end) || DURATION.test(end) || /^until\s+\S/i.test(end))) throw new MermaidError(n, "an end date or a duration such as 3d, 1w or 12h");
@@ -102502,7 +105869,7 @@ function parseGantt(lines) {
     }
     if (raws.length >= MAX_ITEMS2) throw new MermaidError(n, `at most ${MAX_ITEMS2} tasks`);
     cur.tasks.push(raws.length);
-    raws.push({ n, name, id: id61 || null, start, end, tags, section: sections2.length - 1 });
+    raws.push({ n, name, id: id63 || null, start, end, tags, section: sections2.length - 1 });
   }
   if (!raws.length) throw new MermaidError(0, "at least one task, like `Design : 2024-01-01, 5d`");
   const bad = (n, s) => new MermaidError(n, `a date like ${dateFormat} (got "${s}")`);
@@ -102714,25 +106081,25 @@ function parseState(lines) {
   const stack2 = [];
   let rootDir = "TB";
   const scope = () => stack2.length ? stack2[stack2.length - 1] : "";
-  const ensure = (id61, init = {}) => {
-    let node = nodes.get(id61);
+  const ensure = (id63, init = {}) => {
+    let node = nodes.get(id63);
     if (!node) {
       if (nodes.size >= MAX_ITEMS2) throw new MermaidError(0, `at most ${MAX_ITEMS2} states`);
-      node = { id: id61, label: id61, desc: [], kind: "state", parent: scope(), composite: false, dir: "TB" };
-      nodes.set(id61, node);
+      node = { id: id63, label: id63, desc: [], kind: "state", parent: scope(), composite: false, dir: "TB" };
+      nodes.set(id63, node);
     }
     Object.assign(node, init);
     return node;
   };
   const endpoint = (raw, role) => {
     if (raw === "[*]") {
-      const id62 = `[*]:${role}:${scope()}`;
-      ensure(id62, { kind: role, label: "" });
-      return id62;
+      const id64 = `[*]:${role}:${scope()}`;
+      ensure(id64, { kind: role, label: "" });
+      return id64;
     }
-    const id61 = raw.replace(/:::\w+$/, "");
-    ensure(id61);
-    return id61;
+    const id63 = raw.replace(/:::\w+$/, "");
+    ensure(id63);
+    return id63;
   };
   let pendingNote = null;
   for (const { n, text: text2 } of lines.slice(1)) {
@@ -102866,8 +106233,8 @@ function mindmapToMermaid(root) {
   };
   const visit = (node, depth) => {
     const t = label(node.text);
-    const id61 = `n${n++}`;
-    const body = node.shape === "ellipse" ? `${id61}((${t}))` : node.shape === "diamond" ? `${id61}{{${t}}}` : `${id61}[${t}]`;
+    const id63 = `n${n++}`;
+    const body = node.shape === "ellipse" ? `${id63}((${t}))` : node.shape === "diamond" ? `${id63}{{${t}}}` : `${id63}[${t}]`;
     out.push(`${"  ".repeat(depth + 1)}${body}`);
     for (const c of node.children) visit(c, depth + 1);
   };
@@ -102889,9 +106256,9 @@ function parseMermaid(text2) {
 }
 
 // src/model/mermaid-draw.js
-var INK4 = "#1e1e1e";
-var MUTED4 = "#868e96";
-var GRID2 = "#e9ecef";
+var INK3 = "#1e1e1e";
+var MUTED3 = "#868e96";
+var GRID = "#e9ecef";
 var LH2 = 1.25;
 var LIGHT2 = ["#d0ebff", "#ffe8cc", "#d3f9d8", "#ffc9c9", "#e5dbff", "#c5f6fa", "#fcc2d7", "#e9ecef"];
 var isNum11 = Number.isFinite;
@@ -102907,10 +106274,10 @@ function kit({ newId, measure: measure3 }) {
   };
   const textW = (str6, fs) => Math.ceil(Math.max(0, ...String(str6).split("\n").map((l) => widthOf2(l, fs))));
   const textH = (str6, fs) => String(str6).split("\n").length * fs * LH2;
-  const base3 = { strokeWidth: 1, roughness: 0, fillStyle: "solid", backgroundColor: "transparent", strokeColor: INK4 };
+  const base3 = { strokeWidth: 1, roughness: 0, fillStyle: "solid", backgroundColor: "transparent", strokeColor: INK3 };
   const mk = (type, props) => newElement(type, { ...base3, ...props }, { newId });
   const gid = () => [String(newId())];
-  const text2 = (x, y, str6, { fs = 14, color = INK4, anchor = "left", valign = "top", g = [], ...extra } = {}) => {
+  const text2 = (x, y, str6, { fs = 14, color = INK3, anchor = "left", valign = "top", g = [], ...extra } = {}) => {
     const s = String(str6);
     const w = textW(s, fs);
     const h = textH(s, fs);
@@ -102918,9 +106285,9 @@ function kit({ newId, measure: measure3 }) {
     const py = valign === "middle" ? y - h / 2 : valign === "bottom" ? y - h : y;
     return mk("text", { x: px3, y: py, width: w, height: h, text: s, originalText: s, fontSize: fs, strokeColor: color, textAlign: anchor, groupIds: g, ...extra });
   };
-  const shape = (type, x, y, w, h, { g = [], round: round7 = false, ...extra } = {}) => mk(type, { x, y, width: w, height: h, groupIds: g, ...type === "rectangle" ? { roundness: round7 ? { type: 3 } : null } : {}, ...extra });
-  const box2 = (x, y, w, h, label, { type = "rectangle", fs = 14, fill = "transparent", stroke = INK4, color = INK4, round: round7 = true, dashed = false, g = [], width = 1 } = {}) => {
-    const s = shape(type, x, y, w, h, { g, round: round7, backgroundColor: fill, strokeColor: stroke, strokeWidth: width, strokeStyle: dashed ? "dashed" : "solid" });
+  const shape = (type, x, y, w, h, { g = [], round: round8 = false, ...extra } = {}) => mk(type, { x, y, width: w, height: h, groupIds: g, ...type === "rectangle" ? { roundness: round8 ? { type: 3 } : null } : {}, ...extra });
+  const box2 = (x, y, w, h, label, { type = "rectangle", fs = 14, fill = "transparent", stroke = INK3, color = INK3, round: round8 = true, dashed = false, g = [], width = 1 } = {}) => {
+    const s = shape(type, x, y, w, h, { g, round: round8, backgroundColor: fill, strokeColor: stroke, strokeWidth: width, strokeStyle: dashed ? "dashed" : "solid" });
     const tw = textW(label, fs);
     const th = textH(label, fs);
     const t = mk("text", {
@@ -102940,7 +106307,7 @@ function kit({ newId, measure: measure3 }) {
     s.boundElements = [{ id: t.id, type: "text" }];
     return { shape: s, text: t, list: [s, t] };
   };
-  const poly = (type, abs, { g = [], dashed = false, color = INK4, width = 1, startArrowhead = null, endArrowhead = "arrow", ...extra } = {}) => {
+  const poly = (type, abs, { g = [], dashed = false, color = INK3, width = 1, startArrowhead = null, endArrowhead = "arrow", ...extra } = {}) => {
     const [x0, y0] = abs[0];
     return mk(type, {
       x: x0,
@@ -103032,15 +106399,15 @@ var unit2 = (from, to) => {
 };
 function frameAround(elements, name, newId, pad3 = 40) {
   const b = boundsOf7(elements);
-  const id61 = String(newId());
+  const id63 = String(newId());
   const frame2 = {
-    ...baseElement(id61, "frame", b.minX - pad3, b.minY - pad3, b.width + 2 * pad3, b.height + 2 * pad3),
+    ...baseElement(id63, "frame", b.minX - pad3, b.minY - pad3, b.width + 2 * pad3, b.height + 2 * pad3),
     name,
     strokeColor: "#bbb",
     strokeWidth: 2,
     roughness: 0
   };
-  return { elements: [...elements.map((el) => ({ ...el, frameId: id61 })), frame2], frameId: id61 };
+  return { elements: [...elements.map((el) => ({ ...el, frameId: id63 })), frame2], frameId: id63 };
 }
 function layered(nodes, edges, { dir = "TB", gapNode = 40, gapRank = 60 } = {}) {
   const n = nodes.length;
@@ -103189,7 +106556,7 @@ var STEPS = [
   { months: 24 },
   { months: 60 }
 ];
-var pad2 = (v) => String(v).padStart(2, "0");
+var pad23 = (v) => String(v).padStart(2, "0");
 function ticksFor(tmin, tmax, step) {
   const out = [];
   if (step.ms) {
@@ -103217,7 +106584,7 @@ function ticksFor(tmin, tmax, step) {
 function tickLabel(t, step, longSpan) {
   const d = new Date(t);
   if (step.months) return step.months >= 12 ? String(d.getUTCFullYear()) : `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-  if (step.ms < 864e5) return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+  if (step.ms < 864e5) return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${pad23(d.getUTCHours())}:${pad23(d.getUTCMinutes())}`;
   return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}${longSpan ? ` ${d.getUTCFullYear()}` : ""}`;
 }
 function statusStyle(t) {
@@ -103283,13 +106650,13 @@ function drawGantt(p, k) {
     const y = axisH + sec.tasks[0] * ROW;
     const band = k.shape("rectangle", 0, y, totalW, sec.tasks.length * ROW, { g, backgroundColor: si % 2 ? "#f8f9fa" : "#f1f3f5", strokeColor: "transparent" });
     els.push(band);
-    if (sec.name) els.push(k.text(10, y + sec.tasks.length * ROW / 2, sec.name, { fs: FS, color: MUTED4, valign: "middle", g }));
+    if (sec.name) els.push(k.text(10, y + sec.tasks.length * ROW / 2, sec.name, { fs: FS, color: MUTED3, valign: "middle", g }));
   });
   for (const t of chosen.ticks) {
     const g = k.gid();
     const x = xOf(t);
-    els.push(k.text(x, 2, tickLabel(t, chosen.step, longSpan), { fs: 12, color: MUTED4, anchor: "center", g }));
-    els.push(k.line([[x, 20], [x, bottom]], { color: GRID2, g }));
+    els.push(k.text(x, 2, tickLabel(t, chosen.step, longSpan), { fs: 12, color: MUTED3, anchor: "center", g }));
+    els.push(k.line([[x, 20], [x, bottom]], { color: GRID, g }));
   }
   els.push(k.line([[x0, axisH], [totalW, axisH]], { color: "#adb5bd" }));
   tasks.forEach((t, i) => {
@@ -103313,7 +106680,7 @@ function drawTimeline(p, k) {
   const named = p.sections.some((s) => s.name);
   const periods = [];
   p.sections.forEach((sec, si) => sec.periods.forEach((per) => periods.push({ ...per, si })));
-  const colorOf = (per, i) => (named ? per.si : i) % PALETTE.length;
+  const colorOf2 = (per, i) => (named ? per.si : i) % PALETTE.length;
   let colW = 110;
   const metrics = periods.map((per) => {
     const head2 = k.fit(per.label, FS, "rectangle", 0, 36);
@@ -103342,7 +106709,7 @@ function drawTimeline(p, k) {
   els.push(k.arrow([[-16, periodsY + headH / 2], [totalW + 28, periodsY + headH / 2]], { color: "#adb5bd", width: 2 }));
   periods.forEach((per, i) => {
     const g = k.gid();
-    const c = colorOf(per, i);
+    const c = colorOf2(per, i);
     const m = metrics[i];
     const cx = xs[i] + colW / 2;
     const evTop = periodsY + headH + 28;
@@ -103377,18 +106744,18 @@ function drawQuadrant(p, k) {
     const [cx, cy] = cells[i];
     els.push(k.shape("rectangle", cx, cy, half2, h / 2, { g: g2, backgroundColor: QFILL[i], strokeColor: "#adb5bd" }));
     if (label) {
-      const t = k.text(cx + half2 / 2, cy + 10, label, { fs: 15, color: MUTED4, anchor: "center", g: g2 });
+      const t = k.text(cx + half2 / 2, cy + 10, label, { fs: 15, color: MUTED3, anchor: "center", g: g2 });
       els.push(t);
       obstacles.push({ x: t.x, y: t.y, w: t.width, h: t.height });
     }
   });
   const g = k.gid();
-  els.push(k.arrow([[-14, h], [-14, 0]], { color: MUTED4, g }));
-  els.push(k.arrow([[0, h + 14], [S, h + 14]], { color: MUTED4, g }));
-  if (p.yAxis[0]) els.push(k.text(-24, h, p.yAxis[0], { fs: FS, color: MUTED4, anchor: "right", valign: "bottom", g }));
-  if (p.yAxis[1]) els.push(k.text(-24, 0, p.yAxis[1], { fs: FS, color: MUTED4, anchor: "right", valign: "top", g }));
-  if (xl) els.push(k.text(0, h + 22, xl, { fs: FS, color: MUTED4, anchor: "left", g }));
-  if (xh) els.push(k.text(S, h + 22, xh, { fs: FS, color: MUTED4, anchor: "right", g }));
+  els.push(k.arrow([[-14, h], [-14, 0]], { color: MUTED3, g }));
+  els.push(k.arrow([[0, h + 14], [S, h + 14]], { color: MUTED3, g }));
+  if (p.yAxis[0]) els.push(k.text(-24, h, p.yAxis[0], { fs: FS, color: MUTED3, anchor: "right", valign: "bottom", g }));
+  if (p.yAxis[1]) els.push(k.text(-24, 0, p.yAxis[1], { fs: FS, color: MUTED3, anchor: "right", valign: "top", g }));
+  if (xl) els.push(k.text(0, h + 22, xl, { fs: FS, color: MUTED3, anchor: "left", g }));
+  if (xh) els.push(k.text(S, h + 22, xh, { fs: FS, color: MUTED3, anchor: "right", g }));
   const R = 6;
   const dots = p.points.map((pt2) => ({ ...pt2, cx: pt2.x * S, cy: (1 - pt2.y) * h }));
   const dotBoxes = dots.map((d) => ({ x: d.cx - R - 2, y: d.cy - R - 2, w: 2 * R + 4, h: 2 * R + 4 }));
@@ -103469,12 +106836,12 @@ function drawEr(p, k) {
     const bodyH = e.attrs.length ? e.attrs.length * FS * LH2 + 16 : 0;
     metrics.set(e.name, { title, cols, widths, w, h: HEAD + bodyH, c: i % LIGHT2.length });
   });
-  const labelOf2 = (r) => r.label;
+  const labelOf3 = (r) => r.label;
   const edges = p.rels.map((r) => ({
     from: r.a,
     to: r.b,
-    labelW: labelOf2(r) ? k.textW(labelOf2(r), 13) : 0,
-    labelH: labelOf2(r) ? k.textH(labelOf2(r), 13) : 0
+    labelW: labelOf3(r) ? k.textW(labelOf3(r), 13) : 0,
+    labelH: labelOf3(r) ? k.textH(labelOf3(r), 13) : 0
   }));
   const nodes = p.entities.map((e) => ({ id: e.name, w: metrics.get(e.name).w, h: metrics.get(e.name).h }));
   const lay = layered(nodes, edges, { dir: "LR", gapNode: 36, gapRank: 110 });
@@ -103488,7 +106855,7 @@ function drawEr(p, k) {
     let cx = at.x + 10;
     m.cols.forEach((c, ci) => {
       if (!c) return;
-      els.push(k.text(cx, at.y + HEAD + 8, c, { fs: FS, color: ci === 3 ? MUTED4 : INK4, g }));
+      els.push(k.text(cx, at.y + HEAD + 8, c, { fs: FS, color: ci === 3 ? MUTED3 : INK3, g }));
       cx += m.widths[ci] + 14;
     });
   }
@@ -103522,12 +106889,12 @@ function drawEr(p, k) {
       const a = bent ? pts[1] : pts[0];
       const b = bent ? pts[2] : pts[pts.length - 1];
       const vertical = r.a !== r.b && Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]);
-      els.push(vertical || r.a === r.b ? k.text(mid[0] + 8, mid[1] - th / 2, r.label, { fs: 13, color: MUTED4, g }) : k.text(mid[0], mid[1] - th - 4, r.label, { fs: 13, color: MUTED4, anchor: "center", g }));
+      els.push(vertical || r.a === r.b ? k.text(mid[0] + 8, mid[1] - th / 2, r.label, { fs: 13, color: MUTED3, g }) : k.text(mid[0], mid[1] - th - 4, r.label, { fs: 13, color: MUTED3, anchor: "center", g }));
     }
   });
   return els;
 }
-var PAD4 = 18;
+var PAD5 = 18;
 var SHEAD = 32;
 function drawState(p, k) {
   const FS = 14;
@@ -103542,17 +106909,17 @@ function drawState(p, k) {
     if (!notesBy.has(note.target)) notesBy.set(note.target, { left: [], right: [] });
     notesBy.get(note.target)[note.side].push(note);
   }
-  const chain = (id61) => {
+  const chain = (id63) => {
     const out = [];
-    let cur = byId.get(id61);
+    let cur = byId.get(id63);
     while (cur) {
       out.push(cur.parent);
       cur = byId.get(cur.parent);
     }
     return out;
   };
-  const childUnder = (scope, id61) => {
-    let cur = byId.get(id61);
+  const childUnder = (scope, id63) => {
+    let cur = byId.get(id63);
     while (cur && cur.parent !== scope) cur = byId.get(cur.parent);
     return cur?.id ?? null;
   };
@@ -103583,7 +106950,7 @@ function drawState(p, k) {
       let sz;
       if (n.composite) {
         const sub = layoutScope(n.id, n.dir);
-        sz = { w: Math.max(140, sub.w + 2 * PAD4), h: Math.max(70, sub.h + SHEAD + PAD4) };
+        sz = { w: Math.max(140, sub.w + 2 * PAD5), h: Math.max(70, sub.h + SHEAD + PAD5) };
       } else sz = stateSize(n, dir);
       const notes = notesBy.get(n.id) ?? { left: [], right: [] };
       const mkNotes = (list2) => list2.map((note) => ({ note, ...k.fit(note.text, NOTE_FS, "rectangle", 60, 28) }));
@@ -103617,19 +106984,19 @@ function drawState(p, k) {
       const n = it.n;
       const g = k.gid();
       if (n.composite) {
-        const r = k.shape("rectangle", x, y, rect.w, rect.h, { g, round: true, backgroundColor: depth % 2 ? "#f1f3f5" : "#f8f9fa", strokeColor: MUTED4 });
+        const r = k.shape("rectangle", x, y, rect.w, rect.h, { g, round: true, backgroundColor: depth % 2 ? "#f1f3f5" : "#f8f9fa", strokeColor: MUTED3 });
         els.push(r, k.text(x + 12, y + 8, n.label, { fs: FS, g }));
         shapeEl.set(n.id, r);
         rects.set(n.id, rect);
-        place3(n.id, x + PAD4, y + SHEAD, depth + 1);
+        place3(n.id, x + PAD5, y + SHEAD, depth + 1);
       } else if (n.kind === "start") {
-        const e = k.shape("ellipse", x, y, rect.w, rect.h, { g, backgroundColor: INK4 });
+        const e = k.shape("ellipse", x, y, rect.w, rect.h, { g, backgroundColor: INK3 });
         els.push(e);
         shapeEl.set(n.id, e);
         rects.set(n.id, { ...rect, shape: "ellipse" });
       } else if (n.kind === "end") {
         const e = k.shape("ellipse", x, y, rect.w, rect.h, { g, backgroundColor: "#ffffff", strokeWidth: 2 });
-        els.push(e, k.shape("ellipse", x + 5, y + 5, rect.w - 10, rect.h - 10, { g, backgroundColor: INK4 }));
+        els.push(e, k.shape("ellipse", x + 5, y + 5, rect.w - 10, rect.h - 10, { g, backgroundColor: INK3 }));
         shapeEl.set(n.id, e);
         rects.set(n.id, { ...rect, shape: "ellipse" });
       } else if (n.kind === "choice") {
@@ -103638,7 +107005,7 @@ function drawState(p, k) {
         shapeEl.set(n.id, e);
         rects.set(n.id, { ...rect, shape: "diamond" });
       } else if (n.kind === "fork") {
-        const e = k.shape("rectangle", x, y, rect.w, rect.h, { g, backgroundColor: INK4 });
+        const e = k.shape("rectangle", x, y, rect.w, rect.h, { g, backgroundColor: INK3 });
         els.push(e);
         shapeEl.set(n.id, e);
         rects.set(n.id, rect);
@@ -103652,7 +107019,7 @@ function drawState(p, k) {
         const headH = it.sz.headH;
         els.push(r, k.text(x + rect.w / 2, y + headH / 2, n.label, { fs: FS, anchor: "center", valign: "middle", g }));
         els.push(k.line([[x, y + headH], [x + rect.w, y + headH]], { color: PALETTE[0], g }));
-        els.push(k.text(x + 14, y + headH + 7, n.desc.join("\n"), { fs: 13, color: MUTED4, g }));
+        els.push(k.text(x + 14, y + headH + 7, n.desc.join("\n"), { fs: 13, color: MUTED3, g }));
         shapeEl.set(n.id, r);
         rects.set(n.id, rect);
       }
@@ -103694,7 +107061,7 @@ function drawState(p, k) {
       const mid = t.from === t.to ? [A.x + A.w + 34, A.y + A.h / 2] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const th = k.textH(t.label, 13);
       const mostlyVertical = t.from === t.to || Math.abs(b[0] - a[0]) < Math.abs(b[1] - a[1]);
-      els.push(mostlyVertical ? k.text(mid[0] + 8, mid[1] - th / 2, t.label, { fs: 13, color: MUTED4 }) : k.text(mid[0], mid[1] - th - 4, t.label, { fs: 13, color: MUTED4, anchor: "center" }));
+      els.push(mostlyVertical ? k.text(mid[0] + 8, mid[1] - th / 2, t.label, { fs: 13, color: MUTED3 }) : k.text(mid[0], mid[1] - th - 4, t.label, { fs: 13, color: MUTED3, anchor: "center" }));
     }
   }
   void root;
@@ -103735,7 +107102,7 @@ function drawMindmap(p, k) {
       fs: t.fs,
       fill: rootNode ? "#343a40" : LIGHT2[c],
       stroke: rootNode ? "#343a40" : PALETTE[c],
-      color: rootNode ? "#ffffff" : INK4,
+      color: rootNode ? "#ffffff" : INK3,
       round: t.node.shape !== "rectangle",
       width: 2,
       g
@@ -103811,23 +107178,23 @@ function sceneToMindmap(elements, rootId, { maxNodes = 1e3 } = {}) {
     if (!out.has(from)) out.set(from, []);
     out.get(from).push(to);
   }
-  const centre = (id61) => {
-    const s = byId.get(id61);
+  const centre = (id63) => {
+    const s = byId.get(id63);
     return [s.x + s.width / 2, s.y + s.height / 2];
   };
   const seen = /* @__PURE__ */ new Set();
   let count = 0;
-  const build2 = (id61) => {
-    seen.add(id61);
+  const build2 = (id63) => {
+    seen.add(id63);
     count++;
-    const s = byId.get(id61);
-    const kids2 = [...new Set(out.get(id61) ?? [])].filter((c) => !seen.has(c)).sort((a, b) => centre(a)[1] - centre(b)[1] || centre(a)[0] - centre(b)[0]);
+    const s = byId.get(id63);
+    const kids2 = [...new Set(out.get(id63) ?? [])].filter((c) => !seen.has(c)).sort((a, b) => centre(a)[1] - centre(b)[1] || centre(a)[0] - centre(b)[0]);
     const children = [];
     for (const c of kids2) {
       if (seen.has(c) || count >= maxNodes) continue;
       children.push(build2(c));
     }
-    return { text: labels.get(id61) || "Node", shape: s.type, children };
+    return { text: labels.get(id63) || "Node", shape: s.type, children };
   };
   const tree = build2(rootId);
   return { text: mindmapToMermaid(tree), count };
@@ -103836,7 +107203,7 @@ function sceneToMindmap(elements, rootId, { maxNodes = 1e3 } = {}) {
 // src/view/mermaid-editor.js
 var ISOLATED13 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var DIALOG_MIN_Z_INDEX = 100003;
-var INK5 = "#1e1e1e";
+var INK4 = "#1e1e1e";
 var LH3 = 1.25;
 var EDITOR_KINDS = ["flowchart", "sequenceDiagram", "classDiagram", "stateDiagram-v2", "erDiagram", "gantt", "timeline", "quadrantChart", "mindmap"];
 var SNIPPETS = Object.freeze([
@@ -103867,7 +107234,7 @@ function kitFor({ newId, measure: measure3 }) {
   };
   const textW = (s, fs) => Math.ceil(Math.max(0, ...String(s).split("\n").map((l) => widthOf2(l, fs))));
   const textH = (s, fs) => String(s).split("\n").length * fs * LH3;
-  const base3 = { strokeWidth: 1, roughness: 0, fillStyle: "solid", backgroundColor: "transparent", strokeColor: INK5 };
+  const base3 = { strokeWidth: 1, roughness: 0, fillStyle: "solid", backgroundColor: "transparent", strokeColor: INK4 };
   const mk = (type, props) => newElement(type, { ...base3, ...props }, { newId });
   const text2 = (x, y, s, { fs = 14, anchor = "left", g = [], ...extra } = {}) => {
     const w = textW(s, fs);
@@ -103917,7 +107284,7 @@ function kitFor({ newId, measure: measure3 }) {
 var fail4 = (n, message) => {
   throw new MermaidError(n ? `Line ${n}: ${message}` : message);
 };
-var cleanLabel3 = (s) => String(s ?? "").trim().replace(/^"(.*)"$/, "$1").replace(/<br\s*\/?>/gi, "\n");
+var cleanLabel4 = (s) => String(s ?? "").trim().replace(/^"(.*)"$/, "$1").replace(/<br\s*\/?>/gi, "\n");
 var SEQ_ARROW = /^(.+?)\s*(-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-]?)(.+?)\s*:\s*(.*)$/;
 var SEQ_ARROW_NOLABEL = /^(.+?)\s*(-->>|->>|-->|->|--x|-x|--\)|-\))\s*([+-]?)(.+?)\s*$/;
 var BLOCK_OPEN = /^(loop|alt|opt|par|critical|break|rect)\b\s*(.*)$/i;
@@ -103931,12 +107298,12 @@ function parseSequence(text2) {
   const stack2 = [];
   let auto = 0;
   const ensure = (raw, actor = false, label = null) => {
-    const id61 = String(raw).trim();
-    if (!id61) return null;
-    let p = byId.get(id61);
+    const id63 = String(raw).trim();
+    if (!id63) return null;
+    let p = byId.get(id63);
     if (!p) {
-      p = { id: id61, label: label ?? id61, actor };
-      byId.set(id61, p);
+      p = { id: id63, label: label ?? id63, actor };
+      byId.set(id63, p);
       participants.push(p);
     } else if (label) p.label = label;
     return p;
@@ -103944,7 +107311,7 @@ function parseSequence(text2) {
   for (const { n, text: line } of lines.slice(1)) {
     let m;
     if (m = /^(participant|actor)\s+(\S+?)(?:\s+as\s+(.+))?$/i.exec(line)) {
-      ensure(m[2], m[1].toLowerCase() === "actor", m[3] ? cleanLabel3(m[3]) : null);
+      ensure(m[2], m[1].toLowerCase() === "actor", m[3] ? cleanLabel4(m[3]) : null);
       continue;
     }
     if (/^autonumber\b/i.test(line)) {
@@ -103955,16 +107322,16 @@ function parseSequence(text2) {
     if (m = /^note\s+(left of|right of|over)\s+([^:]+):\s*(.*)$/i.exec(line)) {
       const ids = m[2].split(",").map((s) => ensure(s)?.id).filter(Boolean);
       if (!ids.length) fail4(n, "A note needs a participant");
-      items.push({ type: "note", side: m[1].toLowerCase(), ids, label: cleanLabel3(m[3]) });
+      items.push({ type: "note", side: m[1].toLowerCase(), ids, label: cleanLabel4(m[3]) });
       continue;
     }
     if (m = BLOCK_OPEN.exec(line)) {
-      stack2.push({ type: "block", kind: m[1].toLowerCase(), label: cleanLabel3(m[2]), from: items.length, splits: [] });
+      stack2.push({ type: "block", kind: m[1].toLowerCase(), label: cleanLabel4(m[2]), from: items.length, splits: [] });
       continue;
     }
     if (m = /^(else|and|option)\b\s*(.*)$/i.exec(line)) {
       if (!stack2.length) fail4(n, `"${m[1]}" outside a block`);
-      stack2[stack2.length - 1].splits.push({ at: items.length, label: cleanLabel3(m[2]) });
+      stack2[stack2.length - 1].splits.push({ at: items.length, label: cleanLabel4(m[2]) });
       continue;
     }
     if (/^end$/i.test(line)) {
@@ -103977,7 +107344,7 @@ function parseSequence(text2) {
       const from = ensure(m[1]);
       const to = ensure(m[4]);
       const op = m[2];
-      const label = cleanLabel3(m[5] ?? "");
+      const label = cleanLabel4(m[5] ?? "");
       items.push({
         type: "msg",
         from: from.id,
@@ -104034,7 +107401,7 @@ function drawSequence(parsed, { newId, measure: measure3 } = {}) {
       out.push(k.poly("arrow", pts, { dashed: it.dashed, endArrowhead: it.head, g: gid }));
       y += a === b ? step + 18 : step;
     } else if (it.type === "note") {
-      const idxs = it.ids.map((id61) => col.get(id61));
+      const idxs = it.ids.map((id63) => col.get(id63));
       const lo = Math.min(...idxs);
       const hi = Math.max(...idxs);
       const w = Math.max(100, k.textW(it.label, 13) + 24);
@@ -104095,13 +107462,13 @@ function parseClassDiagram(text2) {
   let direction = "TB";
   let open7 = null;
   const ensure = (raw) => {
-    const id61 = String(raw).replace(/~[^~]*~/g, "").trim();
-    if (!id61) return null;
-    let c = byId.get(id61);
+    const id63 = String(raw).replace(/~[^~]*~/g, "").trim();
+    if (!id63) return null;
+    let c = byId.get(id63);
     if (!c) {
       const generic = /~([^~]*)~/.exec(String(raw));
-      c = { id: id61, label: generic ? `${id61}<${generic[1]}>` : id61, members: [], note: null };
-      byId.set(id61, c);
+      c = { id: id63, label: generic ? `${id63}<${generic[1]}>` : id63, members: [], note: null };
+      byId.set(id63, c);
       classes.push(c);
     }
     return c;
@@ -104135,7 +107502,7 @@ function parseClassDiagram(text2) {
       const a = ensure(m[1]);
       const b = ensure(m[5]);
       const [dashed, start, end] = HEADS4[m[3]];
-      relations.push({ from: a.id, to: b.id, dashed, start, end, label: cleanLabel3(m[6] ?? ""), fromCard: m[2] ?? "", toCard: m[4] ?? "" });
+      relations.push({ from: a.id, to: b.id, dashed, start, end, label: cleanLabel4(m[6] ?? ""), fromCard: m[2] ?? "", toCard: m[4] ?? "" });
       continue;
     }
     if (m = /^(\S+)\s*:\s*(.+)$/.exec(line)) {
@@ -104259,7 +107626,7 @@ function openLivePreviewDialog({
   },
   debounceMs = 120,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61)
+  clearTimer = (id63) => clearTimeout(id63)
 } = {}) {
   if (!doc?.createElement || !doc.body) return null;
   const listeners = [];
@@ -104404,12 +107771,12 @@ function openLivePreviewDialog({
     }
   };
   let busy2 = false;
-  const submit = async (id61) => {
+  const submit = async (id63) => {
     if (done2 || busy2) return;
     busy2 = true;
     error.textContent = "";
     try {
-      await onSubmit(read(), id61);
+      await onSubmit(read(), id63);
       busy2 = false;
       close2();
     } catch (e) {
@@ -104494,11 +107861,11 @@ function openMermaidEditor({ doc, zIndex, text: text2 = "", canUpdate = false, m
         const what = out.kind ? `${out.kind}: ${out.count} ${out.count === 1 ? "item" : "items"}` : "";
         return { svg: out.svg, error: out.error, message: out.error ? out.message : [what, out.message].filter(Boolean).join(" · ") };
       },
-      onSubmit: async (values, id61) => {
+      onSubmit: async (values, id63) => {
         const body = String(values.text ?? "").trim();
         if (!body) throw new Error("Type some Mermaid first");
         await onCheck(body);
-        result = { text: body, mode: id61 === "update" ? "update" : "insert" };
+        result = { text: body, mode: id63 === "update" ? "update" : "insert" };
       },
       onClose: () => resolve(result)
     });
@@ -104508,8 +107875,8 @@ function openMermaidEditor({ doc, zIndex, text: text2 = "", canUpdate = false, m
 
 // src/packs/mermaid.js
 var SOURCE_KEY = "plexusMermaid";
-var id43 = "mermaid";
-var group43 = "Generate";
+var id45 = "mermaid";
+var group45 = "Generate";
 var SAMPLE = [
   "gantt",
   "  title Launch plan",
@@ -104570,8 +107937,8 @@ function selectedSource(env, editor) {
   if (!ids.size) return null;
   const live6 = env.live(editor.app);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  for (const id61 of ids) {
-    const el = byId.get(id61);
+  for (const id63 of ids) {
+    const el = byId.get(id63);
     const frame2 = el?.customData?.[SOURCE_KEY] ? el : el?.frameId ? byId.get(el.frameId) : null;
     const src = frame2?.customData?.[SOURCE_KEY];
     if (frame2 && !frame2.locked && typeof src?.text === "string") return { frame: frame2, text: src.text };
@@ -104581,9 +107948,9 @@ function selectedSource(env, editor) {
 function swapDiagram(current19, frameId2, built) {
   const old = current19.find((el) => el.id === frameId2 && !el.isDeleted);
   if (!old) return null;
-  const group61 = old.customData?.[SOURCE_KEY]?.id ?? frameId2;
+  const group63 = old.customData?.[SOURCE_KEY]?.id ?? frameId2;
   const gone = /* @__PURE__ */ new Set([frameId2]);
-  for (const el of current19) if (!el.isDeleted && (el.type === "frame" || el.type === "magicframe") && el.customData?.[SOURCE_KEY]?.id === group61) gone.add(el.id);
+  for (const el of current19) if (!el.isDeleted && (el.type === "frame" || el.type === "magicframe") && el.customData?.[SOURCE_KEY]?.id === group63) gone.add(el.id);
   for (const el of current19) if (!el.isDeleted && el.frameId && gone.has(el.frameId)) gone.add(el.id);
   for (const el of current19) if (!el.isDeleted && el.type === "text" && el.containerId && gone.has(el.containerId)) gone.add(el.id);
   const frame2 = built.elements.find((el) => el.id === built.frameId) ?? built.elements.find((el) => el.type === "frame");
@@ -104604,7 +107971,7 @@ var tagSource = (built, text2) => ({
   ...built,
   elements: built.elements.map((el) => el.type === "frame" || el.id === built.frameId ? { ...el, customData: { ...el.customData ?? {}, [SOURCE_KEY]: { text: text2, kind: built.kind, id: built.frameId } } } : el)
 });
-function commands43(env) {
+function commands45(env) {
   return [
     {
       id: "diagram",
@@ -104728,17 +108095,17 @@ function commands43(env) {
 // src/packs/mindmap.js
 var mindmap_exports = {};
 __export(mindmap_exports, {
-  commands: () => commands44,
-  group: () => group44,
-  id: () => id44
+  commands: () => commands46,
+  group: () => group46,
+  id: () => id46
 });
-var id44 = "mindmap";
-var group44 = "Mind map";
+var id46 = "mindmap";
+var group46 = "Mind map";
 var PICK = "Select a mind map node first";
 var FLOW_NO = "Not used by flow maps";
 var WHEN_NODE = { min: 1 };
 var memory5 = /* @__PURE__ */ new Map();
-function commands44(env) {
+function commands46(env) {
   const start = ({ flow = true } = {}) => {
     const editor = env.need();
     if (!editor) return null;
@@ -105338,10 +108705,10 @@ function commands44(env) {
 // src/packs/modes.js
 var modes_exports = {};
 __export(modes_exports, {
-  commands: () => commands45,
-  group: () => group45,
-  id: () => id45,
-  setup: () => setup30
+  commands: () => commands47,
+  group: () => group47,
+  id: () => id47,
+  setup: () => setup32
 });
 
 // src/model/marker-frames.js
@@ -105360,10 +108727,10 @@ function countFrames(elements) {
 var markersShownBySetting = (value) => !(value === false || value === "false");
 
 // src/packs/modes.js
-var id45 = "modes";
-var group45 = "Select and view";
+var id47 = "modes";
+var group47 = "Select and view";
 var markersOverride = null;
-function setup30(env) {
+function setup32(env) {
   const hideAtOpen = (ed) => {
     const want = markersOverride ?? markersShownBySetting(env.settings?.().markerFrames);
     if (want) return;
@@ -105379,8 +108746,8 @@ function setup30(env) {
   return env.onEditorOpen?.(hideAtOpen) ?? (() => {
   });
 }
-function commands45(env) {
-  const stateOf3 = (ed) => {
+function commands47(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.state ?? {};
     } catch {
@@ -105390,13 +108757,13 @@ function commands45(env) {
   const flag3 = (key, on2, off) => () => {
     const ed = env.need();
     if (!ed) return;
-    const next = !stateOf3(ed)[key];
+    const next = !stateOf4(ed)[key];
     if (env.setAppState(ed, { [key]: next })) env.toast(next ? on2 : off);
   };
   const frameFlag = (key, label) => () => {
     const ed = env.need();
     if (!ed) return;
-    const current19 = stateOf3(ed).frameRendering;
+    const current19 = stateOf4(ed).frameRendering;
     if (!current19 || typeof current19 !== "object") return env.toast("Not available here");
     const next = !current19[key];
     if (env.setAppState(ed, { frameRendering: { ...current19, [key]: next } })) env.toast(`${label} ${next ? "on" : "off"}`);
@@ -105404,7 +108771,7 @@ function commands45(env) {
   const markerFrames = () => {
     const ed = env.need();
     if (!ed) return;
-    const current19 = stateOf3(ed).frameRendering;
+    const current19 = stateOf4(ed).frameRendering;
     if (!current19 || typeof current19 !== "object") return env.toast("Not available here");
     const found = countFrames(env.all?.(ed.app) ?? []);
     if (!found.markers && !found.others) return env.toast("No frames in this drawing");
@@ -105434,7 +108801,7 @@ function commands45(env) {
       run: () => {
         const ed = env.need();
         if (!ed) return;
-        const stats = stateOf3(ed).stats;
+        const stats = stateOf4(ed).stats;
         if (!stats || typeof stats !== "object") return env.toast("Not available here");
         env.setAppState(ed, { stats: { ...stats, open: !stats.open } });
       }
@@ -105449,12 +108816,12 @@ function commands45(env) {
 var occlusion_exports = {};
 __export(occlusion_exports, {
   CARD_TEMPLATE_KEY: () => CARD_TEMPLATE_KEY,
-  commands: () => commands46,
+  commands: () => commands48,
   forgetAnswers: () => forgetAnswers,
-  group: () => group46,
-  id: () => id46,
+  group: () => group48,
+  id: () => id48,
   reviewCards: () => reviewCards,
-  setup: () => setup31
+  setup: () => setup33
 });
 
 // src/model/review-schedule.js
@@ -105465,7 +108832,7 @@ var BT_DUE_ATTR = "BT_attrDue";
 var REVIEW_ATTR = "Plexus review";
 var TODO_MACRO2 = "{{[[TODO]]}}";
 var DONE_MACRO = "{{[[DONE]]}}";
-var SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var SHORT_MONTHS2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var DUE_ATTR_RE = /^BT_attrDue::\s*(.*)$/;
 var DUE_LINK_RE = /\[\[([^\]]+)\]\]/;
 var REVIEW_ATTR_RE = /^Plexus review::\s*(.*)$/;
@@ -105484,7 +108851,7 @@ function shortDateLabel(date, today = /* @__PURE__ */ new Date()) {
   const d = startOfDay(date);
   if (!d) return "";
   const ref = startOfDay(today);
-  const head2 = `${SHORT_MONTHS[d.getMonth()]} ${d.getDate()}`;
+  const head2 = `${SHORT_MONTHS2[d.getMonth()]} ${d.getDate()}`;
   return ref && d.getFullYear() !== ref.getFullYear() ? `${head2}, ${d.getFullYear()}` : head2;
 }
 function formatDueLine(date) {
@@ -106045,11 +109412,11 @@ function openReviewPopover({
 }
 
 // src/packs/occlusion.js
-var id46 = "occlusion";
-var group46 = "Study";
+var id48 = "occlusion";
+var group48 = "Study";
 var CARD_TEMPLATE_KEY = "occlusionCardTemplate";
 var last15 = /* @__PURE__ */ new Map();
-function cardLabel3(env, elements, mask, drawingUid) {
+function cardLabel4(env, elements, mask, drawingUid) {
   const own3 = elements.find((el) => el.type === "text" && el.containerId === mask.id && !el.isDeleted)?.text;
   if (own3 && String(own3).trim()) return cleanCardLabel(own3);
   let title = null;
@@ -106072,7 +109439,7 @@ function reviewCards(env, cards, { today = () => /* @__PURE__ */ new Date(), onC
   });
 }
 var idsOf2 = (raw) => Array.isArray(raw) ? raw : raw instanceof Set ? [...raw] : Object.keys(raw ?? {});
-function commands46(env, deps = {}) {
+function commands48(env, deps = {}) {
   const render = deps.render ?? ((svg) => svgToPngBlob(env.win, svg, 2));
   const makeFile = deps.makeFile ?? ((blob, name) => new (env.win?.File ?? globalThis.File)([blob], name, { type: "image/png" }));
   const addMask = () => {
@@ -106266,10 +109633,10 @@ function commands46(env, deps = {}) {
           madeContainer = true;
         }
         if (o.review) {
-          const label = cardLabel3(env, elements, mask, ed.drawingUid);
+          const label = cardLabel4(env, elements, mask, ed.drawingUid);
           questionUid = await writeReviewCard(env, { parentUid: container, label, qUrl, aUrl, dueTitle, tag: o.tag }, { limiter });
         } else {
-          const label = template.includes("{{label}}") ? cardLabel3(env, elements, mask, ed.drawingUid) : "";
+          const label = template.includes("{{label}}") ? cardLabel4(env, elements, mask, ed.drawingUid) : "";
           const string = fillCardTemplate(template, { question: qUrl, answer: aUrl, label, tag: o.tag });
           questionUid = await limiter.run(() => env.host.createBlock({ parentUid: container, order: "last", string }));
           if (!templateHasAnswer(template)) await limiter.run(() => env.host.createBlock({ parentUid: questionUid, order: "last", string: answerText(aUrl) }));
@@ -106349,7 +109716,7 @@ function commands46(env, deps = {}) {
     { id: "remove-cards", label: "Remove flashcards…", keywords: ["occlusion", "cards", "delete", "study"], when: "any", hint: "Deletes only the card blocks made from this drawing", run: removeCards }
   ];
 }
-function setup31(env) {
+function setup33(env) {
   const doc = env.doc;
   if (!doc?.addEventListener || !doc.body) return () => {
   };
@@ -106382,14 +109749,14 @@ function forgetAnswers() {
 // src/packs/paste.js
 var paste_exports = {};
 __export(paste_exports, {
-  commands: () => commands47,
-  group: () => group47,
-  id: () => id47,
+  commands: () => commands49,
+  group: () => group49,
+  id: () => id49,
   readClipboardIn: () => readClipboardIn,
-  setup: () => setup32
+  setup: () => setup34
 });
-var id47 = "paste";
-var group47 = "Paste";
+var id49 = "paste";
+var group49 = "Paste";
 var last16 = /* @__PURE__ */ new Map();
 function readClipboardIn(win) {
   return async () => {
@@ -106412,7 +109779,7 @@ function report3(env, error) {
     env.toast("Could not build that");
   }
 }
-function commands47(env, deps = {}) {
+function commands49(env, deps = {}) {
   const readClipboard = deps.readClipboard ?? readClipboardIn(env.win);
   const blockText2 = deps.blockText ?? ((uid) => env.host?.blockInfo?.(uid)?.string ?? null);
   const clip6 = async () => {
@@ -106623,7 +109990,7 @@ function editing(doc, target) {
   };
   return hit(target) || hit(doc?.activeElement);
 }
-function setup32(env) {
+function setup34(env) {
   const doc = env.doc;
   const swap = (ed, ids, url) => {
     const cur = env.editor?.();
@@ -106692,13 +110059,13 @@ function setup32(env) {
 var print_exports = {};
 __export(print_exports, {
   PRINT_FRAMES_KEY: () => PRINT_FRAMES_KEY,
-  commands: () => commands48,
+  commands: () => commands50,
   forgetAnswers: () => forgetAnswers2,
   frameRenderingFor: () => frameRenderingFor,
   framesShownIn: () => framesShownIn,
-  group: () => group48,
-  id: () => id48,
-  setup: () => setup33
+  group: () => group50,
+  id: () => id50,
+  setup: () => setup35
 });
 
 // src/model/print-tools.js
@@ -106748,7 +110115,7 @@ var ALIGN_LABELS = Object.freeze({
 });
 var MAX_TILE_PAGES = 400;
 var MAX_PREVIEW = 12;
-var GRID3 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
+var GRID2 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 var GAP9 = 4;
 var EPS9 = 0.01;
 var num38 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
@@ -106841,7 +110208,7 @@ function cropMarks(rect, len, thick = 0.2) {
 var place2 = (iw, ih, box2, align) => ({ x: (box2.w - iw) * ax(align), y: (box2.h - ih) * ay(align) });
 function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}) {
   const n = HANDOUT_LAYOUTS.includes(String(count)) ? String(count) : "4";
-  let [cols, rows2] = GRID3[n];
+  let [cols, rows2] = GRID2[n];
   if (orient === "l" && n !== "1" && n !== "4") [cols, rows2] = [rows2, cols];
   const bx = margin;
   const by = margin;
@@ -107300,15 +110667,15 @@ function pageContents(elements, pages) {
     }
     if (el.frameId) continue;
     const [x1, y1, x2, y2] = elementBounds(el);
-    for (const { id: id61, b } of boxes) {
+    for (const { id: id63, b } of boxes) {
       if (x1 >= b[0] - 0.5 && y1 >= b[1] - 0.5 && x2 <= b[2] + 0.5 && y2 <= b[3] + 0.5) {
-        sets.get(id61).add(el.id);
+        sets.get(id63).add(el.id);
         break;
       }
     }
   }
   for (const t of texts) for (const s of sets.values()) if (s.has(t.containerId)) s.add(t.id);
-  for (const [id61, set] of sets) out.set(id61, [...set]);
+  for (const [id63, set] of sets) out.set(id63, [...set]);
   return out;
 }
 var isEmptyPage = (contents, page) => (contents.get(page?.id)?.length ?? 0) <= 1;
@@ -107391,7 +110758,7 @@ function printPages({
   print,
   html,
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   readyMs = READY_MS,
   fallbackMs = FALLBACK_MS
 } = {}) {
@@ -107412,17 +110779,17 @@ function printPages({
   done2.catch(() => {
   });
   const timer = (fn, ms) => {
-    const id61 = setTimer(() => {
-      timers.delete(id61);
+    const id63 = setTimer(() => {
+      timers.delete(id63);
       fn();
     }, ms);
-    timers.add(id61);
-    return id61;
+    timers.add(id63);
+    return id63;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id61 of timers) clearTimer(id61);
+    for (const id63 of timers) clearTimer(id63);
     timers.clear();
     for (const fn of cleanups.splice(0)) {
       try {
@@ -107524,7 +110891,7 @@ function downloadPngs({
   createUrl = (blob) => URL.createObjectURL(blob),
   revokeUrl = (url) => URL.revokeObjectURL(url),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   gapMs = CLICK_GAP_MS,
   revokeMs = REVOKE_MS
 } = {}) {
@@ -107538,11 +110905,11 @@ function downloadPngs({
     settle = resolve;
   });
   const timer = (fn, ms) => {
-    const id61 = setTimer(() => {
-      timers.delete(id61);
+    const id63 = setTimer(() => {
+      timers.delete(id63);
       fn();
     }, ms);
-    timers.add(id61);
+    timers.add(id63);
   };
   const revoke = (url) => {
     if (!urls.delete(url)) return;
@@ -107555,7 +110922,7 @@ function downloadPngs({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    for (const id61 of timers) clearTimer(id61);
+    for (const id63 of timers) clearTimer(id63);
     timers.clear();
     for (const url of [...urls]) revoke(url);
     settle(clicked);
@@ -107910,7 +111277,7 @@ function openPrintStrip({
     b.append(mk("span", "plexus-pstrip-text", label));
     return b;
   };
-  const group61 = (...nodes) => {
+  const group63 = (...nodes) => {
     const g = mk("div", "plexus-pstrip-group");
     g.append(...nodes);
     return g;
@@ -107946,7 +111313,7 @@ function openPrintStrip({
   count.setAttribute("role", "status");
   const print = button("plexus-pstrip-print", "Print", "Print the pages as one PDF, each at its own size", "printer");
   const finish3 = button("plexus-pstrip-done", "Done", "Close the page builder (Esc)");
-  root.append(group61(right, below), group61(rotate3, remove, cover), group61(paper, numbering, emptyLabel), count, group61(print, finish3));
+  root.append(group63(right, below), group63(rotate3, remove, cover), group63(paper, numbering, emptyLabel), count, group63(print, finish3));
   const paint = () => {
     count.textContent = view2.count;
     paper.value = view2.paper;
@@ -108045,10 +111412,10 @@ function openPrintStrip({
 }
 
 // src/packs/print.js
-var id48 = "print";
-var group48 = "Print";
+var id50 = "print";
+var group50 = "Print";
 var MAX_IMAGES = 100;
-var PAD5 = 10;
+var PAD6 = 10;
 var last17 = /* @__PURE__ */ new Map();
 var dialog = null;
 var job = null;
@@ -108067,7 +111434,7 @@ function frameRenderingFor(current19, include) {
   const fr = renderingOf(current19);
   return include ? { ...fr, enabled: true, outline: true, name: true } : { ...fr, outline: false, name: false };
 }
-function commands48(env) {
+function commands50(env) {
   const settingsChoice = () => {
     const s = env.settings?.() ?? {};
     const paper = String(s.printSize ?? "letter").toLowerCase();
@@ -108114,7 +111481,7 @@ function commands48(env) {
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
       return [{ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...byFrame.get(f.id) ?? []]), pad: 0, frameId: f.id }];
     });
-    const group61 = (els, pad3) => {
+    const group63 = (els, pad3) => {
       const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
       const kept2 = els.filter((e) => shown.has(e.id));
       const b = commonBounds(kept2);
@@ -108132,7 +111499,7 @@ function commands48(env) {
       items: (what, skipped2) => {
         if (what === "markers") return markerItems;
         const key = what === "frames" ? `frames${skipped2 ? "-kept" : ""}` : what;
-        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames) : group61(what === "selection" ? picked : live6, PAD5));
+        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames) : group63(what === "selection" ? picked : live6, PAD6));
         return cache.get(key);
       }
     };
@@ -108554,8 +111921,8 @@ function commands48(env) {
     });
     if (!handle) return env.toast("Could not open the page builder", { kind: "error" });
     strip2 = handle;
-    const stop2 = ed.app?.onChangeEmitter?.on?.(later);
-    off = typeof stop2 === "function" ? stop2 : null;
+    const stop3 = ed.app?.onChangeEmitter?.on?.(later);
+    off = typeof stop3 === "function" ? stop3 : null;
     handle.focus();
   };
   return [
@@ -108597,7 +111964,7 @@ function commands48(env) {
 function forgetAnswers2() {
   last17.clear();
 }
-function setup33(env) {
+function setup35(env) {
   const off = env.onEditorClose?.(() => {
     dialog?.close();
     strip2?.close();
@@ -108619,10 +111986,10 @@ function setup33(env) {
 // src/packs/scenedrop.js
 var scenedrop_exports = {};
 __export(scenedrop_exports, {
-  commands: () => commands49,
-  group: () => group49,
-  id: () => id49,
-  setup: () => setup34
+  commands: () => commands51,
+  group: () => group51,
+  id: () => id51,
+  setup: () => setup36
 });
 
 // src/model/scene-drop.js
@@ -108648,15 +112015,15 @@ function planSceneDrop(text2, { mode = "add", center, newId } = {}) {
 }
 
 // src/packs/scenedrop.js
-var id49 = "scenedrop";
-var group49 = "Drawing";
+var id51 = "scenedrop";
+var group51 = "Drawing";
 var CHOICES = [
   { id: "add", label: "Add to this drawing" },
   { id: "replace", label: "Replace this drawing" },
   { id: "cancel", label: "Cancel" }
 ];
-var commands49 = () => [];
-function setup34(env) {
+var commands51 = () => [];
+function setup36(env) {
   const doc = env.doc;
   let alive = true;
   const sceneAt = (ed, x, y) => {
@@ -108680,10 +112047,10 @@ function setup34(env) {
       return null;
     }
   };
-  async function handle(ed, file, shift2, point) {
+  async function handle(ed, file, shift3, point) {
     if (file.size > MAX_SCENE_BYTES) return env.toast("That file is over 20 MB");
     let mode = "add";
-    if (!shift2) {
+    if (!shift3) {
       const choice = await env.pick({ title: "Dropped drawing file", items: CHOICES });
       if (!choice || choice.id === "cancel") return;
       mode = choice.id;
@@ -108734,9 +112101,9 @@ function setup34(env) {
 // src/packs/shapes.js
 var shapes_exports = {};
 __export(shapes_exports, {
-  commands: () => commands50,
-  group: () => group50,
-  id: () => id50,
+  commands: () => commands52,
+  group: () => group52,
+  id: () => id52,
   starburstRing: () => starburstRing,
   tailFromAngle: () => tailFromAngle
 });
@@ -108846,8 +112213,8 @@ function tailFromSide(params, side, length) {
   const dir = [dirRaw[0] / norm3, dirRaw[1] / norm3];
   const cx = params.x + params.w / 2;
   const cy = params.y + params.h / 2;
-  const shift2 = side.includes("left") && side !== "left" ? -1 : side.includes("right") && side !== "right" ? 1 : 0;
-  const origin = [cx + shift2 * params.w * 0.2, cy];
+  const shift3 = side.includes("left") && side !== "left" ? -1 : side.includes("right") && side !== "right" ? 1 : 0;
+  const origin = [cx + shift3 * params.w * 0.2, cy];
   const ring = bodyRing(params.kind, params.x, params.y, params.w, params.h, params.seed);
   const root = rayExit(ring, origin, dir);
   if (!root) return null;
@@ -108909,8 +112276,8 @@ function buildBubble(params) {
     const sink = Math.min(Math.min(w, h) * 0.2, 18);
     const b1 = [tail.root[0] + normal[0] * half2 - tail.dir[0] * sink, tail.root[1] + normal[1] * half2 - tail.dir[1] * sink];
     const b2 = [tail.root[0] - normal[0] * half2 - tail.dir[0] * sink, tail.root[1] - normal[1] * half2 - tail.dir[1] * sink];
-    const wedge = orientRing([b1, tip, b2]);
-    const merged = wedge.length ? clipRegions(region, wedge, "union") : [];
+    const wedge2 = orientRing([b1, tip, b2]);
+    const merged = wedge2.length ? clipRegions(region, wedge2, "union") : [];
     const biggest = merged.slice().sort((p, q) => signedArea(q) - signedArea(p))[0];
     if (biggest) region = [biggest];
   }
@@ -109028,8 +112395,8 @@ function reaimBubble(line, oldDots, tip, { newId }) {
 }
 
 // src/packs/shapes.js
-var id50 = "shapes";
-var group50 = "Shapes";
+var id52 = "shapes";
+var group52 = "Shapes";
 var memory6 = /* @__PURE__ */ new Map();
 var OPS = [
   { value: "union", label: "Union: merge into one outline" },
@@ -109093,7 +112460,7 @@ function tailFromAngle(params, deg, length) {
 var isBubbleLine = (el) => el?.type === "line" && !!el.customData?.plexus?.bubble;
 var isBubbleDot = (el) => !!el?.customData?.plexus?.bubbleDot;
 var clampNum2 = (v, lo, hi) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
-function commands50(env) {
+function commands52(env) {
   const picked = (editor, opts = { groups: true, boundText: false }) => {
     const scene = env.all(editor.app);
     const ids = expandSelection(scene, env.selectedIds(editor.app), opts);
@@ -109413,14 +112780,14 @@ function commands50(env) {
 // src/packs/sketch.js
 var sketch_exports = {};
 __export(sketch_exports, {
-  commands: () => commands51,
+  commands: () => commands53,
   convertedScene: () => convertedScene,
-  group: () => group51,
-  id: () => id51,
-  setup: () => setup35
+  group: () => group53,
+  id: () => id53,
+  setup: () => setup37
 });
-var id51 = "sketch";
-var group51 = "Sketch";
+var id53 = "sketch";
+var group53 = "Sketch";
 var CANVAS11 = "canvas.excalidraw__canvas.interactive";
 var SETTLE_MS3 = 300;
 var PEN_WINDOW_MS = 2e3;
@@ -109433,9 +112800,9 @@ var PICK_TOLERANCE_PX4 = 8;
 var last18 = /* @__PURE__ */ new Map();
 var selectOpts2 = { groups: true, boundText: false };
 var isStroke = (el) => el.type === "freedraw" && !el.locked && !el.isDeleted;
-var states3 = /* @__PURE__ */ new WeakMap();
+var states4 = /* @__PURE__ */ new WeakMap();
 var stateFor3 = (env) => {
-  let st = states3.get(env);
+  let st = states4.get(env);
   if (!st) {
     st = {
       auto: null,
@@ -109451,7 +112818,7 @@ var stateFor3 = (env) => {
       lastTap: null,
       tapTimer: null
     };
-    states3.set(env, st);
+    states4.set(env, st);
   }
   return st;
 };
@@ -109595,9 +112962,9 @@ async function quickEdit(env, editor, text2) {
     return next ? replaceById(cur, /* @__PURE__ */ new Map([[next.id, next]])) : cur;
   }, { select: [text2.containerId ?? text2.id] });
 }
-function setup35(env) {
+function setup37(env) {
   const st = stateFor3(env);
-  const clear = (id61) => (env.win?.clearTimeout ?? clearTimeout)(id61);
+  const clear = (id63) => (env.win?.clearTimeout ?? clearTimeout)(id63);
   const cancel = () => {
     if (st.timer !== null) {
       clear(st.timer);
@@ -109702,7 +113069,7 @@ function setup35(env) {
 }
 var ok = (n, one2, many2) => `${n} ${n === 1 ? one2 : many2}`;
 var HEX5 = /^#[0-9a-fA-F]{6}$/;
-function commands51(env) {
+function commands53(env) {
   const st = stateFor3(env);
   return [
     {
@@ -109834,10 +113201,10 @@ var slides_exports = {};
 __export(slides_exports, {
   PRESENT_EDIT_ZOOM_KEY: () => PRESENT_EDIT_ZOOM_KEY,
   PRESENT_FADE_KEY: () => PRESENT_FADE_KEY,
-  commands: () => commands52,
-  group: () => group52,
-  id: () => id52,
-  setup: () => setup36
+  commands: () => commands54,
+  group: () => group54,
+  id: () => id54,
+  setup: () => setup38
 });
 
 // src/view/slide-sorter.js
@@ -109912,7 +113279,7 @@ function openSlideSorter({
       return [];
     }
   };
-  const labelOf2 = (row) => row.name.trim() || `Slide ${row.index + 1}`;
+  const labelOf3 = (row) => row.name.trim() || `Slide ${row.index + 1}`;
   const paint = (row, url) => {
     const entry = cards.get(row.id);
     if (!entry || entry.key !== row.key) return;
@@ -109970,10 +113337,10 @@ function openSlideSorter({
     const cw = Number(first?.offsetWidth) || 0;
     return w > 0 && cw > 0 ? Math.max(1, Math.floor(w / cw)) : COLUMNS_FALLBACK;
   };
-  const focusCard = (id61) => {
-    state.focus = id61;
-    for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id61 ? "0" : "-1");
-    const entry = cards.get(id61);
+  const focusCard = (id63) => {
+    state.focus = id63;
+    for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id63 ? "0" : "-1");
+    const entry = cards.get(id63);
     entry?.card.focus?.();
     entry?.card.scrollIntoView?.({ block: "nearest" });
   };
@@ -109991,16 +113358,16 @@ function openSlideSorter({
     }
     render(r.id);
   };
-  const startRename = (id61) => {
-    const entry = cards.get(id61);
+  const startRename = (id63) => {
+    const entry = cards.get(id63);
     if (!entry || state.renaming) return;
-    const row = list2().find((r) => r.id === id61);
+    const row = list2().find((r) => r.id === id63);
     if (!row) return;
     const input = mk("input", "plexus-sorter-rename");
     input.type = "text";
     input.value = row.name;
     input.placeholder = `Slide ${row.index + 1}`;
-    state.renaming = { id: id61, input };
+    state.renaming = { id: id63, input };
     entry.label.replaceChildren?.(input);
     const finish3 = (e) => {
       e.stopPropagation?.();
@@ -110043,7 +113410,7 @@ function openSlideSorter({
       const card = mk("div", `plexus-sorter-card${row.skip ? " plexus-sorter-skip" : ""}`);
       card.setAttribute?.("role", "option");
       card.setAttribute?.("aria-selected", String(row.id === keep));
-      card.setAttribute?.("aria-label", `${i + 1}. ${labelOf2(row)}${row.skip ? " (skipped)" : ""}`);
+      card.setAttribute?.("aria-label", `${i + 1}. ${labelOf3(row)}${row.skip ? " (skipped)" : ""}`);
       card.setAttribute?.("tabindex", row.id === keep ? "0" : "-1");
       card.setAttribute?.("data-slide", row.id);
       card.draggable = true;
@@ -110057,7 +113424,7 @@ function openSlideSorter({
       eye.setAttribute?.("aria-label", row.skip ? "Include this slide" : "Skip this slide");
       eye.title = row.skip ? "Include this slide (X)" : "Skip this slide (X)";
       box2.append(badge, eye);
-      const label = mk("div", "plexus-sorter-label", labelOf2(row));
+      const label = mk("div", "plexus-sorter-label", labelOf3(row));
       const secs = mk("input", "plexus-sorter-secs");
       secs.type = "number";
       secs.min = "1";
@@ -110149,14 +113516,14 @@ function openSlideSorter({
     if (keep && cards.has(keep)) state.focus = keep;
     else state.focus = shown[0]?.id ?? null;
   }
-  const move2 = (id61, to) => {
+  const move2 = (id63, to) => {
     try {
-      onMove?.(id61, to);
+      onMove?.(id63, to);
     } catch (error) {
       console.warn("[plexus] sorter move failed", error);
     }
-    render(id61);
-    focusCard(id61);
+    render(id63);
+    focusCard(id63);
   };
   const close2 = () => {
     if (state.done) return;
@@ -110283,7 +113650,7 @@ function parseDeck(string) {
   const aspect = hasAspect ? parts[1] : DEFAULT_ASPECT;
   const idText = hasAspect ? parts.slice(2).join(" ") : parts.slice(1).join(" ");
   const ids = [];
-  for (const id61 of idText.split(/\s+/)) if (id61 && ID_RE3.test(id61) && !ids.includes(id61)) ids.push(id61);
+  for (const id63 of idText.split(/\s+/)) if (id63 && ID_RE3.test(id63) && !ids.includes(id63)) ids.push(id63);
   return { name, aspect, ids: ids.slice(0, IDS_LIMIT) };
 }
 function formatDeck(deck) {
@@ -110291,7 +113658,7 @@ function formatDeck(deck) {
   if (!name) return null;
   const aspect = Object.hasOwn(ASPECTS, deck?.aspect) ? deck.aspect : DEFAULT_ASPECT;
   const ids = [];
-  for (const id61 of Array.isArray(deck?.ids) ? deck.ids : []) if (typeof id61 === "string" && ID_RE3.test(id61) && !ids.includes(id61)) ids.push(id61);
+  for (const id63 of Array.isArray(deck?.ids) ? deck.ids : []) if (typeof id63 === "string" && ID_RE3.test(id63) && !ids.includes(id63)) ids.push(id63);
   return `${DECK_ATTR}:: ${name} | ${aspect} | ${ids.slice(0, IDS_LIMIT).join(" ")}`.trimEnd();
 }
 function readDecks(children, metaChildren) {
@@ -110350,20 +113717,20 @@ function deckFrames(elements, deck) {
   const byId = new Map(all.map((f) => [f.id, f]));
   const frames = [];
   let missing = 0;
-  for (const id61 of deck.ids ?? []) {
-    const f = byId.get(id61);
+  for (const id63 of deck.ids ?? []) {
+    const f = byId.get(id63);
     if (f) frames.push(f);
     else missing += 1;
   }
   return { frames, missing };
 }
 var clampIndex = (to, max) => Math.min(max, Math.max(0, Math.round(Number(to))));
-function moveInList(ids, id61, to) {
+function moveInList(ids, id63, to) {
   const list2 = Array.isArray(ids) ? ids : [];
-  const from = list2.indexOf(id61);
+  const from = list2.indexOf(id63);
   if (from < 0 || !Number.isFinite(Number(to))) return list2;
-  const next = list2.filter((x) => x !== id61);
-  next.splice(clampIndex(to, next.length), 0, id61);
+  const next = list2.filter((x) => x !== id63);
+  next.splice(clampIndex(to, next.length), 0, id63);
   return next.every((x, i) => x === list2[i]) ? list2 : next;
 }
 function frameChoices3(elements, deck) {
@@ -110399,14 +113766,14 @@ var PAGE2 = 60;
 var QUIET_MS = 450;
 var COLUMNS = 2;
 var tagOf7 = (node) => String(node?.tag ?? node?.tagName ?? "").toLowerCase();
-var plural16 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+var plural17 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 function panelRows(elements, deck) {
   const all = sorterRows(elements);
   const counts = stepCounts(elements);
   let list2 = all;
   if (deck) {
     const byId = new Map(all.map((r) => [r.id, r]));
-    list2 = (deck.ids ?? []).map((id61) => byId.get(id61)).filter(Boolean);
+    list2 = (deck.ids ?? []).map((id63) => byId.get(id63)).filter(Boolean);
   }
   return list2.map((r, i) => ({ ...r, index: i, steps: counts.get(r.id) ?? 0 }));
 }
@@ -110666,41 +114033,41 @@ function createSlidesTab(deps) {
         return null;
       }
     };
-    const focusCard = (id61) => {
-      state.focus = id61;
-      for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id61 ? "0" : "-1");
-      const entry = cards.get(id61);
+    const focusCard = (id63) => {
+      state.focus = id63;
+      for (const [rid3, e] of cards) e.card.setAttribute?.("tabindex", rid3 === id63 ? "0" : "-1");
+      const entry = cards.get(id63);
       entry?.card.focus?.();
       entry?.card.scrollIntoView?.({ block: "nearest" });
     };
     const paintPresenting = () => {
-      for (const [id61, e] of cards) {
-        if (id61 === state.presenting) e.card.setAttribute?.("data-presenting", "1");
+      for (const [id63, e] of cards) {
+        if (id63 === state.presenting) e.card.setAttribute?.("data-presenting", "1");
         else e.card.removeAttribute?.("data-presenting");
       }
     };
     const present = (from) => act(() => deps.present?.({ deck: state.deck, from }));
-    const select = (id61) => {
-      state.focus = id61;
-      act(() => deps.select?.([id61]));
-      act(() => deps.reveal?.([id61]));
+    const select = (id63) => {
+      state.focus = id63;
+      act(() => deps.select?.([id63]));
+      act(() => deps.reveal?.([id63]));
     };
-    const move2 = (id61, to) => {
-      const ok2 = act(() => deps.move?.(state.deck, id61, to));
+    const move2 = (id63, to) => {
+      const ok2 = act(() => deps.move?.(state.deck, id63, to));
       if (ok2 === false) return;
-      state.focus = id61;
+      state.focus = id63;
       refresh(true);
-      focusCard(id61);
+      focusCard(id63);
     };
-    const shift2 = (id61, delta) => {
-      const at = rows2.findIndex((r) => r.id === id61);
+    const shift3 = (id63, delta) => {
+      const at = rows2.findIndex((r) => r.id === id63);
       if (at < 0) return;
       const to = Math.min(rows2.length - 1, Math.max(0, at + delta));
-      if (to !== at) move2(id61, to);
+      if (to !== at) move2(id63, to);
     };
-    const fit3 = (id61) => {
+    const fit3 = (id63) => {
       const aspect = ASPECTS[currentDeck()?.aspect ?? DEFAULT_ASPECT];
-      const ok2 = act(() => deps.fit?.(id61, aspect));
+      const ok2 = act(() => deps.fit?.(id63, aspect));
       if (ok2) refresh(true);
     };
     const startNameAsk = async (title, value, then) => {
@@ -110756,7 +114123,7 @@ function createSlidesTab(deps) {
         const card = mk("div", `plexus-slp-card${row.skip ? " plexus-slp-skip" : ""}`);
         card.setAttribute?.("role", "option");
         card.setAttribute?.("aria-selected", String(row.id === state.focus));
-        card.setAttribute?.("aria-label", `${i + 1}. ${row.name.trim() || `Slide ${i + 1}`}${row.skip ? " (skipped)" : ""}${row.steps ? `, ${plural16(row.steps, "step")}` : ""}`);
+        card.setAttribute?.("aria-label", `${i + 1}. ${row.name.trim() || `Slide ${i + 1}`}${row.skip ? " (skipped)" : ""}${row.steps ? `, ${plural17(row.steps, "step")}` : ""}`);
         card.setAttribute?.("tabindex", row.id === state.focus ? "0" : "-1");
         card.setAttribute?.("data-slide", row.id);
         card.draggable = true;
@@ -110766,8 +114133,8 @@ function createSlidesTab(deps) {
         const num40 = mk("span", "plexus-slp-num", String(i + 1));
         const chrome = [num40];
         if (row.steps) {
-          const steps = mk("span", "plexus-slp-steps", plural16(row.steps, "step"));
-          steps.title = `${plural16(row.steps, "build step")}: shapes come in or go away one step at a time`;
+          const steps = mk("span", "plexus-slp-steps", plural17(row.steps, "step"));
+          steps.title = `${plural17(row.steps, "build step")}: shapes come in or go away one step at a time`;
           chrome.push(steps);
         }
         const tools = mk("div", "plexus-slp-tools");
@@ -110898,7 +114265,7 @@ function createSlidesTab(deps) {
       if (!force && next === sig) return;
       sig = next;
       paintDeckBar();
-      info.textContent = deck ? `${plural16(rows2.length, "slide")} in this deck${missing ? `, ${plural16(missing, "slide")} no longer in the drawing` : ""}` : plural16(rows2.length, "slide");
+      info.textContent = deck ? `${plural17(rows2.length, "slide")} in this deck${missing ? `, ${plural17(missing, "slide")} no longer in the drawing` : ""}` : plural17(rows2.length, "slide");
       empty.hidden = total > 0 || !!deck;
       renderCards();
     }
@@ -111001,9 +114368,9 @@ function createSlidesTab(deps) {
     on2(addBtn, "click", (e) => {
       e.stopPropagation?.();
       const deck = currentDeck();
-      const id61 = addSel.value;
-      if (!deck || !id61) return;
-      saveDeck({ ...deck, ids: [...deck.ids, id61] }, deck.name);
+      const id63 = addSel.value;
+      if (!deck || !id63) return;
+      saveDeck({ ...deck, ids: [...deck.ids, id63] }, deck.name);
     });
     on2(more, "click", (e) => {
       e.stopPropagation?.();
@@ -111029,7 +114396,7 @@ function createSlidesTab(deps) {
       if (step) {
         e.preventDefault?.();
         if (e.altKey) {
-          shift2(state.focus, step < 0 ? -1 : 1);
+          shift3(state.focus, step < 0 ? -1 : 1);
         } else {
           const next = ids[Math.min(ids.length - 1, Math.max(0, at + step))];
           if (next) focusCard(next);
@@ -111202,30 +114569,30 @@ function createPanelDeps(env, { present }) {
     chain = result.then(() => void 0, () => void 0);
     return result;
   };
-  const move2 = (deckName, id61, to) => {
+  const move2 = (deckName, id63, to) => {
     const ed = edOf();
     if (!ed) return false;
     if (!deckName) {
-      if (!moveSlide(env.all(ed.app), id61, to).size) return false;
-      return env.apply(ed, "Reorder slides", (current19) => replaceById(current19, moveSlide(current19, id61, to)), { select: [id61] }) !== false;
+      if (!moveSlide(env.all(ed.app), id63, to).size) return false;
+      return env.apply(ed, "Reorder slides", (current19) => replaceById(current19, moveSlide(current19, id63, to)), { select: [id63] }) !== false;
     }
     const deck = decks().find((d) => d.name === deckName);
     if (!deck) return false;
-    const ids = moveInList(deck.ids, id61, to);
+    const ids = moveInList(deck.ids, id63, to);
     if (ids === deck.ids) return false;
     saveDeck({ ...deck, ids }, deck.name);
     return true;
   };
-  const fit3 = (id61, aspect) => {
+  const fit3 = (id63, aspect) => {
     const ed = edOf();
     if (!ed) return false;
-    const target = env.live(ed.app).find((el) => el.id === id61);
+    const target = env.live(ed.app).find((el) => el.id === id63);
     if (!target) return false;
     if (!fitPatchesToRatio(env.all(ed.app), [target], aspect, "grow").size) {
       env.toast("Already that shape");
       return false;
     }
-    return env.apply(ed, "Fit frame to screen", (current19) => replaceById(current19, fitPatchesToRatio(current19, current19.filter((el) => el.id === id61), aspect, "grow")), { select: [id61] }) !== false;
+    return env.apply(ed, "Fit frame to screen", (current19) => replaceById(current19, fitPatchesToRatio(current19, current19.filter((el) => el.id === id63), aspect, "grow")), { select: [id63] }) !== false;
   };
   const thumb = async (row) => {
     const ed = edOf();
@@ -111343,11 +114710,11 @@ var PRESENT_EDIT_ZOOM_KEY = "presentEditZoom";
 var PRESENT_FADE_KEY = "presentFade";
 var EDIT_ZOOM_LABELS = { keep: "Keep the zoom", fit: "Fit the slide" };
 var extraOptions = (o = {}) => ({ editZoom: normaliseEditZoom(o.editZoom), fade: normaliseFade(o.fade) });
-var id52 = "slides";
-var group52 = "Present";
+var id54 = "slides";
+var group54 = "Present";
 var last19 = /* @__PURE__ */ new Map();
 var liveSync = null;
-var controllers10 = /* @__PURE__ */ new WeakMap();
+var controllers11 = /* @__PURE__ */ new WeakMap();
 var panelTab = null;
 var left = /* @__PURE__ */ new Map();
 var PENDING_MS = 5e3;
@@ -111375,8 +114742,8 @@ var EXIT_LABELS = {
 var TRIGGER_LABELS = { click: "On click", "with-previous": "With previous", "after-previous": "After previous" };
 var DURATION_LABELS = { fast: "Fast", normal: "Normal", slow: "Slow" };
 var TRANSITION_LABELS = { none: "None", fade: "Fade", slide: "Slide" };
-function controller9(env) {
-  const known = controllers10.get(env);
+function controller10(env) {
+  const known = controllers11.get(env);
   if (known) return known;
   const presentVia = async (via) => {
     const plexus = env.plexus?.();
@@ -111464,13 +114831,13 @@ function controller9(env) {
     }
     unregister = null;
     if (panelTab === tab) panelTab = null;
-    controllers10.delete(env);
+    controllers11.delete(env);
   };
   const made = { tab, open: open7, ensureTab, onEditor, dispose };
-  controllers10.set(env, made);
+  controllers11.set(env, made);
   return made;
 }
-function commands52(env) {
+function commands54(env) {
   const present = async (via) => {
     const plexus = env.plexus?.();
     if (!plexus?.run) {
@@ -111786,7 +115153,7 @@ function commands52(env) {
       hint: "Opens the slide list and your decks",
       interactive: true,
       run: () => {
-        controller9(env).open();
+        controller10(env).open();
       }
     },
     {
@@ -111850,7 +115217,7 @@ function commands52(env) {
     }
   ];
 }
-function setup36(env) {
+function setup38(env) {
   const link = (text2, { close: close2 } = {}) => {
     const ref = classifyLink(text2);
     if (!ref || ref.kind === "other") {
@@ -112075,7 +115442,7 @@ function setup36(env) {
       userSlide?.(info);
     };
     if (scene && fresh2?.deckPick) {
-      const pos3 = new Map(fresh2.deckPick.ids.map((id61, i) => [id61, i]));
+      const pos3 = new Map(fresh2.deckPick.ids.map((id63, i) => [id63, i]));
       const slidesIn = Array.isArray(out.slides) ? out.slides : list2;
       const kept = slidesIn.map((sl, i) => ({ sl, i })).filter(({ sl }) => sl?.drawingUid !== uid || pos3.has(sl?.frameId));
       if (kept.some(({ sl }) => sl?.drawingUid === uid)) {
@@ -112117,7 +115484,7 @@ function setup36(env) {
     }
     return out;
   });
-  const c = controller9(env);
+  const c = controller10(env);
   c.ensureTab();
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClosing = env.onEditorClosing?.(() => {
@@ -112154,12 +115521,12 @@ function setup36(env) {
 var snip_exports = {};
 __export(snip_exports, {
   SNIP_HOTKEY: () => SNIP_HOTKEY,
-  commands: () => commands53,
-  group: () => group53,
-  id: () => id53,
+  commands: () => commands55,
+  group: () => group55,
+  id: () => id55,
   placeRegionPicture: () => placeRegionPicture,
   refreshPictures: () => refreshPictures,
-  setup: () => setup37,
+  setup: () => setup39,
   snipInEditor: () => snipInEditor,
   snipPictureOf: () => snipPictureOf
 });
@@ -112391,20 +115758,20 @@ function createSnipFlow({ host, api, doc, win = doc?.defaultView ?? null, toast 
 }
 
 // src/packs/snip.js
-var id53 = "snip";
-var group53 = "Regions";
+var id55 = "snip";
+var group55 = "Regions";
 var SNIP_HOTKEY = "Shift+Alt+S";
 var PREVIEW_SEL = "img.rm-inline-img--excalidraw";
 var SKIP_SEL = ".plexus-offscreen, .plexus-dock, .excalidraw-outer-container.full-screen";
 var PLAIN_WINDOW_MS2 = 100;
 var THUMB_WIDTH2 = 1600;
 var UID_REF_RE = /^\s*\(\(([A-Za-z0-9_-]{9})\)\)\s*$/;
-var states4 = /* @__PURE__ */ new WeakMap();
-function stateOf2(env) {
-  let s = states4.get(env);
+var states5 = /* @__PURE__ */ new WeakMap();
+function stateOf3(env) {
+  let s = states5.get(env);
   if (!s) {
     s = { tool: null, flow: null };
-    states4.set(env, s);
+    states5.set(env, s);
   }
   return s;
 }
@@ -112416,7 +115783,7 @@ var thumbnailOf = (env) => (uid) => {
   }
 };
 function flowOf(env) {
-  const s = stateOf2(env);
+  const s = stateOf3(env);
   if (!s.flow) s.flow = createSnipFlow({ host: env.host, api: env.api, doc: env.doc, win: env.win, toast: env.toast, thumbnail: thumbnailOf(env) });
   return s.flow;
 }
@@ -112481,7 +115848,7 @@ async function regionSize(env, region, blob) {
 async function snipInEditor(env) {
   const ed = env.need();
   if (!ed) return null;
-  const s = stateOf2(env);
+  const s = stateOf3(env);
   if (env.scripted()) {
     const values = await env.form({
       title: "Snip part of drawing",
@@ -112528,7 +115895,7 @@ async function snipInEditor(env) {
 }
 async function snipPictureOf(env, { img, drawingUid, sceneRect, blockUid = null } = {}) {
   if (!img || !drawingUid || env.scripted()) return null;
-  const s = stateOf2(env);
+  const s = stateOf3(env);
   if (s.tool) {
     s.tool.cancel();
     s.tool = null;
@@ -112620,7 +115987,7 @@ async function refreshPictures(env, ed) {
   env.apply(ed, "Refresh region pictures", (current19) => replaceById(current19, new Map(current19.filter((e) => changed.has(e.id) && isSnipPicture(e)).map((e) => [e.id, bump(e, changed.get(e.id))]))), { undo: false });
   return changed.size;
 }
-function commands53(env) {
+function commands55(env) {
   return [
     {
       id: "snip",
@@ -112636,7 +116003,7 @@ function commands53(env) {
     }
   ];
 }
-function setup37(env) {
+function setup39(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -112832,7 +116199,7 @@ function setup37(env) {
     offMove?.();
     offMove = null;
     pointer = null;
-    const s = stateOf2(env);
+    const s = stateOf3(env);
     s.tool?.cancel?.();
     s.tool = null;
   }));
@@ -112862,7 +116229,7 @@ function setup37(env) {
       }
       linkApi = null;
     }
-    const s = stateOf2(env);
+    const s = stateOf3(env);
     s.tool?.cancel?.();
     s.tool = null;
     s.flow?.dispose?.();
@@ -112873,16 +116240,16 @@ function setup37(env) {
 // src/packs/spacing.js
 var spacing_exports = {};
 __export(spacing_exports, {
-  commands: () => commands54,
-  group: () => group54,
-  id: () => id54
+  commands: () => commands56,
+  group: () => group56,
+  id: () => id56
 });
-var id54 = "spacing";
-var group54 = "Arrange";
+var id56 = "spacing";
+var group56 = "Arrange";
 var memory7 = /* @__PURE__ */ new Map();
 var last20 = (key, fallback) => ({ ...fallback, ...memory7.get(key) ?? {} });
 var MANY3 = "Select two or more shapes or groups first";
-function commands54(env) {
+function commands56(env) {
   const start = () => {
     const editor = env.need();
     return editor ? { editor, app: editor.app } : null;
@@ -113111,9 +116478,9 @@ function commands54(env) {
 // src/packs/style.js
 var style_exports = {};
 __export(style_exports, {
-  commands: () => commands55,
-  group: () => group55,
-  id: () => id55
+  commands: () => commands57,
+  group: () => group57,
+  id: () => id57
 });
 
 // src/model/scheme-tools.js
@@ -113123,7 +116490,7 @@ var MAX_NAME = 40;
 var MAX_SLOTS = 12;
 var TEXT_CONTRAST = 4.5;
 var rev = (list2) => [...list2].reverse();
-var builtin = (id61, label, light, dark = rev(light)) => Object.freeze({ id: id61, label, light: Object.freeze(light), dark: Object.freeze(dark) });
+var builtin = (id63, label, light, dark = rev(light)) => Object.freeze({ id: id63, label, light: Object.freeze(light), dark: Object.freeze(dark) });
 var BUILTIN_SCHEMES = Object.freeze([
   builtin("roam", "Roam default", ["#1e1e1e", "#1971c2", "#2f9e44", "#f08c00", "#e03131", "#9c36b5"], ["#e9ecef", "#74c0fc", "#8ce99a", "#ffd43b", "#ff8787", "#da77f2"]),
   builtin("ink", "Ink", ["#1b1b1f", "#3b4252", "#5e6779", "#8a94a6", "#c3c9d4", "#eceff4"]),
@@ -113272,10 +116639,10 @@ function parseSaved(raw) {
     const light = slotList(item?.light);
     if (!label || !light.length) continue;
     const dark = slotList(item?.dark);
-    const id61 = `saved-${slug3(label)}`;
-    if (seen.has(id61) || clashesBuiltin2(label)) continue;
-    seen.add(id61);
-    out.push({ id: id61, label, light, dark: dark.length ? dark : light });
+    const id63 = `saved-${slug3(label)}`;
+    if (seen.has(id63) || clashesBuiltin2(label)) continue;
+    seen.add(id63);
+    out.push({ id: id63, label, light, dark: dark.length ? dark : light });
     if (out.length >= MAX_SAVED) break;
   }
   return out;
@@ -113285,14 +116652,14 @@ function addSaved(list2, name, colours) {
   const label = cleanName3(name);
   const light = slotList(colours);
   if (!label || !light.length || clashesBuiltin2(label)) return null;
-  const id61 = `saved-${slug3(label)}`;
-  const rest = (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id61);
+  const id63 = `saved-${slug3(label)}`;
+  const rest = (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id63);
   if (rest.length >= MAX_SAVED) return null;
-  return [...rest, { id: id61, label, light, dark: light }];
+  return [...rest, { id: id63, label, light, dark: light }];
 }
-var removeSaved = (list2, id61) => (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id61);
+var removeSaved = (list2, id63) => (Array.isArray(list2) ? list2 : []).filter((s) => s.id !== id63);
 var allSchemes = (saved) => [...BUILTIN_SCHEMES, ...Array.isArray(saved) ? saved : []];
-var findScheme = (saved, id61) => allSchemes(saved).find((s) => s.id === id61) ?? null;
+var findScheme = (saved, id63) => allSchemes(saved).find((s) => s.id === id63) ?? null;
 function accentSlots(scheme, dark = false) {
   const slots = schemeSlots(scheme, dark).map(norm2).filter(Boolean);
   return slots.length > 2 ? slots.slice(1) : slots;
@@ -113331,8 +116698,8 @@ function nextAccentPatches(elements, scheme, { canvas = "#ffffff", all = element
 }
 
 // src/packs/style.js
-var id55 = "style";
-var group55 = "Style";
+var id57 = "style";
+var group57 = "Style";
 var memory8 = /* @__PURE__ */ new Map();
 var remembered2 = (cmd, key, fallback) => memory8.has(`${cmd}.${key}`) ? memory8.get(`${cmd}.${key}`) : fallback;
 var remember = (cmd, values) => {
@@ -113404,7 +116771,7 @@ var widthRow = (env, rowId, label, width, keywords, hint) => ({
     if (!writeChanges(env, editor, label, els, (el) => strokeWidthPatch(el, width), { reposition: true })) env.toast("Already that width");
   }
 });
-function commands55(env, deps = {}) {
+function commands57(env, deps = {}) {
   const storage = () => {
     try {
       return deps.storage ?? env.win?.localStorage ?? null;
@@ -113740,16 +117107,16 @@ function commands55(env, deps = {}) {
 var svg_exports = {};
 __export(svg_exports, {
   MAX_FILE_BYTES: () => MAX_FILE_BYTES2,
-  commands: () => commands56,
-  group: () => group56,
-  id: () => id56,
+  commands: () => commands58,
+  group: () => group58,
+  id: () => id58,
   imageToShapes: () => imageToShapes,
   importSummary: () => importSummary,
   pickSvgFile: () => pickSvgFile,
   readFileText: () => readFileText3
 });
-var id56 = "svg";
-var group56 = "Import";
+var id58 = "svg";
+var group58 = "Import";
 var MAX_FILE_BYTES2 = 2 * 1024 * 1024;
 var SIZES = [{ value: "24", label: "Small (24 px)" }, { value: "48", label: "Medium (48 px)" }, { value: "96", label: "Large (96 px)" }];
 var last21 = /* @__PURE__ */ new Map();
@@ -113757,13 +117124,13 @@ var strokeColor2 = (ed) => {
   const c = ed?.app?.state?.currentItemStrokeColor;
   return typeof c === "string" && c && c !== "transparent" ? c : DEFAULT_COLOR2;
 };
-var plural17 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
+var plural18 = (n, one2, many2 = `${one2}s`) => `${n} ${n === 1 ? one2 : many2}`;
 var centerOf5 = (env, ed) => {
   const c = env.center(ed.app);
   return Number.isFinite(c?.x) && Number.isFinite(c?.y) ? [c.x, c.y] : [0, 0];
 };
 function importSummary(result) {
-  const parts = [`Imported ${plural17(result.elements.length, "shape")}`];
+  const parts = [`Imported ${plural18(result.elements.length, "shape")}`];
   if (result.skipped) parts.push(`${result.skipped} unsupported ${result.skipped === 1 ? "part" : "parts"} skipped`);
   if (result.compoundFills) parts.push("holes are drawn filled");
   return parts.join("; ");
@@ -113861,7 +117228,7 @@ async function chooseIcon(env, title) {
   const icon2 = picked.icon ?? matches.find((i) => i.n === picked.id);
   return icon2 ? { icon: icon2, size } : null;
 }
-function commands56(env) {
+function commands58(env) {
   return [
     {
       id: "importSvg",
@@ -113965,8 +117332,8 @@ function commands56(env) {
           out.set(img.id, result.elements);
         }
         const notes = [];
-        if (other) notes.push(`${plural17(other, "image")} ${other === 1 ? "is" : "are"} not SVG and stayed`);
-        if (failed) notes.push(`${plural17(failed, "SVG")} could not be converted`);
+        if (other) notes.push(`${plural18(other, "image")} ${other === 1 ? "is" : "are"} not SVG and stayed`);
+        if (failed) notes.push(`${plural18(failed, "SVG")} could not be converted`);
         if (!out.size) {
           env.toast(notes.join("; ") || "Select an SVG image first");
           return;
@@ -114041,12 +117408,12 @@ function commands56(env) {
 // src/packs/text.js
 var text_exports = {};
 __export(text_exports, {
-  commands: () => commands57,
-  group: () => group57,
-  id: () => id57
+  commands: () => commands59,
+  group: () => group59,
+  id: () => id59
 });
-var id57 = "text";
-var group57 = "Text";
+var id59 = "text";
+var group59 = "Text";
 var memory9 = /* @__PURE__ */ new Map();
 var recall2 = (key, defaults) => ({ ...defaults, ...memory9.get(key) ?? {} });
 var remember2 = (key, values) => memory9.set(key, { ...values });
@@ -114057,7 +117424,7 @@ var FONT_WHEN = {
 };
 var FREE2 = { groups: true, boundText: false };
 var ALL2 = { groups: true, boundText: true };
-function commands57(env) {
+function commands59(env) {
   const commit = (editor, label, plan) => env.apply(editor, label, (current19) => applyPlan(current19, plan), plan.select?.length ? { select: plan.select } : void 0);
   const gen = () => ({ newId: env.newId, measure: env.measure });
   const textCommand = (label, hint, build2) => () => {
@@ -114413,10 +117780,10 @@ function commands57(env) {
 // src/packs/toolsdock.js
 var toolsdock_exports = {};
 __export(toolsdock_exports, {
-  commands: () => commands58,
-  group: () => group58,
-  id: () => id58,
-  setup: () => setup38
+  commands: () => commands60,
+  group: () => group60,
+  id: () => id60,
+  setup: () => setup40
 });
 
 // src/model/tools-dock-tools.js
@@ -114445,11 +117812,11 @@ function glyphOf2(row) {
   if (use.length === 1) return use[0].charAt(0).toUpperCase() + use[0].charAt(1).toLowerCase();
   return (use[0].charAt(0) + use[1].charAt(0)).toUpperCase();
 }
-function pinRows(pins, commands61) {
-  const byId = new Map((commands61 ?? []).map((c) => [c.id, c]));
+function pinRows(pins, commands63) {
+  const byId = new Map((commands63 ?? []).map((c) => [c.id, c]));
   const out = [];
-  for (const id61 of pins ?? []) {
-    const row = byId.get(id61);
+  for (const id63 of pins ?? []) {
+    const row = byId.get(id63);
     if (row) out.push(row);
   }
   return out;
@@ -114466,16 +117833,16 @@ function pinTitle(row, state) {
   const withKey = key ? `${text2} (${key})` : text2;
   return state?.dim ? `${withKey}. Needs: ${state.why}` : withKey;
 }
-function unpin(pins, id61) {
+function unpin(pins, id63) {
   const list2 = Array.isArray(pins) ? pins : [];
-  const index = list2.indexOf(id61);
+  const index = list2.indexOf(id63);
   if (index === -1) return { next: [...list2], index: -1 };
-  return { next: list2.filter((x) => x !== id61), index };
+  return { next: list2.filter((x) => x !== id63), index };
 }
-function repin(pins, id61, index, cap = 12) {
-  const list2 = (Array.isArray(pins) ? pins : []).filter((x) => x !== id61);
+function repin(pins, id63, index, cap = 12) {
+  const list2 = (Array.isArray(pins) ? pins : []).filter((x) => x !== id63);
   const at = Math.min(Math.max(0, Number.isInteger(index) ? index : list2.length), list2.length);
-  list2.splice(at, 0, id61);
+  list2.splice(at, 0, id63);
   return list2.slice(0, cap);
 }
 function penClick({ penId, activeId, last: last22, now }) {
@@ -114551,9 +117918,9 @@ var PANEL_SECTIONS = Object.freeze([
   { id: "export", title: "Export", ids: ["exportDrawing", "pack.options.export-svg", "pack.options.export-svg-block", "exportScene", "copyMarkdown", "exportMermaid", "pack.print.print", "keepExport"] },
   { id: "view", title: "View", ids: ["pack.modes.view-mode", "pack.modes.zen-mode", "pack.gestures.find", "pack.view.zoomMenu", "pack.layers.layers", "pack.browser.browse", "focusMode", "present"] }
 ]);
-function buildPanelSections({ pins, commands: commands61, selection, iconOf, transformOf, sections: sections2 = PANEL_SECTIONS }) {
-  const rows2 = new Map((commands61 ?? []).map((c) => [c.id, c]));
-  const pinned = pinRows(pins, commands61);
+function buildPanelSections({ pins, commands: commands63, selection, iconOf, transformOf, sections: sections2 = PANEL_SECTIONS }) {
+  const rows2 = new Map((commands63 ?? []).map((c) => [c.id, c]));
+  const pinned = pinRows(pins, commands63);
   const pinnedIds = new Set(pinned.map((r) => r.id));
   const made = (row, isPinned) => {
     const st = pinState(row, selection);
@@ -114572,9 +117939,9 @@ function buildPanelSections({ pins, commands: commands61, selection, iconOf, tra
   if (pinned.length) out.push({ id: "pinned", title: "Pinned", buttons: pinned.map((r) => made(r, true)) });
   for (const section of sections2) {
     const buttons = [];
-    for (const id61 of section.ids) {
-      const row = rows2.get(id61);
-      if (row && !pinnedIds.has(id61)) buttons.push(made(row, false));
+    for (const id63 of section.ids) {
+      const row = rows2.get(id63);
+      if (row && !pinnedIds.has(id63)) buttons.push(made(row, false));
     }
     if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
   }
@@ -114582,10 +117949,10 @@ function buildPanelSections({ pins, commands: commands61, selection, iconOf, tra
 }
 
 // src/packs/toolsdock.js
-var id58 = "toolsdock";
-var group58 = "Select and view";
+var id60 = "toolsdock";
+var group60 = "Select and view";
 var running = /* @__PURE__ */ new WeakMap();
-function setup38(env) {
+function setup40(env) {
   const doc = env.doc;
   const win = env.win;
   if (!doc?.createElement || !doc.body || typeof env.onEditorOpen !== "function") return () => {
@@ -114903,7 +118270,7 @@ function setup38(env) {
     snap = null;
   };
 }
-function commands58(env) {
+function commands60(env) {
   return [
     {
       id: "toggle",
@@ -114933,16 +118300,16 @@ function commands58(env) {
 // src/packs/view.js
 var view_exports = {};
 __export(view_exports, {
-  commands: () => commands59,
-  group: () => group59,
-  id: () => id59
+  commands: () => commands61,
+  group: () => group61,
+  id: () => id61
 });
-var id59 = "view";
-var group59 = "Select and view";
+var id61 = "view";
+var group61 = "Select and view";
 var lockedViews = /* @__PURE__ */ new Map();
 var lastSimilar = /* @__PURE__ */ new Map();
-function commands59(env) {
-  const stateOf3 = (ed) => {
+function commands61(env) {
+  const stateOf4 = (ed) => {
     try {
       return ed.app?.getAppState?.() ?? ed.app?.state ?? {};
     } catch {
@@ -114971,10 +118338,10 @@ function commands59(env) {
   const zoomTo2 = (ed, percent) => {
     const p = Number(percent);
     if (!Number.isFinite(p) || p < 10 || p > 3e3) return env.toast("Zoom must be between 10 and 3000 percent");
-    env.setAppState(ed, zoomAboutCenter(stateOf3(ed), p / 100));
+    env.setAppState(ed, zoomAboutCenter(stateOf4(ed), p / 100));
   };
   const askZoom = async (ed) => {
-    const current19 = clampZoom(stateOf3(ed).zoom?.value);
+    const current19 = clampZoom(stateOf4(ed).zoom?.value);
     const values = await env.form({
       title: "Zoom to",
       submitLabel: "Zoom",
@@ -114985,7 +118352,7 @@ function commands59(env) {
   const fit3 = (ed, elements, none2) => {
     const bounds3 = boundsOf3(elements);
     if (!bounds3) return env.toast(none2);
-    const view2 = fitView(bounds3, stateOf3(ed), 40, fitZoomFactor(env.settings?.().fitZoomMax));
+    const view2 = fitView(bounds3, stateOf4(ed), 40, fitZoomFactor(env.settings?.().fitZoomMax));
     if (!view2) return env.toast("The canvas has no size yet");
     env.setAppState(ed, { zoom: { value: view2.zoom }, scrollX: view2.scrollX, scrollY: view2.scrollY });
   };
@@ -115150,7 +118517,7 @@ function commands59(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
-        const st = stateOf3(ed);
+        const st = stateOf4(ed);
         const values = await env.form({
           title: "Grid size",
           submitLabel: "Apply",
@@ -115191,7 +118558,7 @@ function commands59(env) {
       run: () => {
         const ed = env.need();
         if (!ed) return;
-        const st = stateOf3(ed);
+        const st = stateOf4(ed);
         lockedViews.set(ed.drawingUid, { zoom: clampZoom(st.zoom?.value), scrollX: Number(st.scrollX) || 0, scrollY: Number(st.scrollY) || 0 });
         env.toast("View remembered. Use Back to locked view to return");
       }
@@ -115216,16 +118583,16 @@ function commands59(env) {
 // src/packs/viewer.js
 var viewer_exports = {};
 __export(viewer_exports, {
-  commands: () => commands60,
-  group: () => group60,
-  id: () => id60,
-  setup: () => setup39,
+  commands: () => commands62,
+  group: () => group62,
+  id: () => id62,
+  setup: () => setup41,
   sharpScale: () => sharpScale,
   sourceOfImageBlock: () => sourceOfImageBlock,
   targetEmbed: () => targetEmbed
 });
-var id60 = "viewer";
-var group60 = "Embeds";
+var id62 = "viewer";
+var group62 = "Embeds";
 var REGION = ".plexus-regionref";
 var LATEST_QUERY = '[:find ?u ?t :where [?b :block/string ?s] [?b :block/uid ?u] [?b :edit/time ?t] (or [(clojure.string/starts-with? ?s "{{[[excalidraw]]}}")] [(clojure.string/starts-with? ?s "{{excalidraw}}")])]';
 var CHAIN_PATTERN = "[:block/string {:block/_children [:block/uid :block/string {:block/_children [:block/uid :block/string]}]}]";
@@ -115328,7 +118695,7 @@ async function lookAtEditor(env, ed) {
   });
   return true;
 }
-function setup39(env) {
+function setup41(env) {
   const doc = env.doc;
   if (!doc?.addEventListener) return () => {
   };
@@ -115361,7 +118728,7 @@ function setup39(env) {
     editorLook = null;
   };
 }
-function commands60(env) {
+function commands62(env) {
   return [
     {
       id: "quicklook",
@@ -115490,6 +118857,7 @@ var PACKS = [
   colourtools_exports,
   compass_exports,
   connectors_exports,
+  datebadges_exports,
   embedtools_exports,
   embedview_exports,
   extras_exports,
@@ -115500,6 +118868,7 @@ var PACKS = [
   frameworks_exports,
   generate_exports,
   gestures_exports,
+  graphanalysis_exports,
   habits_exports,
   images_exports,
   inspect_exports,
@@ -115582,35 +118951,35 @@ function packCommands(env, { warn: warn16 = console.warn, taken = [], packs = PA
       continue;
     }
     for (const row of rows2) {
-      const id61 = `pack.${pack.id}.${row?.id}`;
+      const id63 = `pack.${pack.id}.${row?.id}`;
       if (!row || !row.id || typeof row.label !== "string" || !row.label.trim() || typeof row.run !== "function") {
-        warn16("[plexus] pack row dropped", id61, "needs an id, a label and a run function");
+        warn16("[plexus] pack row dropped", id63, "needs an id, a label and a run function");
         continue;
       }
       const key = row.label.toLowerCase();
-      if (ids.has(id61)) {
-        warn16("[plexus] pack row dropped", id61, "duplicate id");
+      if (ids.has(id63)) {
+        warn16("[plexus] pack row dropped", id63, "duplicate id");
         continue;
       }
       if (labels.has(key)) {
-        warn16("[plexus] pack row dropped", id61, "duplicate label", row.label);
+        warn16("[plexus] pack row dropped", id63, "duplicate label", row.label);
         continue;
       }
-      ids.add(id61);
+      ids.add(id63);
       labels.add(key);
       const run = (ctx) => {
         try {
           const result = row.run(ctx);
           if (result && typeof result.then === "function") return result.then((v) => v, (error) => {
-            warn16("[plexus]", id61, "failed", error);
+            warn16("[plexus]", id63, "failed", error);
           });
           return result;
         } catch (error) {
-          warn16("[plexus]", id61, "failed", error);
+          warn16("[plexus]", id63, "failed", error);
           return void 0;
         }
       };
-      const entry = { id: id61, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run };
+      const entry = { id: id63, label: row.label, group: pack.group, keywords: row.keywords ?? [], pack: pack.id, run };
       const when = cleanWhen(row.when);
       const hint = cleanHint(row.hint);
       if (when !== void 0) entry.when = when;
@@ -116128,7 +119497,7 @@ function prunePlan(entries2, keep) {
   const sorted = [...Array.isArray(entries2) ? entries2 : []].filter((e) => e && Array.isArray(e.key)).sort((a, b) => a.t - b.t);
   return sorted.slice(0, Math.max(0, sorted.length - n));
 }
-var plural18 = (n) => `${n} version${n === 1 ? "" : "s"}`;
+var plural19 = (n) => `${n} version${n === 1 ? "" : "s"}`;
 async function removeOldVersions({ store, drawingUid, form, toast, scripted = () => false } = {}) {
   if (!drawingUid) {
     toast?.("Open a drawing full-screen first", { kind: "error" });
@@ -116149,7 +119518,7 @@ async function removeOldVersions({ store, drawingUid, form, toast, scripted = ()
   const answer = await form({
     title: "Remove old versions",
     submitLabel: "Remove",
-    fields: [{ key: "keep", type: "select", label: "Saved versions to keep", value: String(DEFAULT_KEEP), options, hint: `${plural18(have.length)} saved. ${KEEP_CHOICES.map((n) => `Keep ${n}: removes ${removing(n)}`).join(". ")}.` }]
+    fields: [{ key: "keep", type: "select", label: "Saved versions to keep", value: String(DEFAULT_KEEP), options, hint: `${plural19(have.length)} saved. ${KEEP_CHOICES.map((n) => `Keep ${n}: removes ${removing(n)}`).join(". ")}.` }]
   });
   if (!answer) {
     if (scripted()) return { count: removing(DEFAULT_KEEP), removed: 0 };
@@ -116162,7 +119531,7 @@ async function removeOldVersions({ store, drawingUid, form, toast, scripted = ()
     return { count: 0, removed: 0 };
   }
   const removed = await store.prune(drawingUid, plan.map((e) => e.key));
-  toast?.(removed ? `Removed ${plural18(removed)}` : "Could not remove the versions", removed ? void 0 : { kind: "error" });
+  toast?.(removed ? `Removed ${plural19(removed)}` : "Could not remove the versions", removed ? void 0 : { kind: "error" });
   return { count: plan.length, removed };
 }
 
@@ -116202,7 +119571,7 @@ function formatWhen(t, nowMs = Date.now()) {
   if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return hm;
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${hm}`;
 }
-var plural19 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural20 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSaved, onRestore = () => {
 }, onCompare, onClose = () => {
 }, mac = false } = {}) {
@@ -116237,8 +119606,8 @@ function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSave
       console.warn("[plexus] restore dialog close failed", error);
     }
   };
-  const stop2 = (e) => e?.stopPropagation?.();
-  for (const type of STOP_EVENTS2) root.addEventListener(type, stop2);
+  const stop3 = (e) => e?.stopPropagation?.();
+  for (const type of STOP_EVENTS2) root.addEventListener(type, stop3);
   root.addEventListener("keydown", (e) => {
     if (e?.key === "Escape") {
       e.preventDefault?.();
@@ -116290,7 +119659,7 @@ function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSave
   const sessionSection = section("This session");
   if (!session3.length) sessionSection.list.append(note("Nothing yet this session"));
   for (const s of session3) {
-    sessionSection.list.append(row(s.label || "Change", `${formatWhen(s.time)} · ${plural19(s.count, "element")}`, { kind: "session", index: s.index, label: s.label, ...s.id !== void 0 ? { id: s.id } : {} }));
+    sessionSection.list.append(row(s.label || "Change", `${formatWhen(s.time)} · ${plural20(s.count, "element")}`, { kind: "session", index: s.index, label: s.label, ...s.id !== void 0 ? { id: s.id } : {} }));
   }
   const savedSection = section("Saved on this device");
   savedSection.list.append(note(typeof loadSaved === "function" ? "Loading…" : "Not kept on encrypted graphs"));
@@ -116303,7 +119672,7 @@ function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSave
         return;
       }
       if (!saved.length) savedSection.list.append(note("No saved versions yet"));
-      for (const s of saved) savedSection.list.append(s.label ? row(s.label, `${formatWhen(s.t)} · ${plural19(s.count, "element")}`, { kind: "saved", key: s.key, t: s.t, count: s.count, label: s.label }) : row(formatWhen(s.t), plural19(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
+      for (const s of saved) savedSection.list.append(s.label ? row(s.label, `${formatWhen(s.t)} · ${plural20(s.count, "element")}`, { kind: "saved", key: s.key, t: s.t, count: s.count, label: s.label }) : row(formatWhen(s.t), plural20(s.count, "element"), { kind: "saved", key: s.key, t: s.t, count: s.count }));
     }).catch((error) => {
       console.warn("[plexus] restore dialog list failed", error);
       if (closed) return;
@@ -116337,7 +119706,7 @@ function openRestoreDialog({ doc, zIndex = 1e5, session: session3 = [], loadSave
 }
 
 // src/view/schematic-svg.js
-var SVG_NS7 = "http://www.w3.org/2000/svg";
+var SVG_NS9 = "http://www.w3.org/2000/svg";
 var STATUS_COLORS = Object.freeze({ added: "#2f9e44", removed: "#e03131", changed: "#f08c00" });
 var BOX = /* @__PURE__ */ new Set(["rectangle", "frame", "magicframe", "embeddable", "iframe", "image"]);
 var n22 = (n) => Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
@@ -116399,11 +119768,11 @@ function schematicMarkup(elements, { status = /* @__PURE__ */ new Map() } = {}) 
     const paint = `stroke="${stroke}" stroke-width="${hot ? 2.5 : 1.5}" fill="${fill}" fill-opacity="${fillOpacity}" opacity="${opacity}"${dash}`;
     const type = el.type;
     if (BOX.has(type)) {
-      const round7 = el.roundness ? ' rx="8"' : "";
+      const round8 = el.roundness ? ' rx="8"' : "";
       let label = "";
       if (type === "image") label = `<text font-size="14" text-anchor="middle" x="${n22(x + w / 2)}" y="${n22(y + h / 2 + 5)}" fill="currentColor" stroke="none">image</text>`;
       if ((type === "frame" || type === "magicframe") && el.name) label = `<text font-size="14" x="${n22(x)}" y="${n22(y - 6)}" fill="currentColor" stroke="none">${esc7(el.name)}</text>`;
-      out.push(`<g ${common}${rot}><rect x="${n22(x)}" y="${n22(y)}" width="${n22(w)}" height="${n22(h)}"${round7} ${paint}/>${label}</g>`);
+      out.push(`<g ${common}${rot}><rect x="${n22(x)}" y="${n22(y)}" width="${n22(w)}" height="${n22(h)}"${round8} ${paint}/>${label}</g>`);
     } else if (type === "diamond") {
       out.push(`<polygon ${common}${rot} points="${n22(x + w / 2)},${n22(y)} ${n22(x + w)},${n22(y + h / 2)} ${n22(x + w / 2)},${n22(y + h)} ${n22(x)},${n22(y + h / 2)}" ${paint}/>`);
     } else if (type === "ellipse") {
@@ -116438,8 +119807,8 @@ function schematicMarkup(elements, { status = /* @__PURE__ */ new Map() } = {}) 
   return out.join("");
 }
 function schematicSvg(doc, elements, { status, viewBox } = {}) {
-  const svg = doc.createElementNS ? doc.createElementNS(SVG_NS7, "svg") : doc.createElement("svg");
-  svg.setAttribute("xmlns", SVG_NS7);
+  const svg = doc.createElementNS ? doc.createElementNS(SVG_NS9, "svg") : doc.createElement("svg");
+  svg.setAttribute("xmlns", SVG_NS9);
   svg.setAttribute("class", "plexus-vdiff-svg");
   const setViewBox = (vb) => svg.setAttribute("viewBox", vb.join(" "));
   setViewBox(viewBox ?? [0, 0, 400, 300]);
@@ -116454,7 +119823,7 @@ function schematicSvg(doc, elements, { status, viewBox } = {}) {
 // src/view/version-diff.js
 var STOP_EVENTS3 = ["keydown", "keyup", "keypress", "paste", "copy", "cut"];
 var open3 = /* @__PURE__ */ new WeakMap();
-var PAD6 = 40;
+var PAD7 = 40;
 var whenOf = (entry) => {
   if (entry?.title != null) return String(entry.title);
   const t = entry?.when ?? entry?.time ?? entry?.t;
@@ -116515,8 +119884,8 @@ function openVersionDiff({ doc, container = null, zIndex = 1e5, versions = [], i
       console.warn("[plexus] compare close failed", error);
     }
   };
-  const stop2 = (e) => e?.stopPropagation?.();
-  for (const type of STOP_EVENTS3) root.addEventListener(type, stop2);
+  const stop3 = (e) => e?.stopPropagation?.();
+  for (const type of STOP_EVENTS3) root.addEventListener(type, stop3);
   const title = el("span", "plexus-vdiff-title", "");
   const older = button("plexus-vdiff-older", "◀", "Older version (Left)");
   const newer = button("plexus-vdiff-newer", "▶", "Newer version (Right)");
@@ -116550,18 +119919,18 @@ function openVersionDiff({ doc, container = null, zIndex = 1e5, versions = [], i
   root.append(head2, stage, hint);
   const fit3 = () => {
     if (!data) return;
-    vb = viewBoxOf2(unionBounds(data.then, current19), PAD6);
+    vb = viewBoxOf2(unionBounds(data.then, current19), PAD7);
     svg.setViewBox(vb);
   };
   const redraw = () => {
     if (!data) return;
     const status = /* @__PURE__ */ new Map();
     if (mode === "then") {
-      for (const id61 of data.diff.removed) status.set(id61, "removed");
+      for (const id63 of data.diff.removed) status.set(id63, "removed");
     } else {
-      for (const id61 of data.diff.added) status.set(id61, "added");
+      for (const id63 of data.diff.added) status.set(id63, "added");
     }
-    for (const id61 of data.diff.changed) status.set(id61, "changed");
+    for (const id63 of data.diff.changed) status.set(id63, "changed");
     svg.setMarkup(schematicMarkup(mode === "then" ? data.then : current19, { status }));
   };
   const header = () => {
@@ -116692,15 +120061,15 @@ function openVersionDiff({ doc, container = null, zIndex = 1e5, versions = [], i
   svg.addEventListener("click", (e) => {
     if (mode !== "now" || drag?.moved) return;
     let node = e?.target;
-    let id61 = null;
+    let id63 = null;
     while (node && node !== svg) {
-      id61 = node.getAttribute?.("data-id") ?? null;
-      if (id61) break;
+      id63 = node.getAttribute?.("data-id") ?? null;
+      if (id63) break;
       node = node.parentNode;
     }
-    if (!id61 || !nowLive.has(id61)) return;
+    if (!id63 || !nowLive.has(id63)) return;
     try {
-      onFind?.(id61);
+      onFind?.(id63);
     } catch (error) {
       console.warn("[plexus] compare find failed", error);
     }
@@ -116976,12 +120345,12 @@ function buildBucket(items, edges, opts = null) {
     topo.push(pick4.id);
   }
   if (!opts) {
-    const nodes = new Map(topo.map((id61) => [id61, { string: byId.get(id61).string, heading: 0, children: byId.get(id61).back ? [{ string: `((${byId.get(id61).back}))`, heading: 0, children: [] }] : [] }]));
+    const nodes = new Map(topo.map((id63) => [id63, { string: byId.get(id63).string, heading: 0, children: byId.get(id63).back ? [{ string: `((${byId.get(id63).back}))`, heading: 0, children: [] }] : [] }]));
     const roots = [];
-    for (const id61 of topo) {
-      const srcs = kept.get(id61);
-      if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id61));
-      else roots.push(nodes.get(id61));
+    for (const id63 of topo) {
+      const srcs = kept.get(id63);
+      if (srcs.size === 1) nodes.get([...srcs][0]).children.push(nodes.get(id63));
+      else roots.push(nodes.get(id63));
     }
     return roots;
   }
@@ -116990,16 +120359,16 @@ function buildBucket(items, edges, opts = null) {
 function shapeBucket(topo, kept, byId, opts) {
   const { options, labels, visuals, title, aux } = opts;
   const parentOf = /* @__PURE__ */ new Map();
-  for (const id61 of topo) {
-    const srcs = kept.get(id61);
-    parentOf.set(id61, srcs.size === 1 ? [...srcs][0] : null);
+  for (const id63 of topo) {
+    const srcs = kept.get(id63);
+    parentOf.set(id63, srcs.size === 1 ? [...srcs][0] : null);
   }
-  const kidsOf2 = new Map(topo.map((id61) => [id61, []]));
+  const kidsOf2 = new Map(topo.map((id63) => [id63, []]));
   const roots = [];
-  for (const id61 of topo) {
-    const p = parentOf.get(id61);
-    if (p) kidsOf2.get(p).push(id61);
-    else roots.push(id61);
+  for (const id63 of topo) {
+    const p = parentOf.get(id63);
+    if (p) kidsOf2.get(p).push(id63);
+    else roots.push(id63);
   }
   if (options.order === "spatial") {
     for (const [pid, kids2] of kidsOf2) {
@@ -117024,27 +120393,27 @@ function shapeBucket(topo, kept, byId, opts) {
       });
     }
   }
-  const edgeOf = (id61) => {
-    const p = parentOf.get(id61);
+  const edgeOf = (id63) => {
+    const p = parentOf.get(id63);
     return p && labels instanceof Map ? labels.get(`${p}
-${id61}`) ?? "" : "";
+${id63}`) ?? "" : "";
   };
-  const make = (id61, depth) => {
-    const it = byId.get(id61);
-    const edge = edgeOf(id61);
+  const make = (id63, depth) => {
+    const it = byId.get(id63);
+    const edge = edgeOf(id63);
     const inline = options.edgeLabels === "inline" && edge && !/\{\{\s*edge\s*\}\}/.test(options.template);
     const text2 = fillTemplate(options.template, { text: it.string, title: title ?? "", edge: options.edgeLabels === "off" ? "" : edge, ref: it.ref ?? "", depth: depth + 1 });
     const node = { string: inline ? `${edge}: ${text2}` : text2 || it.string, heading: 0, children: [] };
     const extra = [];
     if (it.back) extra.push(`((${it.back}))`);
-    for (const uid of (visuals instanceof Map ? visuals.get(id61) : null) || []) if (!extra.includes(`((${uid}))`)) extra.push(`((${uid}))`);
+    for (const uid of (visuals instanceof Map ? visuals.get(id63) : null) || []) if (!extra.includes(`((${uid}))`)) extra.push(`((${uid}))`);
     for (const e of extra) {
       const a = { string: e, heading: 0, children: [] };
       aux.add(a);
       node.children.push(a);
     }
     const groups = /* @__PURE__ */ new Map();
-    for (const k of kidsOf2.get(id61)) {
+    for (const k of kidsOf2.get(id63)) {
       const child = make(k, depth + 1);
       const label = options.edgeLabels === "nest" ? edgeOf(k) : "";
       if (!label) {
@@ -117061,7 +120430,7 @@ ${id61}`) ?? "" : "";
     }
     return node;
   };
-  return roots.map((id61) => make(id61, 0));
+  return roots.map((id63) => make(id63, 0));
 }
 function applyHeadings(nodes, { mode, depth, base: base3, aux }) {
   if (mode === "off") return;
@@ -117093,8 +120462,8 @@ function elementsToOutline(elements, { selection = null, today, notes = null, ba
   for (const el of live6) {
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) boundText2.set(el.containerId, el);
   }
-  const itemIdOf = (id61) => {
-    const el = byId.get(id61);
+  const itemIdOf = (id63) => {
+    const el = byId.get(id63);
     if (!el) return null;
     if (el.type === "text" && el.containerId && byId.has(el.containerId)) return el.containerId;
     return el.id;
@@ -117104,14 +120473,14 @@ function elementsToOutline(elements, { selection = null, today, notes = null, ba
   if (selection != null) {
     allowed = /* @__PURE__ */ new Set();
     const ids = [...selection];
-    for (const id61 of ids) {
-      const el = byId.get(id61);
+    for (const id63 of ids) {
+      const el = byId.get(id63);
       if (!el) continue;
       if (isFrame7(el)) {
         selectedFrames.add(el.id);
         for (const child of live6) if (child.frameId === el.id) allowed.add(itemIdOf(child.id));
       } else {
-        allowed.add(itemIdOf(id61));
+        allowed.add(itemIdOf(id63));
       }
     }
   }
@@ -117258,12 +120627,12 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
   root.style.zIndex = String(Number(zIndex) + 2);
   let closed = false;
   let busy2 = false;
-  const stop2 = (e) => e?.stopPropagation?.();
+  const stop3 = (e) => e?.stopPropagation?.();
   const close2 = () => {
     if (closed) return;
     closed = true;
     if (current15 === handle) current15 = null;
-    for (const type of ISOLATED20) root.removeEventListener?.(type, stop2);
+    for (const type of ISOLATED20) root.removeEventListener?.(type, stop3);
     root.removeEventListener?.("keydown", onKey);
     root.remove?.();
     try {
@@ -117282,7 +120651,7 @@ function openOutlinePreview({ doc, zIndex = 1e5, headings = [], count = 0, repla
       close2();
     }
   };
-  for (const type of ISOLATED20) root.addEventListener(type, stop2);
+  for (const type of ISOLATED20) root.addEventListener(type, stop3);
   root.addEventListener("keydown", onKey);
   const button = (label, handler) => {
     const b = el("button", "plexus-toolbar-button", label);
@@ -117438,10 +120807,10 @@ function createOutlineActions({
   }
   function visualsOf(drawingUid, elements) {
     const out = /* @__PURE__ */ new Map();
-    const add = (id61, uid) => {
-      if (!id61 || !uid) return;
-      if (!out.has(id61)) out.set(id61, []);
-      if (!out.get(id61).includes(uid)) out.get(id61).push(uid);
+    const add = (id63, uid) => {
+      if (!id63 || !uid) return;
+      if (!out.has(id63)) out.set(id63, []);
+      if (!out.get(id63).includes(uid)) out.get(id63).push(uid);
     };
     try {
       const regions = host.regionsOf?.(drawingUid);
@@ -117510,8 +120879,8 @@ function createOutlineActions({
   };
   function referencedElsewhere(oldTops) {
     const uids = new Set(oldTops.flatMap(flatUids));
-    for (const id61 of uids) {
-      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id61]);
+    for (const id63 of uids) {
+      const raw = api.data.pull("[:block/uid {:block/_refs [:block/uid]}]", [":block/uid", id63]);
       if ((raw?.[":block/_refs"] || []).some((r) => !uids.has(r[":block/uid"]))) return true;
     }
     return false;
@@ -118054,7 +121423,7 @@ var blobToDataURL = (blob) => new Promise((resolve, reject) => {
   reader.onerror = () => reject(new Error("[plexus] could not read the image"));
   reader.readAsDataURL(blob);
 });
-var plural20 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+var plural21 = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 var Stop = class extends Error {
 };
 function createTemplateActions({
@@ -118187,7 +121556,7 @@ function createTemplateActions({
       if (!disposed) toast("Drawing closed");
       return null;
     }
-    if (missing) fail6(`${plural20(missing, "image")} missing`);
+    if (missing) fail6(`${plural21(missing, "image")} missing`);
     if (bulk) {
       try {
         beforeBulk(app, drawingUid, `before ${label}`);
@@ -118492,7 +121861,7 @@ function createTemplateActions({
       return null;
     }
     const cap = selectionToTemplate(editor.app.getSceneElementsIncludingDeleted?.() ?? [], ids);
-    if (cap.skippedImages) toast(`${plural20(cap.skippedImages, "image")} without an upload ${cap.skippedImages === 1 ? "was" : "were"} skipped`);
+    if (cap.skippedImages) toast(`${plural21(cap.skippedImages, "image")} without an upload ${cap.skippedImages === 1 ? "was" : "were"} skipped`);
     if (!cap.elements.length) {
       fail6("Nothing to save");
       return null;
@@ -118695,10 +122064,10 @@ function createFlipCardActions({ doc, native, host, api = globalThis.roamAlphaAP
     if (editor.app.state?.editingTextElement) return false;
     return flipIds(editor, native.selectedElementIds(editor.app));
   }
-  function flipElement(id61) {
+  function flipElement(id63) {
     const editor = native?.activeEditor?.(doc);
-    if (!getLayer?.() || !editor?.app || typeof id61 !== "string") return false;
-    return flipIds(editor, [id61]);
+    if (!getLayer?.() || !editor?.app || typeof id63 !== "string") return false;
+    return flipIds(editor, [id63]);
   }
   function flipIds(editor, ids) {
     const layer = getLayer?.();
@@ -118796,7 +122165,7 @@ function createFlipLayer({
   sleep: sleep3 = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = () => Date.now(),
   setTimer = (fn, ms) => setTimeout(fn, ms),
-  clearTimer = (id61) => clearTimeout(id61),
+  clearTimer = (id63) => clearTimeout(id63),
   menuSelector = ROAM_MENU_SELECTOR,
   reduceMotion = null,
   toast = () => {
@@ -118853,7 +122222,7 @@ function createFlipLayer({
   let listening = false;
   let unsubscribe2 = null;
   const requestFrame = (cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16);
-  const cancelFrame = (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61);
+  const cancelFrame = (id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63);
   const still = () => typeof reduceMotion === "function" ? reduceMotion() : view2?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
   const elements = () => app.getSceneElementsIncludingDeleted?.() ?? app.getSceneElements?.() ?? [];
   const badgeLayer = doc.createElement("div");
@@ -119166,9 +122535,9 @@ function createFlipLayer({
       box2.append(line);
     }
   };
-  const mountUses = (entry, id61) => {
+  const mountUses = (entry, id63) => {
     if (!entry.back.uid) return;
-    const { rows: rows2, more } = alsoOn(backUses(entry.back.uid), { drawingUid: typeof drawingUid === "function" ? drawingUid() : drawingUid, elementId: id61 });
+    const { rows: rows2, more } = alsoOn(backUses(entry.back.uid), { drawingUid: typeof drawingUid === "function" ? drawingUid() : drawingUid, elementId: id63 });
     if (!rows2.length) return;
     const line = doc.createElement("div");
     line.className = "plexus-flip-uses";
@@ -119213,7 +122582,7 @@ function createFlipLayer({
     const on2 = (type, fn) => {
       root.addEventListener?.(type, fn);
     };
-    const stop2 = (e) => e.stopPropagation?.();
+    const stop3 = (e) => e.stopPropagation?.();
     const stopKey = (e) => {
       if (MENU_KEYS3.has(e.key) && doc.querySelector?.(menuSelector)) return;
       if (e.key === "Escape" && root?.querySelector?.(".block-highlight-blue")) {
@@ -119224,7 +122593,7 @@ function createFlipLayer({
       }
       e.stopPropagation?.();
     };
-    for (const type of KEY_EVENTS3) on2(type, type === "keydown" || type === "keyup" ? stopKey : stop2);
+    for (const type of KEY_EVENTS3) on2(type, type === "keydown" || type === "keyup" ? stopKey : stop3);
     for (const type of POINTER_EVENTS2) {
       if (type === "mousedown") {
         on2(type, (e) => {
@@ -119234,7 +122603,7 @@ function createFlipLayer({
           }
         });
       } else {
-        on2(type, stop2);
+        on2(type, stop3);
       }
     }
   };
@@ -119390,18 +122759,18 @@ function createFlipLayer({
     pending2.set(key, spec);
     if (drainTimer == null) drainTimer = setTimer(drain, 0);
   };
-  const hideChip = (id61) => {
-    const node = chips.get(id61);
+  const hideChip = (id63) => {
+    const node = chips.get(id63);
     if (!node) return;
     node.remove?.();
-    chips.delete(id61);
+    chips.delete(id63);
   };
-  const hideBadge2 = (id61) => {
-    const node = badges.get(id61);
+  const hideBadge2 = (id63) => {
+    const node = badges.get(id63);
     if (!node) return;
-    if (peekNode && peekNode.forId === id61) hidePeek();
+    if (peekNode && peekNode.forId === id63) hidePeek();
     node.remove?.();
-    badges.delete(id61);
+    badges.delete(id63);
   };
   function hidePeek() {
     if (peekTimer != null) {
@@ -119413,11 +122782,11 @@ function createFlipLayer({
       peekNode = null;
     }
   }
-  const showPeek = (id61) => {
+  const showPeek = (id63) => {
     peekTimer = null;
-    const node = badges.get(id61);
-    const cand = candidates.find((c) => c.id === id61);
-    if (disposed || !node || !cand || entries2.has(id61)) return;
+    const node = badges.get(id63);
+    const cand = candidates.find((c) => c.id === id63);
+    if (disposed || !node || !cand || entries2.has(id63)) return;
     let block = null;
     try {
       block = host.pullBlock(cand.uid);
@@ -119438,21 +122807,21 @@ function createFlipLayer({
     }
     box2.style.left = `${(parseFloat(node.style.left) || 0) + (parseFloat(node.style.width) || 16) + 6}px`;
     box2.style.top = node.style.top;
-    box2.forId = id61;
+    box2.forId = id63;
     badgeLayer.append(box2);
     peekNode = box2;
   };
-  const startPeek = (id61) => {
+  const startPeek = (id63) => {
     hidePeek();
-    peekTimer = setTimer(() => showPeek(id61), PEEK_DELAY_MS);
+    peekTimer = setTimer(() => showPeek(id63), PEEK_DELAY_MS);
     peekTimer?.unref?.();
   };
-  const makeBadge = (id61) => {
+  const makeBadge = (id63) => {
     const node = doc.createElement("div");
     node.className = "plexus-flip-badge";
     node.setAttribute?.("role", "button");
     node.setAttribute?.("title", "Flip");
-    node.addEventListener?.("pointerenter", () => startPeek(id61));
+    node.addEventListener?.("pointerenter", () => startPeek(id63));
     node.addEventListener?.("pointerleave", hidePeek);
     node.addEventListener?.("pointerdown", (e) => e.stopPropagation?.());
     node.addEventListener?.("click", (e) => {
@@ -119460,7 +122829,7 @@ function createFlipLayer({
       e.preventDefault?.();
       hidePeek();
       try {
-        onFlipBadge?.(id61);
+        onFlipBadge?.(id63);
       } catch (error) {
         console.warn("[plexus] badge flip failed", error);
       }
@@ -119516,8 +122885,8 @@ function createFlipLayer({
       const want = under ? "hidden" : "";
       if (node.style.visibility !== want) node.style.visibility = want;
     }
-    for (const id61 of [...badges.keys()]) if (!shown.has(id61)) hideBadge2(id61);
-    for (const id61 of [...chips.keys()]) if (!shownChips.has(id61)) hideChip(id61);
+    for (const id63 of [...badges.keys()]) if (!shown.has(id63)) hideBadge2(id63);
+    for (const id63 of [...chips.keys()]) if (!shownChips.has(id63)) hideChip(id63);
   };
   function schedule() {
     if (disposed || raf != null) return;
@@ -119665,8 +123034,8 @@ function createFlipLayer({
     schedule();
     return true;
   }
-  function flipBack(id61) {
-    const entry = entries2.get(id61);
+  function flipBack(id63) {
+    const entry = entries2.get(id63);
     if (!entry) return Promise.resolve();
     if (entry.leaving) return entry.leaving;
     entry.leaving = (async () => {
@@ -119681,7 +123050,7 @@ function createFlipLayer({
       if (!still()) entry.root.className = `${BASE_CLASS} plexus-flip--out`;
       await sleep3(Math.max(SAVE_WAIT_MS2, TURN_MS2));
       if (!entry.dead) teardown(entry);
-      if (entries2.get(id61) === entry) entries2.delete(id61);
+      if (entries2.get(id63) === entry) entries2.delete(id63);
       if (!entries2.size) unlisten();
       if (entry.back.uid) {
         const known = content.get(entry.back.uid);
@@ -119699,17 +123068,17 @@ function createFlipLayer({
     })();
     return entry.leaving;
   }
-  const flipAllBack = () => Promise.all([...entries2.keys()].map((id61) => flipBack(id61)));
-  function advance(id61) {
-    const entry = entries2.get(id61);
+  const flipAllBack = () => Promise.all([...entries2.keys()].map((id63) => flipBack(id63)));
+  function advance(id63) {
+    const entry = entries2.get(id63);
     if (!entry || entry.leaving) return Promise.resolve();
     const next = nextFace(entry.faces, entry.face);
-    return next < 0 ? flipBack(id61) : switchFace(entry, next);
+    return next < 0 ? flipBack(id63) : switchFace(entry, next);
   }
-  function zoomToBack(id61) {
-    const entry = entries2.get(id61);
+  function zoomToBack(id63) {
+    const entry = entries2.get(id63);
     if (!entry || entry.leaving) return false;
-    const el = elements().find((e) => e && !e.isDeleted && e.id === id61);
+    const el = elements().find((e) => e && !e.isDeleted && e.id === id63);
     if (!el) return false;
     const rect = entry.root.getBoundingClientRect?.();
     const box2 = backBox(el, app.state?.zoom?.value || 1);
@@ -119735,11 +123104,11 @@ function createFlipLayer({
     flip,
     flipBack,
     flipAllBack,
-    isFlipped: (id61) => entries2.has(id61) && !entries2.get(id61).leaving,
+    isFlipped: (id63) => entries2.has(id63) && !entries2.get(id63).leaving,
     flippedIds: () => [...entries2.keys()],
     advance,
     zoomToBack,
-    faceOf: (id61) => entries2.get(id61)?.faces[entries2.get(id61).face]?.key ?? null,
+    faceOf: (id63) => entries2.get(id63)?.faces[entries2.get(id63).face]?.key ?? null,
     isVisible: (el) => {
       const rect = containerEl.getBoundingClientRect?.();
       return !rect || embedNearView(el, app.state, rect, 0);
@@ -119801,14 +123170,14 @@ var REGION_LAYER_CAP = 150;
 var EMPTY_HINT = "No regions yet. Snip part of the drawing (Shift+Alt+S), or select shapes and create a region.";
 var REGION_REFETCH_MS2 = 3e3;
 var CHIP_HEIGHT = 20;
-var SVG_NS8 = "http://www.w3.org/2000/svg";
+var SVG_NS10 = "http://www.w3.org/2000/svg";
 var CHIP_ABOVE = "scale(var(--plexus-inv-zoom)) translateY(-100%)";
 var CHIP_INSIDE = "scale(var(--plexus-inv-zoom)) translateY(2px)";
 var CHIP_MAX_TEXT = 32;
 var P95_EVERY = 120;
-var DRAWN_KINDS = /* @__PURE__ */ new Set(["area", "group", "frame", "cframe", "rect", "poly", "box"]);
+var DRAWN_KINDS2 = /* @__PURE__ */ new Set(["area", "group", "frame", "cframe", "rect", "poly", "box"]);
 var GESTURE_KEYS = ["newElement", "resizingElement", "isResizing", "isRotating", "editingTextElement", "selectedElementsAreBeingDragged"];
-var OVERLAY_KEYS3 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
+var OVERLAY_KEYS5 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 var cutChip = (text2) => text2.length <= CHIP_MAX_TEXT ? text2 : `${text2.slice(0, CHIP_MAX_TEXT - 1).trimEnd()}…`;
 function createRegionsLayer({
   doc,
@@ -119818,7 +123187,7 @@ function createRegionsLayer({
   drawingUid,
   native = native_exports,
   zIndex = 1e3,
-  labelOf: labelOf2 = () => "Region",
+  labelOf: labelOf3 = () => "Region",
   onSelect = () => {
   },
   onOpenSidebar = () => {
@@ -119833,7 +123202,7 @@ function createRegionsLayer({
 }) {
   const view2 = doc.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
   const debugOn = () => typeof debug === "function" ? !!debug() : !!debug;
   const warn16 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
@@ -119983,7 +123352,7 @@ function createRegionsLayer({
   };
   const overlayOpen2 = () => {
     const s = app.state ?? {};
-    return OVERLAY_KEYS3.some((k) => !!s[k]);
+    return OVERLAY_KEYS5.some((k) => !!s[k]);
   };
   function chipTextOf(region, index, live6 = null, bbox = null) {
     let text2 = "";
@@ -120007,13 +123376,13 @@ function createRegionsLayer({
   }
   function labelFor(entry) {
     try {
-      return String(labelOf2(entry.region, entry.uid) ?? "");
+      return String(labelOf3(entry.region, entry.uid) ?? "");
     } catch {
       return "";
     }
   }
   function makeItem2(uid) {
-    const outline = doc.createElementNS ? doc.createElementNS(SVG_NS8, "rect") : doc.createElement("rect");
+    const outline = doc.createElementNS ? doc.createElementNS(SVG_NS10, "rect") : doc.createElement("rect");
     outline.setAttribute("class", "plexus-region-outline");
     outline.setAttribute("vector-effect", "non-scaling-stroke");
     const chip = doc.createElement("div");
@@ -120143,7 +123512,7 @@ function createRegionsLayer({
     const wanted = [];
     regions.forEach((entry, index) => {
       const region = entry?.region;
-      if (!region || isImageKind(region.kind) || !DRAWN_KINDS.has(region.kind)) return;
+      if (!region || isImageKind(region.kind) || !DRAWN_KINDS2.has(region.kind)) return;
       wanted.push({ entry, index });
     });
     let drawn2 = wanted;
@@ -120324,7 +123693,7 @@ function createRegionsLayer({
         continue;
       }
       if (!item.heatRect) {
-        const rect = doc.createElementNS ? doc.createElementNS(SVG_NS8, "rect") : doc.createElement("rect");
+        const rect = doc.createElementNS ? doc.createElementNS(SVG_NS10, "rect") : doc.createElement("rect");
         rect.setAttribute("class", "plexus-region-heat");
         rect.setAttribute("fill-opacity", "0.35");
         rect.setAttribute("pointer-events", "none");
@@ -120533,7 +123902,7 @@ function createRegionsLayer({
     root.style.zIndex = String(zIndex);
     stage = doc.createElement("div");
     stage.className = "plexus-regions-stage";
-    svg = doc.createElementNS ? doc.createElementNS(SVG_NS8, "svg") : doc.createElement("svg");
+    svg = doc.createElementNS ? doc.createElementNS(SVG_NS10, "svg") : doc.createElement("svg");
     svg.setAttribute("class", "plexus-regions-svg");
     stage.append(svg);
     root.append(stage);
@@ -120602,311 +123971,11 @@ function createRegionsLayer({
   return { show, hide, toggle, visible: isVisible, refresh, dispose, setTagFilter, setHeat };
 }
 
-// src/model/pin-meta.js
-var MONTHS5 = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December"
-];
-var SHORT_MONTHS2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var MONTH_INDEX = new Map(MONTHS5.map((m, i) => [m.toLowerCase(), i + 1]));
-var SHORT_MONTH_INDEX = new Map(SHORT_MONTHS2.map((m, i) => [m.toLowerCase(), i + 1]));
-var DAILY_RE2 = /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:st|nd|rd|th)?,\s*(\d{4})$/i;
-var SHORT_DATE_RE = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?$/i;
-var ISO_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
-var US_DATE_RE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
-var CLASS_TAG2 = /#\.[^\s[\]]+|#\[\[\.[^\]]*\]\]/g;
-var AT_OWNER_RE = /@\s*\[\[([^\]]+)\]\]/;
-var AT_OWNER_GLOBAL_RE = /@\s*\[\[[^\]]+\]\]/g;
-var PAGE_REF_GLOBAL_RE = /\[\[([^\]]+)\]\]/g;
-var DONE_MACRO_RE = /\{\{(?:\[\[)?DONE(?:\]\])?\}\}/i;
-var DONE_CHECKBOX_RE = /^\s*(?:\[[xX]\]|☑)(?:\s|$)/;
-var DONE_TAG_RE = /(?:^|[\s(])(?:#\[\[(?:done|resolved)\]\]|\[\[(?:done|resolved)\]\]|#(done|resolved)(?=$|[\s.,;:!?)]))/i;
-var DONE_STATUS_VALUES = /* @__PURE__ */ new Set(["done", "resolved", "closed", "complete", "completed"]);
-var DONE_BOOL_VALUES = /* @__PURE__ */ new Set(["true", "yes", "done", "1"]);
-var pad22 = (n) => String(n).padStart(2, "0");
-var stripClass2 = (text2) => String(text2 ?? "").replace(CLASS_TAG2, " ").replace(/\s+/g, " ").trim();
-function ordinal3(day) {
-  const mod100 = day % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${day}th`;
-  const mod10 = day % 10;
-  if (mod10 === 1) return `${day}st`;
-  if (mod10 === 2) return `${day}nd`;
-  if (mod10 === 3) return `${day}rd`;
-  return `${day}th`;
-}
-function validYmd(year, month, day) {
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
-  if (year < 1e3 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
-  const d = new Date(year, month - 1, day);
-  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
-}
-function makeDue(year, month, day) {
-  if (!validYmd(year, month, day)) return null;
-  const iso = `${year}-${pad22(month)}-${pad22(day)}`;
-  const title = `${MONTHS5[month - 1]} ${ordinal3(day)}, ${year}`;
-  return { year, month, day, iso, title };
-}
-function parseDailyTitle2(title) {
-  const text2 = String(title ?? "").trim();
-  const m = DAILY_RE2.exec(text2);
-  if (!m) return null;
-  const month = MONTH_INDEX.get(m[1].toLowerCase());
-  const day = Number(m[2]);
-  const year = Number(m[3]);
-  return makeDue(year, month, day);
-}
-function formatShortDue(due) {
-  if (!due) return "";
-  const d = typeof due === "string" ? parseDateInput(due).due : due;
-  if (!d || !validYmd(Number(d.year), Number(d.month), Number(d.day))) return "";
-  return `${SHORT_MONTHS2[Number(d.month) - 1]} ${Number(d.day)}`;
-}
-function parseDateInput(raw, now = /* @__PURE__ */ new Date()) {
-  let s = String(raw ?? "").trim();
-  if (!s) return { empty: true, due: null, error: null };
-  const ref = loneRef(s);
-  if (ref?.kind === "page") s = ref.title.trim();
-  const daily = parseDailyTitle2(s);
-  if (daily) return { empty: false, due: daily, error: null };
-  let m = ISO_RE.exec(s);
-  if (m) {
-    const due = makeDue(Number(m[1]), Number(m[2]), Number(m[3]));
-    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
-  }
-  m = SHORT_DATE_RE.exec(s);
-  if (m) {
-    const month = SHORT_MONTH_INDEX.get(m[1].slice(0, 3).toLowerCase());
-    const day = Number(m[2]);
-    const refDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : /* @__PURE__ */ new Date();
-    const year = m[3] ? Number(m[3]) : refDate.getFullYear();
-    const due = makeDue(year, month, day);
-    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
-  }
-  m = US_DATE_RE.exec(s);
-  if (m) {
-    const due = makeDue(Number(m[3]), Number(m[1]), Number(m[2]));
-    return due ? { empty: false, due, error: null } : { empty: false, due: null, error: "Enter a valid date" };
-  }
-  return { empty: false, due: null, error: "Enter a valid date" };
-}
-function cleanOwnerInput(raw) {
-  let s = String(raw ?? "").trim();
-  if (!s) return "";
-  if (s.startsWith("@")) s = s.slice(1).trim();
-  const ref = loneRef(s);
-  if (ref?.kind === "page") return ref.title.trim();
-  return s.replace(/^\[\[|\]\]$/g, "").trim();
-}
-function ownerInitials(name) {
-  const raw = cleanOwnerInput(name);
-  if (!raw) return "";
-  const tail = raw.includes("/") ? raw.slice(raw.lastIndexOf("/") + 1).trim() || raw : raw;
-  const words = tail.split(/[\s._-]+/).filter(Boolean);
-  if (!words.length) return "";
-  const firstChar = (w) => [...w][0] ?? "";
-  if (words.length === 1) return firstChar(words[0]).toUpperCase();
-  return (firstChar(words[0]) + firstChar(words[words.length - 1])).toUpperCase();
-}
-function localTodayIso(now) {
-  const d = now instanceof Date && !Number.isNaN(now.getTime()) ? now : /* @__PURE__ */ new Date();
-  return `${d.getFullYear()}-${pad22(d.getMonth() + 1)}-${pad22(d.getDate())}`;
-}
-function inlineLineAttrs(text2) {
-  const lines = String(text2 ?? "").split(/\r?\n/);
-  const out = [];
-  for (const line of lines) {
-    const parsed = parseAttr(line.trim());
-    if (!parsed) continue;
-    const tail = stripClass2(parsed.tail);
-    if (!tail) continue;
-    const ref = loneRef(tail);
-    out.push({ name: parsed.name, values: [ref?.kind === "page" ? { text: ref.title, title: ref.title } : { text: tail }] });
-  }
-  return out;
-}
-function firstInlineOwner(text2) {
-  const m = AT_OWNER_RE.exec(String(text2 ?? ""));
-  return m ? m[1].trim() || null : null;
-}
-function firstInlineDue(text2) {
-  const s = String(text2 ?? "");
-  const re = new RegExp(PAGE_REF_GLOBAL_RE.source, "g");
-  let m;
-  while (m = re.exec(s)) {
-    const before = s.slice(0, m.index).trimEnd();
-    if (before.endsWith("@")) continue;
-    const due = parseDailyTitle2(m[1]);
-    if (due) return due;
-  }
-  return null;
-}
-function attrFirstValue(attrs2, name) {
-  const hit = pickAttr(attrs2, name);
-  const first = hit?.values?.[0];
-  if (!first) return "";
-  return String(first.title ?? first.text ?? "").trim();
-}
-function isDoneBlock(text2, attrs2) {
-  const s = String(text2 ?? "");
-  if (DONE_MACRO_RE.test(s) || DONE_CHECKBOX_RE.test(s) || DONE_TAG_RE.test(s)) return true;
-  const status = attrFirstValue(attrs2, "Status").toLowerCase();
-  if (status && DONE_STATUS_VALUES.has(status)) return true;
-  const doneAttr = attrFirstValue(attrs2, "Done").toLowerCase();
-  if (doneAttr && DONE_BOOL_VALUES.has(doneAttr)) return true;
-  if (attrFirstValue(attrs2, "BT_attrCompleted")) return true;
-  return false;
-}
-function parsePinMeta(block, { now = /* @__PURE__ */ new Date(), proxies = null } = {}) {
-  const isObj2 = block && typeof block === "object";
-  const text2 = isObj2 ? String(block.string ?? "") : String(block ?? "");
-  const fromHarcs = isObj2 && Array.isArray(block.harcs) && block.harcs.length ? harcAttrs(block.harcs) : [];
-  const blockAttrs = fromHarcs.length ? fromHarcs : isObj2 ? outlineAttrs(block, { proxies }) : [];
-  const lineAttrs = inlineLineAttrs(text2);
-  const combinedAttrs = [...blockAttrs, ...lineAttrs];
-  let owner = cleanOwnerInput(attrFirstValue(combinedAttrs, "Owner")) || null;
-  if (!owner) owner = firstInlineOwner(text2);
-  let due = null;
-  const dueAttrRaw = attrFirstValue(combinedAttrs, "Due") || attrFirstValue(combinedAttrs, "BT_attrDue");
-  if (dueAttrRaw) due = parseDateInput(dueAttrRaw, now).due;
-  if (!due) due = firstInlineDue(text2);
-  const done2 = isDoneBlock(text2, combinedAttrs);
-  const today = localTodayIso(now);
-  const overdue = Boolean(due && !done2 && due.iso < today);
-  return {
-    owner,
-    ownerInitials: owner ? ownerInitials(owner) : "",
-    due,
-    dueShort: due ? formatShortDue(due) : "",
-    done: done2,
-    overdue
-  };
-}
-function pinChipState(meta) {
-  if (!meta || !meta.owner && !meta.due) return null;
-  const status = meta.done ? "done" : meta.overdue ? "overdue" : "open";
-  const ownerChip = meta.owner ? { text: meta.ownerInitials || ownerInitials(meta.owner), state: meta.done ? "done" : "open" } : null;
-  const dueChip = meta.due ? { text: meta.dueShort || formatShortDue(meta.due), state: status } : null;
-  const parts = [];
-  if (meta.owner) parts.push(meta.owner);
-  if (meta.due) parts.push(meta.owner ? meta.due.title : `Due ${meta.due.title}`);
-  const suffix = meta.done ? " (done)" : meta.overdue ? " (overdue)" : "";
-  return {
-    ownerChip,
-    dueChip,
-    status,
-    tooltip: `${parts.join(" · ")}${suffix}`
-  };
-}
-var byOrder6 = (a, b) => (a?.order ?? 0) - (b?.order ?? 0);
-function findAttrChild(block, attrName2) {
-  const want = attrName2.toLowerCase();
-  const children = Array.isArray(block?.children) ? [...block.children].sort(byOrder6) : [];
-  for (const child of children) {
-    const parsed = parseAttr(child?.string);
-    if (parsed && parsed.name.toLowerCase() === want) return { child, parsed };
-  }
-  return null;
-}
-function stripInlineOwner(text2) {
-  return String(text2 ?? "").replace(AT_OWNER_GLOBAL_RE, "").replace(/[ \t]{2,}/g, " ").trim();
-}
-function stripInlineDue(text2) {
-  const s = String(text2 ?? "");
-  let out = "";
-  let last22 = 0;
-  const re = new RegExp(PAGE_REF_GLOBAL_RE.source, "g");
-  let m;
-  while (m = re.exec(s)) {
-    const before = s.slice(0, m.index).trimEnd();
-    if (!before.endsWith("@") && parseDailyTitle2(m[1])) {
-      out += s.slice(last22, m.index);
-      last22 = m.index + m[0].length;
-    }
-  }
-  out += s.slice(last22);
-  return out.replace(/[ \t]{2,}/g, " ").trim();
-}
-function planPinMetaWrite(block, { owner = "", due = "" } = {}, { now = /* @__PURE__ */ new Date() } = {}) {
-  const parsedDue = parseDateInput(due, now);
-  if (parsedDue.error) return { error: parsedDue.error, owner: null, due: null, ops: [] };
-  const cleanOwner = cleanOwnerInput(owner);
-  const dueTitle = parsedDue.due?.title ?? "";
-  const ops = [];
-  let nextBlockString = String(block?.string ?? "");
-  let blockStringChanged = false;
-  const planAttr = (attrName2, pageTitle, stripInline) => {
-    const found = findAttrChild(block, attrName2);
-    if (pageTitle) {
-      const refText = `[[${pageTitle}]]`;
-      if (found) {
-        const { child, parsed } = found;
-        const tailClean = stripClass2(parsed.tail);
-        if (!tailClean) {
-          const kids2 = Array.isArray(child.children) ? [...child.children].sort(byOrder6) : [];
-          const valKids = kids2.filter((k) => !parseAttr(k?.string));
-          if (valKids.length >= 1 && valKids[0]?.uid) {
-            if (String(valKids[0].string ?? "").trim() !== refText) {
-              ops.push({ op: "update", uid: valKids[0].uid, string: refText });
-            }
-            for (const extra of valKids.slice(1)) {
-              if (extra?.uid) ops.push({ op: "delete", uid: extra.uid });
-            }
-          } else {
-            ops.push({ op: "update", uid: child.uid, string: `${parsed.name}:: ${refText}` });
-          }
-        } else {
-          const desired = `${parsed.name}:: ${refText}`;
-          if (String(child.string ?? "").trim() !== desired) {
-            ops.push({ op: "update", uid: child.uid, string: desired });
-          }
-        }
-      } else if (block?.uid) {
-        ops.push({ op: "create", parentUid: block.uid, order: "last", string: `${attrName2}:: ${refText}` });
-      }
-      return;
-    }
-    if (found) {
-      const { child, parsed } = found;
-      const kids2 = Array.isArray(child.children) ? [...child.children].sort(byOrder6) : [];
-      const attrKids = kids2.filter((k) => parseAttr(k?.string));
-      if (!attrKids.length) {
-        ops.push({ op: "delete", uid: child.uid });
-      } else {
-        if (stripClass2(parsed.tail)) ops.push({ op: "update", uid: child.uid, string: `${parsed.name}::` });
-        for (const vk of kids2.filter((k) => !parseAttr(k?.string))) {
-          if (vk?.uid) ops.push({ op: "delete", uid: vk.uid });
-        }
-      }
-    }
-    const stripped = stripInline(nextBlockString);
-    if (stripped !== nextBlockString) {
-      nextBlockString = stripped;
-      blockStringChanged = true;
-    }
-  };
-  planAttr("Owner", cleanOwner, stripInlineOwner);
-  planAttr("Due", dueTitle, stripInlineDue);
-  if (blockStringChanged && block?.uid) {
-    ops.push({ op: "update", uid: block.uid, string: nextBlockString });
-  }
-  return { error: null, owner: cleanOwner || null, due: parsedDue.due, ops };
-}
-
 // src/view/pin-chips-layer.js
 var PIN_REFETCH_MS = 3e3;
 var CHIP_TRANSFORM = "scale(var(--plexus-inv-zoom)) translate(4px, 0)";
 var GESTURE_KEYS2 = ["newElement", "resizingElement", "isResizing", "isRotating", "editingTextElement", "selectedElementsAreBeingDragged"];
-var OVERLAY_KEYS4 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
+var OVERLAY_KEYS6 = ["contextMenu", "openDialog", "openMenu", "openPopup"];
 function hydrateBlockTree(host, uid) {
   if (!uid || !host) return null;
   if (typeof host.pullBlockTree === "function") {
@@ -120954,7 +124023,7 @@ function createPinChipsLayer({
 } = {}) {
   const view2 = doc?.defaultView;
   const requestFrame = raf ?? ((cb) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(cb) : setTimeout(cb, 16));
-  const cancelFrame = caf ?? ((id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61));
+  const cancelFrame = caf ?? ((id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63));
   const warn16 = (message, error) => console.warn("[plexus]", message, error);
   let root = null;
   let stage = null;
@@ -120975,7 +124044,7 @@ function createPinChipsLayer({
   };
   const overlayOpen2 = () => {
     const s = app?.state ?? {};
-    return OVERLAY_KEYS4.some((k) => !!s[k]);
+    return OVERLAY_KEYS6.some((k) => !!s[k]);
   };
   function sceneSignature7() {
     const nonce9 = app?.scene?.getSceneNonce?.();
@@ -121014,13 +124083,13 @@ function createPinChipsLayer({
     dark = null;
     coverHidden = false;
   }
-  function makeItem2(id61, uid) {
-    const group61 = doc.createElement("div");
-    group61.className = "plexus-pin-chips";
-    group61.setAttribute?.("role", "button");
-    group61.setAttribute?.("tabindex", "0");
-    group61.setAttribute?.("data-uid", uid);
-    group61.style.transform = CHIP_TRANSFORM;
+  function makeItem2(id63, uid) {
+    const group63 = doc.createElement("div");
+    group63.className = "plexus-pin-chips";
+    group63.setAttribute?.("role", "button");
+    group63.setAttribute?.("tabindex", "0");
+    group63.setAttribute?.("data-uid", uid);
+    group63.style.transform = CHIP_TRANSFORM;
     const activate = (e) => {
       e?.stopPropagation?.();
       e?.preventDefault?.();
@@ -121047,25 +124116,25 @@ function createPinChipsLayer({
     const onKeyDown = (e) => {
       if (e?.key === "Enter" || e?.key === " " || e?.key === "Spacebar") activate(e);
     };
-    group61.addEventListener("mousedown", onMouseDown);
-    group61.addEventListener("pointerdown", onPointerDown);
-    group61.addEventListener("click", activate);
-    group61.addEventListener("contextmenu", onContext);
-    group61.addEventListener("keydown", onKeyDown);
-    stage.append(group61);
+    group63.addEventListener("mousedown", onMouseDown);
+    group63.addEventListener("pointerdown", onPointerDown);
+    group63.addEventListener("click", activate);
+    group63.addEventListener("contextmenu", onContext);
+    group63.addEventListener("keydown", onKeyDown);
+    stage.append(group63);
     const entry = {
-      id: id61,
+      id: id63,
       uid,
-      group: group61,
+      group: group63,
       posKey: "",
       stateKey: "",
       detach() {
-        group61.removeEventListener("mousedown", onMouseDown);
-        group61.removeEventListener("pointerdown", onPointerDown);
-        group61.removeEventListener("click", activate);
-        group61.removeEventListener("contextmenu", onContext);
-        group61.removeEventListener("keydown", onKeyDown);
-        group61.remove();
+        group63.removeEventListener("mousedown", onMouseDown);
+        group63.removeEventListener("pointerdown", onPointerDown);
+        group63.removeEventListener("click", activate);
+        group63.removeEventListener("contextmenu", onContext);
+        group63.removeEventListener("keydown", onKeyDown);
+        group63.remove();
       }
     };
     return entry;
@@ -121142,9 +124211,9 @@ function createPinChipsLayer({
       }
       paintChips(item, w.chip);
     }
-    for (const [id61, item] of [...items]) {
-      if (keep.has(id61)) continue;
-      items.delete(id61);
+    for (const [id63, item] of [...items]) {
+      if (keep.has(id63)) continue;
+      items.delete(id63);
       item.detach();
     }
   }
@@ -121246,206 +124315,8 @@ function createPinChipsLayer({
   return { refresh, dispose, count: () => items.size };
 }
 
-// src/model/heat.js
-var NO_DATA_COLOUR = "#d9d9d9";
-var OTHER_COLOUR = "#b3b3b3";
-var NO_DATA_LABEL = "No data";
-var OTHER_LABEL = "Other";
-var SEQUENTIAL = ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"];
-var CATEGORICAL = ["#66c2a5", "#fc8d62", "#8da0cb", "#e78ac3", "#a6d854", "#ffd92f", "#e5c494"];
-var DAY_MS2 = 864e5;
-var NUMBER3 = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(?:%|[a-z/µ°]+\.?)?$/i;
-function parseNumber(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (value == null) return null;
-  const text2 = String(value).trim().replace(/(\d),(?=\d{3}\b)/g, "$1");
-  const m = NUMBER3.exec(text2);
-  if (!m) return null;
-  const n = Number(m[1]);
-  return Number.isFinite(n) ? n : null;
-}
-var blank4 = (v) => v == null || typeof v === "string" && v.trim() === "";
-function heatValues(regions, readValue) {
-  return (Array.isArray(regions) ? regions : []).map((entry) => {
-    let value = null;
-    try {
-      value = readValue(entry);
-    } catch {
-      value = null;
-    }
-    return { uid: entry?.uid, value: blank4(value) ? null : value };
-  });
-}
-var fmt5 = (n) => Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
-function heatScale(values, { kind = "auto" } = {}) {
-  const list2 = (Array.isArray(values) ? values : []).map((v) => v && typeof v === "object" && "value" in v ? v.value : v);
-  const present = list2.filter((v) => !blank4(v));
-  const missing = list2.length - present.length;
-  const nums = present.map(parseNumber);
-  const numeric = kind === "numeric" || kind === "auto" && present.length > 0 && nums.every((n) => n != null);
-  const noData = missing ? [{ label: NO_DATA_LABEL, colour: NO_DATA_COLOUR, count: missing }] : [];
-  if (numeric) {
-    const known = nums.filter((n) => n != null);
-    const lo = known.length ? Math.min(...known) : 0;
-    const hi = known.length ? Math.max(...known) : 0;
-    const steps = SEQUENTIAL.length;
-    const whole2 = hi !== lo && known.every(Number.isInteger);
-    const run = whole2 ? Math.ceil((hi - lo + 1) / steps) : 0;
-    const runs = whole2 ? Math.ceil((hi - lo + 1) / run) : 0;
-    const runColour = (i) => SEQUENTIAL[runs > 1 ? Math.round(i * (steps - 1) / (runs - 1)) : 0];
-    const width = (hi - lo) / steps;
-    const binOf = (n) => hi === lo ? Math.floor(steps / 2) : Math.min(steps - 1, Math.max(0, Math.floor((n - lo) / width)));
-    const colourAt = (n) => whole2 ? runColour(Math.min(runs - 1, Math.max(0, Math.floor((Math.round(n) - lo) / run)))) : SEQUENTIAL[binOf(n)];
-    const counts = new Array(steps).fill(0);
-    for (const n of known) counts[binOf(n)] += 1;
-    const legend3 = [];
-    if (hi === lo) {
-      if (known.length) legend3.push({ label: fmt5(lo), colour: SEQUENTIAL[binOf(lo)], count: known.length });
-    } else if (whole2) {
-      for (let i = 0; i < runs; i += 1) {
-        const a = lo + run * i;
-        const b = Math.min(hi, a + run - 1);
-        legend3.push({ label: a === b ? fmt5(a) : `${fmt5(a)} to ${fmt5(b)}`, colour: runColour(i), count: known.filter((n) => n >= a && n <= b).length });
-      }
-    } else {
-      for (let i = 0; i < steps; i += 1) {
-        const a = lo + width * i;
-        const b = i === steps - 1 ? hi : lo + width * (i + 1);
-        legend3.push({ label: `${fmt5(a)} to ${fmt5(b)}`, colour: SEQUENTIAL[i], count: counts[i] });
-      }
-    }
-    return {
-      kind: "numeric",
-      colourOf: (value) => {
-        const n = blank4(value) ? null : parseNumber(value);
-        return n == null ? NO_DATA_COLOUR : colourAt(n);
-      },
-      labelOf: (value) => blank4(value) ? NO_DATA_LABEL : String(value),
-      legend: [...legend3, ...noData]
-    };
-  }
-  const keyOf = (v) => String(v).trim().toLowerCase();
-  const groups = /* @__PURE__ */ new Map();
-  present.forEach((v, order) => {
-    const key = keyOf(v);
-    const g = groups.get(key);
-    if (g) g.count += 1;
-    else groups.set(key, { label: String(v).trim(), count: 1, order });
-  });
-  const ranked = [...groups.entries()].sort((a, b) => b[1].count - a[1].count || a[1].order - b[1].order);
-  const colours = /* @__PURE__ */ new Map();
-  const legend2 = [];
-  let other = 0;
-  ranked.forEach(([key, g], i) => {
-    if (i < CATEGORICAL.length) {
-      colours.set(key, CATEGORICAL[i]);
-      legend2.push({ label: g.label, colour: CATEGORICAL[i], count: g.count });
-    } else other += g.count;
-  });
-  if (other) legend2.push({ label: OTHER_LABEL, colour: OTHER_COLOUR, count: other });
-  return {
-    kind: "categorical",
-    colourOf: (value) => blank4(value) ? NO_DATA_COLOUR : colours.get(keyOf(value)) ?? OTHER_COLOUR,
-    labelOf: (value) => blank4(value) ? NO_DATA_LABEL : String(value).trim(),
-    legend: [...legend2, ...noData]
-  };
-}
-function heatMap(values, scale) {
-  const out = /* @__PURE__ */ new Map();
-  for (const { uid, value } of values) out.set(uid, { fill: scale.colourOf(value), label: scale.labelOf(value) });
-  return out;
-}
-var captionOf = (entry) => String(entry?.region?.caption ?? "").trim();
-function regionEntity(entry) {
-  const ref = loneRef(captionOf(entry));
-  if (ref?.kind === "page") return { kind: "page", title: ref.title };
-  if (ref?.kind === "block") return { kind: "block", uid: ref.uid };
-  return { kind: "self", uid: entry?.uid };
-}
-var targetOf = (entity) => entity.kind === "page" ? { title: entity.title } : { uid: entity.uid };
-var firstText = (attr2) => {
-  const text2 = attr2?.values?.find((v) => !blank4(v?.text))?.text;
-  return text2 == null ? null : String(text2).trim();
-};
-var REF_EXCLUDE = `[?b :block/string ?bs] (not [(clojure.string/starts-with? ?bs "{{[[${REGION_COMPONENT}]]")])`;
-function createHeatReader({ pull: pull2, q = null, now = () => Date.now() } = {}) {
-  const reader = createAttrReader({ pull: pull2, q });
-  function attrValue(entry, name) {
-    const entity = regionEntity(entry);
-    let got = firstText(pickAttr(reader.read(targetOf(entity)), name));
-    if (got == null && entity.kind !== "self") got = firstText(pickAttr(reader.read({ uid: entry.uid }), name));
-    return got;
-  }
-  function attrNames(entries2) {
-    const seen = /* @__PURE__ */ new Map();
-    for (const entry of entries2) {
-      const entity = regionEntity(entry);
-      const lists = [];
-      try {
-        lists.push(reader.read(targetOf(entity)));
-      } catch {
-      }
-      if (entity.kind !== "self") {
-        try {
-          lists.push(reader.read({ uid: entry.uid }));
-        } catch {
-        }
-      }
-      for (const list2 of lists) for (const a of list2) if (a?.name && !seen.has(a.name.toLowerCase())) seen.set(a.name.toLowerCase(), a.name);
-    }
-    return [...seen.values()];
-  }
-  function refCounts(entries2, { days = null } = {}) {
-    const titles = /* @__PURE__ */ new Set();
-    const uids = /* @__PURE__ */ new Set();
-    const ents = entries2.map((entry) => ({ entry, entity: regionEntity(entry) }));
-    for (const { entity } of ents) {
-      if (entity.kind === "page") titles.add(entity.title);
-      else uids.add(entity.uid);
-    }
-    const windowed = Number.isFinite(days) && days > 0;
-    const since = windowed ? now() - days * DAY_MS2 : null;
-    const win = windowed ? " [?b :edit/time ?e] [(> ?e ?since)]" : "";
-    const inputs = windowed ? " ?since" : "";
-    const tail = windowed ? [since] : [];
-    const byTitle = /* @__PURE__ */ new Map();
-    const byUid3 = /* @__PURE__ */ new Map();
-    if (titles.size) {
-      const query = `[:find ?k (count ?b) :in $ [?k ...]${inputs} :where [?p :node/title ?k] [?b :block/refs ?p]${win} ${REF_EXCLUDE}]`;
-      for (const row of q(query, [...titles], ...tail) ?? []) byTitle.set(row[0], Number(row[1]) || 0);
-    }
-    if (uids.size) {
-      const query = `[:find ?k (count ?b) :in $ [?k ...]${inputs} :where [?p :block/uid ?k] [?b :block/refs ?p]${win} ${REF_EXCLUDE}]`;
-      for (const row of q(query, [...uids], ...tail) ?? []) byUid3.set(row[0], Number(row[1]) || 0);
-    }
-    const out = /* @__PURE__ */ new Map();
-    for (const { entry, entity } of ents) out.set(entry.uid, (entity.kind === "page" ? byTitle.get(entity.title) : byUid3.get(entity.uid)) ?? 0);
-    return out;
-  }
-  return { attrValue, attrNames, refCounts };
-}
-function computeHeat(entries2, choice, reader) {
-  const by = choice?.by === "refs" ? "refs" : "attr";
-  let values;
-  if (by === "refs") {
-    let counts = /* @__PURE__ */ new Map();
-    try {
-      counts = reader.refCounts(entries2, { days: choice?.days ?? null });
-    } catch {
-      counts = null;
-    }
-    values = heatValues(entries2, (e) => counts ? counts.get(e.uid) ?? 0 : null);
-  } else {
-    const name = String(choice?.name ?? "").trim();
-    values = heatValues(entries2, (e) => reader.attrValue(e, name));
-  }
-  const scale = heatScale(values);
-  const title = by === "refs" ? choice?.days ? `References, last ${choice.days} days` : "References" : String(choice?.name ?? "").trim();
-  return { values, scale, map: heatMap(values, scale), legend: { title, rows: scale.legend }, title };
-}
-
 // src/view/heat-run.js
-var NAMES_SHOWN = 5;
+var NAMES_SHOWN2 = 5;
 function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () => 1e3, toaster: toaster2, openForm = openFormPrompt, clock = () => globalThis.performance?.now?.() ?? Date.now() }) {
   const choices = /* @__PURE__ */ new Map();
   let active2 = null;
@@ -121471,7 +124342,7 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
       warn16("key", error);
     }
   }
-  function stop2({ quiet = false } = {}) {
+  function stop3({ quiet = false } = {}) {
     silence();
     const was = active2;
     active2 = null;
@@ -121490,7 +124361,7 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
     layer.setHeat(result.map, {
       title: result.title,
       rows: result.legend.rows,
-      onClose: () => stop2(),
+      onClose: () => stop3(),
       onRefresh: () => {
         if (active2?.layer !== layer) return;
         try {
@@ -121505,7 +124376,7 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
   function listen() {
     if (onKey) return;
     const fn = (e) => {
-      if (e?.key === "Escape") stop2();
+      if (e?.key === "Escape") stop3();
     };
     try {
       doc.addEventListener("keydown", fn);
@@ -121547,8 +124418,8 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
     const layer = getLayer();
     const uid = getDrawingUid();
     if (!layer || !uid || typeof layer.setHeat !== "function") return void toaster2?.show("Open a drawing first", { kind: "error" });
-    if (active2 && active2.layer !== layer) stop2({ quiet: true });
-    if (active2 && stop2()) return;
+    if (active2 && active2.layer !== layer) stop3({ quiet: true });
+    if (active2 && stop3()) return;
     const entries2 = entriesOf(uid);
     if (!entries2.length) return void toaster2?.show("No regions to colour");
     let names = [];
@@ -121558,7 +124429,7 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
       warn16("names", error);
     }
     const last22 = choices.get(uid) ?? { by: "attr", name: "", days: null };
-    const found = names.slice(0, NAMES_SHOWN).join(", ");
+    const found = names.slice(0, NAMES_SHOWN2).join(", ");
     const choice = await ask2([
       { key: "by", label: "Colour by", type: "radio", value: last22.by, options: [{ value: "attr", label: "Attribute" }, { value: "refs", label: "References" }] },
       { key: "name", label: found ? `Attribute name (found: ${found})` : "Attribute name", value: last22.name || names[0] || "", placeholder: "Status" },
@@ -121580,8 +124451,8 @@ function createHeatRunner({ doc, api, host, getLayer, getDrawingUid, getZ = () =
     if (ms > 500) warn16(`slow read ${Math.round(ms)} ms`, null);
   }
   return { run, stop: () => {
-    if (!stop2()) toaster2?.show("Regions are not coloured");
-  }, dispose: () => stop2({ quiet: true }), isActive: () => !!active2 };
+    if (!stop3()) toaster2?.show("Regions are not coloured");
+  }, dispose: () => stop3({ quiet: true }), isActive: () => !!active2 };
 }
 
 // src/host/fs-sidebar.js
@@ -121726,7 +124597,7 @@ function mountFsCorner({ doc, outer, isOpen = () => false, open: open7 = () => {
     btn.setAttribute("aria-label", title);
     btn.setAttribute("title", title);
   };
-  const stop2 = (event) => event.stopPropagation();
+  const stop3 = (event) => event.stopPropagation();
   const onClick = (event) => {
     event.stopPropagation?.();
     try {
@@ -121742,15 +124613,15 @@ function mountFsCorner({ doc, outer, isOpen = () => false, open: open7 = () => {
       console.warn("[plexus] sidebar toggle onChange failed", error);
     }
   };
-  btn.addEventListener("pointerdown", stop2);
-  btn.addEventListener("mousedown", stop2);
+  btn.addEventListener("pointerdown", stop3);
+  btn.addEventListener("mousedown", stop3);
   btn.addEventListener("click", onClick);
   refresh();
   return {
     refresh,
     dispose() {
-      btn.removeEventListener("pointerdown", stop2);
-      btn.removeEventListener("mousedown", stop2);
+      btn.removeEventListener("pointerdown", stop3);
+      btn.removeEventListener("mousedown", stop3);
       btn.removeEventListener("click", onClick);
       try {
         wrap.remove();
@@ -121957,12 +124828,12 @@ function openAuditDialog({ doc, rows: rows2 = [], onOpen = () => {
   const d = el("dialog", `plexus-portal plexus-legacy plexus-audit${dark ? " plexus-audit--dark" : ""}`);
   const summary = el("div", "plexus-legacy-summary");
   const list2 = el("div", "plexus-legacy-rows plexus-audit-rows");
-  const stop2 = (e) => e?.stopPropagation?.();
-  for (const type of STOP_EVENTS4) d.addEventListener(type, stop2);
+  const stop3 = (e) => e?.stopPropagation?.();
+  for (const type of STOP_EVENTS4) d.addEventListener(type, stop3);
   const close2 = () => {
     if (closed) return;
     closed = true;
-    for (const type of STOP_EVENTS4) d.removeEventListener?.(type, stop2);
+    for (const type of STOP_EVENTS4) d.removeEventListener?.(type, stop3);
     d.removeEventListener?.("cancel", close2);
     d.removeEventListener?.("close", close2);
     try {
@@ -122016,9 +124887,9 @@ function openAuditDialog({ doc, rows: rows2 = [], onOpen = () => {
     }
     for (const [page, drawings] of pages) {
       nodes.push(el("div", "plexus-audit-page", page));
-      for (const [uid, group61] of drawings) {
+      for (const [uid, group63] of drawings) {
         if (uid) nodes.push(el("div", "plexus-legacy-uid plexus-audit-drawing", `Drawing ${uid}`));
-        for (const row of group61) nodes.push(rowNode(row));
+        for (const row of group63) nodes.push(rowNode(row));
       }
     }
     if (current19.length > MAX_ROWS) nodes.push(el("div", "plexus-legacy-uid", `+${current19.length - MAX_ROWS} more`));
@@ -122634,13 +125505,13 @@ var captionRefsFromElements = (elements, ids, opts) => captionRefsInfo(elements,
 var LASSO_STEP_PX = 4;
 var PIN_SLOP_PX = 4;
 var LINGER_MS2 = 50;
-var SVG_NS9 = "http://www.w3.org/2000/svg";
+var SVG_NS11 = "http://www.w3.org/2000/svg";
 function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle = false, setTimeout: setT = (...a) => globalThis.setTimeout(...a), clearTimeout: clearT = (...a) => globalThis.clearTimeout(...a) }) {
   let cancel = null;
   const promise = new Promise((resolve) => {
     const angled = !fixedRect && !!Number(element?.angle);
     const imageRect = fixedRect || viewportRectOf(app, elementBounds(element));
-    const sceneOf3 = (clientX, clientY) => viewportToScene({ x: clientX, y: clientY, appState: app?.state || {} });
+    const sceneOf4 = (clientX, clientY) => viewportToScene({ x: clientX, y: clientY, appState: app?.state || {} });
     const overlay = doc.createElement("div");
     overlay.className = "plexus-portal plexus-image-tool";
     overlay.style.left = `${imageRect.left}px`;
@@ -122653,9 +125524,9 @@ function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle =
     overlay.append(marquee);
     let lassoPath = null;
     if (doc.createElementNS) {
-      const svg = doc.createElementNS(SVG_NS9, "svg");
+      const svg = doc.createElementNS(SVG_NS11, "svg");
       svg.setAttribute("class", "plexus-lasso");
-      lassoPath = doc.createElementNS(SVG_NS9, "path");
+      lassoPath = doc.createElementNS(SVG_NS11, "path");
       svg.append(lassoPath);
       overlay.append(svg);
     }
@@ -122755,19 +125626,19 @@ function startImageRegionTool({ app, element, doc, imageRect: fixedRect, cycle =
       const altKey = !!e.altKey;
       if (angled) {
         if (moved < PIN_SLOP_PX) {
-          const hit = unrotatedFraction(element, sceneOf3(e.clientX, e.clientY));
+          const hit = unrotatedFraction(element, sceneOf4(e.clientX, e.clientY));
           return finish3(hit ? { kind: "pin", x: hit.x, y: hit.y } : null, { linger: true });
         }
         if (lasso) {
           const local = [];
           for (const pt2 of lasso) {
-            const hit = unrotatedFraction(element, sceneOf3(pt2.x, pt2.y), { clamp: true });
+            const hit = unrotatedFraction(element, sceneOf4(pt2.x, pt2.y), { clamp: true });
             if (hit) local.push({ x: hit.x * element.width, y: hit.y * element.height });
           }
           const p = lassoToFraction(local, { left: 0, top: 0, width: element.width, height: element.height });
           return finish3(p ? { kind: "lasso", p: p.p, altKey } : null, { linger: true });
         }
-        const f3 = unrotatedRectFraction(element, sceneOf3(start.x, start.y), sceneOf3(e.clientX, e.clientY));
+        const f3 = unrotatedRectFraction(element, sceneOf4(start.x, start.y), sceneOf4(e.clientX, e.clientY));
         if (!f3 || f3[2] * element.width < 4 || f3[3] * element.height < 4) return finish3(null, { linger: true });
         return finish3({ kind: "rect", f: f3, altKey }, { linger: true });
       }
@@ -123178,7 +126049,7 @@ function nextStampNumber(elements) {
 function leavesSelection(el, ids) {
   if (!el || el.type !== "arrow") return false;
   const ends = [el.startBinding?.elementId, el.endBinding?.elementId].filter(Boolean);
-  return ends.some((id61) => !ids.has(id61));
+  return ends.some((id63) => !ids.has(id63));
 }
 function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   if (typeof newId !== "function") return null;
@@ -123192,15 +126063,15 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
   const used = new Set((Array.isArray(elements) ? elements : []).map((el) => el?.id).filter(Boolean));
   const fresh2 = () => {
     for (let i = 0; i < 8; i += 1) {
-      const id62 = String(newId() ?? "");
-      if (id62 && !used.has(id62)) {
-        used.add(id62);
-        return id62;
+      const id64 = String(newId() ?? "");
+      if (id64 && !used.has(id64)) {
+        used.add(id64);
+        return id64;
       }
     }
-    const id61 = `plxstack${used.size}`;
-    used.add(id61);
-    return id61;
+    const id63 = `plxstack${used.size}`;
+    used.add(id63);
+    return id63;
   };
   const idMap2 = /* @__PURE__ */ new Map();
   const groups = /* @__PURE__ */ new Map();
@@ -123239,7 +126110,7 @@ function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure3 } = {}) {
 
 // src/view/tray.js
 var MIN_Z3 = 100003;
-function stop(e) {
+function stop2(e) {
   e.preventDefault?.();
   e.stopPropagation?.();
 }
@@ -123247,8 +126118,8 @@ function mountRoot(doc, className, zIndex) {
   const root = doc.createElement("div");
   root.className = className;
   root.style.zIndex = String(Math.max(zIndex || 0, MIN_Z3));
-  root.addEventListener?.("pointerdown", stop);
-  root.addEventListener?.("mousedown", stop);
+  root.addEventListener?.("pointerdown", stop2);
+  root.addEventListener?.("mousedown", stop2);
   return root;
 }
 var SEP4 = "›";
@@ -123266,7 +126137,7 @@ function iconButton(doc, name, label, onClick) {
   btn.setAttribute?.("aria-label", label);
   btn.append(icon(doc, name));
   btn.addEventListener?.("click", (event) => {
-    stop(event);
+    stop2(event);
     onClick?.();
   });
   return btn;
@@ -123326,7 +126197,7 @@ function mountBreadcrumb({ doc, container, rows: rows2 = [], onOpen, nav } = {})
     if (!last22) {
       el.type = "button";
       el.addEventListener?.("click", (event) => {
-        stop(event);
+        stop2(event);
         open7(row, event);
       });
     } else if (editable4) {
@@ -123381,7 +126252,7 @@ function mountBreadcrumb({ doc, container, rows: rows2 = [], onOpen, nav } = {})
       if (editing2 === "on") finish3();
     });
     parts.current.addEventListener?.("click", (event) => {
-      stop(event);
+      stop2(event);
       closePanel();
       if (editing2) return;
       editing2 = "on";
@@ -123432,7 +126303,7 @@ function mountBreadcrumb({ doc, container, rows: rows2 = [], onOpen, nav } = {})
         item.className = i === at ? "plexus-crumb-item plexus-crumb-item-on" : "plexus-crumb-item";
         item.textContent = row.label;
         item.addEventListener?.("click", (event) => {
-          stop(event);
+          stop2(event);
           pick4(row);
         });
         list2.append(item);
@@ -123495,7 +126366,7 @@ function openTray({ doc, rows: rows2 = [], onPick, zIndex = 0 } = {}) {
     button.textContent = row.label;
     button.setAttribute?.("data-uid", row.uid);
     button.addEventListener?.("click", (event) => {
-      stop(event);
+      stop2(event);
       try {
         onPick?.(row.uid);
       } catch (error) {
@@ -123560,7 +126431,7 @@ function openThread({ doc, thread, onReply, zIndex = 0 } = {}) {
     });
   };
   button.addEventListener?.("click", (event) => {
-    stop(event);
+    stop2(event);
     send();
   });
   input.addEventListener?.("keydown", (event) => {
@@ -123659,7 +126530,7 @@ var DRAWING_STRING_RE = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 function detectRegionKind({ elements, ids, selectedGroupIds }) {
   const live6 = (elements || []).filter((el) => el && !el.isDeleted);
   const byId = new Map(live6.map((el) => [el.id, el]));
-  const selected = ids.map((id61) => byId.get(id61)).filter(Boolean);
+  const selected = ids.map((id63) => byId.get(id63)).filter(Boolean);
   const frames = selected.filter(isFrame8);
   if (frames.length === 1 && selected.every((el) => el === frames[0] || el.frameId === frames[0].id)) {
     const frame2 = frames[0];
@@ -123681,14 +126552,14 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
   const byId = new Map(live6.map((el) => [el.id, el]));
   const selectedIds = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const id61 of ids || []) {
-    if (!byId.has(id61) || seen.has(id61)) continue;
-    seen.add(id61);
-    selectedIds.push(id61);
+  for (const id63 of ids || []) {
+    if (!byId.has(id63) || seen.has(id63)) continue;
+    seen.add(id63);
+    selectedIds.push(id63);
   }
   const candidates = [];
   const covered = /* @__PURE__ */ new Set();
-  const frames = selectedIds.map((id61) => byId.get(id61)).filter(isFrame8);
+  const frames = selectedIds.map((id63) => byId.get(id63)).filter(isFrame8);
   if (frames.length === 1) {
     const frame2 = frames[0];
     const children = live6.filter((el) => el.frameId === frame2.id);
@@ -123708,7 +126579,7 @@ function regionKindCandidates({ elements, ids, selectedGroupIds }) {
     for (const el of members) covered.add(el.id);
   }
   if (candidates.length) {
-    const loose = selectedIds.filter((id61) => !covered.has(id61));
+    const loose = selectedIds.filter((id63) => !covered.has(id63));
     if (loose.length) candidates.push({ kind: "area", ids: loose });
     return candidates;
   }
@@ -123816,7 +126687,7 @@ function createActions({
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
   setTimer = (fn, ms) => globalThis.setTimeout(fn, ms),
-  clearTimer = (id61) => globalThis.clearTimeout(id61),
+  clearTimer = (id63) => globalThis.clearTimeout(id63),
   chooseKind = null,
   onDrawingName = () => {
   },
@@ -124045,7 +126916,7 @@ function createActions({
     if (mode === "ask") return askCaption({ initial: auto, select: true, escape: "empty", rect, drawing });
     return auto;
   }
-  function labelOf2(region, caption = region.caption) {
+  function labelOf3(region, caption = region.caption) {
     try {
       const src = host.labelSource?.(region.drawingUid) ?? { string: "", pageTitle: null };
       return regionLabel({
@@ -125959,7 +128830,7 @@ function createActions({
       closeInbox();
       closeThread();
       for (const revoke of [...revokers]) revoke();
-      for (const stop2 of [...leaveWatches]) stop2();
+      for (const stop3 of [...leaveWatches]) stop3();
       leaveSilenced.clear();
     },
     // The drawing image tool is bound to the mounted editor; cancel it when that editor goes away.
@@ -126303,7 +129174,7 @@ function createActions({
         },
         now: () => view2?.performance?.now?.() ?? Date.now(),
         raf: (fn) => typeof view2?.requestAnimationFrame === "function" ? view2.requestAnimationFrame(fn) : setTimeout(() => fn(Date.now()), 16),
-        caf: (id61) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id61) : clearTimeout(id61)
+        caf: (id63) => typeof view2?.cancelAnimationFrame === "function" ? view2.cancelAnimationFrame(id63) : clearTimeout(id63)
       });
       const onKey = (e) => {
         if (!e || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -126644,9 +129515,9 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id61 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
-      if (id61) toaster2.show(String(n));
-      return id61;
+      const id63 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      if (id63) toaster2.show(String(n));
+      return id63;
     }),
     stackSelection: () => once("stack", () => {
       const editor = native.activeEditor(doc);
@@ -126707,7 +129578,7 @@ function createActions({
     flipSelection: () => flipCard?.flipSelection?.() ?? false,
     flipBackAll: () => flipCard?.flipBackAll?.() ?? Promise.resolve(),
     flipLayer: () => getFlipLayer?.() ?? null,
-    flipElement: (id61) => flipCard?.flipElement?.(id61) ?? false,
+    flipElement: (id63) => flipCard?.flipElement?.(id63) ?? false,
     flipAll: () => flipCard?.flipAll?.() ?? false,
     // Enter or a double-click on the one selected card edits it when it is a block or page that can be edited here.
     canQuickEditEmbed() {
@@ -127063,7 +129934,7 @@ function createActions({
         pendingUpdate = null;
         return null;
       }
-      return { uid: pendingUpdate.uid, label: labelOf2(region) };
+      return { uid: pendingUpdate.uid, label: labelOf3(region) };
     },
     applyPendingUpdate: () => once("apply-pending", applyPendingOnce),
     cancelPendingUpdate() {
@@ -127365,7 +130236,7 @@ function createActions({
   }
   function selectionFor(region, elements) {
     const live6 = elements.filter((e) => e && !e.isDeleted);
-    const has2 = (id61) => live6.some((e) => e.id === id61);
+    const has2 = (id63) => live6.some((e) => e.id === id63);
     let ids = [];
     let groups = {};
     if (region.kind === "area") ids = (region.ids || []).filter(has2);
@@ -127377,7 +130248,7 @@ function createActions({
     else if (region.kind === "box") ids = boxMemberIds(region, live6);
     if (!ids.length) return null;
     const selectedElementIds2 = {};
-    for (const id61 of ids) selectedElementIds2[id61] = true;
+    for (const id63 of ids) selectedElementIds2[id63] = true;
     return { selectedElementIds: selectedElementIds2, selectedGroupIds: groups };
   }
   async function selectRegionInner(regionUid, { quiet = false } = {}) {
@@ -127424,7 +130295,7 @@ function createActions({
     }
     if (region.kind === "area" && !box2.error && box2.missing.length) {
       const gone = new Set(box2.missing);
-      const value = region.ids.filter((id61) => !gone.has(id61)).join(",");
+      const value = region.ids.filter((id63) => !gone.has(id63)).join(",");
       const next = tokenReplaced(block.string, "ids", value);
       const check = next ? parseRegion(next) : null;
       if (!check?.supported || check.kind !== "area" || check.caption !== region.caption || check.drawingUid !== region.drawingUid) {
@@ -127546,7 +130417,7 @@ function createActions({
       toaster2.show("Could not scan for regions", { kind: "error" });
       return null;
     }
-    const containerOf2 = new Map(containers.map((c) => [c.uid, c]));
+    const containerOf3 = new Map(containers.map((c) => [c.uid, c]));
     const byDrawing2 = /* @__PURE__ */ new Map();
     for (const row of blocks) {
       const region = parseRegion(row.string);
@@ -127565,7 +130436,7 @@ function createActions({
         problem,
         detail,
         drawingUid: region.drawingUid || null,
-        label: labelOf2(region),
+        label: labelOf3(region),
         pageTitle: row.pageTitle ?? null,
         repair: REPAIR_OF[problem] ?? null
       });
@@ -127596,7 +130467,7 @@ function createActions({
           push(row, region, "outside-container");
           continue;
         }
-        const container = containerOf2.get(row.parentUid);
+        const container = containerOf3.get(row.parentUid);
         if (container && container.ownerUid !== region.drawingUid) {
           push(row, region, "owner-mismatch", `container is under ${container.ownerUid}`);
           continue;
@@ -128111,7 +130982,7 @@ function createActions({
     try {
       const a = doc.createElement("a");
       a.href = url;
-      a.download = fileNameOf(labelOf2(job2.region));
+      a.download = fileNameOf(labelOf3(job2.region));
       if (a.style) a.style.display = "none";
       doc.body?.append?.(a);
       a.click();
@@ -128164,8 +131035,8 @@ function createActions({
     let markdown;
     try {
       const png = await job2.promise;
-      const label = stripBrackets2(labelOf2(job2.region)) || "Region";
-      const file = new File([png], fileNameOf(labelOf2(job2.region)), { type: "image/png" });
+      const label = stripBrackets2(labelOf3(job2.region)) || "Region";
+      const file = new File([png], fileNameOf(labelOf3(job2.region)), { type: "image/png" });
       const res = await (upload ? upload(file) : api.file.upload({ file }));
       const text2 = typeof res === "string" ? res : res?.url ?? "";
       const md = /^!\[[^\]]*\]\(([^)]+)\)$/.exec(text2.trim());
@@ -128199,7 +131070,7 @@ function createActions({
       toaster2.show("Region cannot be copied", { kind: "error" });
       return false;
     }
-    const label = stripBrackets2(labelOf2(region)) || "Region";
+    const label = stripBrackets2(labelOf3(region)) || "Region";
     try {
       const write2 = () => clipboard.writeText(`[${label}](((${regionUid})))`);
       await (native.withClipboard ? native.withClipboard(write2) : write2());
@@ -128396,7 +131267,7 @@ function createActions({
   function insertFrames(editor, rects, preset, label) {
     const ids = rects.map(() => frameId());
     const selectedElementIds2 = {};
-    for (const id61 of ids) selectedElementIds2[id61] = true;
+    for (const id63 of ids) selectedElementIds2[id63] = true;
     let created = [];
     const ok2 = guard2.guardedWrite(editor.app, {
       drawingUid: editor.drawingUid,
@@ -128450,8 +131321,8 @@ function createActions({
     const editor = requireEditor();
     if (!editor) return null;
     const scene = sceneElements(editor.app);
-    const id61 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
-    const target = id61 ? scene.find((el) => el?.id === id61 && !el.isDeleted) : null;
+    const id63 = selectedFrameOf(scene, native.selectedElementIds(editor.app));
+    const target = id63 ? scene.find((el) => el?.id === id63 && !el.isDeleted) : null;
     if (!target) {
       toaster2.show("Select a frame first", { kind: "error" });
       return null;
@@ -128468,7 +131339,7 @@ function createActions({
       captureUpdate: "IMMEDIATELY",
       next: (current19) => current19.map((el) => {
         if (!el) return el;
-        if (el.id === id61) return bumped(el, rect);
+        if (el.id === id63) return bumped(el, rect);
         if (released.has(el.id)) return bumped(el, { frameId: null });
         return el;
       })
@@ -128478,7 +131349,7 @@ function createActions({
       return null;
     }
     if (released.size) toaster2.show(`${released.size} element${released.size === 1 ? "" : "s"} left the frame`);
-    return id61;
+    return id63;
   }
   function makeSlideOnce() {
     const editor = requireEditor();
@@ -128487,7 +131358,7 @@ function createActions({
     const scene = sceneElements(app);
     const ids = native.selectedElementIds(app);
     const byId = new Map(scene.map((el) => [el?.id, el]));
-    const picked = ids.map((id61) => byId.get(id61)).filter((el) => el && !el.isDeleted);
+    const picked = ids.map((id63) => byId.get(id63)).filter((el) => el && !el.isDeleted);
     if (!picked.length || picked.some(isFrameEl4)) {
       toaster2.show("Select elements that are not frames", { kind: "error" });
       return null;
@@ -128581,7 +131452,7 @@ function createActions({
       if (!coldState) out.renderFailed = true;
       return coldState;
     };
-    const cropFrame = async (frame3, covers) => {
+    const cropFrame = async (frame3, covers2) => {
       const rendered = await ensureCold();
       if (!rendered || !alive()) return null;
       const region = { kind: "cframe", drawingUid: uid, frameId: frame3.id, caption: frame3.name || "" };
@@ -128589,7 +131460,7 @@ function createActions({
       if (box2.error) return null;
       const crop = viewPngCropRect({ elements: drawing.elements, appState: drawing.appState, bbox: box2.bbox, naturalWidth: rendered.naturalWidth, naturalHeight: rendered.naturalHeight });
       if (crop.error) return null;
-      const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, covers });
+      const blob = await cropCanvasToBlob(rendered.canvas, crop, { doc, covers: covers2 });
       return { type: "png", blob, w: crop.sw, h: crop.sh, persist: rendered.settled !== false };
     };
     const native2x = async (frame3) => {
@@ -128872,7 +131743,7 @@ function createActions({
         skipped2 += 1;
         continue;
       }
-      slides.push({ regionUid, prep, notes: isId(childUid2) ? { rootUid: childUid2 } : void 0, name: stripBrackets2(labelOf2(prep.region)) || `Slide ${slides.length + 1}`, url: null });
+      slides.push({ regionUid, prep, notes: isId(childUid2) ? { rootUid: childUid2 } : void 0, name: stripBrackets2(labelOf3(prep.region)) || `Slide ${slides.length + 1}`, url: null });
     }
     if (!slides.length) {
       toaster2.show("No region refs under this block", { kind: "error" });
@@ -129015,15 +131886,15 @@ function createActions({
     return null;
   }
   function thumbnailOnce(uid, { maxWidth, render }) {
-    const id61 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
-    const existing = thumbPending.get(id61);
+    const id63 = `${uid}|${maxWidth}|${render ? 1 : 0}`;
+    const existing = thumbPending.get(id63);
     if (existing) return existing;
     const p = thumbnailRun(uid, { maxWidth, render }).catch((error) => {
       console.warn("[plexus] thumbnail failed", uid, error);
       return null;
     });
-    thumbPending.set(id61, p);
-    p.then(() => thumbPending.delete(id61));
+    thumbPending.set(id63, p);
+    p.then(() => thumbPending.delete(id63));
     return p;
   }
   async function thumbnailRun(uid, { maxWidth, render }) {
@@ -129145,7 +132016,7 @@ function createActions({
   function selectedAnchor(app) {
     const all = sceneElements(app);
     const ids = native.selectedElementIds(app);
-    const picked = ids.map((id61) => all.find((e) => e.id === id61)).filter((e) => e && !(e.type === "text" && e.containerId));
+    const picked = ids.map((id63) => all.find((e) => e.id === id63)).filter((e) => e && !(e.type === "text" && e.containerId));
     if (picked.length !== 1) return null;
     return embedAnchors(picked)[0] ?? null;
   }
@@ -129202,10 +132073,10 @@ function createActions({
     const overlay = getEmbedOverlay();
     if (!overlay?.measure || !ids.length) return false;
     const heights = /* @__PURE__ */ new Map();
-    for (const id61 of ids) {
-      const measured = await waitFor(() => safe4(() => overlay.measure(id61)), FIT_WAIT_MS, 100, aborted);
+    for (const id63 of ids) {
+      const measured = await waitFor(() => safe4(() => overlay.measure(id63)), FIT_WAIT_MS, 100, aborted);
       if (measured == null) continue;
-      heights.set(id61, measured);
+      heights.set(id63, measured);
     }
     if (aborted() || !heights.size || native.activeEditor(doc)?.app !== app) return false;
     let changed = false;
@@ -129233,7 +132104,7 @@ function createActions({
     const current19 = editor.app.getSceneElementsIncludingDeleted?.() ?? sceneElements(editor.app);
     const ids = /* @__PURE__ */ new Set([anchor.id]);
     for (const el of current19) if (el && el.containerId === anchor.id) ids.add(el.id);
-    for (const id61 of ids) leaveSilenced.add(id61);
+    for (const id63 of ids) leaveSilenced.add(id63);
     let ok2 = false;
     try {
       ok2 = guard2.guardedWrite(editor.app, {
@@ -129247,7 +132118,7 @@ function createActions({
       ok2 = false;
     }
     if (!ok2) {
-      for (const id61 of ids) leaveSilenced.delete(id61);
+      for (const id63 of ids) leaveSilenced.delete(id63);
       return false;
     }
     toaster2.show(REMOVED_TOAST);
@@ -129332,32 +132203,32 @@ function createActions({
       const liveEmbed = new Set(embedAnchors(elements).map((el) => el.id));
       const listed = listedFrameIds();
       const liveFrame = /* @__PURE__ */ new Set();
-      for (const id61 of listed) {
-        const el = byId.get(id61);
-        if (el && !el.isDeleted) liveFrame.add(id61);
+      for (const id63 of listed) {
+        const el = byId.get(id63);
+        if (el && !el.isDeleted) liveFrame.add(id63);
       }
       if (!started) {
-        for (const id61 of liveEmbed) seenEmbed.add(id61);
-        for (const id61 of liveFrame) seenFrame.add(id61);
+        for (const id63 of liveEmbed) seenEmbed.add(id63);
+        for (const id63 of liveFrame) seenFrame.add(id63);
         started = true;
         return;
       }
-      for (const id61 of liveEmbed) seenEmbed.add(id61);
-      for (const id61 of liveFrame) seenFrame.add(id61);
+      for (const id63 of liveEmbed) seenEmbed.add(id63);
+      for (const id63 of liveFrame) seenFrame.add(id63);
       let hit = false;
-      const depart = (id61) => {
-        if (toasted.has(id61) || leaveSilenced.has(id61)) return;
-        toasted.add(id61);
+      const depart = (id63) => {
+        if (toasted.has(id63) || leaveSilenced.has(id63)) return;
+        toasted.add(id63);
         hit = true;
       };
-      for (const id61 of seenEmbed) {
-        const el = byId.get(id61);
-        if (!el || el.isDeleted) depart(id61);
+      for (const id63 of seenEmbed) {
+        const el = byId.get(id63);
+        if (!el || el.isDeleted) depart(id63);
       }
-      for (const id61 of seenFrame) {
-        if (!listed.has(id61)) continue;
-        const el = byId.get(id61);
-        if (!el || el.isDeleted) depart(id61);
+      for (const id63 of seenFrame) {
+        if (!listed.has(id63)) continue;
+        const el = byId.get(id63);
+        if (!el || el.isDeleted) depart(id63);
       }
       if (!hit) return;
       try {
@@ -129379,10 +132250,10 @@ function createActions({
     } catch (error) {
       console.warn("[plexus] anchor leave watch failed", error);
     }
-    const stop2 = () => {
+    const stop3 = () => {
       if (stopped) return;
       stopped = true;
-      leaveWatches.delete(stop2);
+      leaveWatches.delete(stop3);
       try {
         off?.();
       } catch (error) {
@@ -129390,8 +132261,8 @@ function createActions({
       }
       off = null;
     };
-    leaveWatches.add(stop2);
-    return stop2;
+    leaveWatches.add(stop3);
+    return stop3;
   }
   async function legacyDryRunOnce() {
     let rows2;
@@ -129838,7 +132709,7 @@ function openCaptionPrompt({ doc, rect, initial = "", select = false, escape = "
   const handle = { el: null, done: false, openedAt: 0, listeners: [], frame: null, cancelFrame: null };
   const win = doc?.defaultView;
   const schedule = raf ?? win?.requestAnimationFrame?.bind(win) ?? ((fn) => setTimeout(fn, 0));
-  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id61) => clearTimeout(id61));
+  const unschedule = win?.cancelAnimationFrame?.bind(win) ?? ((id63) => clearTimeout(id63));
   const finish3 = (value) => {
     if (handle.done) return;
     handle.done = true;
@@ -130041,8 +132912,8 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     return node;
   };
   const d = el("dialog", `plexus-portal plexus-settings${dark ? " plexus-settings--dark" : ""}`);
-  const stop2 = (e) => e?.stopPropagation?.();
-  for (const type of STOP_EVENTS5) d.addEventListener(type, stop2);
+  const stop3 = (e) => e?.stopPropagation?.();
+  for (const type of STOP_EVENTS5) d.addEventListener(type, stop3);
   const norm3 = (f, v) => {
     if (f.type === "number") return String(clampInt3(v, f.fallback, f.min, f.max));
     if (f.type === "select") return selectValue(f, v);
@@ -130184,9 +133055,9 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
       return {};
     }
   };
-  const keyTextFor = (id61, fallback) => {
+  const keyTextFor = (id63, fallback) => {
     const overrides2 = readCustomKeys();
-    if (Object.hasOwn(overrides2, id61)) return overrides2[id61] ? formatHotkey(overrides2[id61], { mac: isMac }) : "Off";
+    if (Object.hasOwn(overrides2, id63)) return overrides2[id63] ? formatHotkey(overrides2[id63], { mac: isMac }) : "Off";
     return fallback;
   };
   const shortcutSpecs = [
@@ -130317,7 +133188,7 @@ function openSettingsDialog({ doc, get = () => void 0, set = () => {
     closed = true;
     commit();
     open5.delete(doc);
-    for (const type of STOP_EVENTS5) d.removeEventListener?.(type, stop2);
+    for (const type of STOP_EVENTS5) d.removeEventListener?.(type, stop3);
     filter.removeEventListener?.("input", applyFilter);
     d.removeEventListener?.("cancel", close2);
     d.removeEventListener?.("close", close2);
@@ -130369,7 +133240,7 @@ var RECENT_CAP3 = 12;
 var memory10 = /* @__PURE__ */ new WeakMap();
 function openCommandList({
   doc,
-  commands: commands61 = [],
+  commands: commands63 = [],
   ctx = {},
   zIndex = 0,
   onClose,
@@ -130391,12 +133262,12 @@ function openCommandList({
     return existing.handle;
   }
   const sel = selection ?? noSelection();
-  const prepared = prepare(commands61);
+  const prepared = prepare(commands63);
   const grouped = prepared.some((r) => r.cmd.group);
   const useSections = wantSections ?? recents !== false;
   const pinning = typeof onPin === "function";
-  const pins = Array.isArray(pinned) ? pinned.filter((id62) => typeof id62 === "string") : [];
-  const id61 = `plexus-cmdlist-${++uniq}`;
+  const pins = Array.isArray(pinned) ? pinned.filter((id64) => typeof id64 === "string") : [];
+  const id63 = `plexus-cmdlist-${++uniq}`;
   let dead2 = false;
   let active2 = 0;
   let entries2 = [];
@@ -130448,7 +133319,7 @@ function openCommandList({
   input.setAttribute("spellcheck", "false");
   input.setAttribute("autocomplete", "off");
   input.setAttribute("role", "combobox");
-  input.setAttribute("aria-controls", `${id61}-list`);
+  input.setAttribute("aria-controls", `${id63}-list`);
   input.setAttribute("aria-expanded", "true");
   const countEl = doc.createElement("span");
   countEl.className = "plexus-cmdlist-count";
@@ -130458,7 +133329,7 @@ function openCommandList({
   const scroll = doc.createElement("div");
   scroll.className = "rm-autocomplete__results-scroll";
   scroll.setAttribute("role", "listbox");
-  scroll.setAttribute("id", `${id61}-list`);
+  scroll.setAttribute("id", `${id63}-list`);
   const footer = doc.createElement("div");
   footer.className = "rm-autocomplete-footer";
   const footerTitle = doc.createElement("div");
@@ -130469,13 +133340,13 @@ function openCommandList({
   footer.append(footerTitle, footerKeys);
   main.append(scroll, footer);
   root.append(inputRow, main);
-  const stop2 = (e) => e.stopPropagation();
-  root.addEventListener("pointerdown", stop2);
+  const stop3 = (e) => e.stopPropagation();
+  root.addEventListener("pointerdown", stop3);
   root.addEventListener("mousedown", (e) => {
     if (e.target !== input) e.preventDefault();
     e.stopPropagation();
   });
-  root.addEventListener("click", stop2);
+  root.addEventListener("click", stop3);
   const onDocPointer = (e) => {
     if (!(e?.target && root.contains?.(e.target))) close2();
   };
@@ -130594,7 +133465,7 @@ function openCommandList({
     const node = doc.createElement("div");
     node.setAttribute("title", cmd.label);
     node.setAttribute("role", "option");
-    node.setAttribute("id", `${id61}-o${en.k}`);
+    node.setAttribute("id", `${id63}-o${en.k}`);
     node.setAttribute("data-k", String(en.k));
     node.setAttribute("aria-selected", "false");
     node.className = `dont-unfocus-block plexus-cmd-row${en.a === "no" ? " plexus-cmd-dim" : ""}`;
@@ -130665,7 +133536,7 @@ function openCommandList({
     if (node) {
       if (!/ plexus-cmd-active/.test(node.className)) node.className += " plexus-cmd-active";
       node.setAttribute("aria-selected", "true");
-      input.setAttribute("aria-activedescendant", node.attrs?.id ?? `${id61}-o${active2}`);
+      input.setAttribute("aria-activedescendant", node.attrs?.id ?? `${id63}-o${active2}`);
       if (scrollTo) {
         const head2 = entries2[rowEntries[active2] - 1];
         if (head2?.header) head2.node?.scrollIntoView?.({ block: "nearest" });
@@ -130685,7 +133556,7 @@ function openCommandList({
     builtRows = 0;
     active2 = 0;
     note = "";
-    countEl.textContent = state.filtering ? `${rowCount} of ${commands61.length}` : String(commands61.length);
+    countEl.textContent = state.filtering ? `${rowCount} of ${commands63.length}` : String(commands63.length);
     if (!rowCount) {
       const row = doc.createElement("div");
       row.className = "dont-unfocus-block plexus-cmdlist-empty";
@@ -130816,8 +133687,8 @@ function openCommandList({
   }
   input.addEventListener("input", onInput);
   input.addEventListener("keydown", onKeydown);
-  input.addEventListener("keyup", stop2);
-  input.addEventListener("keypress", stop2);
+  input.addEventListener("keyup", stop3);
+  input.addEventListener("keypress", stop3);
   input.addEventListener("blur", onBlur);
   open6.set(doc, { handle, focus });
   try {
@@ -130898,13 +133769,13 @@ function openDrawingGallery({ doc, api, hashOf, lookup: lookup2, openDrawing: op
   footer.append(footerTitle);
   main.append(scroll, footer);
   root.append(main);
-  const stop2 = (e) => e.stopPropagation?.();
-  root.addEventListener("pointerdown", stop2);
+  const stop3 = (e) => e.stopPropagation?.();
+  root.addEventListener("pointerdown", stop3);
   root.addEventListener("mousedown", (e) => {
     e.preventDefault?.();
-    stop2(e);
+    stop3(e);
   });
-  root.addEventListener("click", stop2);
+  root.addEventListener("click", stop3);
   function close2() {
     if (dead2) return;
     dead2 = true;
@@ -130964,16 +133835,16 @@ function openDrawingGallery({ doc, api, hashOf, lookup: lookup2, openDrawing: op
         if (row.anchor && row.anchor !== "center") img.style.objectPosition = anchorPosition2(row.anchor);
         line.append(img);
       } else {
-        const blank5 = doc.createElement("div");
-        blank5.className = "plexus-gallery-blank";
-        line.append(blank5);
+        const blank6 = doc.createElement("div");
+        blank6.className = "plexus-gallery-blank";
+        line.append(blank6);
       }
       const label = doc.createElement("span");
       label.className = "plexus-gallery-label";
       label.textContent = row.label;
       line.append(label);
       line.addEventListener("click", (e) => {
-        stop2(e);
+        stop3(e);
         const uid = row.uid;
         close2();
         try {
@@ -131050,7 +133921,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
   if (existing) return existing.handle;
   let dead2 = false;
   const hidden = /* @__PURE__ */ new Set();
-  const covers = /* @__PURE__ */ new Map();
+  const covers2 = /* @__PURE__ */ new Map();
   let unsubscribe2 = () => {
   };
   const parent = container || doc.body;
@@ -131069,13 +133940,13 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
   footer.append(footerTitle);
   main.append(scroll, footer);
   root.append(main);
-  const stop2 = (e) => e.stopPropagation?.();
-  root.addEventListener("pointerdown", stop2);
+  const stop3 = (e) => e.stopPropagation?.();
+  root.addEventListener("pointerdown", stop3);
   root.addEventListener("mousedown", (e) => {
     e.preventDefault?.();
-    stop2(e);
+    stop3(e);
   });
-  root.addEventListener("click", stop2);
+  root.addEventListener("click", stop3);
   function sceneElements() {
     try {
       return app.scene?.getNonDeletedElements?.() || [];
@@ -131109,40 +133980,40 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
     }
     return thumbId;
   }
-  function dropCover(id61) {
-    const cover = covers.get(id61);
+  function dropCover(id63) {
+    const cover = covers2.get(id63);
     if (!cover) return;
     try {
       cover.remove();
     } catch {
     }
-    covers.delete(id61);
+    covers2.delete(id63);
   }
   function placeCovers() {
     if (dead2) return;
     const byId = /* @__PURE__ */ new Map();
     for (const el of sceneElements()) if (el?.id) byId.set(el.id, el);
-    for (const id61 of [...covers.keys()]) {
-      if (!hidden.has(id61) || !byId.has(id61)) dropCover(id61);
+    for (const id63 of [...covers2.keys()]) {
+      if (!hidden.has(id63) || !byId.has(id63)) dropCover(id63);
     }
     const bg = app.state?.viewBackgroundColor;
     const background = bg ? String(bg) : "Canvas";
-    for (const id61 of hidden) {
-      const el = byId.get(id61);
+    for (const id63 of hidden) {
+      const el = byId.get(id63);
       if (!el) continue;
       const x = Number(el.x) || 0;
       const y = Number(el.y) || 0;
       const w = Number(el.width) || 0;
       const h = Number(el.height) || 0;
       const rect = viewportRectOf(app, [x, y, x + w, y + h]);
-      let cover = covers.get(id61);
+      let cover = covers2.get(id63);
       if (!cover) {
         cover = doc.createElement("div");
         cover.className = "plexus-frame-cover";
         cover.style.position = "absolute";
         cover.style.pointerEvents = "none";
         parent.append(cover);
-        covers.set(id61, cover);
+        covers2.set(id63, cover);
       }
       cover.style.left = `${rect.left}px`;
       cover.style.top = `${rect.top}px`;
@@ -131161,7 +134032,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
     }
     unsubscribe2 = () => {
     };
-    for (const id61 of [...covers.keys()]) dropCover(id61);
+    for (const id63 of [...covers2.keys()]) dropCover(id63);
     hidden.clear();
     doc.removeEventListener?.("pointerdown", onDocPointer, true);
     doc.removeEventListener?.("keydown", onKey, true);
@@ -131200,7 +134071,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
       jump.textContent = frame2.label;
       jump.setAttribute("data-testid", `plexus-frame-${frame2.id}`);
       jump.addEventListener("click", (e) => {
-        stop2(e);
+        stop3(e);
         const el = sceneElements().find((item) => item.id === frame2.id);
         if (!el || typeof app.scrollToContent !== "function") {
           try {
@@ -131225,7 +134096,7 @@ function openFrameList({ doc, app, container, toast, zIndex = 0, thumbnail } = {
       hide.textContent = hidden.has(frame2.id) ? "Show" : "Hide";
       hide.setAttribute("data-testid", `plexus-hide-${frame2.id}`);
       hide.addEventListener("click", (e) => {
-        stop2(e);
+        stop3(e);
         if (hidden.has(frame2.id)) hidden.delete(frame2.id);
         else hidden.add(frame2.id);
         placeCovers();
@@ -131709,10 +134580,10 @@ var isTextTarget3 = (el) => {
 };
 function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalThis.document, now = () => Date.now(), dedupeMs = DEDUPE_MS } = {}) {
   const lastAt = /* @__PURE__ */ new Map();
-  return function runOnce(id61) {
+  return function runOnce(id63) {
     try {
       const t = now();
-      const prev = lastAt.get(id61);
+      const prev = lastAt.get(id63);
       if (prev != null && t - prev < dedupeMs) return void 0;
       const app = getApp();
       if (app) {
@@ -131721,17 +134592,17 @@ function createHotkeyRunner({ handlers, getApp = () => null, doc = () => globalT
         const guarded = isTextTarget3(a) && !!a.closest?.(".excalidraw-outer-container, .plexus-portal, textarea.rm-block-input, .rm-block__input");
         if (app.state?.editingTextElement || guarded) return void 0;
       }
-      lastAt.set(id61, t);
-      const handler = handlers?.[id61];
+      lastAt.set(id63, t);
+      const handler = handlers?.[id63];
       if (!handler) {
-        console.warn("[plexus] unavailable outside Roam:", id61);
+        console.warn("[plexus] unavailable outside Roam:", id63);
         return void 0;
       }
       const out = handler();
-      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id61, "failed", error));
+      if (out && typeof out.catch === "function") return out.catch((error) => console.warn("[plexus] hotkey", id63, "failed", error));
       return out;
     } catch (error) {
-      console.warn("[plexus] hotkey", id61, "failed", error);
+      console.warn("[plexus] hotkey", id63, "failed", error);
       return void 0;
     }
   };
@@ -131745,26 +134616,26 @@ function installHotkeyGuard({ containerEl, run, doc, getOverrides } = {}) {
       if (e.isComposing) return;
       const overrides2 = typeof getOverrides === "function" ? getOverrides() : null;
       const hasOverrides = !!overrides2 && typeof overrides2 === "object" && Object.keys(overrides2).length > 0;
-      let id61 = null;
+      let id63 = null;
       if (!hasOverrides) {
         if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
-        id61 = HOTKEY_CODES[e.code] ?? null;
+        id63 = HOTKEY_CODES[e.code] ?? null;
       } else {
         for (const candidate of GUARD_IDS) {
           const spec = resolveKey(candidate, overrides2);
           if (spec && matchesSpec(e, spec)) {
-            id61 = candidate;
+            id63 = candidate;
             break;
           }
         }
       }
-      if (!id61) return;
+      if (!id63) return;
       const t = e.target;
       const inside2 = t === containerEl || t === doc?.body || t === doc?.documentElement || containerEl.contains?.(t) && !isTextTarget3(t) && t?.dataset?.type !== "wysiwyg";
       if (!inside2) return;
       e.preventDefault?.();
       e.stopImmediatePropagation?.();
-      run(id61);
+      run(id63);
     } catch (error) {
       console.warn("[plexus] hotkey guard failed", error);
     }
@@ -131787,9 +134658,9 @@ function lowestRegionUid(regions) {
   for (const row of regions) {
     const uid = row?.uid;
     if (typeof uid !== "string") continue;
-    for (const id61 of namedIds(row.region)) {
-      const prev = byId.get(id61);
-      if (prev === void 0 || uid < prev) byId.set(id61, uid);
+    for (const id63 of namedIds(row.region)) {
+      const prev = byId.get(id63);
+      if (prev === void 0 || uid < prev) byId.set(id63, uid);
     }
   }
   return byId;
@@ -131823,15 +134694,15 @@ function collectAnchors(elements, regions) {
   }
   return [...byId.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
-function nextAnchorId(anchors, id61, dir) {
+function nextAnchorId(anchors, id63, dir) {
   if (!Array.isArray(anchors)) return null;
-  const from = anchors.find((a) => a && a.id === id61);
+  const from = anchors.find((a) => a && a.id === id63);
   if (!from) return null;
   return nearestInDirection(from, anchors, dir);
 }
-function parentAnchorId(anchors, elements, id61) {
+function parentAnchorId(anchors, elements, id63) {
   const live6 = liveElements(elements);
-  const el = live6.find((e) => e.id === id61);
+  const el = live6.find((e) => e.id === id63);
   if (!el || el.frameId == null) return null;
   const frame2 = live6.find((e) => e.id === el.frameId);
   if (!frame2) return null;
@@ -131857,9 +134728,9 @@ function oneAnchor(sel, anchors) {
   for (const a of anchors) if (a?.id) byId.set(a.id, a);
   const ids = [];
   if (Array.isArray(sel)) {
-    for (const id61 of sel) if (id61) ids.push(id61);
+    for (const id63 of sel) if (id63) ids.push(id63);
   } else if (sel && typeof sel === "object") {
-    for (const id61 of Object.keys(sel)) if (id61 && sel[id61]) ids.push(id61);
+    for (const id63 of Object.keys(sel)) if (id63 && sel[id63]) ids.push(id63);
   }
   if (ids.length !== 1) return null;
   return byId.get(ids[0]) ?? null;
@@ -131937,7 +134808,7 @@ var STRAY_FOCUS_MS = 500;
 var POLL_MS2 = 25;
 var ADD_POLL_MAX_MS = 1e3;
 var FOCUS_WAIT_MS3 = 300;
-var LABEL_MAX5 = 60;
+var LABEL_MAX6 = 60;
 var CHILDREN_PATTERN = "[:block/uid {:block/children [:block/uid :block/order]}]";
 var REF_SELECTOR = "[data-link-title], [data-tag], .rm-page-ref, .rm-block-ref[data-uid], .rm-alias[data-link-uid], .rm-alias[data-link-title]";
 var POPUP_HOST_SELECTOR3 = ".bp3-portal";
@@ -131966,7 +134837,7 @@ var removeClass3 = (n, name) => {
   else if (n) n.className = String(n.className).split(/\s+/).filter((c) => c && c !== name).join(" ");
 };
 var clamp16 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var uidOfId = (id61) => String(id61 ?? "").slice(-9);
+var uidOfId = (id63) => String(id63 ?? "").slice(-9);
 var sameKeys = (a = {}, b = {}) => {
   const ka = Object.keys(a).filter((k) => a[k]);
   const kb = Object.keys(b).filter((k) => b[k]);
@@ -132200,7 +135071,7 @@ function createDock({
     const st = app.state || {};
     if (sameKeys(st.selectedElementIds, snap.ids) && sameKeys(st.selectedGroupIds, snap.groups)) return;
     const live6 = new Set((app.getSceneElements?.() ?? app.getSceneElementsIncludingDeleted?.() ?? []).filter((x) => !x.isDeleted).map((x) => x.id));
-    if (!Object.keys(snap.ids).every((id61) => live6.has(id61))) return;
+    if (!Object.keys(snap.ids).every((id63) => live6.has(id63))) return;
     app.updateScene({ appState: { selectedElementIds: snap.ids, selectedGroupIds: snap.groups } });
   });
   async function ownsSelection() {
@@ -132210,8 +135081,8 @@ function createDock({
       const list2 = await get.call(api.ui.multiselect);
       const prefixes = [rootUid, ...childUids].map((u) => `render-block-path-${u}`);
       return Array.isArray(list2) && list2.some((x) => {
-        const id61 = String(x?.["window-id"] ?? "");
-        return prefixes.some((p) => id61.startsWith(p));
+        const id63 = String(x?.["window-id"] ?? "");
+        return prefixes.some((p) => id63.startsWith(p));
       });
     } catch (error) {
       warn16("selection read failed", error);
@@ -132254,7 +135125,7 @@ function createDock({
       dispatchEscape("window");
       dispatched = true;
     }
-    for (let round7 = 0; round7 < 2; round7++) {
+    for (let round8 = 0; round8 < 2; round8++) {
       if (!await wait(SELECTION_RECHECK_MS2) || my !== clearGen || !open7) return;
       const held = highlight() || await ownsSelection();
       if (my !== clearGen || !open7) return;
@@ -132264,7 +135135,7 @@ function createDock({
         dispatched = true;
         continue;
       }
-      if (round7 === 0 ? dockHasTextarea() || held : held) {
+      if (round8 === 0 ? dockHasTextarea() || held : held) {
         const snap = snapSel();
         dispatchEscape("document");
         setTimer(() => restoreSel(snap), 0);
@@ -132460,7 +135331,7 @@ function createDock({
     let text2 = "";
     dragRef = null;
     if (rootKind === "parent") {
-      text2 = String(parentInfo?.title ?? "").slice(0, LABEL_MAX5);
+      text2 = String(parentInfo?.title ?? "").slice(0, LABEL_MAX6);
       if (parentInfo?.uid) dragRef = `((${parentInfo.uid}))`;
     } else {
       text2 = String(parentInfo?.pageTitle ?? "");
@@ -132560,9 +135431,9 @@ function createDock({
       if (e.key === "Escape" && !isTextarea(e.target)) return;
       e.stopPropagation();
     };
-    const stop2 = (e) => e.stopPropagation();
-    for (const type of KEY_EVENTS4) on2(el, type, type === "keydown" || type === "keyup" ? stopKey : stop2);
-    for (const type of POINTER_EVENTS3) on2(el, type, stop2);
+    const stop3 = (e) => e.stopPropagation();
+    for (const type of KEY_EVENTS4) on2(el, type, type === "keydown" || type === "keyup" ? stopKey : stop3);
+    for (const type of POINTER_EVENTS3) on2(el, type, stop3);
     on2(el, "click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (e.target?.closest?.(".rm-bullet")) {
@@ -132570,7 +135441,7 @@ function createDock({
         e.stopPropagation?.();
       }
     }, true);
-    const refTarget2 = (e) => {
+    const refTarget3 = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || (e.button ?? 0) !== 0) return null;
       const ref = e.target?.closest?.(REF_SELECTOR);
       if (!ref || !within8(ref, el)) return null;
@@ -132591,10 +135462,10 @@ function createDock({
       return text2 ? { type: "page", title: text2 } : null;
     };
     on2(el, "mousedown", safe4("ref mousedown", (e) => {
-      if (refTarget2(e)) swallow3(e);
+      if (refTarget3(e)) swallow3(e);
     }), true);
     on2(el, "click", safe4("ref click", (e) => {
-      const target = refTarget2(e);
+      const target = refTarget3(e);
       if (!target) return;
       swallow3(e);
       onNavigate({ target, sidebar: !!e.shiftKey });
@@ -133128,21 +135999,21 @@ function healStaleTextEdit(app, root, { setTimer = setTimeout, clearTimer = clea
   };
   const timers = /* @__PURE__ */ new Set();
   for (const ms of checks) {
-    const id61 = setTimer(() => {
-      timers.delete(id61);
+    const id63 = setTimer(() => {
+      timers.delete(id63);
       clearStaleTextEdit(app, root);
     }, ms);
-    timers.add(id61);
+    timers.add(id63);
   }
   return () => {
-    for (const id61 of timers) clearTimer(id61);
+    for (const id63 of timers) clearTimer(id63);
     timers.clear();
   };
 }
 
 // src/model/starter-adapter.js
 function adaptStarterModule(mod) {
-  const id61 = mod?.STARTER_LIBRARY_ID;
+  const id63 = mod?.STARTER_LIBRARY_ID;
   const name = mod?.STARTER_LIBRARY_NAME;
   let cachedItems2 = null;
   let cachedIndex2 = null;
@@ -133169,7 +136040,7 @@ function adaptStarterModule(mod) {
     }
     return cachedIndex2;
   };
-  return { id: id61, name, index, items };
+  return { id: id63, name, index, items };
 }
 
 // src/model/starter-library.js
@@ -135190,8 +138061,8 @@ var cachedIndex = null;
 var cachedItems = null;
 function starterLibraryIndex() {
   if (!cachedIndex) {
-    cachedIndex = SPECS.map(({ id: id61, name, category, keywords }) => ({
-      id: id61,
+    cachedIndex = SPECS.map(({ id: id63, name, category, keywords }) => ({
+      id: id63,
       name,
       category,
       keywords: [...keywords]
@@ -135216,7 +138087,7 @@ var FLIP_TO_DRAWING_LABEL = "Plexus: Flip note to drawing";
 var LAYER_REFRESH_MS = 200;
 var DOCK_SETTLE_MS = 150;
 var TOOLBAR_PRESETS = { a4: "A4", letter: "Letter", "16:9": "16:9", "4:3": "4:3", "1:1": "1:1", mobile: "Mobile" };
-var presetOf = (id61) => TOOLBAR_PRESETS[id61] ?? id61;
+var presetOf = (id63) => TOOLBAR_PRESETS[id63] ?? id63;
 var LAYOUT_KINDS4 = { "2x2": "grid", strip: "strip" };
 var EMIT_TYPES = new Set(API_EVENTS);
 function createEmitter() {
@@ -135318,11 +138189,11 @@ function holdMinimizeClose({ outer, sync, timeoutMs = 8e3 } = {}) {
     for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) outer.removeEventListener(type, onEvent, true);
   };
 }
-function attachLazyPalette({ doc, palette: palette2, lifecycle, commands: commands61, onMindMap, matchMindMap, chords = [] }) {
+function attachLazyPalette({ doc, palette: palette2, lifecycle, commands: commands63, onMindMap, matchMindMap, chords = [] }) {
   if (!palette2?.addCommand || !palette2?.removeCommand) throw new TypeError("A command palette is required");
   let paletteOn = false;
   let activeCommands = [];
-  const currentCommands = () => typeof commands61 === "function" ? commands61() : commands61;
+  const currentCommands = () => typeof commands63 === "function" ? commands63() : commands63;
   const enable = () => {
     if (paletteOn || lifecycle.disposed) return [];
     paletteOn = true;
@@ -135727,11 +138598,11 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         onBack: () => goBack(),
         canBack: () => (mounted?.history?.size() ?? 0) > 0,
         settings: () => getSettings(),
-        runCommand: (id61) => commandList.find((c) => c.id === id61)?.run({}),
+        runCommand: (id63) => commandList.find((c) => c.id === id63)?.run({}),
         // A drawing open at load mounts the bar before the command list exists; Browse and Tools are core packs.
-        hasCommand: (id61) => {
+        hasCommand: (id63) => {
           try {
-            return commandList.some((c) => c.id === id61);
+            return commandList.some((c) => c.id === id63);
           } catch {
             return true;
           }
@@ -136139,7 +139010,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         clipboard: globalThis.navigator?.clipboard,
         doc,
         getSettings,
-        setSetting: (id61, value) => writeSetting(extensionAPI, SETTING_IDS[id61] ?? id61, value)
+        setSetting: (id63, value) => writeSetting(extensionAPI, SETTING_IDS[id63] ?? id63, value)
       });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
@@ -136252,11 +139123,11 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             console.warn("[plexus] restore failed", error);
             toaster2.show("Could not restore the drawing", { kind: "error" });
           }),
-          onFind: (id61) => {
+          onFind: (id63) => {
             const scene = scenes.sceneOf(drawingUid);
             try {
-              scene?.zoomTo([id61]);
-              scene?.select([id61]);
+              scene?.zoomTo([id63]);
+              scene?.select([id63]);
             } catch (error) {
               console.warn("[plexus] compare find failed", error);
             }
@@ -136282,11 +139153,11 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           load: async () => mine,
           labels: { then: "Mine", now: "Theirs" },
           actions: [],
-          onFind: (id61) => {
+          onFind: (id63) => {
             const scene = scenes.sceneOf(drawingUid);
             try {
-              scene?.zoomTo([id61]);
-              scene?.select([id61]);
+              scene?.zoomTo([id63]);
+              scene?.select([id63]);
             } catch (error) {
               console.warn("[plexus] compare find failed", error);
             }
@@ -136402,7 +139273,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         getSettings,
         openRegion: (uid) => actions.openRegion(uid).catch((error) => console.warn("[plexus] open failed", error))
       }));
-      const labelOf2 = (region) => {
+      const labelOf3 = (region) => {
         try {
           const src = host.labelSource?.(region.drawingUid) ?? { string: "", pageTitle: null };
           return regionLabel({
@@ -136583,10 +139454,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       lifecycle.add(() => settingsHandle?.close());
       openSettings = () => settingsHandle = openSettingsDialog({
         doc,
-        get: (id61) => extensionAPI.settings.get(id61),
-        set: (id61, value) => {
-          const sent = packEnv.setSetting(settingKey(id61), value);
-          return sent === false ? writeSetting(extensionAPI, id61, value) : sent;
+        get: (id63) => extensionAPI.settings.get(id63),
+        set: (id63, value) => {
+          const sent = packEnv.setSetting(settingKey(id63), value);
+          return sent === false ? writeSetting(extensionAPI, id63, value) : sent;
         },
         onChanged: () => {
           try {
@@ -136678,8 +139549,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const holesFor = (app, ids) => {
         const byId = indexScene(sceneElements(app));
         const holes = [];
-        for (const id61 of ids) {
-          const el = byId.get(id61);
+        for (const id63 of ids) {
+          const el = byId.get(id63);
           if (!el || el.isDeleted) continue;
           try {
             const rect = viewportRectOf(app, elementBounds(el));
@@ -136767,8 +139638,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             doc,
             elements: sceneElements(app),
             textOf: todoText,
-            rectOf: (id61) => {
-              const el = indexScene(sceneElements(app)).get(id61);
+            rectOf: (id63) => {
+              const el = indexScene(sceneElements(app)).get(id63);
               if (!el || el.isDeleted) return null;
               try {
                 return viewportRectOf(app, elementBounds(el));
@@ -136836,7 +139707,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         const editor = activeEditor(doc);
         if (!editor?.app) return void toaster2.show("Open a drawing first", { kind: "error" });
         const byId = indexScene(sceneElements(editor.app));
-        const selected = selectedElementIds(editor.app).map((id61) => byId.get(id61)).filter((el) => el && !el.isDeleted);
+        const selected = selectedElementIds(editor.app).map((id63) => byId.get(id63)).filter((el) => el && !el.isDeleted);
         const arrow = selected.find((el) => el.type === "arrow" && el.startBinding?.elementId && el.endBinding?.elementId);
         let sourceUid = "";
         let destUid = "";
@@ -137296,7 +140167,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
               },
               drawingUid: mountUid,
               onOpenElement: (drawingUid, elementId) => actions?.openElement(drawingUid, elementId),
-              onFlipBadge: (id61) => actions?.flipElement(id61),
+              onFlipBadge: (id63) => actions?.flipElement(id63),
               getAttrName: () => getSettings().cardAttribute,
               getFlipMode: () => flipBackOf(getSettings().flipBack),
               getBackTemplate: () => getSettings().cardBackTemplate,
@@ -137452,10 +140323,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
             }
             return null;
           };
-          const selectCard = (id61) => {
+          const selectCard = (id63) => {
             try {
-              app.updateScene({ appState: { selectedElementIds: { [id61]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
-              const found = sceneElements(app).find((item) => item && item.id === id61 && !item.isDeleted);
+              app.updateScene({ appState: { selectedElementIds: { [id63]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+              const found = sceneElements(app).find((item) => item && item.id === id63 && !item.isDeleted);
               if (!found) return;
               const b = elementBounds(found);
               const st = app.state || {};
@@ -137569,7 +140440,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
               drawingUid: mountUid,
               native: native_exports,
               zIndex: outer ? baseZIndex(doc, outer) : 1e3,
-              labelOf: labelOf2,
+              labelOf: labelOf3,
               debug: () => getSettings().debug,
               onSelect: (regionUid) => actions.selectRegionOnDrawing(regionUid),
               onOpenSidebar: (regionUid) => {
@@ -137867,14 +140738,14 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const drawingUid = activeEditor(doc)?.drawingUid ?? ctx?.focusedUid;
       return Promise.resolve(actions.printFrames({ drawingUid, mode })).catch((error) => console.warn("[plexus] print failed", error));
     };
-    const specOf = (id61) => HOTKEYS.find((h) => h.id === id61)?.spec;
+    const specOf = (id63) => HOTKEYS.find((h) => h.id === id63)?.spec;
     const newDrawing = (where, useFocus) => (ctx) => {
       if (!actions) return unavailable("newDrawing");
       const args = useFocus === false ? { where } : { where, uid: ctx?.focusedUid };
       Promise.resolve(actions.newDrawing(args)).catch((error) => console.warn("[plexus] new drawing failed", error));
     };
     const isMac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? ""));
-    const hk = (id61) => hotkeyFor(id61, { mac: isMac });
+    const hk = (id63) => hotkeyFor(id63, { mac: isMac });
     const coreCommands = [
       { id: "newDrawingHere", group: "Drawing", when: "any", hint: "Adds a drawing in this block", keywords: ["sketch", "create"], interactive: true, label: "New drawing here", run: newDrawing("here") },
       { id: "newDrawingBelow", group: "Drawing", when: "any", hint: "Adds a drawing in a new block below", keywords: ["sketch", "create"], interactive: true, label: "New drawing below", run: newDrawing("below") },
@@ -138051,7 +140922,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       openList,
       editorEvents: packEditorEvents,
       zIndex: () => Math.max(commandZ() + 2, 100003),
-      setSetting: (id61, value) => writeSetting(extensionAPI, id61, value),
+      setSetting: (id63, value) => writeSetting(extensionAPI, id63, value),
       getCommands: () => applyHotkeysToCommands(commandList, getCustomKeys(), { mac: isMac }),
       openCommands: () => openCommandList2(),
       getFlip: () => actions ? { flipSelection: () => actions.flipSelection(), layer: actions.flipLayer?.() ?? null } : null
@@ -138092,7 +140963,7 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
     const openCommandList2 = () => {
       try {
         const focusedUid2 = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-        const commands61 = applyHotkeysToCommands(commandsWithCompass(commandList, !!compassReady()), getCustomKeys(), { mac: isMac });
+        const commands63 = applyHotkeysToCommands(commandsWithCompass(commandList, !!compassReady()), getCustomKeys(), { mac: isMac });
         const app = activeEditor(doc)?.app;
         let selection = { open: false, count: 0, byType: {} };
         if (app) {
@@ -138100,10 +140971,10 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
         }
         let pinned = parsePins(getSettings().toolbarPins);
         if (!pinned.length) pinned = parsePins(extensionAPI.settings.get("toolbarPins"));
-        const onPin = (id61, nowPinned) => {
+        const onPin = (id63, nowPinned) => {
           try {
-            const next = pinned.filter((x) => x !== id61);
-            if (nowPinned) next.push(id61);
+            const next = pinned.filter((x) => x !== id63);
+            if (nowPinned) next.push(id63);
             pinned = next.slice(-12);
             packEnv.setSetting("toolbarPins", JSON.stringify(pinned));
           } catch (error) {
@@ -138146,16 +141017,16 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           "Agent",
           "Maintenance"
         ];
-        commandListHandle = openList({ doc, commands: commands61, ctx: { focusedUid: focusedUid2 }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
+        commandListHandle = openList({ doc, commands: commands63, ctx: { focusedUid: focusedUid2 }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });
       } catch (error) {
         console.warn("[plexus] command list failed", error);
       }
     };
-    const runPackCommand = (id61) => {
-      const row = commandList.find((c) => c.id === id61);
-      if (!row) return unavailable(id61);
+    const runPackCommand = (id63) => {
+      const row = commandList.find((c) => c.id === id63);
+      if (!row) return unavailable(id63);
       const focusedUid2 = globalThis.roamAlphaAPI?.ui?.getFocusedBlock?.()?.["block-uid"];
-      return Promise.resolve(row.run({ focusedUid: focusedUid2 })).catch((error) => console.warn("[plexus]", id61, "failed", error));
+      return Promise.resolve(row.run({ focusedUid: focusedUid2 })).catch((error) => console.warn("[plexus]", id63, "failed", error));
     };
     const typingInDrawing = (event) => {
       const app = mountedApp?.();
@@ -138164,8 +141035,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
       const typing = tag === "textarea" || tag === "input" || target?.isContentEditable === true;
       return !!(app && (app.state?.editingTextElement || typing && target.closest?.(".excalidraw-outer-container, .plexus-portal")));
     };
-    const paletteSpecOf = (id61) => {
-      const s = resolveKey(id61, getCustomKeys());
+    const paletteSpecOf = (id63) => {
+      const s = resolveKey(id63, getCustomKeys());
       return s || void 0;
     };
     const paletteHandle = attachLazyPalette({

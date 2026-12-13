@@ -12,6 +12,7 @@ import * as cards from "./cards.js";
 import * as colourtools from "./colourtools.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
+import * as datebadges from "./datebadges.js";
 import * as embedtools from "./embedtools.js";
 import * as embedview from "./embedview.js";
 import * as extras from "./extras.js";
@@ -22,6 +23,7 @@ import * as frames from "./frames.js";
 import * as frameworks from "./frameworks.js";
 import * as generate from "./generate.js";
 import * as gestures from "./gestures.js";
+import * as graphanalysis from "./graphanalysis.js";
 import * as habits from "./habits.js";
 import * as images from "./images.js";
 import * as inspect from "./inspect.js";
@@ -73,6 +75,7 @@ export const PACKS = [
   colourtools,
   compass,
   connectors,
+  datebadges,
   embedtools,
   embedview,
   extras,
@@ -83,6 +86,7 @@ export const PACKS = [
   frameworks,
   generate,
   gestures,
+  graphanalysis,
   habits,
   images,
   inspect,
