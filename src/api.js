@@ -1,5 +1,9 @@
 import { directGuard } from "./host/guard.js";
-import { closeSidePanel, openSidePanel, registerPanelTab, sidePanelHandle } from "./view/side-panel.js";
+import { closeSidePanel, openSidePanel, readPanelState, registerPanelTab, registeredPanelTabs, sidePanelHandle } from "./view/side-panel.js";
+import { createLinkSuggest } from "./view/link-suggest.js";
+import { mindMapDoor } from "./view/mindmap.js";
+import { createMmWriter } from "./host/mmwrites.js";
+import { createPDF as buildPDF, getPagePDFDimensions, jpegInfo, pngInfo } from "./model/pdf-writer.js";
 import { drawingTitleOf, imageAltAt, isImageKind, regionLabel } from "./model/label.js";
 import { linksIn } from "./model/links.js";
 import { rawText } from "./model/raw-text.js";
@@ -8,7 +12,7 @@ import { framesIn } from "./model/frames.js";
 import { createBuilder } from "./model/build.js";
 import { chartToElements } from "./model/ce.js";
 import { parseRegion } from "./model/region.js";
-import { commonBounds, exportBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
+import { commonBounds, elementBounds, exportBounds, liveElements, normalizeSvgSize, sceneToViewport, viewportToScene } from "./model/scene.js";
 import { cropSvgToRect } from "./model/export-tools.js";
 import { cropPngBlob } from "./view/export-render.js";
 import { snapshotElements } from "./model/snapshot.js";
@@ -25,6 +29,7 @@ import { publicWhen } from "./model/command-rank.js";
 import {
   checkAt, checkIconSize, checkImageBytes, checkRect, checkWatchOptions, createSceneWatch, groupPlan, growBounds, imageBox, imageDataInfo,
   isImageMime, newImageElement, selectedElements, svgNaturalLongSide, ungroupPlan, viewRect,
+  clipboardPayload, gridSpec, injectSvgGrid, markdownToOutline, mindmapsIn, outlineToMarkdown,
 } from "./model/api-tools.js";
 import { checkSafeFields, sceneRevision } from "./model/agent-ops.js";
 import { describeScene } from "./model/describe.js";
@@ -39,7 +44,7 @@ import { roamTexOf } from "./host/roam-katex.js";
 import { dataURLToBytes, parseUploadResult } from "./model/file-tools.js";
 import { buildStarter, remapForInsert } from "./model/templates.js";
 
-export const API_VERSION = 10;
+export const API_VERSION = 11;
 export const API_HOOKS = Object.freeze(["viewmode", "linkhover", "canvascolor", "paste", "drop"]);
 const TEMPLATES_PAGE = "Plexus/Templates";
 const EXTENSION_TOOLS_KEY = "roam-plexus";
@@ -182,6 +187,18 @@ const API10_NAMES = Object.freeze([
 ]);
 const API10_DOCS = Object.freeze(Object.fromEntries(API10_NAMES.map((name) => [name, METHODS[name].description])));
 
+// Everything new or changed in apiVersion 11 (API-03, API-23, API-33, API-48, API-56, API-77, API-80, API-95, SCR-12, SCR-43).
+const API11_NAMES = Object.freeze([
+  "getPagePDFDimensions", "createPDF", "attachSuggester",
+  "scene.add", "scene.update", "scene.toClipboard", "scene.exportSvg", "scene.exportPng", "geometry.commonEdge",
+  "panel.setFloating", "panel.isFloating", "panel.activeTab", "panel.tabs", "panel.restoreState", "panel.registerTab",
+  "mindmap.inspect", "mindmap.addChild", "mindmap.addSibling", "mindmap.toggleFold", "mindmap.setLayout", "mindmap.relayout",
+  "mindmap.config", "mindmap.toMarkdown", "mindmap.fromMarkdown",
+]);
+const API11_DOCS = Object.freeze(Object.fromEntries(API11_NAMES.map((name) => [name, METHODS[name].description])));
+export const MINDMAP_LAYOUTS = Object.freeze(["right", "down", "left", "up", "radial", "both", "org", "updown", "cause", "fishbone", "flow"]);
+const ADD_POSITIONS = new Set(["top", "bottom"]);
+
 const GONE = "Scene is no longer open";
 const NOT_OPEN = "Drawing is not open; call RoamPlexus.whenOpen(uid) first";
 const FORBIDDEN_PATCH_KEYS = ["id", "type", "version", "versionNonce", "isDeleted", "index"];
@@ -230,8 +247,79 @@ function defaultImageTools(win) {
       if (typeof files?.upload !== "function") return null;
       return parseUploadResult(await files.upload.call(files, { file, toast: { hide: true } }));
     },
+    // A transparent PNG drawn over a background colour and grid lines that line up with the scene grid (API-03).
+    // Resolves a new PNG blob, or null when there is no canvas.
+    compositeGrid: async (blob, { scale = 1, originX = 0, originY = 0, size = 20, step = 5, background = null, color = "#e9ecef", majorColor = "#ced4da" } = {}) => {
+      const img = await loadBitmap(win, blob);
+      if (!img) return null;
+      const w = img.width;
+      const h = img.height;
+      const canvas = win?.document?.createElement?.("canvas");
+      const ctx = canvas?.getContext?.("2d");
+      if (!ctx) return null;
+      canvas.width = w;
+      canvas.height = h;
+      if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, w, h); }
+      let g = size;
+      while ((w + h) / (g * scale) > 4000) g *= 2;
+      const strokeAt = (horizontal, k, at) => {
+        ctx.strokeStyle = step > 1 && g === size && k % step === 0 ? majorColor : color;
+        ctx.beginPath();
+        const p = Math.round(at) + 0.5;
+        if (horizontal) { ctx.moveTo(0, p); ctx.lineTo(w, p); } else { ctx.moveTo(p, 0); ctx.lineTo(p, h); }
+        ctx.stroke();
+      };
+      ctx.lineWidth = 1;
+      for (let k = Math.ceil(originX / g); (k * g - originX) * scale <= w; k += 1) strokeAt(false, k, (k * g - originX) * scale);
+      for (let k = Math.ceil(originY / g); (k * g - originY) * scale <= h; k += 1) strokeAt(true, k, (k * g - originY) * scale);
+      ctx.drawImage(img, 0, 0);
+      return canvasBlob(canvas, "image/png");
+    },
+    // A picture (bytes and MIME) drawn on a background and saved as JPEG bytes, for PDF pages with transparency.
+    toJpegBytes: async (bytes, mime, background = "#ffffff") => {
+      const Blob_ = win?.Blob ?? globalThis.Blob;
+      if (!Blob_) throw new Error("Pictures with transparency need a browser canvas");
+      const img = await loadBitmap(win, new Blob_([bytes], { type: mime }));
+      const canvas = win?.document?.createElement?.("canvas");
+      const ctx = canvas?.getContext?.("2d");
+      if (!img || !ctx) throw new Error("Pictures with transparency need a browser canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.fillStyle = background || "#ffffff";
+      ctx.fillRect(0, 0, img.width, img.height);
+      ctx.drawImage(img, 0, 0);
+      const out = await canvasBlob(canvas, "image/jpeg", 0.92);
+      if (!out) throw new Error("The picture could not be converted");
+      return new Uint8Array(await out.arrayBuffer());
+    },
   };
 }
+
+// An image of a blob that a canvas can draw ({ width, height } plus the drawable), or null without a browser.
+async function loadBitmap(win, blob) {
+  if (typeof win?.createImageBitmap === "function") {
+    try { return await win.createImageBitmap(blob); } catch { /* fall back to an <img> */ }
+  }
+  const URL_ = win?.URL;
+  const Img = win?.Image;
+  if (!Img || typeof URL_?.createObjectURL !== "function") return null;
+  const url = URL_.createObjectURL(blob);
+  try {
+    return await new Promise((resolve, reject) => {
+      const img = new Img();
+      img.onload = () => resolve(Object.assign(img, { width: img.naturalWidth || img.width, height: img.naturalHeight || img.height }));
+      img.onerror = () => reject(new Error("The picture could not be read"));
+      img.src = url;
+    });
+  } finally {
+    URL_.revokeObjectURL?.(url);
+  }
+}
+
+const canvasBlob = (canvas, type, quality) => new Promise((resolve) => {
+  if (typeof canvas.toBlob !== "function") { resolve(null); return; }
+  canvas.toBlob((b) => resolve(b ?? null), type, quality);
+});
 
 // Per-editor scene objects for window.RoamPlexus.scene(uid). native supplies activeEditor, addViaPaste,
 // waitNotLoading, captureSelectionSvg and zoomTo. guard supplies guardedWrite (the shrink guard; default: a direct write).
@@ -309,6 +397,58 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       return Number.isFinite(out.x) && Number.isFinite(out.y) ? out : { x: 0, y: 0 };
     };
     const filesOf = () => app.files ?? app.getFiles?.() ?? {};
+    const exportPadOf = (o) => (Number.isFinite(o.padding) ? o.padding : (Number.isFinite(app.state?.exportPadding) ? app.state.exportPadding : 10));
+    // The grid for an export (API-03), or null when exportWithGrid is off. Checked before anything is captured.
+    function gridFor(o) {
+      if (o.exportWithGrid === undefined || o.exportWithGrid === null || o.exportWithGrid === false) return null;
+      if (o.exportWithGrid !== true) throw new Error("exportWithGrid must be true or false");
+      const spec = gridSpec(app.state || {}, o);
+      let color = null;
+      if (o.gridColor !== undefined && o.gridColor !== null) {
+        color = colorTools.toHex(o.gridColor);
+        if (!color) throw new Error("gridColor must be a colour");
+      }
+      return { ...spec, color };
+    }
+    // The background an export gets: a hex colour, or null for a transparent one.
+    function exportBackgroundOf(o) {
+      if (o.background === null || o.background === "transparent") return null;
+      if (o.background) return colorTools.toHex(o.background);
+      if (app.state?.exportBackground === false) return null;
+      return o.theme === "dark" ? "#121212" : (app.state?.viewBackgroundColor || "#ffffff");
+    }
+    // Centre of the view, in scene coordinates.
+    const viewCentre = () => {
+      const st = app.state || {};
+      const out = viewportToScene({ x: (st.offsetLeft || 0) + (st.width || 0) / 2, y: (st.offsetTop || 0) + (st.height || 0) / 2, appState: st });
+      return Number.isFinite(out.x) && Number.isFinite(out.y) ? out : { x: 0, y: 0 };
+    };
+    // Scrolls so a scene point sits in the middle of the view; the zoom stays.
+    const scrollToPoint = (pt) => {
+      const st = app.state || {};
+      const z = Number(st.zoom?.value ?? st.zoom) || 1;
+      app.updateScene({ appState: { scrollX: (st.width || 0) / (2 * z) - pt.x, scrollY: (st.height || 0) / (2 * z) - pt.y } });
+    };
+    // Where repositionCursor points (API-23): true or "pointer" the last pointer position, "selection" the middle of
+    // the selection, "center" or "view" the middle of the view, or a scene point { x, y }.
+    function cursorTarget(spec) {
+      if (spec === true || spec === "pointer") {
+        const p = app.lastViewportPosition;
+        const out = p && Number.isFinite(p.x) && Number.isFinite(p.y) ? viewportToScene({ x: p.x, y: p.y, appState: app.state || {} }) : null;
+        return out && Number.isFinite(out.x) && Number.isFinite(out.y) ? out : viewCentre();
+      }
+      if (spec === "center" || spec === "view") return viewCentre();
+      if (spec === "selection") {
+        const sel = selectedElements(all(), app.state?.selectedElementIds, { frameChildren: false });
+        const b = sel.length ? commonBounds(sel) : null;
+        return b ? { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 } : viewCentre();
+      }
+      if (isPlain(spec)) {
+        const at = checkAt(spec);
+        if (at) return at;
+      }
+      throw new Error("repositionCursor must be true, \"pointer\", \"selection\", \"center\" or { x, y }");
+    }
     async function loadedSizeOf(el) {
       const dataURL = filesOf()[el.fileId]?.dataURL;
       if (!dataURL) return null;
@@ -352,9 +492,17 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const s = app.state || {};
         return { scrollX: s.scrollX, scrollY: s.scrollY, zoom: s.zoom?.value ?? s.zoom, selectedElementIds: { ...(s.selectedElementIds || {}) }, theme: s.theme, width: s.width, height: s.height };
       },
-      add(elements, { select = true, at = "keep" } = {}) {
+      // options: select (default true), at ("keep" the given coordinates, else the view centre), position "top"
+      // (default) or "bottom" of the stack, zIndex (a stacking position), repositionCursor (true / "pointer",
+      // "selection", "center" or { x, y }: centres the new elements there) and scrollIntoView. One undo step.
+      add(elements, options) {
         guard();
+        const { select = true, at = "keep", position: stackAt, zIndex, repositionCursor, scrollIntoView = false } = isPlain(options) ? options : {};
         if (!Array.isArray(elements) || !elements.length) throw new Error("add needs a non-empty array");
+        if (stackAt !== undefined && !ADD_POSITIONS.has(stackAt)) throw new Error("position must be top or bottom");
+        if (zIndex !== undefined && !(Number.isFinite(zIndex))) throw new Error("zIndex must be a finite number");
+        if (stackAt !== undefined && zIndex !== undefined) throw new Error("Use position or zIndex, not both");
+        const target = repositionCursor === undefined || repositionCursor === null || repositionCursor === false ? null : cursorTarget(repositionCursor);
         if (elements.some((e) => e?.type === "image")) throw new Error("image elements are not supported");
         for (const e of elements) { const problem = checkSafeFields(e); if (problem) throw new Error(problem); }
         const inputs = elements.map((e) => { const c = structuredClone(e); delete c.rawText; return c; });
@@ -371,7 +519,10 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
         const prevSel = { ...(app.state?.selectedElementIds || {}) };
         const prevGroups = { ...(app.state?.selectedGroupIds || {}) };
         let position = "center";
-        if (at === "keep") {
+        if (target) {
+          const p = sceneToViewport({ x: target.x, y: target.y, appState: app.state });
+          position = { clientX: p.x, clientY: p.y };
+        } else if (at === "keep") {
           const bounds = commonBounds(copies);
           if (bounds) {
             const [x1, y1, x2, y2] = bounds;
@@ -402,13 +553,23 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
           groups = {};
           for (const el of next) if (keyOf.has(el.id) && !el.containerId) selection[el.id] = true;
         }
-        writeGuard.guardedWrite(app, { drawingUid: uid, next, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
+        const added = [...keyOf.keys()];
+        const how = stackAt === "bottom" ? "back" : zIndex !== undefined ? zIndex : null;
+        const ordered = how === null || !added.length ? next : reorderElements(next, added, how).elements;
+        writeGuard.guardedWrite(app, { drawingUid: uid, next: ordered, label: "Add", appState: { selectedElementIds: selection, selectedGroupIds: groups } });
         for (const [k, id] of byKey) ids[k] = id;
+        if (scrollIntoView === true && added.length) {
+          const b = commonBounds(liveElements(all()).filter((e) => keyOf.has(e.id)));
+          if (b) scrollToPoint({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
+        }
         return ids;
       },
-      update(id, patch) {
+      // options: repositionCursor (as for add) moves the element's centre, and its bound text, to that point;
+      // scrollIntoView centres the view on it. Still one write.
+      update(id, patch, options) {
         guard();
         if (!isPlain(patch)) throw new Error("patch must be an object");
+        const uo = isPlain(options) ? options : {};
         for (const key of FORBIDDEN_PATCH_KEYS) if (key in patch) throw new Error(`Cannot patch ${key}`);
         const el = all().find((e) => e.id === id);
         if (!el) throw new Error(`No element ${id}`);
@@ -421,9 +582,50 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
           extra.customData = merged;
         }
         if (typeof patch.text === "string" && patch.originalText === undefined) extra.originalText = patch.text;
-        const updated = bump(el, extra);
-        if (!write(all().map((e) => (e.id === id ? updated : e)), "Update")) throw new Error("Not applied: update was refused");
+        let updated = bump(el, extra);
+        const moved = new Map();
+        if (uo.repositionCursor !== undefined && uo.repositionCursor !== null && uo.repositionCursor !== false) {
+          const to = cursorTarget(uo.repositionCursor);
+          const b = elementBounds(updated);
+          if (b.every(Number.isFinite)) {
+            const dx = to.x - (b[0] + b[2]) / 2;
+            const dy = to.y - (b[1] + b[3]) / 2;
+            updated = { ...updated, x: (updated.x || 0) + dx, y: (updated.y || 0) + dy };
+            for (const t of all()) if (t.containerId === id && !t.isDeleted) moved.set(t.id, bump(t, { x: (t.x || 0) + dx, y: (t.y || 0) + dy }));
+          }
+        }
+        if (!write(all().map((e) => (e.id === id ? updated : moved.get(e.id) ?? e)), "Update")) throw new Error("Not applied: update was refused");
+        if (uo.scrollIntoView === true) {
+          const b = elementBounds(updated);
+          if (b.every(Number.isFinite)) scrollToPoint({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
+        }
         return structuredClone(updated);
+      },
+      // The elements (the selection when ids is left out) as an excalidraw/clipboard payload with their bound text,
+      // a frame's children and the picture files, written to the clipboard as JSON (API-48). Resolves
+      // { ok: true, payload, copied, count } and, when the clipboard refused or is missing, reason. write: false skips it.
+      async toClipboard(ids, options) {
+        guard();
+        const o = isPlain(options) ? options : {};
+        if (ids !== undefined && ids !== null && !(typeof ids === "string" || (Array.isArray(ids) && ids.every((x) => typeof x === "string")))) throw new Error("ids must be an id or an array of ids");
+        const picked = ids === undefined || ids === null
+          ? Object.keys(app.state?.selectedElementIds || {}).filter((k) => app.state.selectedElementIds[k])
+          : (Array.isArray(ids) ? ids : [ids]);
+        if (!picked.length) throw new Error(ids === undefined || ids === null ? "Nothing is selected" : "ids is empty");
+        const have = new Set(liveElements(all()).map((e) => e.id));
+        const missing = picked.find((x) => !have.has(x));
+        if (missing) throw new Error(`No element ${missing}`);
+        const payload = clipboardPayload(all(), filesOf(), picked);
+        const count = payload.elements.length;
+        if (o.write === false) return { ok: true, payload, copied: false, count };
+        const clip = doc?.defaultView?.navigator?.clipboard ?? globalThis.navigator?.clipboard;
+        if (typeof clip?.writeText !== "function") return { ok: true, payload, copied: false, count, reason: "The clipboard is not available here" };
+        try {
+          await clip.writeText(JSON.stringify(payload));
+          return { ok: true, payload, copied: true, count };
+        } catch (error) {
+          return { ok: true, payload, copied: false, count, reason: String(error?.message || error) };
+        }
       },
       remove(ids, { force = false } = {}) {
         guard();
@@ -497,17 +699,24 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       // ignored. rect { x, y, width, height } exports what touches that area (margin grows the area) and crops the output
       // to that rectangle plus margin, clipping shapes that cross the edge. brackets "hide" shows [[Page]] as Page in the text,
       // "show" puts the brackets back into text the drawing shows without them (the linkBrackets setting by default).
+      // exportWithGrid: true draws the drawing's grid (gridSize, gridStep and gridColor override it) under the shapes.
       async exportSvg(ids, opts) {
         guard();
+        const o = isPlain(opts) ? opts : {};
+        const grid = gridFor(o);
         const list = exportIds(ids, opts);
         const svg = await withExportState(opts, () => native.captureSelectionSvg(app, list));
         guard();
-        const o = isPlain(opts) ? opts : {};
         let mode = o.brackets;
         if (mode === undefined) { try { mode = typeof bracketMode === "function" ? bracketMode() : bracketMode; } catch { mode = "show"; } }
         let out = normalizeSvgSize(svg);
         const picked = new Set(list);
         const pickedEls = liveElements(all()).filter((e) => picked.has(e.id));
+        if (grid) {
+          const eb = exportBounds(pickedEls, app.state);
+          const pad = exportPadOf(o);
+          if (eb) out = injectSvgGrid(out, { originX: eb[0] - pad, originY: eb[1] - pad, size: grid.size, step: grid.step, color: grid.color, majorColor: grid.color });
+        }
         if (o.rect !== undefined) {
           const eb = exportBounds(pickedEls, app.state);
           const pad = Number.isFinite(o.padding) ? o.padding : (Number.isFinite(app.state?.exportPadding) ? app.state.exportPadding : 10);
@@ -520,11 +729,23 @@ export function createSceneRegistry({ native, doc = globalThis.document, raf = g
       async exportPng(ids, opts) {
         guard();
         if (typeof native.captureSelectionPng !== "function") throw new Error("PNG export is not available");
-        const list = exportIds(ids, opts);
         const o = isPlain(opts) ? opts : {};
+        const grid = gridFor(o);
+        const list = exportIds(ids, opts);
         if (o.scale !== undefined && !(Number.isFinite(o.scale) && o.scale >= 1 && o.scale <= 4)) throw new Error("scale must be 1 to 4");
-        const blob = await withExportState(o, () => native.captureSelectionPng(app, list, { scale: o.scale ?? 2, dark: o.theme === "dark", padding: Number.isFinite(o.padding) ? o.padding : null }));
+        const gridBg = grid ? exportBackgroundOf(o) : null;
+        let blob = await withExportState(grid ? { ...o, background: "transparent" } : o, () => native.captureSelectionPng(app, list, { scale: o.scale ?? 2, dark: o.theme === "dark", padding: Number.isFinite(o.padding) ? o.padding : null }));
         guard();
+        if (blob && grid) {
+          const picked = new Set(list);
+          const eb = exportBounds(liveElements(all()).filter((e) => picked.has(e.id)), app.state);
+          const pad = exportPadOf(o);
+          if (eb && typeof tools.compositeGrid === "function") {
+            const made = await tools.compositeGrid(blob, { scale: o.scale ?? 2, originX: eb[0] - pad, originY: eb[1] - pad, size: grid.size, step: grid.step, background: gridBg, ...(grid.color ? { color: grid.color, majorColor: grid.color } : {}) });
+            guard();
+            if (made) blob = made;
+          }
+        }
         if (blob && o.rect !== undefined) {
           const picked = new Set(list);
           const eb = exportBounds(liveElements(all()).filter((e) => picked.has(e.id)), app.state);
@@ -886,7 +1107,11 @@ function unsubscribe(emitter, type, cb) {
 
 // Wraps host + actions into the frozen window.RoamPlexus object. Nothing here throws into a caller's event loop
 // for listener errors; API calls themselves reject/throw normally.
-export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, renderRef, win = globalThis.window ?? globalThis } = {}) {
+// Optional wiring (apiVersion 11): suggester is the link-suggest instance, or a function returning it, that
+// attachSuggester uses (without it one is made on first use); mindmapWriter is the outline writer for mind-map nodes
+// (createMmWriter); mindmapController may provide setLayout / relayout / config(drawingUid, rootUid, ...) in place of
+// the mounted map; imageTools overrides the canvas helpers createPDF uses.
+export function createPublicApi({ host, actions, emitter, version, scenes, openDrawing, measure, getCommands, runScripted, renderRef, suggester, mindmapWriter, mindmapController, imageTools, win = globalThis.window ?? globalThis } = {}) {
   const buckets = new Map();
   const opening = new Map();
   const measureFn = () => measure ?? scenes?.measure;
@@ -1017,7 +1242,151 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
   scenes?.onDispose?.(() => { sceneWatchers.clear(); detachScene(); while (sceneOffs.length) sceneOffs.pop()(); });
 
   const panelTabs = new Map();
-  scenes?.onDispose?.(() => { for (const remove of [...panelTabs.values()]) remove(); panelTabs.clear(); });
+  const panelRestores = new Set();
+  scenes?.onDispose?.(() => {
+    for (const remove of [...panelTabs.values()]) remove();
+    panelTabs.clear();
+    for (const off of [...panelRestores]) off();
+    panelRestores.clear();
+  });
+  const outerTab = (id) => (typeof id === "string" && id.startsWith(SCRIPT_TAB) ? id.slice(SCRIPT_TAB.length) : id);
+  const panelDocOf = () => {
+    const d = win?.document;
+    if (!d) throw new Error("The panel needs a page");
+    return d;
+  };
+  const dockOffset = (d) => {
+    try {
+      const w = d.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
+      return Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
+    } catch { return 0; }
+  };
+  function openPanel(tabId, extra = {}) {
+    if (tabId !== undefined && tabId !== null && (typeof tabId !== "string" || !tabId)) throw new Error("tabId must be a tab id");
+    const inner = tabId == null ? null : (panelTabs.has(tabId) ? SCRIPT_TAB + tabId : tabId);
+    const d = panelDocOf();
+    const handle = openSidePanel({ doc: d, tab: inner, host: scenes?.activeOuter?.() ?? null, rightOffset: dockOffset(d), ...extra });
+    if (!handle) throw new Error("Could not open the panel");
+    if (inner && !handle.show(inner)) throw new Error(`Unknown tab ${tabId}`);
+    return handle;
+  }
+
+  // ---- createPDF (API-56): pages as SVG text, PNG / JPEG bytes, Blobs or data URLs ----
+  let pdfTools = null;
+  const pdfToolsOf = () => (pdfTools ??= { ...defaultImageTools(win), ...(imageTools || {}) });
+  const dataUrlBytes = (url) => {
+    const m = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(url);
+    if (!m) throw new Error("dataUrl must be a data: URL");
+    const mime = (m[1] || "").toLowerCase();
+    if (m[2]) {
+      const bin = atob(m[3]);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+      return { mime, bytes: out };
+    }
+    return { mime, text: decodeURIComponent(m[3]) };
+  };
+  async function pdfPage(page, i, background) {
+    if (typeof page === "string") return page;
+    if (!isPlain(page)) throw new Error(`Page ${i + 1} must be SVG text or an object`);
+    const keep = {};
+    for (const k of ["width", "height", "background"]) if (page[k] !== undefined) keep[k] = page[k];
+    if (typeof page.svg === "string") return { ...keep, svg: page.svg };
+    if (page.rgb) return { ...keep, rgb: page.rgb };
+    let bytes = null;
+    let mime = "";
+    if (page.jpegBytes) { bytes = page.jpegBytes instanceof Uint8Array ? page.jpegBytes : new Uint8Array(page.jpegBytes); mime = "image/jpeg"; }
+    else if (page.pngBytes) { bytes = page.pngBytes instanceof Uint8Array ? page.pngBytes : new Uint8Array(page.pngBytes); mime = "image/png"; }
+    else if (page.blob && typeof page.blob.arrayBuffer === "function") {
+      mime = String(page.blob.type || "").toLowerCase();
+      if (mime === "image/svg+xml") return { ...keep, svg: await page.blob.text() };
+      bytes = new Uint8Array(await page.blob.arrayBuffer());
+    } else if (typeof page.dataUrl === "string") {
+      const got = dataUrlBytes(page.dataUrl);
+      if (got.text !== undefined) {
+        if (got.mime !== "image/svg+xml") throw new Error(`Page ${i + 1}: only SVG data URLs may be plain text`);
+        return { ...keep, svg: got.text };
+      }
+      ({ bytes, mime } = got);
+    } else throw new Error(`Page ${i + 1} needs svg, pngBytes, jpegBytes, rgb, blob or dataUrl`);
+    if (jpegInfo(bytes)) return { ...keep, jpegBytes: bytes };
+    const png = pngInfo(bytes);
+    if (png && !png.interlace && png.bitDepth === 8 && [0, 2, 3].includes(png.colorType)) return { ...keep, pngBytes: bytes };
+    if (!png && mime !== "image/webp" && mime !== "image/gif") throw new Error(`Page ${i + 1} is not a PNG, JPEG or SVG`);
+    const jpeg = await pdfToolsOf().toJpegBytes(bytes, mime || "image/png", keep.background || background || "#ffffff");
+    return { ...keep, jpegBytes: jpeg };
+  }
+
+  // ---- attachSuggester (API-80): the [[ / (( link suggester on any input or textarea ----
+  let ownSuggest = null;
+  const detachers = new Set();
+  const suggestOf = () => {
+    const given = typeof suggester === "function" ? suggester() : suggester;
+    if (given && typeof given.attach === "function") return given;
+    if (!ownSuggest) {
+      const d = win?.document;
+      if (!d) throw new Error("The suggester needs a page");
+      ownSuggest = createLinkSuggest({ doc: d, api: win?.roamAlphaAPI });
+    }
+    return ownSuggest;
+  };
+  scenes?.onDispose?.(() => {
+    for (const off of [...detachers]) { try { off(); } catch (error) { console.warn("[plexus] suggester detach failed", error); } }
+    detachers.clear();
+    try { ownSuggest?.dispose?.(); } catch (error) { console.warn("[plexus] suggester dispose failed", error); }
+    ownSuggest = null;
+  });
+
+  // ---- mindmap (API-95, SCR-43): mind maps as blocks and the drawing elements that show them ----
+  let ownWriter = null;
+  const writerOf = () => {
+    if (mindmapWriter) return mindmapWriter;
+    if (!win?.roamAlphaAPI?.data) throw new Error("Mind maps need Roam");
+    return (ownWriter ??= createMmWriter({ api: win.roamAlphaAPI }));
+  };
+  const needUid = (v, name) => { if (typeof v !== "string" || !v) throw new Error(`${name} must be a block uid`); return v; };
+  const openAppOf = (drawingUid) => {
+    const app = scenes?.sceneOf?.(drawingUid) ? scenes.activeApp?.() ?? null : null;
+    if (!app) throw new Error(`Drawing ${drawingUid} is not open; open it first`);
+    return app;
+  };
+  const mapsOf = (drawingUid) => {
+    const app = scenes?.sceneOf?.(drawingUid) ? scenes.activeApp?.() : null;
+    if (app) return mindmapsIn(app.getSceneElementsIncludingDeleted?.() || []);
+    let saved = null;
+    try { saved = host?.drawing?.(drawingUid); } catch { saved = null; }
+    if (saved == null) throw new Error(`No drawing ${drawingUid}`);
+    return mindmapsIn(saved.elements || []);
+  };
+  const mapIn = (drawingUid, rootUid) => {
+    const map = mapsOf(drawingUid).find((m) => m.root === rootUid);
+    if (!map) throw new Error(`No mind map ${rootUid} in drawing ${drawingUid}`);
+    return map;
+  };
+  // Runs fn(door) with the map's root node selected, then puts the selection back. null when no map is mounted.
+  function withRootSelected(app, map, fn) {
+    const door = mindMapDoor(app);
+    if (!door) return null;
+    const prev = { selectedElementIds: { ...(app.state?.selectedElementIds || {}) }, selectedGroupIds: { ...(app.state?.selectedGroupIds || {}) } };
+    app.updateScene({ appState: { selectedElementIds: { [map.elementId]: true }, selectedGroupIds: {} }, captureUpdate: "NEVER" });
+    try { return { value: fn(door) }; } finally {
+      try { app.updateScene({ appState: prev, captureUpdate: "NEVER" }); } catch (error) { console.warn("[plexus] selection restore failed", error); }
+    }
+  }
+  // Without a mounted map: the root marker is patched directly; the map lays itself out when it next mounts.
+  function patchRootMarker(drawingUid, map, patch) {
+    const scene = scenes?.sceneOf?.(drawingUid);
+    if (!scene) throw new Error(`Drawing ${drawingUid} is not open; open it first`);
+    const app = scenes.activeApp?.();
+    const el = (app?.getSceneElementsIncludingDeleted?.() || []).find((e) => e.id === map.elementId);
+    if (!el) throw new Error(`No mind map ${map.root}`);
+    const plexus = isPlain(el.customData?.plexus) ? el.customData.plexus : {};
+    const mm = { ...(isPlain(plexus.mm) ? plexus.mm : {}) };
+    for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete mm[k]; else mm[k] = v; }
+    scene.update(el.id, { customData: { plexus: { ...plexus, mm } } });
+    return true;
+  }
+  const MM_LOCKED_KEYS = new Set(["map", "uid", "root", "edge", "boundary"]);
 
   // Elements of a template by name: a starter first, then a saved one on the Plexus/Templates page.
   function templateElements(name) {
@@ -1219,31 +1588,61 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
     // runs or Plexus unloads; render(pane, ctx) may return a cleanup function.
     panel: Object.freeze({
       open(tabId) {
-        if (tabId !== undefined && tabId !== null && (typeof tabId !== "string" || !tabId)) throw new Error("tabId must be a tab id");
-        const inner = tabId == null ? null : (panelTabs.has(tabId) ? SCRIPT_TAB + tabId : tabId);
-        const panelDoc = win?.document;
-        if (!panelDoc) throw new Error("The panel needs a page");
-        let offset = 0;
-        try {
-          const w = panelDoc.querySelector?.(".plexus-dock")?.getBoundingClientRect?.().width;
-          offset = Number.isFinite(w) && w > 0 ? Math.round(w) : 0;
-        } catch { offset = 0; }
-        const handle = openSidePanel({ doc: panelDoc, tab: inner, host: scenes?.activeOuter?.() ?? null, rightOffset: offset });
-        if (!handle) throw new Error("Could not open the panel");
-        if (inner && !handle.show(inner)) throw new Error(`Unknown tab ${tabId}`);
+        openPanel(tabId);
         return true;
       },
       close() { closeSidePanel(); },
       isOpen() { return !!sidePanelHandle()?.isOpen?.(); },
+      // Floating (API-77): the panel leaves the drawing's edge and can be dragged and resized. Opens it when closed.
+      setFloating(on) {
+        if (typeof on !== "boolean") throw new Error("setFloating needs true or false");
+        let handle = sidePanelHandle();
+        if (!handle?.isOpen?.()) handle = openPanel(null, { floating: on });
+        handle.setFloating?.(on);
+        return !!handle.isFloating?.();
+      },
+      isFloating() { return !!sidePanelHandle()?.isFloating?.(); },
+      activeTab() {
+        const h = sidePanelHandle();
+        return h?.isOpen?.() ? outerTab(h.activeTab?.() ?? null) ?? null : null;
+      },
+      // Every tab the open panel shows, or the registered ones when it is closed: [{ id, title, active, persist }].
+      tabs() {
+        const h = sidePanelHandle();
+        if (h?.isOpen?.() && typeof h.tabs === "function") return h.tabs().map((t) => ({ ...t, id: outerTab(t.id) }));
+        return registeredPanelTabs().map((t) => ({ id: outerTab(t.id), title: t.title, active: false, persist: t.persist === true }));
+      },
+      // What was saved last (UI state only, in this browser) and, when it was open, the panel opened again that way.
+      restoreState() {
+        const d = panelDocOf();
+        const saved = readPanelState(d);
+        const out = { ...saved, ...(saved.active ? { active: outerTab(saved.active) } : {}), restored: false };
+        if (saved.open === true && !sidePanelHandle()?.isOpen?.()) {
+          try {
+            const h = openSidePanel({ doc: d, tab: saved.active ?? null, host: scenes?.activeOuter?.() ?? null, rightOffset: dockOffset(d), restore: true });
+            out.restored = !!h;
+          } catch (error) { console.warn("[plexus] panel restore failed", error); }
+        }
+        return out;
+      },
+      // tab: { id, title, render(pane, ctx), icon?, order?, persist?, onRestore? }. persist: true reopens the tab
+      // after a reload when it was the one showing; onRestore(state) runs then.
       registerTab(tab) {
         if (!isPlain(tab) || typeof tab.id !== "string" || !tab.id || tab.id.length > 64) throw new Error("tab needs an id of 1 to 64 characters");
         if (typeof tab.title !== "string" || !tab.title) throw new Error("tab needs a title");
         if (typeof tab.render !== "function") throw new Error("tab needs a render function");
+        if (tab.icon !== undefined && (typeof tab.icon !== "string" || tab.icon.length > 8)) throw new Error("icon must be up to 8 characters");
+        if (tab.order !== undefined && !Number.isFinite(tab.order)) throw new Error("order must be a number");
+        if (tab.persist !== undefined && typeof tab.persist !== "boolean") throw new Error("persist must be true or false");
+        if (tab.onRestore !== undefined && typeof tab.onRestore !== "function") throw new Error("onRestore must be a function");
         panelTabs.get(tab.id)?.();
         let cleanup = null;
         const inner = {
           id: SCRIPT_TAB + tab.id,
           title: tab.title,
+          ...(tab.icon ? { icon: tab.icon } : {}),
+          ...(tab.order !== undefined ? { order: tab.order } : {}),
+          ...(tab.persist ? { persist: true } : {}),
           render(pane, ctx) {
             try {
               const out = tab.render(pane, ctx);
@@ -1259,13 +1658,168 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
           },
         };
         const off = registerPanelTab(inner);
+        let offRestore = null;
         const remove = () => {
           if (panelTabs.get(tab.id) !== remove) return;
           panelTabs.delete(tab.id);
+          if (offRestore) { panelRestores.delete(offRestore); offRestore(); offRestore = null; }
           off();
         };
         panelTabs.set(tab.id, remove);
+        if (tab.persist) {
+          // Reopens the tab when it was showing at the last reload: now when a drawing is open, else on the next open.
+          const tryRestore = () => {
+            const d = win?.document;
+            if (!d || panelTabs.get(tab.id) !== remove) return false;
+            const saved = readPanelState(d);
+            if (saved.open !== true || saved.active !== inner.id) return true;
+            if (!scenes?.activeApp?.()) return false;
+            try {
+              const h = sidePanelHandle();
+              if (h?.isOpen?.()) h.show?.(inner.id);
+              else openSidePanel({ doc: d, tab: inner.id, host: scenes?.activeOuter?.() ?? null, rightOffset: dockOffset(d), restore: true });
+              tab.onRestore?.(structuredClone({ ...saved, active: tab.id }));
+            } catch (error) { console.warn("[plexus] panel tab restore failed", error); }
+            return true;
+          };
+          if (!tryRestore() && emitter) {
+            const onOpen = () => { if (tryRestore() && offRestore) { panelRestores.delete(offRestore); offRestore(); offRestore = null; } };
+            subscribe(emitter, "editor-open", onOpen);
+            offRestore = () => unsubscribe(emitter, "editor-open", onOpen);
+            panelRestores.add(offRestore);
+          }
+        }
         return remove;
+      },
+    }),
+    // A PDF of pages (SVG text, { svg }, { pngBytes }, { jpegBytes }, { blob }, { dataUrl }, { rgb, width, height }).
+    // options: pageSize (A3 to A6, Letter, Legal, Tabloid, Ledger, HD, SCREEN, "auto" or { width, height, unit }),
+    // orientation, margin, scale ("fit" or a number), alignment, background, title, output ("bytes" or "blob").
+    async createPDF(pages, options) {
+      if (!Array.isArray(pages) || !pages.length) throw new Error("createPDF needs a non-empty array of pages");
+      if (pages.length > 500) throw new Error("At most 500 pages");
+      const o = options === undefined || options === null ? {} : options;
+      if (!isPlain(o)) throw new Error("options must be an object");
+      if (o.output !== undefined && o.output !== "bytes" && o.output !== "blob") throw new Error("output must be bytes or blob");
+      const prepared = [];
+      for (let i = 0; i < pages.length; i += 1) prepared.push(await pdfPage(pages[i], i, o.background));
+      const warnings = [];
+      const { output, ...rest } = o;
+      const bytes = buildPDF(prepared, { ...rest, onWarning: (w) => { warnings.push(w); try { o.onWarning?.(w); } catch { /* caller */ } } });
+      if (output === "blob") {
+        const Blob_ = win?.Blob ?? globalThis.Blob;
+        if (!Blob_) throw new Error("Blob is not available here");
+        return new Blob_([bytes], { type: "application/pdf" });
+      }
+      return bytes;
+    },
+    getPagePDFDimensions(pageSize, orientation, margin) { return getPagePDFDimensions(pageSize, orientation, margin); },
+    // The [[ page and (( block suggester on an input or textarea. Returns { detach }.
+    attachSuggester(input, options) {
+      if (!input || typeof input !== "object" || typeof input.addEventListener !== "function") throw new Error("attachSuggester needs an input or textarea");
+      const tag = String(input.tagName || "").toUpperCase();
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && input.isContentEditable !== true) throw new Error("attachSuggester needs an input or textarea");
+      if (options !== undefined && options !== null && !isPlain(options)) throw new Error("options must be an object");
+      const off = suggestOf().attach(input, options || undefined);
+      let done = false;
+      const detach = () => {
+        if (done) return;
+        done = true;
+        detachers.delete(detach);
+        try { if (typeof off === "function") off(); } catch (error) { console.warn("[plexus] suggester detach failed", error); }
+      };
+      detachers.add(detach);
+      return Object.freeze({ detach });
+    },
+    mindmap: Object.freeze({
+      // The mind maps of a drawing (open or saved): [{ root, elementId, layout, options, nodes: [{ uid, elementId, x, y, width, height }] }].
+      inspect(drawingUid, rootUid) {
+        needUid(drawingUid, "drawingUid");
+        const maps = mapsOf(drawingUid);
+        if (rootUid === undefined || rootUid === null) return maps;
+        return maps.find((m) => m.root === needUid(rootUid, "rootUid")) ?? null;
+      },
+      async addChild(rootUid, parentUid, text = "") {
+        needUid(rootUid, "rootUid"); needUid(parentUid, "parentUid");
+        if (typeof text !== "string") throw new Error("text must be a string");
+        return writerOf().createChild(rootUid, parentUid, { string: text });
+      },
+      async addSibling(rootUid, siblingUid, text = "") {
+        needUid(rootUid, "rootUid"); needUid(siblingUid, "siblingUid");
+        if (typeof text !== "string") throw new Error("text must be a string");
+        return writerOf().createSiblingAfter(rootUid, siblingUid, { string: text });
+      },
+      // Folds or unfolds a node's block; open left out flips it. Resolves { ok, open }.
+      async toggleFold(rootUid, uid, open) {
+        needUid(rootUid, "rootUid"); needUid(uid, "uid");
+        if (open !== undefined && typeof open !== "boolean") throw new Error("open must be true or false");
+        let next = open;
+        if (next === undefined) {
+          const raw = win?.roamAlphaAPI?.data?.pull?.("[:block/open]", [":block/uid", uid]);
+          next = raw?.[":block/open"] === false;
+        }
+        const res = await writerOf().setOpen(rootUid, uid, next);
+        return { ok: res?.ok !== false, open: next, ...(res?.reason ? { reason: res.reason } : {}) };
+      },
+      setLayout(drawingUid, rootUid, layout) {
+        needUid(drawingUid, "drawingUid"); needUid(rootUid, "rootUid");
+        if (!MINDMAP_LAYOUTS.includes(layout)) throw new Error(`layout must be one of ${MINDMAP_LAYOUTS.join(", ")}`);
+        if (typeof mindmapController?.setLayout === "function") return !!mindmapController.setLayout(drawingUid, rootUid, layout);
+        const app = openAppOf(drawingUid);
+        const map = mapIn(drawingUid, rootUid);
+        const got = withRootSelected(app, map, (door) => door.setLayout?.(layout));
+        if (got) return !!got.value;
+        return patchRootMarker(drawingUid, map, { layout });
+      },
+      relayout(drawingUid, rootUid) {
+        needUid(drawingUid, "drawingUid"); needUid(rootUid, "rootUid");
+        if (typeof mindmapController?.relayout === "function") return !!mindmapController.relayout(drawingUid, rootUid);
+        const app = openAppOf(drawingUid);
+        const map = mapIn(drawingUid, rootUid);
+        const got = withRootSelected(app, map, (door) => door.rearrange?.());
+        if (!got) throw new Error("The mind map is not mounted in the open drawing");
+        return !!got.value;
+      },
+      // The map's options; with a patch (undefined clears a field) they are changed first.
+      config(drawingUid, rootUid, patch) {
+        needUid(drawingUid, "drawingUid"); needUid(rootUid, "rootUid");
+        if (patch === undefined || patch === null) return structuredClone(mapIn(drawingUid, rootUid).options);
+        if (!isPlain(patch)) throw new Error("patch must be an object");
+        for (const k of Object.keys(patch)) if (MM_LOCKED_KEYS.has(k)) throw new Error(`Cannot change ${k}`);
+        if (patch.layout !== undefined && !MINDMAP_LAYOUTS.includes(patch.layout)) throw new Error(`layout must be one of ${MINDMAP_LAYOUTS.join(", ")}`);
+        if (typeof mindmapController?.config === "function") {
+          mindmapController.config(drawingUid, rootUid, structuredClone(patch));
+        } else {
+          const app = openAppOf(drawingUid);
+          const map = mapIn(drawingUid, rootUid);
+          const got = withRootSelected(app, map, (door) => door.patchOptions?.(patch, { animate: patch.layout !== undefined }));
+          if (!got?.value) patchRootMarker(drawingUid, map, patch);
+        }
+        return structuredClone(mapIn(drawingUid, rootUid).options);
+      },
+      // The outline under a map root as a markdown bullet list (two spaces a level).
+      toMarkdown(rootUid, options) {
+        needUid(rootUid, "rootUid");
+        const o = isPlain(options) ? options : {};
+        const tree = writerOf().pullTree(rootUid);
+        if (!tree) throw new Error(`No block ${rootUid}`);
+        return outlineToMarkdown(tree, { includeRoot: o.includeRoot !== false, ...(Number.isInteger(o.cap) && o.cap > 0 ? { cap: o.cap } : {}) });
+      },
+      // Bullets or headings in markdown, added as blocks under parentUid (default the root). Resolves { ok, created, uids }.
+      async fromMarkdown(rootUid, markdown, options) {
+        needUid(rootUid, "rootUid");
+        const o = isPlain(options) ? options : {};
+        const parent = o.parentUid === undefined ? rootUid : needUid(o.parentUid, "parentUid");
+        const forest = markdownToOutline(markdown);
+        if (!forest.length) return { ok: true, created: 0, uids: [] };
+        const writer = writerOf();
+        const uids = [];
+        for (const tree of forest) {
+          const res = await writer.createBranch(rootUid, parent, tree);
+          if (res?.ok === false) return { ok: false, created: uids.length, uids, reason: res.reason };
+          uids.push(...(res?.uids || []));
+        }
+        return { ok: true, created: uids.length, uids };
       },
     }),
     // Copies with new ids and every internal pointer remapped (bound text, containers, arrow bindings, groups, frames).
@@ -1307,6 +1861,7 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       inArea: (elements, rect, opts) => geometry.inArea(elements, rect, opts),
       intersectLine: (element, a, b, opts) => geometry.intersectLine(element, a, b, opts),
       blobPoints: (opts) => geometry.blobPoints(opts),
+      commonEdge: (a, b, opts) => geometry.commonEdge(a, b, opts),
     }),
     color: Object.freeze({
       parse: colorTools.parseColor,
@@ -1416,9 +1971,9 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         events: [...API_EVENTS],
         methods: Object.keys(api).filter((key) => typeof api[key] === "function").sort(),
         hooks: [...API_HOOKS],
-        // Every addition of apiVersion 9 and 10 with one line on what it does. Dotted names live on a namespace, a scene or a
+        // Every addition of apiVersion 9, 10 and 11 with one line on what it does. Dotted names live on a namespace, a scene or a
         // builder. listMethods() has every method, not only the new ones.
-        described: { ...API9_DOCS, ...API10_DOCS },
+        described: { ...API9_DOCS, ...API10_DOCS, ...API11_DOCS },
       };
     },
     // Every method by group (api, scene, builder, geometry, color, selectionActions) with its one-line description.
@@ -1431,11 +1986,11 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       return searchIcons(query ?? "", { limit: o.limit ?? 60 }).map((icon) => icon.n);
     },
     help() {
-      return "RoamPlexus apiVersion 10. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | paste | drop | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
+      return "RoamPlexus apiVersion 11. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | paste | drop | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
     },
     validate(name, value) {
-      // 6 to 9 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 10.
-      if (name === "apiVersion") return value === 6 || value === 7 || value === 8 || value === 9 || value === API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 10" };
+      // 6 to 10 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 11.
+      if (name === "apiVersion") return Number.isInteger(value) && value >= 6 && value <= API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 11" };
       if (name === "event") return EVENT_TYPES.has(value) ? { ok: true, data: value } : { ok: false, error: "Unknown event" };
       if (name === "method") return typeof api[value] === "function" || (typeof value === "string" && (Object.hasOwn(API9_DOCS, value) || Object.hasOwn(METHODS, value))) ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
       if (name === "call") return validateCall(value);
