@@ -7,6 +7,7 @@ import { taskParts } from "../model/mindmap.js";
 import { attrRows } from "../model/page-card.js";
 import { queryPageTitles } from "../model/query-live.js";
 import { ALREADY_SHOWN, isDrawingString, nestGuard } from "../model/nesting.js";
+import { monogramSvg, urlCard } from "../model/url-card.js";
 import { defaultDepth, embedDepthOf, embedModeOf, missingLabel, openTarget, snippetLines, titleLine } from "../model/embed-modes.js";
 
 export const EMBED_BLOCK_CAP = 30;
@@ -559,7 +560,54 @@ export function createEmbedOverlay({
     const parsed = parseEmbedRef(portal.ref);
     portal.root.className = "plexus-portal plexus-embed plexus-embed--idle";
     portal.open.hidden = true;
-    portal.title.textContent = parsed?.kind === "page" ? parsed.title : parsed?.kind === "today" ? "Today" : parsed?.kind === "query" ? "Query" : "Block";
+    portal.title.textContent = parsed?.kind === "page" ? parsed.title : parsed?.kind === "today" ? "Today" : parsed?.kind === "query" ? "Query" : (!parsed && urlCard(portal.ref)?.domain) || "Block";
+  };
+
+  // A web address (or [title](url)) as a card: monogram, title, domain and path, protocol badge, copy and open buttons.
+  // Everything is worked out from the address; nothing is fetched. The nodes go away with the card body.
+  const paintUrl = (portal, card) => {
+    unmountHosts(portal);
+    portal.body.textContent = "";
+    portal.root.className = "plexus-portal plexus-embed plexus-embed--url";
+    portal.open.hidden = true;
+    portal.title.textContent = card.title;
+    const make = (tag, className, text) => {
+      const node = doc.createElement(tag);
+      node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const mono = make("span", "plexus-urlcard-mono");
+    mono.innerHTML = monogramSvg(card, 32);
+    const badge = make("span", `plexus-urlcard-badge${card.secure ? " plexus-urlcard-badge--secure" : ""}`, card.badge);
+    badge.setAttribute?.("title", card.secure ? "Secure connection (https)" : `${card.badge} link`);
+    const line = make("div", "plexus-urlcard-line", `${card.domain}${card.path}`);
+    const text = make("div", "plexus-urlcard-text");
+    text.append(make("div", "plexus-urlcard-title", card.title), line, badge);
+    const copy = make("button", "plexus-urlcard-copy", "Copy link");
+    copy.setAttribute?.("aria-label", "Copy link");
+    listen(copy, "pointerdown", (event) => event.stopPropagation?.());
+    listen(copy, "click", (event) => {
+      event.stopPropagation?.();
+      const clip = view?.navigator?.clipboard;
+      if (typeof clip?.writeText !== "function") { toast("Could not copy the link"); return; }
+      Promise.resolve().then(() => clip.writeText(card.url)).then(() => toast("Link copied"), () => toast("Could not copy the link"));
+    });
+    const actions = make("div", "plexus-urlcard-actions");
+    actions.append(copy);
+    if (card.protocol === "https" || card.protocol === "http" || card.protocol === "mailto") {
+      const go = make("button", "plexus-urlcard-open", "Open");
+      go.setAttribute?.("aria-label", "Open link");
+      listen(go, "pointerdown", (event) => event.stopPropagation?.());
+      listen(go, "click", (event) => {
+        event.stopPropagation?.();
+        try { view?.open?.(card.url, "_blank", "noopener,noreferrer"); } catch (error) { console.warn("[plexus] open link failed", error); }
+      });
+      actions.append(go);
+    }
+    const row = make("div", "plexus-urlcard");
+    row.append(mono, text, actions);
+    portal.body.append(row);
   };
 
   async function makePage(portal, title) {
@@ -582,6 +630,15 @@ export function createEmbedOverlay({
     if (!portal.active) { paintIdle(portal); return; }
     const gen = ++portal.gen;
     const parsed = parseEmbedRef(portal.ref);
+    const link = parsed ? null : urlCard(portal.ref);
+    if (link) {
+      releaseWatch(portal);
+      releaseQueryWatches(portal);
+      portal.queryKey = "";
+      paintUrl(portal, link);
+      portal.painted = true;
+      return;
+    }
     if (parsed?.kind === "query") {
       if (disposed || portal.dead || gen !== portal.gen) return;
       paintQuery(portal);

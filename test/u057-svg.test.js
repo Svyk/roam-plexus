@@ -32,9 +32,20 @@ function closedSetup() {
   return { renderRef, calls };
 }
 
-test("closed drawing: svg wraps the cold picture and says it is raster", async () => {
+test("closed drawing: svg is drawn from the saved elements as vector", async () => {
   const { renderRef, calls } = closedSetup();
   const out = await renderRef(DRAW, { format: "svg" });
+  assert.equal(out.ok, true);
+  assert.deepEqual([out.format, out.mime, out.width, out.height, out.vector, out.raster, out.open], ["svg", "image/svg+xml", 60, 60, true, false, false]);
+  assert.match(out.svg, /^<svg [^>]*width="60" height="60"/);
+  assert.match(out.svg, /<rect /);
+  assert.doesNotMatch(out.svg, /<image /);
+  assert.equal(calls.cold, 0);
+});
+
+test("closed drawing: raster true still wraps the cold picture", async () => {
+  const { renderRef, calls } = closedSetup();
+  const out = await renderRef(DRAW, { format: "svg", raster: true });
   assert.equal(out.ok, true);
   assert.deepEqual([out.format, out.mime, out.width, out.height, out.raster, out.open], ["svg", "image/svg+xml", 640, 480, true, false]);
   assert.match(out.svg, /^<svg [^>]*width="640" height="480"/);
@@ -42,21 +53,25 @@ test("closed drawing: svg wraps the cold picture and says it is raster", async (
   assert.equal(calls.cold, 1);
 });
 
-test("closed region: svg wraps the crop at its size; image regions still have no svg", async () => {
+test("closed region: svg is vector at the region's padded size; raster true wraps the crop; image regions still have no svg", async () => {
   const { renderRef, calls } = closedSetup();
   const out = await renderRef(REG, { format: "svg" });
-  assert.deepEqual([out.ok, out.width, out.height, out.raster, out.kind], [true, 80, 60, true, "area"]);
-  assert.match(out.svg, /viewBox="0 0 80 60"/);
+  assert.deepEqual([out.ok, out.width, out.height, out.vector, out.raster, out.kind], [true, 54, 54, true, false, "area"]);
+  assert.match(out.svg, /viewBox="-7 -7 54 54"/);
+  assert.equal(calls.crop, 0);
+  const wrapped = await renderRef(REG, { format: "svg", raster: true });
+  assert.deepEqual([wrapped.ok, wrapped.width, wrapped.height, wrapped.raster], [true, 80, 60, true]);
+  assert.match(wrapped.svg, /viewBox="0 0 80 60"/);
   assert.equal(calls.crop, 1);
   assert.equal((await renderRef("gonereg01", { format: "svg" })).code, "NOT_FOUND");
 });
 
-test("px_render_ref hands a closed svg back with raster true", async () => {
+test("px_render_ref hands a closed svg back as vector (no raster flag)", async () => {
   const { renderRef } = closedSetup();
   const tool = createAgentTools({ host: { pullBlock: () => null }, publicApi: { renderRef }, api: {}, scenes: {}, guard: {}, native: {} }).find((t) => t.name === "px_render_ref");
   const out = await tool.execute({ ref: DRAW, format: "svg" });
   assert.equal(out.ok, true);
-  assert.equal(out.raster, true);
+  assert.equal(out.raster, undefined);
   assert.equal(out.open, false);
   assert.match(out.svg, /^<svg/);
 });
