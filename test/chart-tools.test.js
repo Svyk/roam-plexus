@@ -129,7 +129,7 @@ test("title, centring, unknown type and element cap", () => {
   assert.ok(els.some((e) => e.text === "Sales"));
   const b = boundsOf(els);
   assert.ok(Math.abs(b.cx - 300) < 1e-6 && Math.abs(b.cy + 40) < 1e-6);
-  assert.throws(() => build("L,A\nx,1", "pie"), GenError);
+  assert.throws(() => build("L,A\nx,1", "bubble"), GenError);
   const rows = Array.from({ length: 399 }, (_, i) => `r${i},${i},${i},${i},${i},${i},${i}`).join("\n");
   assert.throws(() => build(`L,a,b,c,d,e,f\n${rows}`, "bars"), /limit/);
 });

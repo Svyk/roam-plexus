@@ -36,7 +36,7 @@ test("pack shape and unique labels", () => {
   assert.equal(generate.group, "Generate");
   const { row, env } = setup();
   const rows = generate.commands(env);
-  assert.deepEqual(rows.map((r) => r.id), ["year-calendar", "linear-calendar", "repeat", "golden", "voronoi", "plot", "chart"]);
+  assert.deepEqual(rows.map((r) => r.id), ["year-calendar", "linear-calendar", "repeat", "golden", "voronoi", "plot", "chart", "chart-selection"]);
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   assert.ok(rows.every((r) => r.label.length <= 30 && typeof r.run === "function"));
   void row;
@@ -204,6 +204,6 @@ test("registry accepts the pack rows", async () => {
   const { packCommands } = await import("../src/packs/registry.js");
   const { env } = setup();
   const rows = packCommands(env, { packs: [generate], warn: (...a) => assert.fail(a.join(" ")) });
-  assert.equal(rows.length, 7);
+  assert.equal(rows.length, 8);
   assert.ok(rows.every((r) => r.group === "Generate"));
 });

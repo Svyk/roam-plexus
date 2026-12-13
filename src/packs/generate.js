@@ -1,19 +1,20 @@
-// Generate pack: calendars, repeat, golden ratio guides, Voronoi cells, function plots, charts from a table.
+// Generate pack: calendars, repeat, golden ratio guides, Voronoi cells, function plots, charts from a table or a selected grid.
 // All geometry lives in model/generate-tools.js and model/chart-tools.js; the rows only wire selection, forms and the write.
 import { absPoints, bump, boundTextOf, repositionBoundText, replaceById, isFreedraw, isLinear, rotatePoint } from "../model/elements.js";
 import {
-  PHI, elementCenter, fitGolden, goldenElements, linearCalendar, plotFunction, repeatElements, voronoiElements, yearCalendar,
+  PHI, boundsOf, elementCenter, fitGolden, goldenElements, linearCalendar, plotFunction, repeatElements, voronoiElements, yearCalendar,
 } from "../model/generate-tools.js";
-import { chartElements } from "../model/chart-tools.js";
+import { chartElements, isTabularText, tableTextFromSelection } from "../model/chart-tools.js";
 
 export const id = "generate";
 export const group = "Generate";
 
 const last = new Map();
 
-async function ask(env, key, title, fields, submitLabel) {
+// `prefill` values win over the remembered ones (a table read from the clipboard or the selection).
+async function ask(env, key, title, fields, submitLabel, prefill = {}) {
   const mem = last.get(key) ?? {};
-  const values = await env.form({ title, submitLabel, fields: fields.map((f) => ({ ...f, value: mem[f.key] ?? f.value })) });
+  const values = await env.form({ title, submitLabel, fields: fields.map((f) => ({ ...f, value: prefill[f.key] ?? mem[f.key] ?? f.value })) });
   if (!values) return null;
   last.set(key, values);
   return values;
@@ -48,7 +49,47 @@ function calendar(env, key, title, build, defaultCell) {
   };
 }
 
-export function commands(env) {
+const CHART_DEFAULT = "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20";
+const CHART_TYPE_OPTIONS = [
+  { value: "bars", label: "Bars" }, { value: "stacked-bars", label: "Stacked bars" }, { value: "hbar", label: "Horizontal bars" },
+  { value: "lines", label: "Lines" }, { value: "pie", label: "Pie" }, { value: "donut", label: "Donut" },
+  { value: "scatter", label: "Scatter" }, { value: "radar", label: "Radar" },
+];
+const CHART_FIELDS = [
+  { key: "data", label: "Data (first column = labels)", type: "textarea", value: CHART_DEFAULT, hint: "Paste rows from a spreadsheet or a Markdown table; tab, comma, semicolon or pipes." },
+  { key: "type", label: "Type", type: "select", value: "bars", options: CHART_TYPE_OPTIONS },
+  { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
+  { key: "sort", label: "Order", type: "select", value: "none", options: [{ value: "none", label: "As pasted" }, { value: "desc", label: "High to low" }, { value: "asc", label: "Low to high" }] },
+  { key: "showValues", label: "Show value labels", type: "checkbox", value: false },
+  { key: "title", label: "Title (optional)", type: "text", value: "" },
+];
+
+function themeOf(app) {
+  let st = app?.state;
+  if (!st) { try { st = app?.getAppState?.(); } catch { st = null; } }
+  return st?.theme === "dark" ? "dark" : "light";
+}
+
+const shift = (els, dx, dy) => els.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy }));
+
+export function commands(env, deps = {}) {
+  const readClipboard = deps.readClipboard ?? (async () => String((await env.win?.navigator?.clipboard?.readText?.()) ?? ""));
+  const clip = async () => {
+    if (env.scripted?.()) return "";
+    try { const t = await readClipboard(); return typeof t === "string" ? t : ""; } catch { return ""; }
+  };
+  // One form for both chart rows; `place(elements)` moves the built chart (built on the view centre) before the single insert.
+  const chartForm = async (editor, label, prefill, place = (els) => els) => {
+    const v = await ask(env, "chart", label, CHART_FIELDS, "Insert", prefill);
+    if (!v) return;
+    try {
+      const els = chartElements({
+        text: v.data, type: v.type, title: v.title, header: v.header, showValues: !!v.showValues, sort: v.sort,
+        theme: themeOf(editor.app), center: centerOf(env, editor.app), newId: env.newId, measure: env.measure,
+      });
+      env.insert(editor, label, place(els));
+    } catch (error) { report(env, error); }
+  };
   return [
     { id: "year-calendar", label: "Year calendar…", keywords: ["calendar", "months", "planner", "dates"], when: "any", hint: "Draws a calendar for a whole year", run: calendar(env, "year", "Year calendar", yearCalendar, 36) },
     { id: "linear-calendar", label: "Linear calendar…", keywords: ["calendar", "timeline", "year", "months", "rows"], when: "any", hint: "Draws a year as month rows, like a timeline", run: calendar(env, "linear", "Linear calendar", linearCalendar, 28) },
@@ -178,22 +219,34 @@ export function commands(env) {
     {
       id: "chart",
       label: "Chart from table…",
-      keywords: ["bar", "line", "radar", "spreadsheet", "csv", "paste", "graph", "data"],
+      keywords: ["bar", "line", "radar", "pie", "donut", "scatter", "stacked", "pareto", "spreadsheet", "csv", "markdown", "paste", "graph", "data"],
       when: "any",
-      hint: "Builds a bar, line or radar chart from pasted rows",
+      hint: "Builds a native chart from pasted rows or the clipboard",
       run: async () => {
         const editor = env.need();
         if (!editor) return;
-        const v = await ask(env, "chart", "Chart from table", [
-          { key: "data", label: "Data (first column = labels)", type: "textarea", value: "Month,North,South\nJan,12,15\nFeb,18,14\nMar,9,20", hint: "Paste rows from a spreadsheet; tab, comma or semicolon." },
-          { key: "type", label: "Type", type: "select", value: "bars", options: [{ value: "bars", label: "Bars" }, { value: "lines", label: "Lines" }, { value: "radar", label: "Radar" }] },
-          { key: "header", label: "Header row", type: "select", value: "auto", options: [{ value: "auto", label: "Auto" }, { value: "yes", label: "First row is a header" }, { value: "no", label: "No header" }] },
-          { key: "title", label: "Title (optional)", type: "text", value: "" },
-        ], "Insert");
-        if (!v) return;
-        try {
-          env.insert(editor, "Chart from table", chartElements({ text: v.data, type: v.type, title: v.title, header: v.header, center: centerOf(env, editor.app), newId: env.newId, measure: env.measure }));
-        } catch (error) { report(env, error); }
+        const text = await clip();
+        await chartForm(editor, "Chart from table", isTabularText(text) ? { data: text.trim() } : {});
+      },
+    },
+    {
+      id: "chart-selection",
+      label: "Chart from selection…",
+      keywords: ["chart", "table", "grid", "bar", "pie", "graph", "selection", "cells"],
+      when: { min: 2 },
+      hint: "Turns a selected grid of boxes or text into a native chart",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, { groups: true, boundText: true });
+        const text = tableTextFromSelection(sel);
+        if (!text) return env.toast("Select a table grid with numbers first");
+        const box = boundsOf(sel.filter((el) => !el.isDeleted));
+        await chartForm(editor, "Chart from selection", { data: text }, (els) => {
+          const b = boundsOf(els);
+          if (!box || !b) return els;
+          return shift(els, box.maxX + 80 - b.minX, box.cy - b.cy);
+        });
       },
     },
   ];
