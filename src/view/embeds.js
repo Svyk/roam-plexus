@@ -561,7 +561,7 @@ export function createEmbedOverlay({
     const parsed = parseEmbedRef(portal.ref);
     portal.root.className = "plexus-portal plexus-embed plexus-embed--idle";
     portal.open.hidden = true;
-    portal.title.textContent = parsed?.kind === "page" ? parsed.title : parsed?.kind === "today" ? "Today" : parsed?.kind === "query" ? "Query" : (!parsed && urlCard(portal.ref)?.domain) || "Block";
+    portal.title.textContent = parsed?.kind === "page" ? parsed.title : parsed?.kind === "today" ? "Today" : parsed?.kind === "query" ? "Query" : (!parsed && urlCard(portal.ref, { title: portal.urlTitle })?.domain) || "Block";
   };
 
   // A web address (or [title](url)) as a card: monogram, title, domain and path, protocol badge, copy and open buttons.
@@ -631,7 +631,7 @@ export function createEmbedOverlay({
     if (!portal.active) { paintIdle(portal); return; }
     const gen = ++portal.gen;
     const parsed = parseEmbedRef(portal.ref);
-    const link = parsed ? null : urlCard(portal.ref);
+    const link = parsed ? null : urlCard(portal.ref, { title: portal.urlTitle });
     if (link) {
       releaseWatch(portal);
       releaseQueryWatches(portal);
@@ -780,7 +780,7 @@ export function createEmbedOverlay({
     root.append(title, body, open);
     doc.body.append(root);
     const meta = plexusMeta(el);
-    const portal = { id: el.id, root, title, body, open, active: false, missingPage: false, making: false, mode: meta.mode, depth: meta.depth, painted: false, watchKey: null, hosts: new Set(), ref: el.customData.plexus.embed, uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "", scale: meta.scale, reloads: meta.reloads };
+    const portal = { id: el.id, root, title, body, open, active: false, missingPage: false, making: false, mode: meta.mode, depth: meta.depth, painted: false, watchKey: null, hosts: new Set(), ref: el.customData.plexus.embed, urlTitle: typeof el.customData?.plexus?.urlTitle === "string" ? el.customData.plexus.urlTitle : "", uid: null, gen: 0, dead: false, theme: null, editing: false, stale: false, removing: false, session: null, todayTitle: null, missing: false, liveQuery: meta.liveQuery, attrs: meta.attrs, queryWatches: [], queryKey: "", scale: meta.scale, reloads: meta.reloads };
     listen(open, "pointerdown", (event) => event.stopPropagation?.());
     listen(open, "click", (event) => {
       event.stopPropagation?.();

@@ -250,7 +250,7 @@ export function commands(env) {
 }
 
 export function setup(env) {
-  const win = env.win ?? globalThis;
+  const win = env.win ?? env.doc?.defaultView ?? globalThis;
   const clock = () => (typeof env.now === "function" ? env.now() : Date.now());
   let cache = null;
   const prefs = () => {
@@ -386,6 +386,7 @@ export function setup(env) {
   const closeSession = () => {
     if (!session) return;
     try { session.ro?.disconnect?.(); } catch { /* already gone */ }
+    try { session.stopMidpoint?.(); } catch { /* already gone */ }
     cancel(session.resizeTimer);
     cancel(session.baseTimer);
     session = null;
@@ -455,7 +456,7 @@ export function setup(env) {
 
   const onOpen = (ed) => {
     closeSession();
-    const mine = { ed, base: null, first: true, ro: null, resizeTimer: null, baseTimer: null };
+    const mine = { ed, base: null, first: true, ro: null, stopMidpoint: null, resizeTimer: null, baseTimer: null };
     session = mine;
     mine.baseTimer = later(() => { if (session === mine) mine.base = viewOf(ed.app?.state); }, BASE_MS);
     const RO = win.ResizeObserver;
@@ -465,6 +466,15 @@ export function setup(env) {
         mine.ro.observe(ed.el);
       } catch (error) { console.warn("[plexus] resize observer failed", error); mine.ro = null; }
     }
+    const store = (() => { try { return win?.localStorage ?? null; } catch { return null; } })();
+    mine.stopMidpoint = setupMidpointSnap(env, {
+      getApi: () => ed?.app ?? null,
+      enabled: () => {
+        const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
+        return "midpointSnap" in overrides ? !!overrides.midpointSnap : flag(s.midpointSnap, false);
+      },
+      storage: store,
+    });
     const p = prefs();
     if (p.fitOnOpen && env.live(ed.app).length) fitToContent(ed.app, { maxZoom: p.fitZoomMax });
     if (!limitsAreNative(p.zoomMin, p.zoomMax)) scheduleClamp();
@@ -472,15 +482,6 @@ export function setup(env) {
     openThemeWatch(ed);
   };
   const onClose = () => { closeSession(); closeThemeWatch(); clearTint(); cancel(clampTimer); cancel(tintTimer); };
-
-  const stopMidpoint = setupMidpointSnap(env, {
-    getApi: (ed) => ed?.app ?? null,
-    enabled: () => {
-      const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
-      return "midpointSnap" in overrides ? !!overrides.midpointSnap : flag(s.midpointSnap, false);
-    },
-    storage: win?.localStorage,
-  });
 
   const offs = [
     env.listen(env.doc, "dblclick", onDblClick, { capture: true }),
@@ -490,7 +491,6 @@ export function setup(env) {
     env.listen(env.doc, "keydown", onKey, { capture: true }),
     env.onEditorOpen?.(onOpen),
     env.onEditorClose?.(onClose),
-    stopMidpoint,
   ].filter((off) => typeof off === "function");
 
   return () => {

@@ -46,7 +46,11 @@ export function openInsertPicker({ doc, rows = [], frames = [], onChoose, zIndex
   const scroll = doc.createElement("div");
   scroll.className = "rm-autocomplete__results-scroll";
   root.append(scroll);
-  const pickedFrame = () => (frameSelect?.value ? (frameList.find((f) => f.id === frameSelect.value)?.frame ?? null) : null);
+  const pickedFrame = () => {
+    if (!frameSelect?.value) return null;
+    const hit = frameList.find((f) => f.id === frameSelect.value);
+    return hit?.el ?? hit?.frame ?? null;
+  };
 
   const finish = (value) => {
     if (dead) return;

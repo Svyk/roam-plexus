@@ -158,20 +158,32 @@ function cardAt({ title, link, x, y, width, height, geo, rounded, fill, newId })
 }
 
 // One link card centred on `center`. The text is the title, else host plus a short path.
-// Carries customData.plexus.embed so view/embeds.js renders the local zero-network rich URL card (monogram, domain, path, Copy/Open).
+// Carries customData.plexus.embed (and urlTitle separately so ] or ) never break parsing) so view/embeds.js renders
+// the local zero-network rich URL card (monogram, domain, path, Copy/Open).
 export function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure, newId } = {}) {
   const href = parseHttpUrl(url);
   if (!href) throw new PasteError("That is not a web address");
   const cleanTitle = String(title ?? "").replace(/\s+/g, " ").trim();
   const parsed = urlCard(href);
   const shown = cleanTitle || urlLabel(href) || parsed?.title || href;
-  const geo = cardGeometry([shown], measure);
+  const rawGeo = cardGeometry([shown], measure);
+  const geo = { ...rawGeo, width: Math.max(rawGeo.width, 240), height: Math.max(rawGeo.height, 96) };
   const elements = cardAt({
     title: shown, link: href, x: num(center.x) - geo.width / 2, y: num(center.y) - geo.height / 2, width: geo.width, height: geo.height,
     geo, rounded: true, fill: FILLS.center, newId,
   });
   if (elements[0]) {
-    elements[0] = { ...elements[0], customData: { ...(elements[0].customData ?? {}), plexus: { ...(elements[0].customData?.plexus ?? {}), embed: cleanTitle ? `[${cleanTitle}](${href})` : href } } };
+    elements[0] = {
+      ...elements[0],
+      customData: {
+        ...(elements[0].customData ?? {}),
+        plexus: {
+          ...(elements[0].customData?.plexus ?? {}),
+          embed: href,
+          ...(cleanTitle ? { urlTitle: cleanTitle } : {}),
+        },
+      },
+    };
   }
   return { elements };
 }

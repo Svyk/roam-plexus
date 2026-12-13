@@ -443,27 +443,35 @@ function contentFromSvg(tree, ctx) {
       return;
     }
     if (node.name === "use") {
+      if (ops.length > 50000) return;
       const ref = String(node.attrs.href ?? node.attrs["xlink:href"] ?? "").replace(/^#/, "");
       const target = ref ? ctx.ids.get(ref) : null;
       if (!target) return;
+      const visiting = ctx.visiting ?? (ctx.visiting = new Set());
+      if (visiting.has(ref)) return;
+      visiting.add(ref);
       const x = numAttr(node.attrs.x); const y = numAttr(node.attrs.y);
       const body = [];
       const saved = ops.length;
-      if (target.name === "symbol") {
-        const vb = String(target.attrs.viewbox ?? "").trim().split(/[\s,]+/).map(Number);
-        const w = numAttr(node.attrs.width, NaN); const h = numAttr(node.attrs.height, NaN);
-        ops.push("q", `1 0 0 1 ${r3(x)} ${r3(y)} cm`);
-        if (vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0 && w > 0 && h > 0) ops.push(`${r3(w / vb[2])} 0 0 ${r3(h / vb[3])} ${r3(-vb[0] * (w / vb[2]))} ${r3(-vb[1] * (h / vb[3]))} cm`);
-        const hasVb = vb.length === 4 && vb.every(Number.isFinite);
-        const prevBox = ctx.box;
-        ctx.box = hasVb ? { width: vb[2], height: vb[3] } : w > 0 && h > 0 ? { width: w, height: h } : prevBox;
-        for (const c of target.children) walk(c, nextInherited, depth + 1);
-        ctx.box = prevBox;
-        ops.push("Q");
-      } else {
-        ops.push("q", `1 0 0 1 ${r3(x)} ${r3(y)} cm`);
-        walk(target, nextInherited, depth + 1);
-        ops.push("Q");
+      try {
+        if (target.name === "symbol") {
+          const vb = String(target.attrs.viewbox ?? "").trim().split(/[\s,]+/).map(Number);
+          const w = numAttr(node.attrs.width, NaN); const h = numAttr(node.attrs.height, NaN);
+          ops.push("q", `1 0 0 1 ${r3(x)} ${r3(y)} cm`);
+          if (vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0 && w > 0 && h > 0) ops.push(`${r3(w / vb[2])} 0 0 ${r3(h / vb[3])} ${r3(-vb[0] * (w / vb[2]))} ${r3(-vb[1] * (h / vb[3]))} cm`);
+          const hasVb = vb.length === 4 && vb.every(Number.isFinite);
+          const prevBox = ctx.box;
+          ctx.box = hasVb ? { width: vb[2], height: vb[3] } : w > 0 && h > 0 ? { width: w, height: h } : prevBox;
+          for (const c of target.children) walk(c, nextInherited, depth + 1);
+          ctx.box = prevBox;
+          ops.push("Q");
+        } else {
+          ops.push("q", `1 0 0 1 ${r3(x)} ${r3(y)} cm`);
+          walk(target, nextInherited, depth + 1);
+          ops.push("Q");
+        }
+      } finally {
+        visiting.delete(ref);
       }
       body.push(...ops.splice(saved));
       push(body);

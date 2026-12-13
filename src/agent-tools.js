@@ -1025,18 +1025,24 @@ export function createAgentTools({
           pickIdsClosed = hit;
         }
         let svg;
+        let renderOut;
         try {
-          const out = renderSceneSvg(drawing.elements, drawing.appState ?? {}, {
+          renderOut = renderSceneSvg(drawing.elements, drawing.appState ?? {}, {
             ...(pickIdsClosed ? { ids: pickIdsClosed } : {}),
             ...(theme ? { theme } : {}),
             ...(padding !== undefined ? { padding } : {}),
             files: drawing.files ?? {},
           });
-          svg = out?.svg ?? "";
+          if (renderOut?.ok === false) {
+            return renderOut.code === "NOT_FOUND" ? coded("NOT_FOUND", renderOut.error || "Nothing to export") : coded("EXPORT_FAILED", renderOut.error || "Export failed");
+          }
+          svg = renderOut?.svg ?? "";
         } catch (error) {
           return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`);
         }
         if (!svg) return coded("EXPORT_FAILED", "Export returned nothing");
+        const closedPool = pickIdsClosed ? rawEls.filter((el) => pickIdsClosed.includes(el.id)) : rawEls;
+        const missingImgCount = closedPool.filter((el) => el.type === "image" && !(el.fileId && drawing.files?.[el.fileId]?.dataURL)).length;
         let imageReceipt;
         if (images !== "original" || maxBytes !== undefined || imagePolicy !== undefined) {
           const mode = imagePolicy?.mode ?? (images === "thumbnail" ? "placeholder" : images);
@@ -1052,12 +1058,15 @@ export function createAgentTools({
           const res = applyImagePolicy(svg, { mode, keep, labels, maxBytes: (imagePolicy?.maxBytes ?? maxBytes) ?? null });
           svg = res.svg;
           imageReceipt = res.receipt;
+        } else if (missingImgCount > 0) {
+          imageReceipt = { total: missingImgCount, original: 0, placeholder: missingImgCount, removed: 0 };
         }
         const cap = imagePolicy?.maxBytes ?? maxBytes;
         if (svg.length > SVG_CHARS_CAP || (cap !== undefined && svg.length > cap)) {
           return coded("TOO_LARGE", cap !== undefined ? "The SVG is still over maxBytes; export a selection or raise maxBytes" : "The SVG is too large; export a selection or set images to placeholder", { ...(imageReceipt ? { images: imageReceipt } : {}) });
         }
-        return { ok: true, uid: targetUid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(drawing.elements), source: "saved", vector: true, ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}) };
+        const warnings = missingImgCount > 0 ? [`Closed drawing SVG drew ${missingImgCount} image${missingImgCount === 1 ? "" : "s"} as placeholders; open the drawing for embedded images.`] : undefined;
+        return { ok: true, uid: targetUid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(drawing.elements), source: "saved", vector: true, ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}), ...(warnings ? { warnings } : {}) };
       }
       const scene = publicApi?.scene?.(ed.uid);
       if (!scene?.exportSvg) return coded("UNAVAILABLE", "The drawing is not ready");

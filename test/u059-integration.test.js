@@ -7,7 +7,13 @@ import { urlCard } from "../src/model/url-card.js";
 import { layoutAnchorLabel } from "../src/model/embeds.js";
 import { createAgentTools } from "../src/agent-tools.js";
 import { openInsertPicker } from "../src/view/insert-picker.js";
+import { namedFrames } from "../src/model/browser-frame-fit.js";
 import { addThumbnailCrops } from "../src/view/drawing-gallery.js";
+import { createRenderRef } from "../src/render-ref.js";
+import { renderSceneSvg } from "../src/model/scene-svg.js";
+import { createPDF } from "../src/model/pdf-writer.js";
+import { BINDING_ENABLED_KEY } from "../src/model/midpoint-snap.js";
+import * as canvasprefsPack from "../src/packs/canvasprefs.js";
 
 test("u059 settings: defaults, clamping, and Depot panel entries", () => {
   const empty = readSettings({ settings: { get: () => null } });
@@ -68,13 +74,21 @@ test("u059 settings: defaults, clamping, and Depot panel entries", () => {
   }
 });
 
-test("urlCardElements stamps customData.plexus.embed recognized by urlCard", () => {
+test("urlCardElements stores href + urlTitle separately, handles ] and ) safely, and sizes for the rich card", () => {
   let n = 0;
   const measure = (s) => s.length * 8;
   const newId = () => `id${++n}`;
-  const titled = urlCardElements({ url: "https://example.com/docs/guide", title: "My Guide", measure, newId }).elements;
-  assert.equal(titled[0].customData.plexus.embed, "[My Guide](https://example.com/docs/guide)");
-  assert.equal(urlCard(titled[0].customData.plexus.embed).title, "My Guide");
+  const titled = urlCardElements({ url: "https://en.wikipedia.org/wiki/Foo_(bar)", title: "Spec [v2]", measure, newId }).elements;
+  assert.equal(titled[0].customData.plexus.embed, "https://en.wikipedia.org/wiki/Foo_(bar)");
+  assert.equal(titled[0].customData.plexus.urlTitle, "Spec [v2]");
+  assert.ok(titled[0].width >= 240, "width fits monogram + rows");
+  assert.ok(titled[0].height >= 96, "height fits rich card");
+  const parsed = urlCard(titled[0].customData.plexus.embed, { title: titled[0].customData.plexus.urlTitle });
+  assert.equal(parsed.title, "Spec [v2]");
+  assert.equal(parsed.url, "https://en.wikipedia.org/wiki/Foo_(bar)");
+  const fromMd = urlCard("[Spec [v2]](https://en.wikipedia.org/wiki/Foo_(bar))");
+  assert.equal(fromMd.title, "Spec [v2]");
+  assert.equal(fromMd.url, "https://en.wikipedia.org/wiki/Foo_(bar)");
 
   const bare = urlCardElements({ url: "https://example.com/docs/guide", measure, newId }).elements;
   assert.equal(bare[0].customData.plexus.embed, "https://example.com/docs/guide");
@@ -150,11 +164,11 @@ test("openInsertPicker shows a frame selector when frames are given and passes c
   const body = makeNode("body");
   const doc = { body, createElement: makeNode };
   let chosen = null;
-  const frame = { id: "fr1", type: "frame", name: "Hero", x: 100, y: 100, width: 400, height: 300 };
+  const frame = { id: "fr1", type: "frame", name: "Hero", x: 100, y: 100, width: 400, height: 300, isDeleted: false };
   openInsertPicker({
     doc,
     rows: [{ uid: "img000001", kind: "image", label: "Photo", url: "https://a/b.png" }],
-    frames: [{ id: "fr1", name: "Hero", frame }],
+    frames: namedFrames([frame]),
     onChoose: (c) => { chosen = c; },
   });
   const walk = (n) => [n, ...(n.children || []).flatMap(walk)];
@@ -164,6 +178,100 @@ test("openInsertPicker shows a frame selector when frames are given and passes c
   const input = walk(body).find((n) => n.tag === "input");
   input.listeners.keydown[0]({ key: "Enter", preventDefault() {}, stopPropagation() {} });
   assert.equal(chosen?.frame?.id, "fr1");
+});
+
+test("closed SVG falls back to raster when drawing images lack dataURL, and px_export_image warns + maps NOT_FOUND", async () => {
+  const imgEl = { id: "im1", type: "image", fileId: "f1", x: 0, y: 0, width: 100, height: 80, isDeleted: false };
+  const rectEl = { id: "r1", type: "rectangle", x: 0, y: 0, width: 50, height: 50, isDeleted: false };
+  const pngBlob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+  const renderRef = createRenderRef({
+    host: {
+      pullBlock: (uid) => (uid === "draw00001" ? { uid, string: "{{[[excalidraw]]}}" } : null),
+      drawing: (uid) => (uid === "draw00001" ? { uid, elements: [imgEl], appState: {} } : null),
+      isDrawingBlock: () => true,
+    },
+    scenes: { sceneOf: () => null },
+    cold: {
+      renderDrawing: async () => ({ canvas: {}, naturalWidth: 100, naturalHeight: 80, settled: true }),
+    },
+    canvasToBlob: async () => pngBlob,
+    measureBlob: async () => ({ width: 100, height: 80 }),
+  });
+  const fallback = await renderRef("draw00001", { format: "svg" });
+  assert.equal(fallback.ok, true);
+  assert.equal(fallback.raster, true);
+  assert.notEqual(fallback.vector, true);
+
+  const markerEl = { id: "mk1", type: "rectangle", x: 0, y: 0, width: 10, height: 10, isDeleted: false, customData: { plexus: { marker: true } } };
+  const tools = Object.fromEntries(createAgentTools({
+    host: {
+      pullBlock: () => null,
+      drawing: (uid) => (uid === "draw00001" ? { uid, elements: [imgEl, rectEl, markerEl], appState: {} } : null),
+    },
+    publicApi: { apiVersion: 11 },
+    api: {},
+    scenes: { activeApp: () => null, activeUid: () => null },
+    guard: {},
+    native: { activeEditor: () => null },
+  }).map((t) => [t.name, t]));
+
+  const withPlaceholder = await tools.px_export_image.execute({ uid: "draw00001", format: "svg" });
+  assert.equal(withPlaceholder.ok, true);
+  assert.equal(withPlaceholder.images?.placeholder, 1);
+  assert.ok(withPlaceholder.warnings?.[0]?.includes("placeholder"));
+
+  const markerOnly = await tools.px_export_image.execute({ uid: "draw00001", format: "svg", selection: ["mk1"] });
+  assert.equal(markerOnly.ok, false);
+  assert.equal(markerOnly.code, "NOT_FOUND");
+});
+
+test("canvasprefs wires midpoint snap on editor open and restores binding on close", () => {
+  let openCb = null;
+  let closeCb = null;
+  const store = new Map([[BINDING_ENABLED_KEY, "0"]]);
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const doc = { addEventListener() {}, removeEventListener() {}, documentElement: { className: "" }, body: { className: "" }, defaultView: { localStorage: storage } };
+  const env = {
+    doc,
+    settings: () => ({ midpointSnap: true }),
+    listen: () => () => {},
+    onEditorOpen: (fn) => { openCb = fn; return () => {}; },
+    onEditorClose: (fn) => { closeCb = fn; return () => {}; },
+    live: () => [],
+    editor: () => null,
+  };
+  const stop = canvasprefsPack.setup(env);
+  const state = { isBindingEnabled: true };
+  let unsubscribed = 0;
+  const app = {
+    state,
+    getAppState: () => state,
+    getSceneElementsIncludingDeleted: () => [],
+    updateScene: ({ appState }) => { if (appState && "isBindingEnabled" in appState) state.isBindingEnabled = appState.isBindingEnabled; },
+    onChangeEmitter: { on: () => () => { unsubscribed += 1; } },
+  };
+  openCb({ app, el: null });
+  assert.equal(state.isBindingEnabled, false, "saved binding choice applied when editor opens");
+  closeCb();
+  assert.equal(unsubscribed, 1, "midpoint listener cleaned up on editor close");
+  assert.equal(state.isBindingEnabled, true, "disposer restores prior binding state");
+  stop();
+});
+
+test("scene-svg strips XML control chars, handles long strokes and malformed frames; pdf-writer guards <use> cycles", async () => {
+  const longPts = Array.from({ length: 150000 }, (_, i) => [i * 0.01, Math.sin(i * 0.01) * 10]);
+  const svgOut = renderSceneSvg([
+    { id: "t1", type: "text", x: 0, y: 0, width: 100, height: 24, text: "Hi\u0000\u000b\u001fthere", fontSize: 16, fontFamily: 1, strokeColor: "#000", isDeleted: false },
+    { id: "fd1", type: "freedraw", x: 0, y: 30, width: 1500, height: 20, points: longPts, strokeColor: "#000", strokeWidth: 2, isDeleted: false },
+    { id: "frBad", type: "frame", x: Number.NaN, y: 0, width: 100, height: 100, name: "Bad", isDeleted: false },
+  ], {}, {});
+  assert.equal(svgOut.ok, true);
+  assert.ok(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(svgOut.svg));
+  assert.ok(svgOut.svg.includes("Hithere"));
+
+  const cyclicSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><g id="a"><use href="#b"/><use href="#b"/></g><g id="b"><use href="#a"/><use href="#a"/></g></defs><use href="#a"/></svg>`;
+  const pdf = await createPDF([cyclicSvg]);
+  assert.ok(pdf instanceof Uint8Array && pdf.length > 50);
 });
 
 test("addThumbnailCrops preserves Drawing thumbnail anchor option on rows", () => {

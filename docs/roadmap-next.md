@@ -1,6 +1,6 @@
 # Plexus roadmap: P7 onward
 
-Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise. Status updated 2026-12-12 at 0.52.0: the plan below is history, and the section "Next (after 0.50.0)" is the live plan.
+Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise. Status updated 2026-12-13 at 0.59.0: the plan below is history, all O1–O11 and B1–B11 items (except dropped B7) have shipped, and 49 of the 54 remaining parity partials plus the P13 loop-arrow fold fix shipped in 0.59.0.
 
 ## Next (after 0.50.0)
 
@@ -17,7 +17,7 @@ Open items (O-IDs), size S under a day, M one to three days, L a week:
 | O5 | Paper sizes A5, A6, Tabloid, Ledger, screen (SET-83, EXT-10) and a fixed width x height export (FORK-65). Done in 0.52.0: the paper sizes already existed in print, so the new part is the fixed export size | S |
 | O6 | Drag from Browse onto the canvas, multi-select (NEW-08). Done in 0.56.0: single drags already worked since 0.40; a mixed selection now lands as one row and one undo step, with an "N items" chip. Frames and images have no canvas insert, so they are not dragged | M |
 | O7 | LaTeX nodes in mind maps and a one-step LaTeX size reset (NEW-26, SCR-41, SCR-140). Done in 0.51.0 | S |
-| O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). The SVG part overlaps the kept SVG image shipped in 0.50.0; check what is left first. Done in 0.53.0 (SVG of a closed drawing stays open: it needs the drawing open) | M |
+| O8 | `RoamPlexus.renderRef(ref, opts)` to render a region, frame or drawing ref to SVG or PNG (API-55); SVG of a closed drawing (API-52). Done in 0.53.0 (open SVG + PNG), 0.57.0 (closed raster-wrapped SVG), and 0.59.0 (zero-dep pure vector SVG for closed drawings/regions via `scene-svg.js`, with automatic raster fallback when embedded images lack decrypted `files`) | M |
 | O9 | Small closes: default template setting (SET-08), fuzzy "Go to frame…" (VIEWB-28), paste code as Markdown image (SET-89, VIEW-18, NEW-35). Done in 0.52.0 | S |
 | O10 | Live checks, code only if they fail: external http image regions (VIEWB-54), pen P returns to selection (NEW-38), a Roam video macro block as an embed (VIEW-22). Done in 0.52.0: web-address images draw in cold pictures, P returns to selection, a video block plays as an embed card | S |
 | O11 | Ledger and roadmap hygiene: the three docs match 0.50.0 (done with this update) | S |

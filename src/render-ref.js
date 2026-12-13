@@ -147,7 +147,9 @@ export function createRenderRef({
     const opts = {};
     if (theme === "light" || theme === "dark") opts.theme = theme;
     if (background !== undefined) opts.background = background;
-    if (drawing.files && typeof drawing.files === "object") opts.files = drawing.files;
+    const files = drawing.files && typeof drawing.files === "object" ? drawing.files : null;
+    if (files) opts.files = files;
+    const missingImage = (list) => list.some((el) => el?.type === "image" && !el.isDeleted && !(el.fileId && files?.[el.fileId]?.dataURL));
     const region = job.region;
     if (region) {
       const pad = finite(padding) ? padding : (region.pad ?? DEFAULT_PAD);
@@ -156,19 +158,22 @@ export function createRenderRef({
         const wanted = region.kind === "area" ? region.ids : liveElements(elements).filter((el) => el.groupIds?.includes(region.groupId ?? region.g)).map((el) => el.id);
         const ids = withoutMarkerIds(elements, wanted.filter((id) => live.has(id)));
         if (!ids.length) return fail("NOT_FOUND", "Nothing from that region is in the drawing");
+        if (missingImage(ids.map((id) => live.get(id)))) return null;
         opts.ids = ids;
         opts.padding = pad;
       } else if (region.kind === "frame" || region.kind === "cframe") {
         const frame = live.get(region.frameId ?? region.fr);
         if (!frame || (frame.type !== "frame" && frame.type !== "magicframe")) return fail("NOT_FOUND", "The frame is gone");
+        if (missingImage(liveElements(elements).filter((el) => el.frameId === frame.id))) return null;
         opts.frame = frame.id;
         opts.margin = finite(padding) ? padding : (region.kind === "cframe" ? 0 : pad);
         if (region.kind === "cframe") opts.clipFrame = true;
       } else if (region.kind === "rect" || region.kind === "poly") {
         const box = regionSceneBBox(region, elements, drawing.appState);
         if (box.error || !box.bbox) return fail("NOT_FOUND", "That region is not in the drawing");
-        const [x1, y1, x2, y2] = box.bbox;
         const image = live.get(region.el);
+        if (image && missingImage([image])) return null;
+        const [x1, y1, x2, y2] = box.bbox;
         if (region.kind === "poly" && image) {
           const angle = Number(image.angle) || 0;
           const cx = image.x + image.width / 2;
@@ -190,7 +195,9 @@ export function createRenderRef({
         return null;
       }
     } else {
-      if (!liveElements(elements).length) return fail("NOT_FOUND", "The drawing is empty");
+      const allLive = liveElements(elements);
+      if (!allLive.length) return fail("NOT_FOUND", "The drawing is empty");
+      if (missingImage(allLive)) return null;
       if (finite(padding)) opts.padding = padding;
     }
     const out = renderSceneSvg(elements, drawing.appState ?? {}, opts);

@@ -4,6 +4,47 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-13
+
+### Added
+
+- **Vector SVG for closed drawings and regions (`API-52`, `API-03`)**: pure zero-dependency `scene-svg.js` renders closed drawings and closed vector regions (`area`, `group`, `frame`, `cframe`, `rect`, `poly`) as real vector SVG (`vector: true, raster: false`) in `RoamPlexus.renderRef`, `px_render_ref`, and `px_export_image`, with optional `{ raster: true }` fallback and automatic raster fallback when a closed drawing contains images without decrypted `files`.
+- **Auto-reroute for elbow arrows**: moving or resizing a bound shape through a Plexus command now re-routes attached elbow arrows around both shapes without crossing them and repositions arrow labels.
+- **Pen steadiness, pressure curves, and stabilizer preview (`SET-45`)**: pen presets support **Steadiness** (`streamline`, 0–1) and **Pressure curve** (`easing`), plus a passive live steadied-stroke preview overlay while drawing (setting `pen-stabilizer-preview`).
+- **Midpoint snap and saved arrow binding (`FORK-38`)**: setting **Snap arrows to shape midpoints** (`midpoint-snap`) snaps newly bound arrow ends onto the approached face midpoint, and toggling arrow binding persists across drawings (`plexus-binding-enabled`).
+- **Local file attach and rich zero-network URL cards (`VIEWB-54`)**: `file://`/`ftp://` image placeholders show protocol + filename and open a local file picker on Alt-click or via **Attach local file…** to replace the placeholder in one undo step; pasted/created web URL cards render locally with a deterministic coloured monogram, title, domain/path, protocol badge, and Copy/Open buttons with zero network fetches.
+- **Per-frame settings (`CMD-046`)**: **Frame settings…** configures enabled, name, outline, and clip per frame plus global frame rendering; disabled frames are skipped by Next/Previous frame.
+- **Canvas authoring & behaviours (`FORK-21`, `SCR-70`, `FORK-25`, `SCR-63`, `SCR-131`, `SCR-62`, `FORK-50`, `FORK-04`, `FORK-15`, `FORK-07`, `SET-35`)**:
+  - Draw-to-shape live recognition badge and automatic end binding on drawn lines/arrows; double-tap pen/touch quick text editor and **Quick edit text…**.
+  - Interactive drag handles on pie wedges and split-ellipse arcs (with 15° Shift snap and dashed preview).
+  - Adaptive `< 0.5 px` curve sampling for Boolean shape operations; live-preview **Speech bubble…** editor with starburst, whisper, and caption styles and angle tail aiming.
+  - Configurable **Auto layout…** (algorithm, node/layer gaps, straight/elbow/curved/none routing, alignment, compact packing).
+  - Live-preview **Mermaid editor…** with starter snippets, sequence and class diagram support, and in-place diagram frame updates.
+  - Drag unlocked shapes through an overlying locked shape; **Remember** button on multiline paste toasts; **Input device…** (`auto`/`mouse`/`trackpad`) and opt-in `middle-drag-zoom`; **Fit on resize…** (`off`/`unchanged`/`always`).
+- **Links, cards, Browse, cache TTL, and remembered choices (`CMD-065`, `VIEWB-37`, `CMD-089`, `VIEWB-46`, `VIEWB-3`, `VIEW-19`, `VIEWB-29`, `NEW-06`, `NEW-33`, `VIEWB-35`, `SET-11`, `NEW-19`, `VIEWB-7`, `SET-79`, `SET-74`)**:
+  - Link aliases in **Link details…** and **Edit link and alias…**, `[label](url)` and `#tag`/`#[[tag]]` text links, and token-aware embed wrapping (`wrapTokenAware`) that never splits links or tags.
+  - Copy-or-move prompt when moving cards/notes whose block lives outside `Notes`; **Render block as image…** and **Paste text as Markdown image…**.
+  - **Copy selection as Roam link** (`((region))`) and pasting Excalidraw clipboard shapes into Roam blocks as region links (`paste-canvas-as`).
+  - Browse rule filter (`/regex/`, `Attr:: value`, `#tag`) and **Insert into frame…** / insert picker frame selector.
+  - Reusable **Remember my choice** on prompts (`remembered-choices`, "Ask again" toast, **Reset remembered choices**).
+  - **Drawing thumbnail anchor** option, region ref anchors + apply-to-all copies, render scale/format pickers with adaptive 3x quick look, `figure-width` setting, and `cache-retention-days` cache TTL pruning.
+- **Mind map, Writing Machine, slides, print, and occlusion (`SCR-34`, `SCR-25`, `SCR-75`, `REL-10`, `SCR-55`, `NEW-41`, `SCR-59`)**:
+  - **Mind map: fold to a level…**, `mind-map-fold-keeps-nested` setting, and **Mind map boundary style…** for `Alt+B` and `Alt+Shift+B` boundaries.
+  - **Drawing to outline…** gains Roam/Markdown heading levels, custom templates (`{{title}}`, `{{text}}`, `{{edge}}`, `{{ref}}`, `{{depth}}`), inline/nested arrow labels, cycle-safe spatial fork order, visual front `((uid))` embeds, and an options dialog.
+  - **Presenting options…** gains **Edit zoom** (`keep`/`fit`/`50–200%`) and **Fade level** (`0–100`).
+  - **Print or save as PDF…** and **Print handouts…** gain a separate **Include frame outlines & names** switch that keeps frame clipping intact.
+  - Image occlusion cards support customizable `occlusion-card-template` (`{{question}}`, `{{answer}}`, `{{label}}`, `{{tag}}`).
+- **Public API v11, pure-JS PDF writer, floating side panel, agent tools, and library updates (`API-03`, `API-23`, `API-33`, `API-48`, `API-56`, `API-77`, `SCR-12`, `API-80`, `API-95`, `SCR-43`, `CLI-22`, `CLI-34`, `CLI-45`, `NEW-03`)**:
+  - `RoamPlexus` v11 adds `exportWithGrid` on SVG/PNG exports, `scene.add`/`scene.update` z-order and `repositionCursor`/`scrollIntoView`, `geometry.commonEdge`, `scene.toClipboard`, pure zero-dependency `createPDF` & `getPagePDFDimensions`, `attachSuggester`, and `RoamPlexus.mindmap`.
+  - Side panel gains dock/undock floating mode, header drag, corner resize, viewport clamping, and persisted floating/tab state per graph.
+  - `px_export_image` gains `images: "thumbnail"` and `imagePolicy` with `imageReceipt`; `px_guide` adds `contours`, `polygons`, `joins`, and `strokes` topics (19 total); agent errors include `category`, `retryable`, `aliases`, and `px_status` exposes `errorCatalog`.
+  - **Check library updates…** compares synced libraries that have a `Source::` link and offers to update or add new shapes on demand.
+
+### Fixed
+
+- **Back-of-the-card stuck blue block selection**: `flip-draw.js`, `flip-layer.js`, and `embeds.js` no longer swallow `mouseup`/`pointerup`, so Roam always finishes block drag-selection; clicking empty panel space or pressing `Escape` while `.block-highlight-blue` is active clears the highlight cleanly without closing the flipped view or leaking `Escape` to Excalidraw.
+- **Process-flow loop arrows when folding (P13)**: folding a flow node that hides a loop arrow's source now re-anchors the loop arrow to the nearest folded ancestor instead of dropping it, and restores original arrows cleanly on unfold.
+
 ## [0.58.0] - 2026-12-12
 
 ### Added

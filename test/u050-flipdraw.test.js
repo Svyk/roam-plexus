@@ -400,16 +400,22 @@ test("clicking empty space or pressing Escape in Notes while .block-highlight-bl
   w.flip.panel().append(hl);
   const bodyEvents = [];
   const outerDowns = [];
+  const outerKeys = [];
   w.doc.body.addEventListener("mousedown", () => bodyEvents.push("mousedown"));
   w.doc.body.addEventListener("mouseup", () => bodyEvents.push("mouseup"));
   w.outer.addEventListener("mousedown", () => outerDowns.push("mousedown"));
+  w.outer.addEventListener("keydown", (e) => outerKeys.push(e.key));
 
-  // Escape lets Roam clear the highlight before closing the panel.
+  // Escape clears the highlight through body without hitting outer, closing the panel, or leaking to Excalidraw.
   const esc = fire(w.flip.panel(), "keydown", { key: "Escape" });
-  assert.equal(esc.defaultPrevented, false);
+  assert.equal(esc.defaultPrevented, true);
+  assert.deepEqual(outerKeys, []);
   assert.equal(w.flip.isFlipped(), true);
+  assert.deepEqual(outerDowns, []);
+  assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
 
-  // Clicking empty panel whitespace dispatches mousedown+mouseup on body (bypassing outer).
+  // Clicking empty panel whitespace also dispatches mousedown+mouseup on body (bypassing outer).
+  bodyEvents.length = 0;
   fire(w.flip.panel(), "mousedown");
   assert.deepEqual(outerDowns, []);
   assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);

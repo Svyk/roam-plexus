@@ -99,7 +99,7 @@ import { createHotkeyRunner, installHotkeyGuard } from "./view/hotkeys.js";
 import { installCardKeys } from "./view/cardkeys.js";
 import { createCropPopover } from "./view/crop-popover.js";
 import { collectAnchors } from "./model/cardnav.js";
-import { geometryKey, parseRegion } from "./model/region.js";
+import { geometryKey, parseRegion, serializeRegion } from "./model/region.js";
 import { createDock } from "./view/dock.js";
 import { installRoamDrop } from "./view/drop.js";
 import { dropModsOf, linkModsOf } from "./model/link-mods.js";
@@ -674,8 +674,11 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       actions.setNewDrawingHook(({ uid, editor, name }) => templates.applyDefault({ uid, editor, name }));
       const arrange = createArrangeActions({ doc, native, toaster, guardedWrite: guard.guardedWrite, beforeBulk: (app, uid, label) => scenes.beforeBulk(app, uid, label) });
       const insertIntoRoamInput = (ta, text) => {
+        if (!ta || ta.isConnected === false) return false;
         let ok = false;
-        try { ok = doc.execCommand?.("insertText", false, text) === true; } catch { ok = false; }
+        if (doc.activeElement === ta) {
+          try { ok = doc.execCommand?.("insertText", false, text) === true; } catch { ok = false; }
+        }
         if (ok) return true;
         const start = ta.selectionStart ?? ta.value.length;
         const end = ta.selectionEnd ?? start;
@@ -705,7 +708,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           if (found?.uid) return `((${found.uid}))`;
           const spec = regionSpecFor(ed.drawingUid, shape);
           if (!spec) return null;
-          const created = await host.createRegion?.(ed.drawingUid, spec);
+          const created = await host.createRegion?.(ed.drawingUid, serializeRegion(spec));
           const uid = typeof created === "string" ? created : created?.uid;
           return uid ? `((${uid}))` : null;
         },
@@ -972,7 +975,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         version: extension?.version || "development", scenes,
         getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts),
         measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts),
-        suggester: () => suggest, mindmapWriter: mmWriter,
+        suggester: () => { try { return suggest; } catch { return null; } }, mindmapWriter: mmWriter,
       });
       packParts.publicApi = publicApi;
       installReady = () => installPublicApi(publicApi, { win: flagTarget });

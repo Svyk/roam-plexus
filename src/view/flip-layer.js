@@ -395,7 +395,12 @@ export function createFlipLayer({
     const stop = (e) => e.stopPropagation?.();
     const stopKey = (e) => {
       if (MENU_KEYS.has(e.key) && doc.querySelector?.(menuSelector)) return;
-      if (e.key === "Escape" && root?.querySelector?.(".block-highlight-blue")) return;
+      if (e.key === "Escape" && root?.querySelector?.(".block-highlight-blue")) {
+        if (e.type === "keydown") clearHighlightIn(root);
+        e.preventDefault?.();
+        e.stopPropagation?.();
+        return;
+      }
       e.stopPropagation?.();
     };
     for (const type of KEY_EVENTS) on(type, type === "keydown" || type === "keyup" ? stopKey : stop);
@@ -420,7 +425,12 @@ export function createFlipLayer({
     const t = e.target;
     const entry = rootOf(t);
     if (entry) {
-      if (menuOpen() || entry.root?.querySelector?.(".block-highlight-blue")) return;
+      if (menuOpen()) return;
+      if (entry.root?.querySelector?.(".block-highlight-blue")) {
+        clearHighlightIn(entry.root);
+        swallow(e);
+        return;
+      }
       swallow(e);
       void flipBack(entry.id);
       return;

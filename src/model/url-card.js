@@ -2,7 +2,8 @@
 // deterministic colour and monogram. No network, no favicon fetch. view/embeds.js draws the card; packs/linkmarks.js
 // reuses the badge words.
 const PROTOCOLS = new Set(["https:", "http:", "ftp:", "file:", "mailto:"]);
-const MARKDOWN_RE = /^\[([^\]]*)\]\(\s*([^\s)]+)\s*\)$/;
+// Tolerates ] in titles and ) inside URLs (e.g. Wikipedia /wiki/Foo_(bar)).
+const MARKDOWN_RE = /^\[(.*)\]\(\s*(\S+)\s*\)$/;
 const PATH_MAX = 48;
 
 const decode = (text) => { try { return decodeURIComponent(text); } catch { return text; } };
@@ -31,11 +32,11 @@ function titleFrom(segments, domain, url) {
 }
 
 // "https://www.example.com/a/b-c.html" or "[Title](url)" -> { url, protocol, host, domain, path, title, badge, secure, hue, monogram }, or null.
-export function urlCard(input) {
+export function urlCard(input, { title: explicitTitle = "" } = {}) {
   const src = String(input ?? "").trim();
   if (!src) return null;
   const md = MARKDOWN_RE.exec(src);
-  const given = md ? md[1].trim() : "";
+  const given = String(explicitTitle ?? "").trim() || (md ? md[1].trim() : "");
   const raw = md ? md[2] : src;
   if (/\s/.test(raw)) return null;
   let u;

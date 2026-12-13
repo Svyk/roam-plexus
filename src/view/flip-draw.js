@@ -234,8 +234,14 @@ export function createDrawingFlip({
       on(type, type === "keydown" || type === "keyup"
         ? (e) => {
           if (MENU_KEYS.has(e.key) && menuOpen()) return;
-          // Roam leaves the block (or clears block highlight) on its own Escape listener above the panel; it must reach it.
-          if (e.key === "Escape" && (isText(e.target) || hasHighlight())) return;
+          if (e.key === "Escape" && hasHighlight() && !isText(e.target)) {
+            if (e.type === "keydown") clearBlockHighlight();
+            e.preventDefault?.();
+            e.stopPropagation();
+            return;
+          }
+          // Roam leaves the block on its own Escape listener above the panel; it must reach it.
+          if (e.key === "Escape" && isText(e.target)) return;
           e.stopPropagation();
         }
         : stop);
@@ -262,8 +268,14 @@ export function createDrawingFlip({
       const inUi = within(panel, t) || within(toggle, t);
       const inMenu = !!t?.closest?.(`${ROAM_MENU_SELECTOR}, .bp3-portal`);
       if (e.key === "Escape") {
-        // While a block is being edited or drag-highlighted, Roam's own Escape comes first; the next one flips back.
-        if (isText(t) || inMenu || menuOpen() || hasHighlight()) return;
+        // While a block is being edited, Roam's own Escape comes first; while drag-highlighted, clear it without leaking to Excalidraw.
+        if (isText(t) || inMenu || menuOpen()) return;
+        if (hasHighlight()) {
+          clearBlockHighlight();
+          e.preventDefault?.();
+          e.stopPropagation?.();
+          return;
+        }
         e.preventDefault?.();
         e.stopPropagation?.();
         void close();

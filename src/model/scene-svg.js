@@ -22,7 +22,19 @@ const FONT_FAMILIES = Object.freeze({
   8: "'Comic Shanns', cursive, sans-serif",
 });
 
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const XML_INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const esc = (s) => String(s ?? "").replace(XML_INVALID, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+function ptExtents(pts) {
+  let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
+  for (const p of pts) {
+    if (p[0] < minX) minX = p[0];
+    if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1];
+    if (p[1] > maxY) maxY = p[1];
+  }
+  return { minX, maxX, minY, maxY };
+}
 
 function attrs(map) {
   let out = "";
@@ -248,12 +260,14 @@ export function renderSceneSvg(elements, appState = {}, opts = {}) {
   if (Array.isArray(opts.poly) && opts.poly.length >= 3) {
     const poly = opts.poly.filter((p) => Array.isArray(p) && finite(p[0]) && finite(p[1]));
     if (poly.length < 3) return nothing;
-    view = grow([Math.min(...poly.map((p) => p[0])), Math.min(...poly.map((p) => p[1])), Math.max(...poly.map((p) => p[0])), Math.max(...poly.map((p) => p[1]))], pad);
+    const ext = ptExtents(poly);
+    view = grow([ext.minX, ext.minY, ext.maxX, ext.maxY], pad);
     clip = { id: "clip-poly", shape: `<polygon points="${poly.map((p) => `${n2(p[0])},${n2(p[1])}`).join(" ")}"/>` };
   } else if (opts.frame !== undefined && opts.frame !== null) {
     const frame = pool.find((el) => el.id === opts.frame && isFrame(el));
     if (!frame) return nothing;
-    const fr = [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height];
+    const fx = num(frame.x); const fy = num(frame.y); const fw = num(frame.width); const fh = num(frame.height);
+    const fr = [fx, fy, fx + fw, fy + fh];
     if (opts.clipFrame) {
       view = grow(fr, margin);
       clip = { id: "clip-view", shape: `<rect${attrs({ x: fr[0], y: fr[1], width: fr[2] - fr[0], height: fr[3] - fr[1] })}/>` };
@@ -357,9 +371,8 @@ export function renderSceneSvg(elements, appState = {}, opts = {}) {
       case "arrow": {
         const pts = absPoints(el).filter((p) => finite(p[0]) && finite(p[1]));
         if (pts.length < 2) return "";
-        const xs = pts.map((p) => p[0]);
-        const ys = pts.map((p) => p[1]);
-        transform = rotAttr(angle, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
+        const ext = ptExtents(pts);
+        transform = rotAttr(angle, (ext.minX + ext.maxX) / 2, (ext.minY + ext.maxY) / 2);
         const first = pts[0];
         const last = pts[pts.length - 1];
         const closed = el.type === "line" && pts.length >= 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 1;
@@ -386,10 +399,9 @@ export function renderSceneSvg(elements, appState = {}, opts = {}) {
         const pts = absPoints(el).filter((p) => finite(p[0]) && finite(p[1]));
         if (!pts.length) return "";
         const fill = stroke === "none" ? col("#1e1e1e") : stroke;
-        const xs = pts.map((p) => p[0]);
-        const ys = pts.map((p) => p[1]);
-        transform = rotAttr(angle, (Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2);
-        const spread = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+        const ext = ptExtents(pts);
+        transform = rotAttr(angle, (ext.minX + ext.maxX) / 2, (ext.minY + ext.maxY) / 2);
+        const spread = Math.max(ext.maxX - ext.minX, ext.maxY - ext.minY);
         body = pts.length === 1 || spread < 0.01
           ? `<circle${attrs({ cx: pts[0][0], cy: pts[0][1], r: sw * 0.8, fill })}/>`
           : `<path${attrs({ d: freedrawOutline(el, pts), fill })}/>`;

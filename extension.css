@@ -6185,6 +6185,56 @@ body.bt-theme-dark .plexus-portal.plexus-lib-import,
   opacity: 0.75;
   overflow-wrap: anywhere;
 }
+/* pack: lines */
+/* Angle handles on a selected pie wedge or ellipse arc (FORK-25). The layer ignores the pointer; only the handles take it. */
+.plexus-portal.plexus-arc-handles {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  pointer-events: none;
+}
+.plexus-arc-handles .plexus-arc-handle {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid #4c6ef5;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.plexus-arc-handles .plexus-arc-handle-end { border-color: #e8590c; }
+.plexus-arc-handles .plexus-arc-handle:active { cursor: grabbing; }
+.plexus-arc-handles .plexus-arc-preview {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.plexus-arc-handles .plexus-arc-preview polyline {
+  fill: rgba(76, 110, 245, 0.08);
+  stroke: #4c6ef5;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+/* Live recognition badge while an Auto shape stroke is drawn (FORK-21). */
+.plexus-portal.plexus-sketch-preview {
+  position: fixed;
+  z-index: 100001;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(30, 30, 30, 0.78);
+  color: #fff;
+  font: 12px/1.5 system-ui, sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
+}
 /* pack: linkmarks */
 /* Link marks: a small button per linked shape, outside its top-left corner. Colours come from the --plexus variables. */
 .plexus-portal.plexus-linkmarks {
@@ -6244,6 +6294,18 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
 @media (prefers-reduced-motion: reduce) {
   .plexus-portal.plexus-linkmarks .plexus-linkmark { transition: none; }
 }
+
+/* Link card for a web address embedded on the canvas (src/view/embeds.js). */
+.plexus-portal.plexus-embed--url .plexus-urlcard { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 2px; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-mono { flex: none; display: inline-flex; line-height: 0; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-text { flex: 1 1 auto; min-width: 0; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-line { font-size: 12px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-badge { display: inline-block; margin-top: 2px; padding: 0 5px; border-radius: 3px; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid currentColor; opacity: 0.7; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-badge--secure { color: var(--plexus-ok, #2b8a3e); opacity: 1; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-actions { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.plexus-portal.plexus-embed--url .plexus-urlcard-copy,
+.plexus-portal.plexus-embed--url .plexus-urlcard-open { padding: 2px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--plexus-border, #ced4da); border-radius: 4px; background: var(--plexus-bg, #fff); color: inherit; }
 /* pack: mdimage */
 /* Markdown image tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
 .plexus-sp-pane.plexus-mdp:not(.plexus-sp-pane--off):not([hidden]) {
@@ -6375,6 +6437,75 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
 body.bt-theme-dark .plexus-mdp-input { color-scheme: dark; }
 @media (prefers-reduced-motion: no-preference) {
   .plexus-mdp-btn { transition: border-color 100ms ease; }
+}
+/* pack: mermaid */
+/* Live preview dialog (Mermaid editor, FORK-50; Speech bubble, SCR-131): fields on the left, preview on the right. */
+.plexus-portal.plexus-live-dialog {
+  position: fixed;
+  top: 8vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(860px, calc(100vw - 32px));
+  max-height: 84vh;
+  padding: 12px;
+  border: 1px solid var(--plexus-border, #ced4da);
+  border-radius: 8px;
+  background: var(--plexus-bg, #fff);
+  color: var(--plexus-fg, #1e1e1e);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  font: 13px/1.4 system-ui, sans-serif;
+}
+.plexus-live-dialog .plexus-live-title { font-weight: 600; }
+.plexus-live-dialog .plexus-live-body {
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.plexus-live-dialog .plexus-live-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow-y: auto;
+}
+.plexus-live-dialog .plexus-live-grow { flex: 1 1 auto; }
+.plexus-live-dialog .plexus-live-grow textarea { flex: 1 1 auto; min-height: 160px; resize: vertical; }
+.plexus-live-dialog .plexus-live-code {
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+.plexus-live-dialog .plexus-live-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 50%;
+  min-width: 0;
+}
+.plexus-live-dialog .plexus-live-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 240px;
+  border: 1px dashed var(--plexus-border, #ced4da);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+.plexus-live-dialog .plexus-live-canvas svg { max-width: 100%; max-height: 100%; }
+.plexus-live-dialog .plexus-live-empty { opacity: 0.5; }
+.plexus-live-dialog .plexus-live-status { min-height: 1.4em; font-size: 12px; opacity: 0.75; }
+.plexus-live-dialog .plexus-live-status.plexus-live-error { color: #c92a2a; opacity: 1; }
+.plexus-live-dialog .plexus-live-primary { font-weight: 600; }
+:root.bp3-dark .plexus-portal.plexus-live-dialog { border-color: #495057; background: #252a31; color: #e9ecef; }
+@media (max-width: 640px) {
+  .plexus-live-dialog .plexus-live-body { flex-direction: column; }
 }
 /* pack: mindmap */
 /* Mind map extras: the input box (src/view/mm-dock.js) and the guide line of an Alt+drag link (src/view/mindmap.js). */
@@ -7227,6 +7358,43 @@ body.bt-theme-dark .plexus-shortcuts .plexus-sc-conflict {
 .plexus-settings .plexus-settings-keys-head .plexus-settings-section {
   cursor: default;
 }
+/* pack: sidepanel */
+/* Floating (undocked) side panel: a window of its own, moved by its title bar and sized by its corner (API-77). */
+.plexus-portal.plexus-sp.plexus-sp--floating,
+body[data-plexus-fs-room] > .plexus-portal.plexus-sp.plexus-sp--floating {
+  right: auto !important;
+  bottom: auto !important;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+.plexus-sp--floating .plexus-sp-head {
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.plexus-sp--floating .plexus-sp-grip,
+.plexus-sp--floating .plexus-sp-collapse,
+.plexus-sp--floating .plexus-sp-strip { display: none; }
+.plexus-sp-float--off { display: none; }
+.plexus-sp-float { font-size: 14px; }
+.plexus-sp-float[aria-pressed="true"] { color: var(--plexus-accent); }
+
+.plexus-sp-resize { display: none; }
+.plexus-sp--floating .plexus-sp-resize {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--plexus-border) 50%, var(--plexus-border) 60%, transparent 60%, transparent 72%, var(--plexus-border) 72%, var(--plexus-border) 82%, transparent 82%);
+}
+
+.plexus-sp-tab-icon { margin-right: 4px; }
 /* pack: slides */
 /* == pack:slides == */
 /* Slide sorter, timer bar, step reveal. Motion is at most 120 ms and off under prefers-reduced-motion. */
