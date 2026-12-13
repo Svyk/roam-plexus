@@ -33,7 +33,8 @@ const POPUP_HOST_SELECTOR = ".bp3-portal";
 const MENU_KEYS = new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
 const KEY_EVENTS = ["keydown", "keyup", "keypress", "input", "paste", "copy", "cut"];
 const POINTER_ALWAYS = ["pointerdown", "mousedown", "dblclick", "wheel"];
-const POINTER_GATED = ["pointerup", "mouseup", "click"];
+// Never gate mouseup: Roam ends block drag-selection (.block-highlight-blue) on a window/document mouseup listener.
+const POINTER_GATED = ["pointerup", "click"];
 
 // The overlay of the editor that is open now; the embed commands use it to measure a card. Null when none is mounted.
 let activeOverlay = null;
