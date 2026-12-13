@@ -129378,15 +129378,18 @@ function createPdfRenderer({ loadPdfjs = defaultLoadPdfjs } = {}) {
       throw fail2("PDF_OPEN_FAILED", `Could not open that PDF: ${error?.message ?? error}`);
     }
   };
-  async function inspect(bytes) {
+  async function inspect(bytes, { pages: wantPages = true, maxPages = PDF_MAX_PAGES } = {}) {
     const doc = await open(bytes);
     try {
       const pages = [];
-      for (let n = 1; n <= doc.numPages; n += 1) {
-        const page = await doc.getPage(n);
-        const vp = page.getViewport({ scale: 1 });
-        pages.push({ page: n, width: Math.round(vp.width), height: Math.round(vp.height) });
-        page.cleanup?.();
+      if (wantPages !== false) {
+        const cap = Math.min(doc.numPages, Math.max(0, Math.floor(Number(maxPages) || 0)));
+        for (let n = 1; n <= cap; n += 1) {
+          const page = await doc.getPage(n);
+          const vp = page.getViewport({ scale: 1 });
+          pages.push({ page: n, width: Math.round(vp.width), height: Math.round(vp.height) });
+          page.cleanup?.();
+        }
       }
       return { numPages: doc.numPages, pages };
     } finally {
@@ -129430,16 +129433,20 @@ function createPdfRenderer({ loadPdfjs = defaultLoadPdfjs } = {}) {
           if (canvas.width !== w) canvas.width = w;
           if (canvas.height !== h) canvas.height = h;
           const ctx = canvas.getContext("2d");
+          if (!ctx) throw fail2("RENDER_FAILED", "Could not get a 2D canvas context to draw the PDF page");
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(0, 0, w, h);
           await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const dataURL = canvas.toDataURL(format, quality);
+          canvas.width = 0;
+          canvas.height = 0;
           rendered.push({
             page: n,
             width: Math.round(vp.width / effectiveScale),
             height: Math.round(vp.height / effectiveScale),
             pixelWidth: w,
             pixelHeight: h,
-            dataURL: canvas.toDataURL(format, quality),
+            dataURL,
             mimeType: format
           });
         } finally {
@@ -129587,7 +129594,7 @@ function createCompanion({
       throw fail(PDF_CODES.has(error?.code) ? error.code : "RENDER_FAILED", error?.message ?? error);
     }
   };
-  const inspectPdf = (bytes) => pdfCall("inspect", bytes);
+  const inspectPdf = (bytes, options) => pdfCall("inspect", bytes, options);
   const renderPdfPages = (bytes, options = {}) => pdfCall("renderPages", bytes, { ...options ?? {} });
   const preambleApi = Object.freeze({
     info: () => {

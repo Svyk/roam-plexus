@@ -75,8 +75,12 @@ export function createDateBadgesLayer({
     doc.body.append(root);
     rootKey = ""; stageKey = ""; svgKey = ""; lastZoom = NaN; dark = null; coverHidden = false;
     try { unsubscribe = native.subscribeViewport(app, schedule); } catch (error) { warn("subscribe failed", error); }
+    const isEditable = (node) => {
+      const tag = String(node?.tagName ?? "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node?.isContentEditable === true;
+    };
     onKey = (e) => {
-      if (e?.key !== "Escape") return;
+      if (e?.key !== "Escape" || e.defaultPrevented || isEditable(e.target)) return;
       close();
     };
     doc.addEventListener("keydown", onKey);

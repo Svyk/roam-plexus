@@ -74,7 +74,8 @@ export function parseDateValue(raw, now = new Date()) {
   if (typeof raw === "number") return Number.isFinite(raw) ? fromInstant(raw, now) : null;
   const text = String(raw).trim();
   if (!text) return null;
-  if (/^\d{11,}$/.test(text)) return fromInstant(Number(text), now);
+  // 13-digit epoch ms (2001–2286): matches stringified :edit/time without misreading 10–11 digit phone numbers as 1970.
+  if (/^\d{13}$/.test(text)) return fromInstant(Number(text), now);
   const direct = parseDateInput(text, now);
   if (direct?.due) return fromYmd(direct.due.year, direct.due.month, direct.due.day, now);
   for (const m of text.matchAll(PAGE_REF_RE)) {
@@ -310,7 +311,8 @@ export function computeDateBadges({ regions = [], elements = [], appState = {}, 
       let got = null;
       try { got = regionBBox(region, live, appState, index); } catch { got = null; }
       if (!got?.bbox) continue;
-      const target = regionTarget(entry);
+      let target;
+      try { target = regionTarget(entry); } catch { continue; }
       let found;
       try { found = reader.dateOf(target, entry.uid, attr, now); } catch { found = { parsed: null, done: false }; }
       regionBoxes.push({ key: keyOf(target), bbox: got.bbox });

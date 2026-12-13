@@ -1,6 +1,6 @@
 # Plexus roadmap: P7 onward
 
-Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise. Status updated 2026-12-13 at 0.59.0: the plan below is history, all O1–O11 and B1–B11 items (except dropped B7) have shipped, and 49 of the 54 remaining parity partials plus the P13 loop-arrow fold fix shipped in 0.59.0.
+Forward plan after P6. Companion to [`roadmap.md`](roadmap.md) (phase ledger and loop) and [`spec-plexus.md`](spec-plexus.md). Written 2026-09-29 against `main` at `95c2f6d` (0.6.1). Line numbers cite that commit unless marked otherwise. Status updated 2026-12-13 at 0.60.0: all O1–O11 and B1–B11 items (except dropped B7), 49 of 54 parity partials + P13 loop-arrow fix (0.59.0), and the 4 safe/newly-viable Bucket 4 items (`GRAPH-9` read-only date badges, `EXP-7` native table-to-chart builder, `GRAPH-4` on-demand canvas graph analysis, and `EXP-8` PDF-to-canvas in Plexus Extras 0.3.0) have shipped.
 
 ## Next (after 0.50.0)
 
@@ -990,12 +990,12 @@ Opus column: shown only where the Opus judge differed from Fable's verdict.
 |---|---|---|---|
 | AUTH-19 | Image paste helpers (URL to image, downscale) | Downscaling discards originals, and evidence photos must stay unaltered; URL fetches hit CORS; HEIC needs a dependency | |
 | EMB-10 | LaTeX on the canvas | Spec §1 non-goal; overlay-only, never reaches exports | |
-| GRAPH-4 | Shortest path, hub badges, clustering | Compass already offers paths; overlay cost for no QA outcome | park |
-| GRAPH-9 | Bulk attribute brush and date-delta labels | Bulk graph mutation that could flatten harcs and touch attributes other extensions own | |
+| GRAPH-4 | Shortest path, hub badges, clustering | Shipped on demand (read-only, zero idle cost) in 0.60.0 (`graphanalysis` pack) | park |
+| GRAPH-9 | Bulk attribute brush and date-delta labels | Bulk graph mutation stays rejected; safe read-only date-delta & overdue badges shipped in 0.60.0 (`datebadges` pack) | |
 | CMP-12 | Compass expanded two-level view | Query fan-out per node for unwanted density | park |
 | PRES-10 | Narrated walkthrough per slide | Storage growth, encrypted upload behavior, permission prompts; no use | |
-| EXP-7 | Chart from a pasted table | Dedicated analysis tools do real charts; synthetic paste needs activation and the dialog may be absent | |
-| EXP-8 | PDF pages into the canvas | Spec §1 non-goal; pdf.js breaks zero-deps; the `{{pdf}}` iframe is cross-origin. Page image plus Image region stands | |
+| EXP-7 | Chart from a pasted table | Shipped natively in 0.35.0 and expanded in 0.60.0 (8 chart types, Markdown pipe tables, clipboard prefill, Chart from selection, dark theme, zero Excalidraw paste dialog) | |
+| EXP-8 | PDF pages into the canvas | Stays out of zero-dep core; shipped cleanly inside optional Plexus Extras 0.3.0 in 0.60.0 (`pdfjs-dist` 4.10.38, Apache-2.0) | |
 | API-4 | Script engine on Roam blocks, command links | Arbitrary code, consent prompts, lifecycle leaks. Fable: Claude through API-3 is the script engine. Opus: roam/js and SmartBlocks already exist | |
 | REV-3 | Stamps, reactions, dot voting | Undocumented reaction API; voting needs multiple users and presence | |
 | OUT-1 | AI features in core | Provider keys in a public extension, metered billing, privacy; enable from outside through API-3 | |

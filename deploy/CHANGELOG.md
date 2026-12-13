@@ -4,6 +4,15 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-13
+
+### Added
+
+- **Read-only date-delta & overdue badges (`GRAPH-9` safe half)**: new **Date badges…**, **Hide date badges**, and **Overdue summary** commands (`datebadges` pack, strictly read-only, zero graph/scene writes, zero idle cost). Reads `Due::` (with read-only `BT_attrDue` fallback), any discovered date attribute, or `Edited` (`:edit/time`) across both regions and linked/embedded canvas cards, rendering viewport-synced outlines and high-contrast pills (`3d overdue`, `Today`, `in 4d`, `Done`, or age `14d ago`) with a bottom-right legend, refresh button, click-to-zoom, and Escape/× dismissal. Completed items (`{{[[DONE]]}}` or finished `Status::`) never read as overdue.
+- **Native table-to-chart builder (`EXP-7` upgraded)**: **Chart from table…** now parses Markdown pipe tables (in addition to TSV/CSV/semicolon), auto-prefills tabular clipboard data, adapts automatically to dark canvases, and adds five native chart types — **Stacked bars**, **Horizontal bars**, **Pie**, **Donut**, and **Scatter** — alongside Bars, Lines, and Radar, with optional value labels and high-to-low / low-to-high sorting. New **Chart from selection…** extracts a selected grid of boxes or text into a chart beside the selection in one undo step, and `tableTextFromBlock` reads Roam `{{[[table]]}}` outlines.
+- **On-demand read-only canvas graph analysis (`GRAPH-4`)**: new **Shortest path between selected**, **Trace connected flow…** (downstream / upstream / both with hop pills), **Analyse canvas hubs & degree** (with Brandes betweenness centrality capped cleanly at 300 shapes), **Show connected components**, **Find arrow cycles** (iterative Tarjan SCC), and **Clear graph analysis** (`graphanalysis` pack). Renders a viewport-synced dim veil, coloured outlines/edge strokes, badges, and a legend with "Select matching" and Escape/× dismissal — zero scene/graph writes and zero idle listeners.
+- **PDF-to-canvas inside Plexus Extras (`EXP-8`, `CMD-069`, `CMD-070`)**: new **Insert PDF pages…** command (`extras` pack) paired with **Plexus Extras 0.3.0** (bundling Apache-2.0 `pdfjs-dist` 4.10.38 self-contained with in-memory worker; core `extension.js` stays 100% zero-dependency). Picks a local PDF (up to 50 MB), lets you pick page ranges (up to 30 pages), sharpness (`1.5x`/`2x`/`3x`), layout (`Column`/`Row`/`Grid`), optional named frames per page, and optional lock for markup, inserting all pages in one undo step.
+
 ## [0.59.0] - 2026-12-13
 
 ### Added

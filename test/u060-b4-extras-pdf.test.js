@@ -377,7 +377,7 @@ test("pdf-pages: a person inserts three pages in frames, locked, uploaded, in on
   assert.deepEqual(images.map((i) => i.fileId), t.log.added.map((f) => f.id));
   assert.equal(images[0].customData.firebaseUrl, "https://firebasestorage.googleapis.com/Slides-p2.png");
   assert.deepEqual(images[1].customData.plexusPdf, { page: 3, totalPages: 9, sourceName: "Slides" });
-  assert.deepEqual(t.log.toasts, ["Inserted 3 PDF pages"]);
+  assert.deepEqual(t.log.toasts, ["Rendering 3 PDF pages…", "Inserted 3 PDF pages"]);
 });
 
 test("pdf-pages: the options default to the whole of a short PDF, and a bad page list writes nothing", async () => {
@@ -430,4 +430,44 @@ test("pdf-pages scripted: bytes or a data URL and the options in one answer; a c
   assert.match(r3.error, /Page 0/);
   const noAnswer = fakeEnv({ scripted: true, answers: [] });
   assert.equal((await pdfRow(noAnswer).run()).code, "BAD_INPUT");
+});
+
+test("pdf-pages aborts without uploading or inserting when the drawing closes during rendering", async () => {
+  let open = true;
+  const extras = fakePdfExtras({ numPages: 2 });
+  const origRender = extras.renderPdfPages;
+  extras.renderPdfPages = async (...args) => {
+    const res = await origRender(...args);
+    open = false;
+    return res;
+  };
+  const t = fakeEnv({ extras, answers: [{ pages: "1-2" }], upload: async () => ({ url: "https://roam/p.png" }) });
+  const baseEditor = t.env.editor;
+  t.env.editor = () => (open ? baseEditor() : null);
+  await pdfRow(t).run();
+  assert.equal(t.log.uploads.length, 0, "no orphaned uploads after closing drawing");
+  assert.equal(t.log.added.length, 0);
+  assert.equal(t.log.inserts.length, 0);
+  assert.ok(t.log.toasts.includes("Open a drawing full-screen first"));
+});
+
+test("createPdfRenderer inspect skips getPage when pages:false and caps default inspect at PDF_MAX_PAGES", async () => {
+  let pageCalls = 0;
+  const fakePdfjs = {
+    getDocument: () => ({
+      promise: Promise.resolve({
+        numPages: 500,
+        getPage: async () => { pageCalls += 1; return { getViewport: () => ({ width: 612, height: 792 }), cleanup() {} }; },
+        destroy: async () => {},
+      }),
+    }),
+  };
+  const r = createPdfRenderer({ loadPdfjs: async () => fakePdfjs });
+  const fast = await r.inspect(new Uint8Array([1]), { pages: false });
+  assert.deepEqual(fast, { numPages: 500, pages: [] });
+  assert.equal(pageCalls, 0);
+  const capped = await r.inspect(new Uint8Array([1]));
+  assert.equal(capped.numPages, 500);
+  assert.equal(capped.pages.length, 30);
+  assert.equal(pageCalls, 30);
 });

@@ -1,6 +1,6 @@
 # Obsidian Excalidraw parity ledger
 
-This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-13. Statuses were re-read after the 0.59.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
+This ledger lists every behaviour row from the 2026-12 parity inventories and says whether Plexus has it. It is dated 2026-12-13. Statuses were re-read after the 0.60.0 work. Upstream is AGPL, so only its behaviour was recorded here, never its code or text.
 
 Status values: Had (done before the 2026-12 port), Shipped (a command pack, agent tool or gesture now in the repo), Partial, Not yet (could be built), Left out (will not be built).
 
@@ -8,7 +8,7 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 
 | Inventory | Rows | Had | Shipped | Partial | Not yet | Left out |
 |---|---|---|---|---|---|---|
-| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 68 | 0 | 0 | 59 |
+| Commands, hotkeys, buttons and menus (CMD) | 144 | 17 | 70 | 0 | 0 | 57 |
 | Settings (SET) | 104 | 13 | 40 | 1 | 0 | 50 |
 | View interactions (VIEW) | 47 | 14 | 27 | 1 | 0 | 5 |
 | View interactions, rest (VIEWB) | 67 | 14 | 34 | 1 | 0 | 18 |
@@ -17,7 +17,7 @@ Status values: Had (done before the 2026-12 port), Shipped (a command pack, agen
 | New since 2.28 (NEW, REL) | 77 | 8 | 44 | 0 | 0 | 25 |
 | Excalidraw fork canvas features (FORK) | 78 | 5 | 41 | 1 | 0 | 31 |
 | Flip the card, added in 0.50.0 and 0.51.0 (FLIP) | 17 | 0 | 17 | 0 | 0 | 0 |
-| Total | 850 | 98 | 479 | 5 | 0 | 268 |
+| Total | 850 | 98 | 481 | 5 | 0 | 266 |
 
 The Plexus catalog inventory (00) is context for the Had rows and has no rows of its own.
 
@@ -93,8 +93,8 @@ The Plexus catalog inventory (00) is context for the Had rows and has no rows of
 | CMD-066 | Insert image or drawing | Had | AUTH-14 |
 | CMD-067 | Insert image dialog: Shift+Enter inserts at full size | Shipped | Images: insert picker (0.26.0) fits to 480x360 on Enter and uses pixel size or drawing bounds on Shift+Enter |
 | CMD-068 | Insert markdown file | Had | "Embed page or block…" |
-| CMD-069 | Insert PDF with page-range modal | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
-| CMD-070 | PDF modal options (frame/border, group, lock, layout, scale) | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
+| CMD-069 | Insert PDF with page-range modal | Shipped | 0.60.0: Extras "Insert PDF pages…" opens a local PDF picker and page-range form via Plexus Extras 0.3.0 (core stays zero-dep) |
+| CMD-070 | PDF modal options (frame/border, group, lock, layout, scale) | Shipped | 0.60.0: Extras "Insert PDF pages…" supports Column/Row/Grid layout, 1.5x/2x/3x scale, optional named frames, and lock for markup |
 | CMD-071 | Insert last active PDF page | Left out | PDF machinery outside a Roam extension; Roam has its own PDF annotator |
 | CMD-072 | Import SVG as grouped elements | Shipped | Import: "Import SVG…", "Import SVG file…" |
 | CMD-073 | Convert image SVG to editable elements | Shipped | Import: "Image to shapes" |
@@ -946,6 +946,8 @@ Commands and tools with no inventory row. These are Roam-side improvements.
 - "Link to object…" links the selected shape to the shape you click, through a region.
 - Drawing marks in the Roam outline (0.50.0): a mark next to a block that a drawing references; setting "Show drawing marks in the outline".
 - Page search in Plexus dialogs; mind map fit leaves room for the toolbars; the sidebar the full-screen button opened closes on leaving full screen.
+
+- 0.60.0 additions beyond parity: read-only date-delta & overdue badges (`Date badges…`, `Hide date badges`, `Overdue summary`), 8-type native table-to-chart builder + `Chart from selection…`, on-demand read-only canvas graph analysis (`Shortest path between selected`, `Trace connected flow…`, `Analyse canvas hubs & degree`, `Show connected components`, `Find arrow cycles`), and `Insert PDF pages…` via Plexus Extras 0.3.0.
 
 ## Per-drawing options (Roam attributes)
 

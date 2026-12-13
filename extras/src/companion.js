@@ -96,7 +96,7 @@ export function createCompanion({
     }
   };
   // { numPages, pages: [{ page, width, height }] } in PDF points.
-  const inspectPdf = (bytes) => pdfCall("inspect", bytes);
+  const inspectPdf = (bytes, options) => pdfCall("inspect", bytes, options);
   // { numPages, rendered: [{ page, width, height, pixelWidth, pixelHeight, dataURL, mimeType }] }.
   const renderPdfPages = (bytes, options = {}) => pdfCall("renderPages", bytes, { ...(options ?? {}) });
 

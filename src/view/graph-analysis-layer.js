@@ -294,8 +294,13 @@ export function createGraphAnalysisLayer({
     try { unsubscribe = native.subscribeViewport(app, schedule); } catch (error) { warn("graph analysis subscribe failed", error); }
   }
 
+  const isEditable = (node) => {
+    const tag = String(node?.tagName ?? "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node?.isContentEditable === true;
+  };
+
   function onKey(e) {
-    if (e?.key !== "Escape") return;
+    if (e?.key !== "Escape" || e.defaultPrevented || isEditable(e.target)) return;
     close();
   }
 

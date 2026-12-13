@@ -1,4 +1,4 @@
-/* Plexus v0.59.0 | MIT | generated; edit src/ */
+/* Plexus v0.60.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -87737,7 +87737,7 @@ function parseDateValue(raw, now = /* @__PURE__ */ new Date()) {
   if (typeof raw === "number") return Number.isFinite(raw) ? fromInstant(raw, now) : null;
   const text2 = String(raw).trim();
   if (!text2) return null;
-  if (/^\d{11,}$/.test(text2)) return fromInstant(Number(text2), now);
+  if (/^\d{13}$/.test(text2)) return fromInstant(Number(text2), now);
   const direct = parseDateInput(text2, now);
   if (direct?.due) return fromYmd(direct.due.year, direct.due.month, direct.due.day, now);
   for (const m of text2.matchAll(PAGE_REF_RE2)) {
@@ -87951,7 +87951,12 @@ function computeDateBadges({ regions = [], elements = [], appState = {}, options
         got = null;
       }
       if (!got?.bbox) continue;
-      const target = regionTarget(entry);
+      let target;
+      try {
+        target = regionTarget(entry);
+      } catch {
+        continue;
+      }
       let found;
       try {
         found = reader.dateOf(target, entry.uid, attr2, now);
@@ -88099,8 +88104,12 @@ function createDateBadgesLayer({
     } catch (error) {
       warn16("subscribe failed", error);
     }
+    const isEditable3 = (node) => {
+      const tag = String(node?.tagName ?? "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node?.isContentEditable === true;
+    };
     onKey = (e) => {
-      if (e?.key !== "Escape") return;
+      if (e?.key !== "Escape" || e.defaultPrevented || isEditable3(e.target)) return;
       close2();
     };
     doc.addEventListener("keydown", onKey);
@@ -90105,7 +90114,7 @@ function commands25(env, deps = {}) {
     const sourceName = fileName3.replace(/\.pdf$/i, "");
     let info = null;
     try {
-      info = await extras.inspectPdf(bytes);
+      info = await extras.inspectPdf(bytes, { pages: false });
     } catch (error) {
       return bad(pdfError(error));
     }
@@ -90135,6 +90144,11 @@ function commands25(env, deps = {}) {
     const frame2 = values.frame === true || values.frame === "true";
     const lock = values.lock === true || values.lock === "true";
     if (!scripted) last5.set("pdf", { scale, layout: layout2, frame: frame2, lock });
+    const stillOpen = () => {
+      const cur = env.editor?.();
+      return !!cur && cur.app === editor.app;
+    };
+    if (!scripted && parsed.pages.length > 1) env.toast(`Rendering ${parsed.pages.length} PDF pages…`);
     let out = null;
     try {
       out = await extras.renderPdfPages(bytes, { pages: parsed.pages.join(","), scale });
@@ -90143,12 +90157,13 @@ function commands25(env, deps = {}) {
     }
     const rendered = (out?.rendered ?? []).filter((r) => typeof r?.dataURL === "string" && r.dataURL.startsWith("data:image/"));
     if (!rendered.length) return bad("Could not draw those pages");
+    if (!stillOpen()) return bad("Open a drawing full-screen first");
     const name = (sourceName || "pdf").replace(/[^\w.-]+/g, "-").slice(0, 40) || "pdf";
     const urls = [];
     for (const page of rendered) urls.push(await uploadPage(page, name));
     const created = Date.now();
     const files = rendered.map((page) => ({ id: env.newId(), dataURL: page.dataURL, mimeType: page.mimeType || "image/png", created }));
-    if (env.editor?.() && env.editor().app !== editor.app) return bad("Open a drawing full-screen first");
+    if (!stillOpen()) return bad("Open a drawing full-screen first");
     if (!env.addFiles(editor, files)) return bad("Could not add the page images");
     const built = pdfPageElements({
       rendered,
@@ -96919,8 +96934,12 @@ function createGraphAnalysisLayer({
       warn16("graph analysis subscribe failed", error);
     }
   }
+  const isEditable3 = (node) => {
+    const tag = String(node?.tagName ?? "").toUpperCase();
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node?.isContentEditable === true;
+  };
   function onKey(e) {
-    if (e?.key !== "Escape") return;
+    if (e?.key !== "Escape" || e.defaultPrevented || isEditable3(e.target)) return;
     close2();
   }
   function show(spec = {}) {

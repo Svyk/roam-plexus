@@ -383,7 +383,7 @@ export function commands(env, deps = {}) {
     const sourceName = fileName.replace(/\.pdf$/i, "");
 
     let info = null;
-    try { info = await extras.inspectPdf(bytes); } catch (error) { return bad(pdfError(error)); }
+    try { info = await extras.inspectPdf(bytes, { pages: false }); } catch (error) { return bad(pdfError(error)); }
     const numPages = Number(info?.numPages) || 0;
     if (numPages < 1) return bad("That PDF has no pages");
 
@@ -412,18 +412,25 @@ export function commands(env, deps = {}) {
     const lock = values.lock === true || values.lock === "true";
     if (!scripted) last.set("pdf", { scale, layout, frame, lock });
 
+    const stillOpen = () => {
+      const cur = env.editor?.();
+      return !!cur && cur.app === editor.app;
+    };
+    if (!scripted && parsed.pages.length > 1) env.toast(`Rendering ${parsed.pages.length} PDF pages…`);
     let out = null;
     try { out = await extras.renderPdfPages(bytes, { pages: parsed.pages.join(","), scale }); } catch (error) { return bad(pdfError(error)); }
     const rendered = (out?.rendered ?? []).filter((r) => typeof r?.dataURL === "string" && r.dataURL.startsWith("data:image/"));
     if (!rendered.length) return bad("Could not draw those pages");
+    // The same drawing must still be open before uploading pages to Roam.
+    if (!stillOpen()) return bad("Open a drawing full-screen first");
 
     const name = (sourceName || "pdf").replace(/[^\w.-]+/g, "-").slice(0, 40) || "pdf";
     const urls = [];
     for (const page of rendered) urls.push(await uploadPage(page, name));
     const created = Date.now();
     const files = rendered.map((page) => ({ id: env.newId(), dataURL: page.dataURL, mimeType: page.mimeType || "image/png", created }));
-    // The same drawing must still be open: another one may have opened while the pages rendered.
-    if (env.editor?.() && env.editor().app !== editor.app) return bad("Open a drawing full-screen first");
+    // Check again after uploads await: the drawing may have closed or changed in the meantime.
+    if (!stillOpen()) return bad("Open a drawing full-screen first");
     if (!env.addFiles(editor, files)) return bad("Could not add the page images");
     const built = pdfPageElements({
       rendered, fileIds: files.map((f) => f.id), urls, sourceName, totalPages: numPages, center: env.center(editor.app),
