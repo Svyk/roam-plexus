@@ -1,6 +1,6 @@
 import { describeScene } from "./model/describe.js";
 import { MAX_OPS, planOps, sceneRevision, selectionPacket, summarizeScene } from "./model/agent-ops.js";
-import { ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
+import { ERROR_CODES, ERROR_CODE_LIST, codeForRun, coded, withCode } from "./model/agent-errors.js";
 import { applyImagePolicy, imageInventory, MAX_IMAGE_BYTES, parseImageDataUrl } from "./model/agent-images.js";
 import { checkLayout } from "./model/agent-layout.js";
 import { EDGE_HEADS, EDGE_KINDS, EDGE_STYLES, GRAPH_COLORS, GRAPH_SHAPES, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, checkGraphInput, checkGraphLayout, GRAPH_GAP, planGraph } from "./model/agent-graph.js";
@@ -58,6 +58,183 @@ const REVEALS = new Set(["fit", "ifOffscreen", "none"]);
 const SAVE_STEP_MS = 100;
 const NAME_MAX = 100;
 const MAX_BYTES_CAP = 32 * 1024 * 1024;
+
+// ---- CLI-22: picture thumbnails in an SVG export ----
+export const THUMB_DEFAULT_PX = 256;
+export const THUMB_MIN_PX = 16;
+export const THUMB_MAX_PX = 2048;
+export const IMAGE_MODES = Object.freeze(["original", "thumbnail", "placeholder", "none"]);
+const RULE_KEYS = new Set(["ids", "fileIds", "mimeTypes", "minBytes", "tags", "mode"]);
+const POLICY_KEYS = new Set(["mode", "maxThumbPx", "maxBytes", "rules"]);
+const SYMBOL_RE = /<symbol\b[^>]*\bid="image-([^"]+)"[^>]*>([\s\S]*?)<\/symbol>/g;
+const RASTER_HREF = /data:(image\/(?:png|jpeg|gif|webp));base64,([A-Za-z0-9+/]+={0,2})/;
+const strList = (v, max = 500) => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === "string" && x);
+
+// An error sentence for a bad imagePolicy, or null. Rules: [{ ids?, fileIds?, mimeTypes?, minBytes?, tags?, mode }];
+// the first rule whose every given test matches a picture sets its mode.
+export function checkImagePolicy(policy) {
+  if (policy === undefined) return null;
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) return "imagePolicy must be an object";
+  for (const k of Object.keys(policy)) if (!POLICY_KEYS.has(k)) return `imagePolicy has an unknown key ${k}`;
+  if (policy.mode !== undefined && !IMAGE_MODES.includes(policy.mode)) return `imagePolicy.mode must be one of ${IMAGE_MODES.join(", ")}`;
+  if (policy.maxThumbPx !== undefined && !(Number.isInteger(policy.maxThumbPx) && policy.maxThumbPx >= THUMB_MIN_PX && policy.maxThumbPx <= THUMB_MAX_PX)) return `imagePolicy.maxThumbPx must be a whole number from ${THUMB_MIN_PX} to ${THUMB_MAX_PX}`;
+  if (policy.maxBytes !== undefined && !(Number.isInteger(policy.maxBytes) && policy.maxBytes >= 1000 && policy.maxBytes <= MAX_BYTES_CAP)) return "imagePolicy.maxBytes must be a whole number from 1000 to 33554432";
+  if (policy.rules !== undefined) {
+    if (!Array.isArray(policy.rules) || policy.rules.length > 50) return "imagePolicy.rules must be a list of at most 50 rules";
+    for (const [i, r] of policy.rules.entries()) {
+      if (!r || typeof r !== "object" || Array.isArray(r)) return `imagePolicy.rules[${i}] must be an object`;
+      for (const k of Object.keys(r)) if (!RULE_KEYS.has(k)) return `imagePolicy.rules[${i}] has an unknown key ${k}`;
+      if (!IMAGE_MODES.includes(r.mode)) return `imagePolicy.rules[${i}].mode must be one of ${IMAGE_MODES.join(", ")}`;
+      for (const k of ["ids", "fileIds", "mimeTypes", "tags"]) if (r[k] !== undefined && !strList(r[k])) return `imagePolicy.rules[${i}].${k} must be a list of strings`;
+      if (r.minBytes !== undefined && !(Number.isInteger(r.minBytes) && r.minBytes >= 0)) return `imagePolicy.rules[${i}].minBytes must be a whole number`;
+    }
+  }
+  return null;
+}
+
+// The mode for one picture row (from imageInventory): a kept id stays original, then the first matching rule, then mode.
+export function imageModeFor(row, { mode = "original", rules = [], keep = new Set() } = {}) {
+  if (keep.has(row.id)) return "original";
+  for (const r of rules) {
+    if (r.ids && !r.ids.includes(row.id)) continue;
+    if (r.fileIds && !r.fileIds.includes(row.fileId)) continue;
+    if (r.mimeTypes && !r.mimeTypes.includes(row.mimeType)) continue;
+    if (r.minBytes !== undefined && !(Number(row.bytes) >= r.minBytes)) continue;
+    if (r.tags && !(row.tags || []).some((t) => r.tags.includes(t))) continue;
+    return r.mode;
+  }
+  return mode;
+}
+
+// Downscales the raster pictures of the named symbols with thumb(dataUrl, maxPx) -> smaller data URL or null.
+// Returns { svg, done: Set(fileId), failed: Set(fileId), savedBytes }. A picture that does not get smaller stays.
+export async function thumbnailSvgImages(svg, fileIds, { maxThumbPx = THUMB_DEFAULT_PX, thumb } = {}) {
+  const done = new Set();
+  const failed = new Set();
+  let savedBytes = 0;
+  let out = svg;
+  for (const m of [...svg.matchAll(SYMBOL_RE)]) {
+    const fileId = m[1];
+    if (!fileIds.has(fileId)) continue;
+    const href = RASTER_HREF.exec(m[2]);
+    if (!href || typeof thumb !== "function") { failed.add(fileId); continue; }
+    let small = null;
+    try { small = await thumb(href[0], maxThumbPx); } catch { small = null; }
+    if (typeof small !== "string" || !RASTER_HREF.test(small)) { failed.add(fileId); continue; }
+    if (small.length >= href[0].length) { done.add(fileId); continue; }
+    const whole = m[0].split(href[0]).join(small);
+    out = out.split(m[0]).join(whole);
+    savedBytes += href[0].length - small.length;
+    done.add(fileId);
+  }
+  return { svg: out, done, failed, savedBytes };
+}
+
+// A canvas thumbnailer for the browser: draws the picture at most maxPx on its long side, as JPEG when it has no
+// transparency to lose (JPEG and WebP sources), else PNG. null where there is no canvas.
+function canvasThumbnailer(win) {
+  const doc = win?.document;
+  const Img = win?.Image;
+  if (!doc?.createElement || typeof Img !== "function") return null;
+  return (dataUrl, maxPx) => new Promise((resolve) => {
+    const img = new Img();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return resolve(null);
+        const k = Math.min(1, maxPx / Math.max(w, h));
+        if (k >= 1) return resolve(dataUrl);
+        const canvas = doc.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * k));
+        canvas.height = Math.max(1, Math.round(h * k));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(null);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const opaque = /^data:image\/(jpeg|webp)/.test(dataUrl);
+        resolve(canvas.toDataURL(opaque ? "image/jpeg" : "image/png", 0.85));
+      } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+// ---- CLI-45: more px_guide topics, kept here so the base guide stays under its budget ----
+const GT = (title, lines) => ({ title, text: lines.join("\n") });
+export const EXTRA_GUIDE_TOPICS = Object.freeze({
+  contours: GT("Contours", [
+    "A contour is one closed outline made from several shapes. Select 2 or more closed shapes (op select), then px_run_command pack.shapes.combine with answers [{\"op\":\"union\",\"keep\":false}]. op: union, intersect, subtract (top shape cuts the others) or exclude.",
+    "The result is a closed line you can fill (backgroundColor) and edit point by point. Boxes, ellipses and diamonds become lines with pack.lines.shape-to-line.",
+    "Check it with px_look: a self-crossing outline fills oddly; redraw it with fewer points.",
+  ]),
+  polygons: GT("Polygons", [
+    "A polygon is a line whose last point equals its first. Points are relative to x, y and start at [0, 0]:",
+    '{"op":"add","element":{"type":"line","x":0,"y":0,"points":[[0,0],[120,0],[60,90],[0,0]],"backgroundColor":"#a5d8ff","fillStyle":"solid"}}',
+    "roundness 'sharp' keeps corners; 'round' smooths them. Close an open line with pack.lines.close-line, open it with pack.lines.open-line.",
+    "Regular shapes: compute the points (n corners on a circle) and send one line; do not build them from separate segments.",
+  ]),
+  joins: GT("Joins", [
+    "Join two lines or arrows into one: select both, px_run_command pack.lines.join-lines. The nearest ends meet.",
+    "Joined lines keep the first line's style. Join, then close (pack.lines.close-line) to make a fillable polygon.",
+    "For boxes joined by arrows use op connect, not joined lines: bound arrows follow the shapes when they move.",
+  ]),
+  strokes: GT("Strokes", [
+    "strokeWidth 1 (detail), 2 (default outline) or 4 (emphasis). strokeStyle solid, dashed or dotted. roughness 0 (clean), 1 (hand-drawn), 2 (sketchy).",
+    "Freehand: {op:add, element:{type:freedraw, x, y, points:[[0,0],[4,2],...], pressures?, simulatePressure?}}. Leave out width and height; it sizes itself.",
+    "Give pressures (0 to 1, one per point) with simulatePressure false for a drawn taper; pack.lines.taper-stroke and pack.lines.even-stroke restyle a selected stroke.",
+    "pack.lines.freehand-to-line turns a stroke into an editable line; pack.lines.line-to-freehand goes back.",
+  ]),
+});
+const IMAGES_EXTRA = [
+  "Thumbnails: px_export_image svg with images 'thumbnail' shrinks every raster picture to imagePolicy.maxThumbPx (default 256) on its long side.",
+  'imagePolicy {mode, maxThumbPx, maxBytes, rules:[{ids|fileIds|mimeTypes|tags|minBytes, mode}]}: the first matching rule wins, e.g. {"mode":"placeholder","rules":[{"ids":["<id>"],"mode":"thumbnail"}]}.',
+  "The reply's imageReceipt counts total, original, thumbnail, placeholder and removed pictures and the bytes saved.",
+].join("\n");
+export const GUIDE_TOPIC_NAMES = Object.freeze([...TOPIC_NAMES, ...Object.keys(EXTRA_GUIDE_TOPICS)]);
+export function extendedGuide(topic) {
+  const name = typeof topic === "string" ? topic.trim().toLowerCase() : "";
+  if (!name) {
+    const base = guideFor();
+    return { ...base, topics: [...base.topics, ...Object.entries(EXTRA_GUIDE_TOPICS).map(([t, v]) => ({ topic: t, title: v.title }))] };
+  }
+  if (Object.hasOwn(EXTRA_GUIDE_TOPICS, name)) return { ok: true, topic: name, title: EXTRA_GUIDE_TOPICS[name].title, text: EXTRA_GUIDE_TOPICS[name].text };
+  const out = guideFor(name);
+  if (out.ok && name === "images") return { ...out, text: `${out.text}\n${IMAGES_EXTRA}` };
+  return out.ok ? out : { ok: false, topics: [...GUIDE_TOPIC_NAMES] };
+}
+
+// ---- CLI-34: one category, retry hint and older names for every error code ----
+export const ERROR_META = Object.freeze({
+  BAD_INPUT: { category: "input", retryable: false, aliases: ["INVALID_ARGUMENT", "VALIDATION_ERROR"] },
+  NOT_OPEN: { category: "state", retryable: true, aliases: ["NO_EDITOR", "DRAWING_CLOSED"] },
+  STALE_REVISION: { category: "conflict", retryable: true, aliases: ["CONFLICT", "REVISION_MISMATCH"] },
+  BUSY: { category: "conflict", retryable: true, aliases: ["LOCKED", "IN_PROGRESS"] },
+  NOT_FOUND: { category: "input", retryable: false, aliases: ["UNKNOWN_ID", "MISSING"] },
+  NEEDS_PERSON: { category: "permission", retryable: false, aliases: ["NEEDS_USER", "INTERACTIVE_ONLY"] },
+  TOO_LARGE: { category: "limit", retryable: false, aliases: ["PAYLOAD_TOO_LARGE", "LIMIT_EXCEEDED"] },
+  REFUSED_LINK: { category: "input", retryable: false, aliases: ["BAD_LINK", "UNSAFE_LINK"] },
+  ALREADY_EXISTS: { category: "conflict", retryable: false, aliases: ["DUPLICATE", "EXISTS"] },
+  WRITE_REFUSED: { category: "permission", retryable: false, aliases: ["REFUSED", "GUARDED"] },
+  WRITE_FAILED: { category: "io", retryable: true, aliases: ["SAVE_FAILED", "IO_ERROR"] },
+  EXPORT_FAILED: { category: "io", retryable: true, aliases: ["RENDER_FAILED"] },
+  UNAVAILABLE: { category: "state", retryable: true, aliases: ["NOT_READY", "SERVICE_UNAVAILABLE"] },
+  INTERNAL: { category: "internal", retryable: true, aliases: ["ERROR", "UNKNOWN"] },
+});
+// Adds category, retryable and aliases to a failure, and recover when it is missing. Successes pass through.
+export function withErrorMeta(result) {
+  if (!result || typeof result !== "object" || result.ok !== false) return result;
+  const code = Object.hasOwn(ERROR_META, result.code) ? result.code : "INTERNAL";
+  const meta = ERROR_META[code];
+  return {
+    ...result,
+    code: result.code ?? code,
+    recover: typeof result.recover === "string" && result.recover ? result.recover : ERROR_CODES[code],
+    category: meta.category,
+    retryable: meta.retryable,
+    aliases: [...meta.aliases],
+  };
+}
 const isPlain = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 const liveSignature = (els) => (els || []).filter((el) => el && !el.isDeleted).map((el) => `${el.id}:${el.version || 0}`).sort().join("|");
 
@@ -66,6 +243,7 @@ export function createAgentTools({
   win = globalThis, version = "development", extraToolCount = 0,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), saveWaitMs = SAVE_WAIT_MS, loadImageSize = null,
   isScripted = null, mindMap = null, closeEditor = null, session = `ses${Math.floor(rnd() * 36 ** 8).toString(36).padStart(8, "0")}`,
+  thumbnailer = null,
 } = {}) {
   const receipts = new Map();
   const locks = new Set();
@@ -662,6 +840,66 @@ export function createAgentTools({
     },
   };
 
+  // CLI-22: per picture original, thumbnail, placeholder or none, then shrink to maxBytes (thumbnails first).
+  async function applyThumbPolicy(svg, ed, { images, originalIds, maxBytes, imagePolicy }) {
+    const policy = imagePolicy ?? {};
+    const mode = policy.mode ?? images;
+    const maxThumbPx = policy.maxThumbPx ?? THUMB_DEFAULT_PX;
+    const cap = policy.maxBytes ?? maxBytes ?? null;
+    const thumb = thumbnailer ?? canvasThumbnailer(win);
+    const before = svg.length;
+    const rows = imageInventory(all(ed.app), filesOf(ed.app)).filter((r) => r.fileId);
+    const keep = new Set(originalIds ?? []);
+    const labels = new Map();
+    const modeOf = new Map();
+    for (const row of rows) {
+      const text = row.label || (row.tags && row.tags.join(", ")) || "";
+      if (text) labels.set(row.fileId, text);
+      const m = imageModeFor(row, { mode, rules: policy.rules ?? [], keep });
+      const prev = modeOf.get(row.fileId);
+      // One file can back several pictures: the most visible choice wins.
+      if (!prev || IMAGE_MODES.indexOf(m) < IMAGE_MODES.indexOf(prev)) modeOf.set(row.fileId, m);
+    }
+    const present = new Set([...svg.matchAll(SYMBOL_RE)].map((m) => m[1]));
+    for (const fileId of present) if (!modeOf.has(fileId)) modeOf.set(fileId, mode);
+    const pick = (m) => new Set([...modeOf].filter(([, v]) => v === m).map(([k]) => k));
+    let out = svg;
+    const thumbs = await thumbnailSvgImages(out, pick("thumbnail"), { maxThumbPx, thumb });
+    out = thumbs.svg;
+    for (const f of thumbs.failed) modeOf.set(f, "placeholder");
+    const stay = (...modes) => new Set([...modeOf].filter(([, v]) => !modes.includes(v)).map(([k]) => k));
+    out = applyImagePolicy(out, { mode: "none", keep: stay("none") }).svg;
+    out = applyImagePolicy(out, { mode: "placeholder", keep: stay("placeholder", "none"), labels }).svg;
+    if (Number.isFinite(cap) && out.length > cap) {
+      const originals = new Set([...pick("original")].filter((f) => !rows.some((r) => r.fileId === f && keep.has(r.id))));
+      const more = await thumbnailSvgImages(out, originals, { maxThumbPx, thumb });
+      out = more.svg;
+      for (const f of more.done) modeOf.set(f, "thumbnail");
+      if (out.length > cap) {
+        const fixed = new Set([...modeOf].filter(([f, v]) => v === "placeholder" || rows.some((r) => r.fileId === f && keep.has(r.id))).map(([k]) => k));
+        const shrunk = applyImagePolicy(out, { mode: "original", keep: fixed, labels, maxBytes: cap });
+        out = shrunk.svg;
+        for (const item of shrunk.receipt.items) if (item.shown === "placeholder" && !fixed.has(item.fileId)) modeOf.set(item.fileId, "placeholder");
+      }
+    }
+    const shown = [...present];
+    const count = (m) => shown.filter((f) => modeOf.get(f) === m).length;
+    return {
+      svg: out,
+      receipt: {
+        total: shown.length,
+        original: count("original"),
+        thumbnail: count("thumbnail"),
+        placeholder: count("placeholder"),
+        removed: count("none"),
+        savedBytes: Math.max(0, before - out.length),
+        maxThumbPx,
+        fits: !Number.isFinite(cap) || out.length <= cap,
+        ...(thumbs.failed.size ? { thumbnailFailed: thumbs.failed.size } : {}),
+      },
+    };
+  }
+
   const exportImage = {
     name: "px_export_image",
     readOnly: true,
@@ -679,15 +917,29 @@ export function createAgentTools({
         padding: { type: "integer", minimum: 0, maximum: MAX_PADDING, description: "Pixels of space around the shapes (default 10; open drawing)." },
         maxPixels: { type: "integer", minimum: 1000, maximum: 400_000_000, description: "PNG only: total pixel budget. The scale is lowered to fit, down to 1; the reply says so." },
         maxWidth: { type: "integer", minimum: 64, maximum: 2000, description: "PNG width cap in pixels (default 800 for a saved drawing)." },
-        images: { type: "string", enum: ["original", "placeholder", "none"], description: "SVG only: how pictures appear. Default original." },
+        images: { type: "string", enum: ["original", "thumbnail", "placeholder", "none"], description: "SVG only: how pictures appear. Default original. thumbnail shrinks raster pictures (see imagePolicy)." },
+        imagePolicy: {
+          type: "object",
+          description: "SVG only: {mode, maxThumbPx, maxBytes, rules:[{ids|fileIds|mimeTypes|tags|minBytes, mode}]}. The first matching rule sets a picture's mode. See px_guide images.",
+          properties: {
+            mode: { type: "string", enum: [...IMAGE_MODES] },
+            maxThumbPx: { type: "integer", minimum: THUMB_MIN_PX, maximum: THUMB_MAX_PX },
+            maxBytes: { type: "integer", minimum: 1000, maximum: MAX_BYTES_CAP },
+            rules: { type: "array", maxItems: 50, items: { type: "object" } },
+          },
+          additionalProperties: false,
+        },
         originalIds: { type: "array", items: { type: "string" }, description: "With images placeholder or none: picture element ids that stay original." },
         maxBytes: { type: "integer", minimum: 1000, maximum: MAX_BYTES_CAP, description: "Result size cap. SVG: the largest pictures become placeholders until it fits." },
       },
       additionalProperties: false,
     },
-    async execute({ uid, format, selectionOnly = false, selection, area, theme, padding, maxPixels, maxWidth, images = "original", originalIds, maxBytes } = {}) {
+    async execute({ uid, format, selectionOnly = false, selection, area, theme, padding, maxPixels, maxWidth, images = "original", originalIds, maxBytes, imagePolicy } = {}) {
       if (format !== "png" && format !== "svg") return coded("BAD_INPUT", "format must be png or svg");
-      if (images !== "original" && images !== "placeholder" && images !== "none") return coded("BAD_INPUT", "images must be original, placeholder or none");
+      if (!IMAGE_MODES.includes(images)) return coded("BAD_INPUT", "images must be original, thumbnail, placeholder or none");
+      const policyProblem = checkImagePolicy(imagePolicy);
+      if (policyProblem) return coded("BAD_INPUT", policyProblem);
+      if (imagePolicy !== undefined && format !== "svg") return coded("BAD_INPUT", "imagePolicy needs format svg");
       if (maxBytes !== undefined && !(Number.isInteger(maxBytes) && maxBytes >= 1000 && maxBytes <= MAX_BYTES_CAP)) return coded("BAD_INPUT", "maxBytes must be a whole number from 1000 to 33554432");
       if (originalIds !== undefined && !(Array.isArray(originalIds) && originalIds.length <= 500 && originalIds.every((id) => typeof id === "string"))) return coded("BAD_INPUT", "originalIds must be a list of element ids");
       if (theme !== undefined && theme !== "light" && theme !== "dark") return coded("BAD_INPUT", "theme must be light or dark");
@@ -715,7 +967,7 @@ export function createAgentTools({
         return undefined;
       };
       if (format === "png") {
-        if (images !== "original") return coded("BAD_INPUT", "images placeholder and none need format svg");
+        if (images !== "original") return coded("BAD_INPUT", "images thumbnail, placeholder and none need format svg");
         if (!live) {
           const target = clean(uid) || openEditor()?.uid;
           if (!target) return coded("NOT_OPEN", "No drawing is open; pass uid");
@@ -765,7 +1017,12 @@ export function createAgentTools({
       try { svg = await scene.exportSvg(ids, Object.keys(opts).length ? opts : undefined); } catch (error) { return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`); }
       if (typeof svg !== "string" || !svg) return coded("EXPORT_FAILED", "Export returned nothing");
       let imageReceipt;
-      if (images !== "original" || maxBytes !== undefined) {
+      let thumbReceipt;
+      if (images === "thumbnail" || imagePolicy !== undefined) {
+        const out = await applyThumbPolicy(svg, ed, { images, originalIds, maxBytes, imagePolicy });
+        svg = out.svg;
+        thumbReceipt = out.receipt;
+      } else if (images !== "original" || maxBytes !== undefined) {
         const elements = all(ed.app);
         const labels = new Map();
         const keep = new Set();
@@ -780,10 +1037,11 @@ export function createAgentTools({
         svg = out.svg;
         imageReceipt = out.receipt;
       }
-      if (svg.length > SVG_CHARS_CAP || (maxBytes !== undefined && svg.length > maxBytes)) {
-        return coded("TOO_LARGE", maxBytes !== undefined ? "The SVG is still over maxBytes; export a selection or raise maxBytes" : "The SVG is too large; export a selection or set images to placeholder", imageReceipt ? { images: imageReceipt } : {});
+      const cap = imagePolicy?.maxBytes ?? maxBytes;
+      if (svg.length > SVG_CHARS_CAP || (cap !== undefined && svg.length > cap)) {
+        return coded("TOO_LARGE", cap !== undefined ? "The SVG is still over maxBytes; export a selection or raise maxBytes" : "The SVG is too large; export a selection or set images to placeholder", { ...(imageReceipt ? { images: imageReceipt } : {}), ...(thumbReceipt ? { imageReceipt: thumbReceipt } : {}) });
       }
-      return { ok: true, uid: ed.uid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(all(ed.app)), source: "live", ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}) };
+      return { ok: true, uid: ed.uid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(all(ed.app)), source: "live", ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}), ...(thumbReceipt ? { imageReceipt: thumbReceipt } : {}) };
     },
   };
 
@@ -819,6 +1077,7 @@ export function createAgentTools({
         commands: commandCount,
         tools: list.length + extraToolCount,
         errorCodes: [...ERROR_CODE_LIST],
+        errorCatalog: ERROR_CODE_LIST.map((code) => ({ code, ...ERROR_META[code], aliases: [...ERROR_META[code].aliases], recover: ERROR_CODES[code] })),
         problems,
       };
     },
@@ -1196,14 +1455,14 @@ export function createAgentTools({
   const guideTool = {
     name: "px_guide",
     readOnly: true,
-    description: `Short how-to with examples, by topic. Start with first-drawing or rules. Call without a topic for the list of ${TOPIC_NAMES.length} topics.`,
+    description: `Short how-to with examples, by topic. Start with first-drawing or rules. Call without a topic for the list of ${GUIDE_TOPIC_NAMES.length} topics.`,
     parameters: {
       type: "object",
-      properties: { topic: { type: "string", enum: [...TOPIC_NAMES], description: "One topic; leave out for the list." } },
+      properties: { topic: { type: "string", enum: [...GUIDE_TOPIC_NAMES], description: "One topic; leave out for the list." } },
       additionalProperties: false,
     },
     execute({ topic } = {}) {
-      const out = guideFor(topic);
+      const out = extendedGuide(topic);
       return out.ok ? out : coded("NOT_FOUND", "Unknown topic", { topics: out.topics });
     },
   };
@@ -1587,7 +1846,11 @@ export function wrapTools(tools, { publicApi = null, session = "", meta = {} } =
     const inner = tool.execute;
     const cap = TOOL_INPUT_CAPS[tool.name] ?? MAX_INPUT_BYTES;
     const wrapped = { ...tool, parameters: { ...tool.parameters, examples: [example] }, example, sideEffects };
-    const finish = (args, result) => envelope(result, { apiVersion: apiVersion(), session, sideEffects, target: targetFor(wrapped, args, result) });
+    // CLI-34: every failure also carries category, retryable and aliases; errorDetail keeps its three fields.
+    const finish = (args, result) => {
+      const out = envelope(result, { apiVersion: apiVersion(), session, sideEffects, target: targetFor(wrapped, args, result) });
+      return out.ok === false ? withErrorMeta(out) : out;
+    };
     wrapped.execute = (args) => {
       if (inputSize(args) > cap) return finish(args, coded("TOO_LARGE", "The input is over 2 MiB", { recover: "Send less per call: split the ops into several calls, or place pictures one at a time." }));
       let out;

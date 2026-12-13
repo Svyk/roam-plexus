@@ -1,8 +1,10 @@
 // Thinking frameworks pack: drop a ready-made framework (SWOT, fishbone, canvases, ...) into the open drawing as one named frame.
 // setup() also offers them once, as a quiet chip, when a drawing opens with nothing in it.
 // All geometry lives in src/model/framework-layouts.js and the data in src/model/framework-catalog.js.
-import { findFramework, frameworksByGroup } from "../model/framework-catalog.js";
+import { CATALOG_VERSION, diffLibraryShapes, findFramework, frameworksByGroup } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, referenceCard, translateElements } from "../model/framework-layouts.js";
+import { libraryPages } from "../host/library-pages.js";
+import { decodeLibraryUrl, parseImportedLibrary, parseSourceLine, prepareImportedShapes } from "../model/library-import.js";
 
 export const id = "frameworks";
 export const group = "Frameworks";
@@ -43,6 +45,101 @@ async function chooseAndInsert(env, title) {
   return true;
 }
 
+// ---- NEW-03: Check library updates… (only when a person or script runs it; nothing is fetched on load) ----
+const LIB_FETCH_CAP = 5 * 1024 * 1024;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// The synced libraries whose page has a Source:: http(s) link: [{ name, source, url }].
+export function sourcedLibraries(env, pages) {
+  const out = [];
+  for (const lib of pages.list()) {
+    const uid = pages.pageUid(lib.name);
+    let kids = [];
+    try { kids = env.host?.pullBlock?.(uid)?.children ?? []; } catch { kids = []; }
+    const line = kids.map((c) => parseSourceLine(c?.string)).find(Boolean);
+    if (!line) continue;
+    const decoded = decodeLibraryUrl(line);
+    if (decoded.url) out.push({ name: lib.name, source: line, url: decoded.url });
+  }
+  return out;
+}
+
+async function fetchLibrary(fetchFn, url) {
+  const res = await fetchFn(url, { cache: "no-store" });
+  if (!res?.ok) throw new Error(`HTTP ${res?.status ?? "error"}`);
+  const text = await res.text();
+  if (text.length > LIB_FETCH_CAP) throw new Error("over 5 MB");
+  const parsed = parseImportedLibrary(text);
+  if (parsed.error) throw new Error(parsed.error);
+  return parsed.items;
+}
+
+// Checks every sourced library and returns { checked, failed, plans: [{ name, source, added, changed, shapes, rows }] }.
+export async function checkLibraryUpdates(env, pages, { fetchFn } = {}) {
+  const libs = sourcedLibraries(env, pages);
+  const plans = [];
+  const failed = [];
+  for (const lib of libs) {
+    let items;
+    try { items = await fetchLibrary(fetchFn, lib.url); } catch (error) { failed.push({ name: lib.name, error: String(error?.message || error) }); continue; }
+    const incoming = prepareImportedShapes(items, { libraryName: lib.name });
+    const rows = await pages.loadShapes(lib.name, { force: true });
+    const installed = [];
+    for (const row of rows) installed.push({ name: row.name, elements: await pages.loadElements(row) });
+    const diff = diffLibraryShapes(installed, incoming);
+    if (!diff.added.length && !diff.changed.length) continue;
+    plans.push({ name: lib.name, source: lib.source, added: diff.added, changed: diff.changed, shapes: incoming, rows });
+  }
+  return { checked: libs.length, failed, plans };
+}
+
+// Adds the new shapes and, unless newOnly, replaces the changed ones (the old block goes, the new one is added at the end).
+export async function applyLibraryUpdates(pages, plans, { newOnly = false, onProgress = null } = {}) {
+  let added = 0;
+  let replaced = 0;
+  const errors = [];
+  for (const plan of plans) {
+    const lower = (list) => new Set(list.map((n) => n.toLowerCase()));
+    const want = lower(newOnly ? plan.added : [...plan.added, ...plan.changed]);
+    const changed = newOnly ? new Set() : lower(plan.changed);
+    if (changed.size) {
+      const old = plan.rows.filter((r) => changed.has(String(r.name).toLowerCase())).map((r) => r.blockUid ?? r.uid).filter(Boolean);
+      if (old.length) await pages.removeShapes(old);
+    }
+    const shapes = plan.shapes.filter((sh) => want.has(String(sh.name).toLowerCase()));
+    if (!shapes.length) continue;
+    const res = await pages.installShapes(plan.name, shapes, { source: plan.source, onProgress });
+    const changedWritten = Math.min(changed.size, res.added);
+    replaced += changedWritten;
+    added += res.added - changedWritten;
+    if (res.error) errors.push(`${plan.name}: ${res.error}`);
+  }
+  return { added, replaced, errors };
+}
+
+async function runLibraryUpdateCheck(env) {
+  const pages = env.host && env.api ? libraryPages(env) : null;
+  if (!pages) return env.toast("Libraries are not available here");
+  const fetchFn = env.fetch ?? env.win?.fetch ?? globalThis.fetch;
+  if (typeof fetchFn !== "function") return env.toast("Fetching is not available here");
+  env.toast("Checking libraries…");
+  const { checked, failed, plans } = await checkLibraryUpdates(env, pages, { fetchFn });
+  const failNote = failed.length ? `; ${plural(failed.length, "source")} could not be read (${failed.map((f) => f.name).join(", ")})` : "";
+  if (!checked) return env.toast("No synced library has a Source:: link to check");
+  if (!plans.length) return env.toast(`${checked === 1 ? "1 library" : `${checked} libraries`} checked: all up to date${failNote}`);
+  const newCount = plans.reduce((n, p) => n + p.added.length, 0);
+  const changedCount = plans.reduce((n, p) => n + p.changed.length, 0);
+  const summary = `${plural(newCount, "new shape")}, ${plural(changedCount, "changed shape")} in ${plans.map((p) => p.name).join(", ")}`;
+  const items = [{ id: "update", label: "Update", detail: `Add the new shapes and replace the changed ones (${summary})` }];
+  if (newCount && changedCount) items.push({ id: "new", label: "Add new shapes only", detail: "Changed shapes stay as they are" });
+  items.push({ id: "skip", label: "Not now", detail: "Nothing is written" });
+  const chosen = await env.pick({ title: `Library updates: ${summary}${failNote}`, items });
+  if (!chosen || chosen.id === "skip") return env.toast("No library was changed");
+  const res = await applyLibraryUpdates(pages, plans, { newOnly: chosen.id === "new", onProgress: ({ message }) => env.toast(message) });
+  const done = `Added ${plural(res.added, "shape")}${res.replaced ? `, replaced ${plural(res.replaced, "shape")}` : ""}`;
+  return env.toast(res.errors.length ? `${done}. ${res.errors.join("; ")}` : done, res.errors.length ? { kind: "error" } : undefined);
+}
+
 export function commands(env) {
   return [
     {
@@ -74,6 +171,17 @@ export function commands(env) {
         const card = referenceCard(groups, { measure: env.measure, newId: env.newId, origin: env.center(editor.app) });
         env.insert(editor, "Framework list", [card]);
       },
+    },
+    {
+      id: "check-library-updates",
+      label: "Check library updates…",
+      keywords: ["library", "update", "refresh", "source", "excalidrawlib", "sync", "frameworks", CATALOG_VERSION],
+      when: "any",
+      hint: "Checks each library's Source:: link for new shapes",
+      run: () => runLibraryUpdateCheck(env).catch((error) => {
+        console.warn("[plexus] library update check failed", error);
+        env.toast("Could not check the libraries", { kind: "error" });
+      }),
     },
   ];
 }

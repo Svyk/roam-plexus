@@ -4,6 +4,9 @@
 // With place "main" the panel docks instead to the right edge of Roam's main window (left of the right sidebar),
 // follows that window's size through one ResizeObserver, and shows only the tabs named in `only` (a tab with
 // mainOnly: true shows only there). closeAllSidePanels leaves a main-window panel alone: its owner closes it.
+// By a drawing the panel can also float (setFloating): a window of its own with a draggable title bar and a resize
+// corner, kept inside the viewport. Docked or floating, its bounds, width and active tab are kept in localStorage under
+// a per-graph key (panelStateKey) and come back when the panel next opens (API-77, SCR-12). Nothing goes to the graph.
 import { mainPlacement } from "../model/browse-anywhere.js";
 
 const ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
@@ -17,7 +20,70 @@ const registry = new Map();
 const registryListeners = new Set();
 const panelChangeListeners = new Set();
 let current = null;
-const memory = { width: DEFAULT_WIDTH, collapsed: false };
+const memory = { width: DEFAULT_WIDTH, collapsed: false, loaded: false };
+const FLOAT_MIN_WIDTH = 240;
+const FLOAT_MIN_HEIGHT = 180;
+const FLOAT_DEFAULT = { width: 360, height: 480 };
+const STATE_PREFIX = "plexus-ui:side-panel";
+const isPlainObj = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+const finiteNum = (v) => typeof v === "number" && Number.isFinite(v);
+
+// ---- saved panel state (UI only: localStorage, never the graph) ----
+let stateOverride = null;
+// Tests and hosts may point the saved state elsewhere: { storage, key }. No argument goes back to localStorage.
+export function configurePanelState(opts) {
+  stateOverride = isPlainObj(opts) ? { ...opts } : null;
+}
+const storageOf = (doc) => {
+  if (stateOverride && "storage" in stateOverride) return stateOverride.storage ?? null;
+  try { return doc?.defaultView?.localStorage ?? null; } catch { return null; }
+};
+// The localStorage key for this graph: plexus-ui:side-panel:<graph name, letters digits _ - only>.
+export function panelStateKey(doc) {
+  if (stateOverride?.key) return String(stateOverride.key);
+  let graph = "";
+  try { graph = String(doc?.defaultView?.roamAlphaAPI?.graph?.name ?? ""); } catch { graph = ""; }
+  const safe = graph.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "default";
+  return `${STATE_PREFIX}:${safe}`;
+}
+function cleanState(raw) {
+  const out = {};
+  if (!isPlainObj(raw)) return out;
+  if (typeof raw.floating === "boolean") out.floating = raw.floating;
+  if (typeof raw.open === "boolean") out.open = raw.open;
+  if (typeof raw.collapsed === "boolean") out.collapsed = raw.collapsed;
+  if (typeof raw.active === "string" && raw.active && raw.active.length <= 160) out.active = raw.active;
+  if (finiteNum(raw.width)) out.width = raw.width;
+  const b = raw.bounds;
+  if (isPlainObj(b) && [b.x, b.y, b.width, b.height].every(finiteNum)) out.bounds = { x: b.x, y: b.y, width: b.width, height: b.height };
+  return out;
+}
+// { floating, bounds, active, open, width, collapsed } as last saved; {} when nothing is saved or storage is off.
+export function readPanelState(doc) {
+  const store = storageOf(doc);
+  if (typeof store?.getItem !== "function") return {};
+  try { return cleanState(JSON.parse(store.getItem(panelStateKey(doc)) ?? "null")); } catch { return {}; }
+}
+// Merges a patch into the saved state; returns the new state ({} when storage is off).
+export function writePanelState(doc, patch) {
+  const store = storageOf(doc);
+  if (typeof store?.setItem !== "function") return {};
+  const next = cleanState({ ...readPanelState(doc), ...(isPlainObj(patch) ? patch : {}) });
+  try { store.setItem(panelStateKey(doc), JSON.stringify(next)); } catch (error) { warn("state save", error); }
+  return next;
+}
+
+// Floating bounds kept inside a viewport of vw x vh: at least the minimum size, at most the viewport, never off-screen.
+export function clampBounds(b, vw = 1200, vh = 800) {
+  const W = Math.max(FLOAT_MIN_WIDTH, finiteNum(vw) ? vw : 1200);
+  const H = Math.max(FLOAT_MIN_HEIGHT, finiteNum(vh) ? vh : 800);
+  const src = isPlainObj(b) ? b : {};
+  const width = Math.round(Math.max(FLOAT_MIN_WIDTH, Math.min(W, finiteNum(src.width) ? src.width : FLOAT_DEFAULT.width)));
+  const height = Math.round(Math.max(FLOAT_MIN_HEIGHT, Math.min(H, finiteNum(src.height) ? src.height : FLOAT_DEFAULT.height)));
+  const x = Math.round(Math.max(0, Math.min(W - width, finiteNum(src.x) ? src.x : W - width - 24)));
+  const y = Math.round(Math.max(0, Math.min(H - height, finiteNum(src.y) ? src.y : 72)));
+  return { x, y, width, height };
+}
 
 const emitPanelChange = () => {
   for (const cb of [...panelChangeListeners]) {
@@ -52,6 +118,11 @@ export function passKeys(root, target) {
 }
 
 const hasTab = (tab) => !!tab && typeof tab.id === "string" && tab.id && typeof tab.title === "string" && typeof tab.render === "function";
+// Tabs with a finite `order` come first, lowest first; the rest keep the order they were added in.
+const byOrder = (list) => list
+  .map((t, i) => ({ t, i, o: finiteNum(t.order) ? t.order : Infinity }))
+  .sort((a, b) => (a.o === b.o ? a.i - b.i : a.o - b.o))
+  .map((x) => x.t);
 
 // Adds a tab to every future panel and to the open one. Returns a function that removes it again.
 export function registerPanelTab(tab) {
@@ -71,13 +142,17 @@ export function registerPanelTab(tab) {
 
 const openPanels = new Set();
 
-export const closeSidePanel = () => { current?.close(); };
-// Closes every open drawing panel that belongs to this document. Safe to call with none open.
+// A person (or a script for them) closing the panel: it stays closed after a reload. keepState leaves the saved state.
+export const closeSidePanel = (opts) => { current?.close(opts); };
+// Closes every open drawing panel that belongs to this document (the drawing closed). The saved state is kept, so the
+// panel comes back the way it was. Safe to call with none open.
 export const closeAllSidePanels = (doc) => {
   for (const handle of [...openPanels]) {
-    if ((doc === undefined || handle.doc === doc) && handle.place() !== "main") handle.close();
+    if ((doc === undefined || handle.doc === doc) && handle.place() !== "main") handle.close({ keepState: true });
   }
 };
+// The tabs every panel offers (registered ones), in panel order: [{ id, title, persist, icon, order }].
+export const registeredPanelTabs = () => byOrder([...registry.values()]).map((t) => ({ id: t.id, title: t.title, persist: t.persist === true, ...(t.icon != null ? { icon: String(t.icon) } : {}), ...(finiteNum(t.order) ? { order: t.order } : {}) }));
 export const sidePanelHandle = () => current;
 export const rememberedPanelWidth = () => memory.width;
 
@@ -93,18 +168,19 @@ const removeClass = (el, c) => { try { el.classList?.remove(c); } catch { /* det
 // openSidePanel({ doc, tab, tabs, host, rightOffset, zIndex, focusCanvas, onClose, onTab, place, anchor, only }) -> handle.
 // host is the full-screen editor container the panel narrows; tabs are extra tabs for this panel only.
 // place "main" docks to `anchor` (Roam's main window) instead; `only` lists the tab ids to show, in that order.
-export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas = null, onClose = null, onTab = null, place, anchor = null, only } = {}) {
+export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOffset = 0, zIndex = 100003, focusCanvas = null, onClose = null, onTab = null, place, anchor = null, only, restore = true, floating: floatingIn } = {}) {
   if (!doc?.createElement || !doc.body) return null;
   if (current && current.doc === doc) {
     if (place !== undefined) current.setPlace(place, { anchor, zIndex });
     if (only !== undefined) current.setOnly(only);
     current.setHost(host, rightOffset);
     if (focusCanvas) current.setFocusCanvas(focusCanvas);
+    if (floatingIn !== undefined) current.setFloating(floatingIn);
     if (tab) current.show(tab);
     current.focus();
     return current;
   }
-  current?.close();
+  current?.close({ keepState: true });
 
   const view = doc.defaultView ?? null;
   const own = new Map();
@@ -113,7 +189,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   let anchorEl = anchor ?? null;
   let onlyIds = Array.isArray(only) ? [...only] : null;
   let placeOff = [];
-  const everyTab = () => [...registry.values(), ...[...own.values()].filter((t) => !registry.has(t.id))];
+  const everyTab = () => byOrder([...registry.values(), ...[...own.values()].filter((t) => !registry.has(t.id))]);
   const tabList = () => {
     const list = everyTab().filter((t) => where === "main" || !t.mainOnly);
     if (!onlyIds) return list;
@@ -129,8 +205,17 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   let dead = false;
   let armed = false;
   let canvasFocus = focusCanvas;
+  const saved = restore ? readPanelState(doc) : {};
+  if (!memory.loaded) {
+    memory.loaded = true;
+    if (finiteNum(saved.width)) memory.width = clampWidth(saved.width, Number(view?.innerWidth) || 1200);
+    if (typeof saved.collapsed === "boolean") memory.collapsed = saved.collapsed;
+  }
   let width = memory.width;
   let collapsed = memory.collapsed;
+  let floating = false;
+  let bounds = null;
+  const persist = (patch) => { if (!dead) writePanelState(doc, patch); };
 
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -151,13 +236,15 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   grip.setAttribute?.("tabindex", "0");
   const head = mk("div", "plexus-sp-head");
   const title = mk("div", "plexus-sp-title", "Plexus");
+  const floatBtn = mk("button", "plexus-sp-icon plexus-sp-float", "\u29c9");
+  floatBtn.type = "button";
   const collapseBtn = mk("button", "plexus-sp-icon plexus-sp-collapse");
   collapseBtn.type = "button";
   const closeBtn = mk("button", "plexus-sp-icon plexus-sp-close", "×");
   closeBtn.type = "button";
   closeBtn.setAttribute?.("aria-label", "Close panel");
   closeBtn.title = "Close panel";
-  head.append(title, collapseBtn, closeBtn);
+  head.append(title, floatBtn, collapseBtn, closeBtn);
   const tabBar = mk("div", "plexus-sp-tabs");
   tabBar.setAttribute?.("role", "tablist");
   const body = mk("div", "plexus-sp-body");
@@ -165,7 +252,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   strip.type = "button";
   strip.setAttribute?.("aria-label", "Open panel");
   strip.title = "Open panel";
-  root.append(grip, head, tabBar, body, strip);
+  const resizer = mk("div", "plexus-sp-resize");
+  resizer.setAttribute?.("aria-hidden", "true");
+  root.append(grip, head, tabBar, body, strip, resizer);
 
   const viewportWidth = () => Number(view?.innerWidth) || 1200;
   const spot = () => {
@@ -176,9 +265,32 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   // The width the panel may use: 60% of the viewport by a drawing, 60% of the main window in it.
   const room = () => (where === "main" ? spot().room : viewportWidth());
 
+  const viewportHeight = () => Number(view?.innerHeight) || 800;
   const layout = () => {
     const w = collapsed ? STRIP_WIDTH : width;
     root.style.width = `${w}px`;
+    floatBtn.title = floating ? "Dock panel" : "Undock panel";
+    floatBtn.setAttribute?.("aria-label", floating ? "Dock panel" : "Undock panel");
+    floatBtn.setAttribute?.("aria-pressed", floating ? "true" : "false");
+    if (where === "main") addClass(floatBtn, "plexus-sp-float--off"); else removeClass(floatBtn, "plexus-sp-float--off");
+    if (floating && where !== "main") {
+      bounds = clampBounds(bounds, viewportWidth(), viewportHeight());
+      root.style.left = `${bounds.x}px`;
+      root.style.top = `${bounds.y}px`;
+      root.style.width = `${bounds.width}px`;
+      root.style.height = `${bounds.height}px`;
+      root.style.right = "";
+      root.style.bottom = "";
+      addClass(root, "plexus-sp--floating");
+      removeClass(root, "plexus-sp--main");
+      removeClass(root, "plexus-sp--collapsed");
+      unNarrow();
+      if (current === handle) emitPanelChange();
+      return;
+    }
+    removeClass(root, "plexus-sp--floating");
+    if (root.style.left) root.style.left = "";
+    if (root.style.height) root.style.height = "";
     if (where === "main") {
       const at = spot();
       root.style.right = `${at.right}px`;
@@ -204,11 +316,11 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     if (current === handle) emitPanelChange();
   };
 
-  const unNarrow = () => {
+  function unNarrow() {
     if (!hostEl) return;
     removeClass(hostEl, "plexus-sp-narrowed");
     try { hostEl.style.removeProperty("--plexus-sp-w"); } catch { /* detached */ }
-  };
+  }
 
   const setHost = (el, right = 0) => {
     if (el !== hostEl) unNarrow();
@@ -241,7 +353,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
 
   const setPlace = (next, { anchor: a = null, zIndex: z } = {}) => {
     const to = next === "main" ? "main" : "editor";
-    if (to === "main") { unNarrow(); hostEl = null; }
+    if (to === "main") { unNarrow(); hostEl = null; floating = false; watchFloat(); }
     where = to;
     anchorEl = to === "main" ? a ?? anchorEl : null;
     if (z != null) root.style.zIndex = String(z);
@@ -288,6 +400,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     const t = tabList().find((x) => x.id === id);
     if (!t || dead) return false;
     active = id;
+    if (where !== "main") persist({ active: id });
     const pane = renderTab(t);
     for (const [pid, p] of panes) {
       const on_ = pid === id;
@@ -308,7 +421,12 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
 
   const addTabButton = (t) => {
     if (buttons.has(t.id)) return;
-    const b = mk("button", "plexus-sp-tab", t.title);
+    const b = mk("button", "plexus-sp-tab", t.icon == null ? t.title : null);
+    if (t.icon != null) {
+      const icon = mk("span", "plexus-sp-tab-icon", String(t.icon));
+      icon.setAttribute?.("aria-hidden", "true");
+      b.append(icon, mk("span", "plexus-sp-tab-label", t.title));
+    }
     b.type = "button";
     b.setAttribute?.("role", "tab");
     b.setAttribute?.("aria-selected", "false");
@@ -365,8 +483,11 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
 
   const onRegistry = (what, t) => {
     if (dead) return;
-    if (what === "add") syncTabs();
-    else { dropTab(t); syncTabs(); }
+    if (what === "add") {
+      syncTabs();
+      // A tab that comes back after a reload takes its place again when it was the one showing.
+      if (t.persist === true && t.id !== active && readPanelState(doc).active === t.id && tabList().some((x) => x.id === t.id)) show(t.id);
+    } else { dropTab(t); syncTabs(); }
   };
   registryListeners.add(onRegistry);
 
@@ -388,7 +509,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
       width = memory.width = next;
       layout();
     };
-    const up = () => endDrag();
+    const up = () => { endDrag(); persist({ width }); };
     for (const [type, fn] of [["pointermove", move], ["pointerup", up], ["pointercancel", up]]) {
       doc.addEventListener(type, fn, true);
       dragListeners.push([doc, type, fn]);
@@ -399,11 +520,78 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     e.preventDefault?.();
     width = memory.width = clampWidth(width + (e.key === "ArrowLeft" ? 16 : -16), room());
     layout();
+    persist({ width });
   });
 
+  // ---- floating: move by the title bar, resize by the corner, both kept inside the viewport
+  const track = (onMove, onEnd) => {
+    const up = () => { endDrag(); onEnd(); };
+    for (const [type, fn] of [["pointermove", onMove], ["pointerup", up], ["pointercancel", up]]) {
+      doc.addEventListener(type, fn, true);
+      dragListeners.push([doc, type, fn]);
+    }
+  };
+  on(head, "pointerdown", (e) => {
+    if (!floating || (e.button != null && e.button !== 0)) return;
+    const tag = String(e.target?.tagName ?? "").toLowerCase();
+    if (tag === "button" || tag === "input") return;
+    e.preventDefault?.();
+    const start = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0, b: { ...bounds } };
+    addClass(root, "plexus-sp--dragging");
+    track((ev) => {
+      bounds = clampBounds({ ...start.b, x: start.b.x + (Number(ev.clientX) || 0) - start.x, y: start.b.y + (Number(ev.clientY) || 0) - start.y }, viewportWidth(), viewportHeight());
+      layout();
+    }, () => persist({ bounds: { ...bounds } }));
+  });
+  on(resizer, "pointerdown", (e) => {
+    if (!floating || (e.button != null && e.button !== 0)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    const start = { x: Number(e.clientX) || 0, y: Number(e.clientY) || 0, b: { ...bounds } };
+    addClass(root, "plexus-sp--dragging");
+    track((ev) => {
+      const vw = viewportWidth();
+      const vh = viewportHeight();
+      const w = Math.min(vw - start.b.x, start.b.width + (Number(ev.clientX) || 0) - start.x);
+      const h = Math.min(vh - start.b.y, start.b.height + (Number(ev.clientY) || 0) - start.y);
+      bounds = clampBounds({ ...start.b, width: w, height: h }, vw, vh);
+      layout();
+    }, () => persist({ bounds: { ...bounds } }));
+  });
+  // Floating moves the panel into a window of its own (the drawing is no longer narrowed); docking puts it back.
+  const setFloating = (value) => {
+    const next = !!value;
+    if (dead || where === "main") return false;
+    if (next === floating) return true;
+    floating = next;
+    if (floating) {
+      collapsed = memory.collapsed = false;
+      bounds = clampBounds(bounds ?? readPanelState(doc).bounds ?? null, viewportWidth(), viewportHeight());
+    }
+    layout();
+    watchFloat();
+    persist({ floating, ...(bounds ? { bounds: { ...bounds } } : {}), collapsed });
+    return true;
+  };
+  on(floatBtn, "click", (e) => { e.stopPropagation?.(); setFloating(!floating); });
+  // The window's resize keeps a floating panel on screen; listened to only while floating.
+  let floatWatch = null;
+  const onViewportResize = () => { if (floating && !dead) layout(); };
+  function watchFloat() {
+    if (floating && !dead && !floatWatch && typeof view?.addEventListener === "function") {
+      view.addEventListener("resize", onViewportResize);
+      floatWatch = () => view.removeEventListener?.("resize", onViewportResize);
+    } else if ((!floating || dead) && floatWatch) {
+      floatWatch();
+      floatWatch = null;
+    }
+  }
+
   const setCollapsed = (value) => {
+    if (floating) return;
     collapsed = memory.collapsed = !!value;
     layout();
+    persist({ collapsed });
     if (!collapsed) focus();
   };
   on(collapseBtn, "click", (e) => { e.stopPropagation?.(); setCollapsed(!collapsed); });
@@ -457,7 +645,18 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     setOnly,
     activeTab: () => active,
     tabIds: () => tabList().map((t) => t.id),
+    tabs: () => tabList().map((t) => ({ id: t.id, title: t.title, active: t.id === active, persist: t.persist === true })),
     isCollapsed: () => collapsed,
+    isFloating: () => floating,
+    setFloating,
+    bounds: () => (floating && bounds ? { ...bounds } : null),
+    setBounds(b) {
+      if (!floating || !isPlainObj(b)) return null;
+      bounds = clampBounds({ ...bounds, ...b }, viewportWidth(), viewportHeight());
+      layout();
+      persist({ bounds: { ...bounds } });
+      return { ...bounds };
+    },
     width: () => width,
     edgeOffset: () => (where === "main" ? 0 : offset + (collapsed ? STRIP_WIDTH : width)),
     show,
@@ -465,7 +664,7 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
     setHost,
     setFocusCanvas: (fn) => { canvasFocus = fn; },
     collapse: setCollapsed,
-    setWidth: (px) => { width = memory.width = clampWidth(px, room()); layout(); },
+    setWidth: (px) => { width = memory.width = clampWidth(px, room()); layout(); persist({ width }); },
     // Tells every rendered tab that the drawing behind the panel changed.
     refresh() {
       for (const t of tabList()) {
@@ -473,9 +672,12 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
         try { t.refresh?.(panes.get(t.id)); } catch (error) { warn(`tab ${t.id} refresh`, error); }
       }
     },
-    close() {
+    // close() is a person closing it: saved as closed. close({ keepState: true }) leaves the saved state as it is.
+    close(opts) {
       if (dead) return;
+      if (where !== "main" && !(isPlainObj(opts) && opts.keepState === true)) writePanelState(doc, { open: false });
       dead = true;
+      watchFloat();
       registryListeners.delete(onRegistry);
       endDrag();
       unwatchPlace();
@@ -497,7 +699,14 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
 
   for (const t of tabList()) addTabButton(t);
   if (where === "main") width = memory.width = clampWidth(width, room());
+  const wantFloat = floatingIn !== undefined ? !!floatingIn : saved.floating === true;
+  if (wantFloat && where !== "main") {
+    floating = true;
+    collapsed = false;
+    bounds = clampBounds(saved.bounds ?? null, viewportWidth(), viewportHeight());
+  }
   layout();
+  watchFloat();
   watchPlace();
   try {
     doc.body.append(root);
@@ -508,7 +717,9 @@ export function openSidePanel({ doc, tab = null, tabs = [], host = null, rightOf
   }
   current = handle;
   openPanels.add(handle);
-  const first = tab && tabList().some((t) => t.id === tab) ? tab : tabList()[0]?.id;
+  if (where !== "main") writePanelState(doc, { open: true, floating });
+  const remembered = saved.active && tabList().some((t) => t.id === saved.active) ? saved.active : null;
+  const first = tab && tabList().some((t) => t.id === tab) ? tab : remembered ?? tabList()[0]?.id;
   if (first) show(first);
   else emitPanelChange();
   focus();

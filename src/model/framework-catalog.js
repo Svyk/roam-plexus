@@ -626,3 +626,65 @@ export function frameworksByGroup() {
   return GROUPS.map((g) => ({ ...g, items: FRAMEWORKS.filter((f) => f.group === g.id) }));
 }
 export const findFramework = (id) => FRAMEWORKS.find((f) => f.id === id) ?? null;
+
+// ---- NEW-03: versions ----
+// The manifest version of the built-in frameworks. Raise it whenever FRAMEWORKS changes; the fingerprint test catches a
+// change made without it.
+export const CATALOG_VERSION = "2026.12.1";
+
+const fnv = (text) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, "0");
+};
+
+// { version, count, ids, fingerprint } of the built-in catalog.
+export function catalogManifest() {
+  return { version: CATALOG_VERSION, count: FRAMEWORKS.length, ids: FRAMEWORKS.map((f) => f.id), fingerprint: fnv(JSON.stringify(FRAMEWORKS)) };
+}
+
+// A shape's look as a short hash: type, size, style, text and points relative to the shape's top-left corner.
+// Ids, seeds, versions and timestamps are left out, so a re-import of the same shape matches.
+const LOOK_KEYS = ["type", "width", "height", "angle", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "text", "fontSize", "fontFamily", "textAlign", "points"];
+const round2 = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
+export function shapeFingerprint(elements) {
+  const live = (Array.isArray(elements) ? elements : []).filter((e) => e && !e.isDeleted);
+  if (!live.length) return "";
+  const minX = Math.min(...live.map((e) => Number(e.x) || 0));
+  const minY = Math.min(...live.map((e) => Number(e.y) || 0));
+  const rows = live.map((e) => {
+    const row = [round2((Number(e.x) || 0) - minX), round2((Number(e.y) || 0) - minY)];
+    for (const k of LOOK_KEYS) {
+      const v = e[k];
+      row.push(k === "points" && Array.isArray(v) ? v.map((p) => (Array.isArray(p) ? p.map(round2) : p)) : round2(v ?? null));
+    }
+    return JSON.stringify(row);
+  }).sort();
+  return fnv(rows.join("|"));
+}
+
+// What a library file would add or change against the shapes a synced library already has. Names match case-insensitively.
+// installed / incoming: [{ name, elements }]. Returns { added, changed, same, missing } (names; same is a count).
+export function diffLibraryShapes(installed, incoming) {
+  const have = new Map();
+  for (const s of Array.isArray(installed) ? installed : []) {
+    const key = String(s?.name ?? "").trim().toLowerCase();
+    if (key && !have.has(key)) have.set(key, s);
+  }
+  const added = [];
+  const changed = [];
+  const seen = new Set();
+  let same = 0;
+  for (const s of Array.isArray(incoming) ? incoming : []) {
+    const name = String(s?.name ?? "").trim();
+    const key = name.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const old = have.get(key);
+    if (!old) added.push(name);
+    else if (shapeFingerprint(old.elements) !== shapeFingerprint(s.elements)) changed.push(name);
+    else same += 1;
+  }
+  const missing = [...have.entries()].filter(([k]) => !seen.has(k)).map(([, s]) => s.name);
+  return { added, changed, same, missing };
+}

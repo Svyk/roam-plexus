@@ -1,0 +1,36 @@
+/* Floating (undocked) side panel: a window of its own, moved by its title bar and sized by its corner (API-77). */
+.plexus-portal.plexus-sp.plexus-sp--floating,
+body[data-plexus-fs-room] > .plexus-portal.plexus-sp.plexus-sp--floating {
+  right: auto !important;
+  bottom: auto !important;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+.plexus-sp--floating .plexus-sp-head {
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.plexus-sp--floating .plexus-sp-grip,
+.plexus-sp--floating .plexus-sp-collapse,
+.plexus-sp--floating .plexus-sp-strip { display: none; }
+.plexus-sp-float--off { display: none; }
+.plexus-sp-float { font-size: 14px; }
+.plexus-sp-float[aria-pressed="true"] { color: var(--plexus-accent); }
+
+.plexus-sp-resize { display: none; }
+.plexus-sp--floating .plexus-sp-resize {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--plexus-border) 50%, var(--plexus-border) 60%, transparent 60%, transparent 72%, var(--plexus-border) 72%, var(--plexus-border) 82%, transparent 82%);
+}
+
+.plexus-sp-tab-icon { margin-right: 4px; }

@@ -217,3 +217,76 @@ export function blobPoints({ x = 0, y = 0, width, height, seed = 1, count = 12, 
   pts.push([pts[0][0], pts[0][1]]);
   return pts;
 }
+
+// Axis-aligned box [x1, y1, x2, y2] of an element (rotation counted) or of a plain { x, y, width, height }; null when
+// it has a non-finite number.
+function boxOf(item) {
+  if (!item || typeof item !== "object") return null;
+  if (typeof item.type === "string") {
+    const b = elementBounds(item);
+    return b.every(isNum) ? b : null;
+  }
+  const { x, y, width, height } = item;
+  if (![x, y, width, height].every(isNum)) return null;
+  return [Math.min(x, x + width), Math.min(y, y + height), Math.max(x, x + width), Math.max(y, y + height)];
+}
+
+const OPPOSITE = { left: "right", right: "left", top: "bottom", bottom: "top" };
+
+// The shared or facing edge of two elements or boxes (API-33): { p1, p2, midpoint, length, sideA, sideB, gap, axis,
+// overlap, diagonal }. Side by side, the segment runs down the middle of the gap over the stretch both boxes cover; when
+// they overlap it runs down the middle of the overlap on the shallower axis and gap is negative (the depth). Apart on
+// both axes, the segment shrinks to the point halfway between the nearest corners and gap is the corner distance.
+// minOverlap (default 0) is how much the two must share along an edge to count as facing. Boxes are axis-aligned
+// bounds: a rotated shape uses the box around it. null when either input has no finite box.
+export function commonEdge(a, b, { minOverlap = 0 } = {}) {
+  const A = boxOf(a);
+  const B = boxOf(b);
+  if (!A || !B) return null;
+  const need = isNum(minOverlap) ? Math.max(0, minOverlap) : 0;
+  const ox1 = Math.max(A[0], B[0]);
+  const ox2 = Math.min(A[2], B[2]);
+  const oy1 = Math.max(A[1], B[1]);
+  const oy2 = Math.min(A[3], B[3]);
+  const gapX = Math.max(B[0] - A[2], A[0] - B[2]);
+  const gapY = Math.max(B[1] - A[3], A[1] - B[3]);
+  const aLeftOfB = (A[0] + A[2]) / 2 <= (B[0] + B[2]) / 2;
+  const aAboveB = (A[1] + A[3]) / 2 <= (B[1] + B[3]) / 2;
+  const make = (p1, p2, sideA, gap, extra = {}) => {
+    const length = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    return {
+      p1, p2,
+      midpoint: { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 },
+      length,
+      sideA,
+      sideB: OPPOSITE[sideA],
+      gap,
+      axis: sideA === "left" || sideA === "right" ? "x" : "y",
+      overlap: gap < 0,
+      diagonal: false,
+      ...extra,
+    };
+  };
+  const vertical = (x, gap) => make({ x, y: oy1 }, { x, y: oy2 }, aLeftOfB ? "right" : "left", gap);
+  const horizontal = (y, gap) => make({ x: ox1, y }, { x: ox2, y }, aAboveB ? "bottom" : "top", gap);
+  if (gapX >= 0 && oy2 - oy1 >= need && (gapY < 0 || gapX >= gapY)) {
+    const x = aLeftOfB ? (A[2] + B[0]) / 2 : (B[2] + A[0]) / 2;
+    return vertical(x, gapX);
+  }
+  if (gapY >= 0 && ox2 - ox1 >= need) {
+    const y = aAboveB ? (A[3] + B[1]) / 2 : (B[3] + A[1]) / 2;
+    return horizontal(y, gapY);
+  }
+  if (gapX < 0 && gapY < 0) {
+    const depthX = ox2 - ox1;
+    const depthY = oy2 - oy1;
+    return depthX <= depthY ? vertical((ox1 + ox2) / 2, -depthX) : horizontal((oy1 + oy2) / 2, -depthY);
+  }
+  const ax = aLeftOfB ? A[2] : A[0];
+  const bx = aLeftOfB ? B[0] : B[2];
+  const ay = aAboveB ? A[3] : A[1];
+  const by = aAboveB ? B[1] : B[3];
+  const mid = { x: (ax + bx) / 2, y: (ay + by) / 2 };
+  const sideA = gapX >= gapY ? (aLeftOfB ? "right" : "left") : aAboveB ? "bottom" : "top";
+  return make(mid, { ...mid }, sideA, Math.hypot(bx - ax, by - ay), { diagonal: true, corners: { a: { x: ax, y: ay }, b: { x: bx, y: by } } });
+}

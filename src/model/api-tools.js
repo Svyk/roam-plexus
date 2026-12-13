@@ -288,3 +288,166 @@ export function checkIconSize(size) {
   if (!isNum(size) || size < ICON_SIZE_MIN || size > ICON_SIZE_MAX) throw new Error(`size must be ${ICON_SIZE_MIN} to ${ICON_SIZE_MAX}`);
   return size;
 }
+
+// ---- export grid (API-03) ----
+
+export const GRID_COLORS = Object.freeze({ light: { minor: "#e9ecef", major: "#ced4da" }, dark: { minor: "#2b2f33", major: "#3d4248" } });
+const GRID_LINE_CAP = 4000;
+
+// The grid for an export: size from opts.gridSize, else the drawing's gridSize, else 20; a bold line every gridStep
+// (opts, the drawing's, else 5; 1 or 0 turns them off). Throws on a bad value.
+export function gridSpec(appState = {}, opts = {}) {
+  const pick = (v) => (isNum(v) && v > 0 ? v : null);
+  if (opts.gridSize !== undefined && opts.gridSize !== null && !(isNum(opts.gridSize) && opts.gridSize > 0)) throw new Error("gridSize must be more than 0 when exportWithGrid is on");
+  if (opts.gridStep !== undefined && !(Number.isInteger(opts.gridStep) && opts.gridStep >= 0 && opts.gridStep <= 100)) throw new Error("gridStep must be a whole number from 0 to 100");
+  const size = pick(opts.gridSize) ?? pick(appState?.gridSize) ?? 20;
+  const step = opts.gridStep ?? (Number.isInteger(appState?.gridStep) && appState.gridStep >= 0 ? appState.gridStep : 5);
+  return { size, step };
+}
+
+// SVG text for grid lines over a width x height area whose top-left sits at scene point (originX, originY), so the
+// lines land where the drawing's own grid does. Bold lines every `step` cells. Too many lines widen the spacing.
+export function gridLinesSvg({ width, height, originX = 0, originY = 0, size = 20, step = 5, dark = false, color = null, majorColor = null }) {
+  if (![width, height, originX, originY, size].every(isNum) || !(width > 0 && height > 0 && size > 0)) return "";
+  let g = size;
+  while ((width + height) / g > GRID_LINE_CAP) g *= 2;
+  const palette = dark ? GRID_COLORS.dark : GRID_COLORS.light;
+  const minor = [];
+  const major = [];
+  const f = (n) => String(Math.round(n * 100) / 100);
+  const lines = (origin, extent, along, horizontal) => {
+    const first = Math.ceil(origin / g);
+    for (let k = first; k * g - origin <= extent + 1e-9; k += 1) {
+      const at = k * g - origin;
+      const d = horizontal ? `M0 ${f(at)}H${f(along)}` : `M${f(at)} 0V${f(along)}`;
+      (step > 1 && g === size && k % step === 0 ? major : minor).push(d);
+    }
+  };
+  lines(originX, width, height, false);
+  lines(originY, height, width, true);
+  const path = (d, stroke) => (d.length ? `<path d="${d.join("")}" fill="none" stroke="${stroke}" stroke-width="1" shape-rendering="crispEdges"/>` : "");
+  return `<g class="plexus-export-grid">${path(minor, color || palette.minor)}${path(major, majorColor || color || palette.major)}</g>`;
+}
+
+const VIEWBOX_RE = /\sviewBox\s*=\s*["']\s*(-?[\d.eE+-]+)[\s,]+(-?[\d.eE+-]+)[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/;
+
+// Puts the grid under every drawn element of an exported SVG: after the background rectangle when there is one,
+// else at the start of the drawing. spec: { originX, originY, size, step, dark, color, majorColor } in scene units.
+export function injectSvgGrid(svg, spec) {
+  if (typeof svg !== "string") return svg;
+  const open = /<svg\b[^>]*>/.exec(svg);
+  if (!open) return svg;
+  const vb = VIEWBOX_RE.exec(open[0]);
+  const width = vb ? Number(vb[3]) : Number(/\swidth\s*=\s*["']([\d.]+)/.exec(open[0])?.[1]);
+  const height = vb ? Number(vb[4]) : Number(/\sheight\s*=\s*["']([\d.]+)/.exec(open[0])?.[1]);
+  const grid = gridLinesSvg({ ...spec, width, height });
+  if (!grid) return svg;
+  let at = open.index + open[0].length;
+  const tail = svg.slice(at);
+  const skip = /^(?:\s+|<!--[\s\S]*?-->|<metadata\b[\s\S]*?<\/metadata>|<defs\b[\s\S]*?<\/defs>|<defs\b[^>]*\/>|<style\b[\s\S]*?<\/style>)*/.exec(tail);
+  at += skip ? skip[0].length : 0;
+  const bg = /^<rect\b([^>]*?)(?:\/>|>\s*<\/rect>)/.exec(svg.slice(at));
+  if (bg && /\bx\s*=\s*["']0["']/.test(bg[1]) && /\by\s*=\s*["']0["']/.test(bg[1])) at += bg[0].length;
+  return svg.slice(0, at) + grid + svg.slice(at);
+}
+
+// ---- clipboard (API-48) ----
+
+// The excalidraw/clipboard payload of some elements: the chosen ones (all live ones when ids is empty), their bound
+// text, a chosen frame's children, and the files of the pictures among them. Copies, never the inputs.
+export function clipboardPayload(all, files = {}, ids = null) {
+  const live = liveElements(all);
+  const want = Array.isArray(ids) && ids.length ? new Set(ids) : new Set(live.map((e) => e.id));
+  const frames = new Set(live.filter((e) => want.has(e.id) && isFrameEl(e)).map((e) => e.id));
+  for (const el of live) if (frames.has(el.frameId)) want.add(el.id);
+  for (const el of live) if (el.containerId && want.has(el.containerId)) want.add(el.id);
+  for (const el of live) {
+    if (!want.has(el.id)) continue;
+    for (const b of el.boundElements || []) if (b?.type === "text") want.add(b.id);
+  }
+  const elements = structuredClone(live.filter((e) => want.has(e.id)));
+  const outFiles = {};
+  for (const el of elements) {
+    if (el.type !== "image" || !el.fileId) continue;
+    const f = files?.[el.fileId];
+    if (f?.dataURL) outFiles[el.fileId] = { id: f.id ?? el.fileId, mimeType: f.mimeType ?? null, dataURL: f.dataURL, created: f.created ?? Date.now() };
+  }
+  return { type: "excalidraw/clipboard", elements, files: outFiles };
+}
+
+// ---- mind maps for scripts (API-95, SCR-43) ----
+
+const mmMarker = (el) => el?.customData?.plexus?.mm;
+
+// The mind maps drawn in a scene: [{ root, elementId, layout, options, nodes: [{ uid, elementId, x, y, width, height }] }].
+export function mindmapsIn(elements) {
+  const maps = new Map();
+  for (const el of liveElements(elements)) {
+    const mm = mmMarker(el);
+    if (!mm || typeof mm.map !== "string" || typeof mm.uid !== "string") continue;
+    if (el.id !== `pmm-${mm.map}-${mm.uid}`) continue;
+    if (!maps.has(mm.map)) maps.set(mm.map, { root: mm.map, elementId: null, layout: "right", options: {}, nodes: [] });
+    const map = maps.get(mm.map);
+    map.nodes.push({ uid: mm.uid, elementId: el.id, x: el.x, y: el.y, width: el.width, height: el.height, ...(mm.pinned === true ? { pinned: true } : {}) });
+    if (mm.uid === mm.map) {
+      map.elementId = el.id;
+      const { map: _m, uid: _u, ...rest } = mm;
+      map.options = structuredClone(rest);
+      map.layout = typeof mm.layout === "string" ? mm.layout : "right";
+    }
+  }
+  return [...maps.values()].filter((m) => m.elementId);
+}
+
+const ORDER = (a, b) => (a?.[":block/order"] ?? 0) - (b?.[":block/order"] ?? 0);
+
+// A Roam pull tree (":block/string", ":node/title", ":block/children", ":block/order") as a markdown bullet list,
+// two spaces per level. includeRoot false lists only the children. At most `cap` lines.
+export function outlineToMarkdown(pull, { includeRoot = true, cap = 2000 } = {}) {
+  const lines = [];
+  const walk = (node, depth) => {
+    if (!node || lines.length >= cap) return;
+    const text = String(node[":block/string"] ?? node[":node/title"] ?? "").replace(/\r?\n/g, " ");
+    lines.push(`${"  ".repeat(depth)}- ${text}`);
+    for (const c of (node[":block/children"] || []).slice().sort(ORDER)) walk(c, depth + 1);
+  };
+  if (!pull) return "";
+  if (includeRoot) walk(pull, 0);
+  else for (const c of (pull[":block/children"] || []).slice().sort(ORDER)) walk(c, 0);
+  return lines.join("\n");
+}
+
+// Markdown bullets (-, *, + or 1.), headings (#) and plain lines as a forest [{ string, children }]. Indentation sets
+// the depth (a tab counts as two spaces); a heading nests by its # count. At most `cap` nodes.
+export function markdownToOutline(text, { cap = 500 } = {}) {
+  if (typeof text !== "string") throw new Error("markdown must be text");
+  const roots = [];
+  const stack = [];
+  let count = 0;
+  let headingDepth = -1;
+  for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
+    if (!raw.trim()) continue;
+    if (count >= cap) throw new Error(`The outline has more than ${cap} lines`);
+    const line = raw.replace(/\t/g, "  ");
+    const indent = line.length - line.trimStart().length;
+    let body = line.trim();
+    let depth;
+    const heading = /^(#{1,6})\s+(.*)$/.exec(body);
+    if (heading) {
+      depth = heading[1].length - 1;
+      body = heading[2];
+      headingDepth = depth;
+    } else {
+      const bullet = /^(?:[-*+]|\d+[.)])\s+(.*)$/.exec(body);
+      if (bullet) body = bullet[1];
+      depth = Math.floor(indent / 2) + (headingDepth >= 0 ? headingDepth + 1 : 0);
+    }
+    const node = { string: body.trim(), children: [] };
+    while (stack.length && stack[stack.length - 1].depth >= depth) stack.pop();
+    if (stack.length) stack[stack.length - 1].node.children.push(node);
+    else roots.push(node);
+    stack.push({ depth, node });
+    count += 1;
+  }
+  return roots;
+}

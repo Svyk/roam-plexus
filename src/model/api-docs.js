@@ -5,7 +5,7 @@
 
 const T = (description, args = "") => Object.freeze({ description, args });
 
-export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color", "selectionActions", "panel", "latex"]);
+export const METHOD_GROUPS = Object.freeze(["api", "scene", "builder", "geometry", "color", "selectionActions", "panel", "latex", "mindmap"]);
 
 export const METHODS = Object.freeze({
   // ---- RoamPlexus ----
@@ -27,7 +27,24 @@ export const METHODS = Object.freeze({
   "panel.open": T("Shows the side panel of the open drawing, on a tab when one is given.", "tabId?:string"),
   "panel.close": T("Closes the side panel."),
   "panel.isOpen": T("True while the side panel is showing."),
-  "panel.registerTab": T("Adds a tab { id, title, render(pane, ctx) } to the side panel; returns a function that removes it.", "tab:object"),
+  "panel.registerTab": T("Adds a tab { id, title, render, icon, order, persist, onRestore } to the side panel; returns a remove function.", "tab:object"),
+  "panel.setFloating": T("Undocks the side panel into a movable, resizable window (true) or docks it again (false).", "floating:boolean"),
+  "panel.isFloating": T("True while the side panel floats as its own window."),
+  "panel.activeTab": T("The id of the tab the side panel shows, or null."),
+  "panel.tabs": T("The tabs the side panel offers: [{ id, title, active, persist }]."),
+  "panel.restoreState": T("The saved panel state (docked or floating, bounds, tab); reopens the panel when it was open."),
+  getPagePDFDimensions: T("Page and content size in PDF points for A3-A6, Letter, Legal, Tabloid, Ledger, HD, screen or { width, height }.", "pageSize?:any, orientation?:string, margin?:number"),
+  createPDF: T("A PDF file (Uint8Array, or a Blob with output blob) from SVG pages or pictures; options pageSize, margin, scale.", "pages:array, options?:object"),
+  attachSuggester: T("Adds the [[ (( and # suggester to a text box or textarea; returns { detach }.", "input:object, options?:object"),
+  "mindmap.inspect": T("The mind maps of a drawing (one when rootUid is given): root, layout, options and node positions.", "drawingUid:string, rootUid?:string"),
+  "mindmap.addChild": T("Adds a block under a mind map node; the open map draws it. Resolves the new block uid.", "rootUid:string, parentUid:string, text?:string"),
+  "mindmap.addSibling": T("Adds a block after a mind map node; resolves the new block uid.", "rootUid:string, siblingUid:string, text?:string"),
+  "mindmap.toggleFold": T("Folds or unfolds a mind map node (open given, else the opposite of now). Resolves { ok, open }.", "rootUid:string, uid:string, open?:boolean"),
+  "mindmap.setLayout": T("Sets a map's layout: right, left, down, up, radial, both, org, updown, cause, fishbone or flow.", "drawingUid:string, rootUid:string, layout:string"),
+  "mindmap.relayout": T("Lays a mind map out again in the open drawing.", "drawingUid:string, rootUid:string"),
+  "mindmap.config": T("Reads a map's options, or merges a patch into them (undefined clears a key).", "drawingUid:string, rootUid:string, patch?:object"),
+  "mindmap.toMarkdown": T("The outline under a mind map root as a markdown bullet list.", "rootUid:string, options?:object"),
+  "mindmap.fromMarkdown": T("Adds a markdown outline as blocks under a mind map node (options.parentUid, the root by default).", "rootUid:string, markdown:string, options?:object"),
   cloneElements: T("Copies of elements with new ids and remapped bound text, containers, bindings, groups and frames.", "elements:any, options?:object"),
   boundText: T("The bound text of a container or arrow, or null.", "elements:array, target:any"),
   newId: T("A new element id."),
@@ -60,6 +77,7 @@ export const METHODS = Object.freeze({
   "geometry.inArea": T("Elements inside or touching a rectangle.", "elements:array, rect:object, options?:object"),
   "geometry.intersectLine": T("Points where a segment crosses an element's outline.", "element:object, a:object, b:object, options?:object"),
   "geometry.blobPoints": T("Closed wobbly outline points for a box and seed.", "options:object"),
+  "geometry.commonEdge": T("The shared or facing edge of two elements or boxes: { p1, p2, midpoint, length, sideA, sideB, gap }.", "a:object, b:object, options?:object"),
   // ---- color ----
   "color.parse": T("Reads hex, rgb(), hsl(), a CSS colour name or transparent into { r, g, b, a }.", "value:any"),
   "color.hex": T("A colour as #rrggbb (or #rrggbbaa).", "value:any"),
@@ -83,16 +101,17 @@ export const METHODS = Object.freeze({
   "scene.elements": T("Copies of the live elements."),
   "scene.appState": T("Scroll, zoom, selection, theme and size of the view."),
   "scene.addLatex": T("Adds a LaTeX formula image { x, y, display, size, color }; DEPENDENCY_UNAVAILABLE when no renderer can draw.", "tex:string, options?:object"),
-  "scene.add": T("Adds elements with new ids as one undo step; returns their ids.", "elements:array, options?:object"),
-  "scene.update": T("Patches one element and returns the new copy.", "id:string, patch:object"),
+  "scene.add": T("Adds elements as one undo step; options select, at, position (top/bottom), zIndex, repositionCursor.", "elements:array, options?:object"),
+  "scene.update": T("Patches one element and returns the new copy; options repositionCursor, scrollIntoView.", "id:string, patch:object, options?:object"),
+  "scene.toClipboard": T("Copies elements (the selection by default) as excalidraw/clipboard JSON; returns { ok, payload, copied }.", "ids?:ids, options?:object"),
   "scene.remove": T("Deletes elements and their bound text; returns how many.", "ids:ids, options?:object"),
   "scene.addChart": T("Adds a chart made from { nodes, edges } JSON; options layout, at.", "json:object, options?:object"),
   "scene.describe": T("The same description as RoamPlexus.describe for the open drawing."),
   "scene.select": T("Selects elements by id.", "ids:array"),
   "scene.zoomTo": T("Fits the view to elements (all when none given); options margin, select.", "ids?:array, options?:object"),
   "scene.zoomToFit": T("Fits the view to the whole drawing.", "options?:object"),
-  "scene.exportSvg": T("SVG of elements; options theme, background, padding, rect, margin (rect crops the SVG) apply to this export only.", "ids?:array, options?:object"),
-  "scene.exportPng": T("PNG blob of elements; options scale, theme, background, padding, rect, margin (rect crops the PNG).", "ids?:array, options?:object"),
+  "scene.exportSvg": T("SVG of elements; options theme, background, padding, rect, margin, exportWithGrid, gridSize for this export only.", "ids?:array, options?:object"),
+  "scene.exportPng": T("PNG blob of elements; options scale, theme, background, padding, rect, margin, exportWithGrid, gridSize.", "ids?:array, options?:object"),
   "scene.moveToIndex": T("Moves elements to a position in the stacking order.", "ids:ids, index:number"),
   "scene.bringToFront": T("Moves elements to the top of the stack.", "ids:ids"),
   "scene.sendToBack": T("Moves elements to the bottom of the stack.", "ids:ids"),
