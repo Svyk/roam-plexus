@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { createCompanion } from "../extras/src/companion.js";
-import { SETTING_LATEX, SETTING_LATEX_UNTIL, installExtras } from "../extras/src/extension.js";
+import { SETTING_LATEX, SETTING_LATEX_UNTIL, SETTING_PDF, SETTING_PDF_UNTIL, installExtras } from "../extras/src/extension.js";
 import { createGate } from "../extras/src/gate.js";
 import { finishSvg } from "../extras/src/tex-render.js";
-import { EXTRAS_API, EXTRAS_VERSION, TEX_VERSION } from "../extras/src/version.js";
+import { EXTRAS_API, EXTRAS_VERSION, PDF_VERSION, TEX_VERSION } from "../extras/src/version.js";
 import { FakeDoc } from "./helpers-fake-dom.js";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5"></svg>';
@@ -88,7 +88,7 @@ function fakeRoam(stored = {}) {
 test("install sets window.PlexusExtras with versions, announces it, and unload removes it", async () => {
   const r = fakeRoam();
   const teardown = await installExtras({ win: r.win, doc: r.doc, extensionAPI: r.extensionAPI, loadRenderer: async () => ({ createTexRenderer: () => ({ render: () => SVG }) }) });
-  assert.deepEqual(r.win.PlexusExtras.versions, { api: EXTRAS_API, extras: EXTRAS_VERSION, tex: TEX_VERSION });
+  assert.deepEqual(r.win.PlexusExtras.versions, { api: EXTRAS_API, extras: EXTRAS_VERSION, tex: TEX_VERSION, pdf: PDF_VERSION });
   assert.deepEqual(r.events, ["plexus-extras-ready"]);
   for (const fn of ["isActive", "enable", "disable", "label"]) assert.equal(typeof r.win.PlexusExtras.features.tex[fn], "function");
   assert.equal(r.panels[0].tabTitle, "Plexus Extras");
@@ -100,6 +100,14 @@ test("install sets window.PlexusExtras with versions, announces it, and unload r
   setting.action.onChange("Always");
   assert.equal(r.win.PlexusExtras.features.tex.isActive(), true);
   assert.equal(r.values[SETTING_LATEX], "Always");
+  const pdfSetting = r.panels[0].settings[1];
+  assert.equal(pdfSetting.id, SETTING_PDF);
+  assert.equal(pdfSetting.name, "PDF pages");
+  assert.deepEqual(pdfSetting.action.items, ["Off", "Ask each time", "Allow for 30 minutes", "Always"]);
+  assert.equal(r.win.PlexusExtras.features.pdf.isActive(), false, "LaTeX on does not turn PDF pages on");
+  pdfSetting.action.onChange("Always");
+  assert.equal(r.win.PlexusExtras.features.pdf.isActive(), true);
+  assert.equal(r.values[SETTING_PDF], "Always");
   teardown();
   assert.equal(r.win.PlexusExtras, undefined);
   assert.deepEqual(r.events, ["plexus-extras-ready", "plexus-extras-gone"]);
@@ -116,6 +124,7 @@ test("install seeds an unset LaTeX setting to Ask each time and keeps a stored o
   const fresh = fakeRoam();
   const off1 = await installExtras({ win: fresh.win, doc: fresh.doc, extensionAPI: fresh.extensionAPI });
   assert.equal(fresh.values[SETTING_LATEX], "Ask each time");
+  assert.equal(fresh.values[SETTING_PDF], "Ask each time");
   off1();
   const kept = fakeRoam({ [SETTING_LATEX]: "Off" });
   const off2 = await installExtras({ win: kept.win, doc: kept.doc, extensionAPI: kept.extensionAPI });
@@ -130,9 +139,13 @@ test("install resumes a stored 30-minute window and stores the end time when ena
   r.win.PlexusExtras.features.tex.enable("minutes", 30);
   assert.equal(r.values[SETTING_LATEX], "Allow for 30 minutes");
   assert.equal(r.values[SETTING_LATEX_UNTIL], 5000 + 30 * 60000);
+  r.win.PlexusExtras.features.pdf.enable("minutes", 30);
+  assert.equal(r.values[SETTING_PDF], "Allow for 30 minutes");
+  assert.equal(r.values[SETTING_PDF_UNTIL], 5000 + 30 * 60000);
   teardown();
   const again = await installExtras({ win: r.win, doc: r.doc, extensionAPI: r.extensionAPI, timers });
   assert.equal(r.win.PlexusExtras.features.tex.isActive(), true);
+  assert.equal(r.win.PlexusExtras.features.pdf.isActive(), true);
   again();
 });
 
@@ -228,4 +241,58 @@ test("install: turning LaTeX off or unloading removes the preamble watch", async
   assert.equal(log.watched, 2);
   teardown();
   assert.equal(log.unwatched, 2, "unload removes it too");
+});
+
+test("the PDF version constant matches the installed pdfjs-dist", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../node_modules/pdfjs-dist/package.json", import.meta.url), "utf8"));
+  assert.equal(PDF_VERSION, pkg.version);
+});
+
+test("a companion made without a PDF gate keeps PDF pages off and LaTeX working", async () => {
+  const { api } = companion({ loadRenderer: async () => ({ createTexRenderer: () => ({ render: () => SVG }) }) });
+  assert.equal(api.features.pdf.isActive(), false);
+  assert.equal(api.features.pdf.mode(), "off");
+  assert.ok(Object.isFrozen(api.features) && Object.isFrozen(api.features.pdf));
+  await assert.rejects(api.inspectPdf(new Uint8Array([1])), (e) => e.code === "FEATURE_OFF");
+  await assert.rejects(api.renderPdfPages(new Uint8Array([1])), (e) => e.code === "FEATURE_OFF");
+  assert.equal(await api.tex2svg("x"), SVG);
+});
+
+test("the PDF renderer starts once on first use; a failed start is contained and enable retries", quiet(async () => {
+  let broken = true;
+  let loads = 0;
+  const pdfGate = createGate().init();
+  pdfGate.enable("session");
+  const notices = [];
+  const api = createCompanion({
+    versions: {}, gate: createGate().init(), pdfGate, notice: (m) => notices.push(m),
+    loadRenderer: async () => { throw new Error("tex is not used"); },
+    loadPdfRenderer: async () => {
+      loads += 1;
+      if (broken) throw new Error("boom");
+      return { createPdfRenderer: () => ({ inspect: async () => ({ numPages: 2, pages: [] }), renderPages: async (_b, o) => ({ numPages: 2, rendered: [], o }) }) };
+    },
+  });
+  await assert.rejects(api.inspectPdf(new Uint8Array([1])), (e) => e.code === "RENDERER_FAILED");
+  await assert.rejects(api.renderPdfPages(new Uint8Array([1])), (e) => e.code === "RENDERER_FAILED");
+  assert.equal(loads, 1);
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /could not start PDF pages/);
+  assert.equal(api.features.pdf.failed(), true);
+  assert.equal(api.features.tex.failed(), false, "a PDF failure leaves LaTeX alone");
+  broken = false;
+  api.features.pdf.enable("session");
+  assert.deepEqual(await api.inspectPdf(new Uint8Array([1])), { numPages: 2, pages: [] });
+  assert.deepEqual((await api.renderPdfPages(new Uint8Array([1]), { pages: "1", scale: 3 })).o, { pages: "1", scale: 3 });
+  assert.equal(loads, 2);
+}));
+
+test("PDF renderer errors keep their code; unknown ones become RENDER_FAILED", async () => {
+  const pdfGate = createGate().init();
+  pdfGate.enable("session");
+  let err = Object.assign(new Error("Page 9 is not in this PDF"), { code: "PDF_BAD_RANGE" });
+  const api = createCompanion({ versions: {}, gate: createGate().init(), pdfGate, loadPdfRenderer: async () => ({ createPdfRenderer: () => ({ inspect: async () => { throw err; }, renderPages: async () => { throw err; } }) }) });
+  await assert.rejects(api.renderPdfPages(new Uint8Array([1]), { pages: "9" }), (e) => e.code === "PDF_BAD_RANGE" && /Page 9/.test(e.message));
+  err = new Error("weird");
+  await assert.rejects(api.inspectPdf(new Uint8Array([1])), (e) => e.code === "RENDER_FAILED");
 });

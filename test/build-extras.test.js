@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 
 import { build, bundledPackages, extrasVersion, renderArtifacts, verifyGeneratedArtifacts } from "../build.mjs";
+import { createPDF } from "../src/model/pdf-writer.js";
 import { FakeDoc } from "./helpers-fake-dom.js";
 
 const rootPath = fileURLToPath(new URL("../", import.meta.url));
@@ -21,14 +22,18 @@ async function copyRepo() {
 test("renderArtifacts includes the extras bundle, its banner, readme and bundled licences", async () => {
   const out = await renderArtifacts(rootPath);
   const version = await extrasVersion(rootPath);
-  assert.equal(version, "0.2.0");
+  assert.equal(version, "0.3.0");
   assert.ok(out.extras.javascript.startsWith(`/* Plexus Extras v${version} | MIT (+ bundled licences) | generated */`));
   assert.doesNotMatch(out.extras.javascript, /^import\s/m);
   assert.match(out.extras.javascript, /export\s*\{[\s\S]*default/);
   assert.doesNotMatch(out.javascript, /LiteAdaptor|mathjax-full\//, "Plexus itself stays free of MathJax");
   assert.match(out.extras.javascript, /LiteAdaptor/);
+  assert.doesNotMatch(out.javascript, /pdfjs-dist|pdfjsWorker|GlobalWorkerOptions/, "Plexus itself stays free of pdf.js");
+  assert.match(out.extras.javascript, /pdfjsWorker/);
   assert.equal(out.extras.readme, await readFile(resolve(rootPath, "extras/README.md"), "utf8"));
   assert.match(out.extras.licences, /^== mathjax-full 3\.2\.2 \(Apache-2\.0\) ==$/m);
+  assert.match(out.extras.licences, /^== pdfjs-dist 4\.10\.38 \(Apache-2\.0\) ==$/m);
+  assert.match(out.extras.licences, /Copyright \(c\) Mozilla Foundation/);
   assert.match(out.extras.licences, /Apache License/);
 });
 
@@ -49,7 +54,7 @@ test("build writes deploy/extras and no root copy; verify catches extras drift",
   try {
     await build(dir);
     const js = await readFile(resolve(dir, "deploy/extras/extension.js"), "utf8");
-    assert.match(js, /^\/\* Plexus Extras v0\.2\.0/);
+    assert.match(js, /^\/\* Plexus Extras v0\.3\.0/);
     await readFile(resolve(dir, "deploy/extras/THIRD-PARTY-LICENSES.txt"), "utf8");
     assert.equal(await readFile(resolve(dir, "deploy/extras/README.md"), "utf8"), await readFile(resolve(dir, "extras/README.md"), "utf8"));
     await assert.rejects(readFile(resolve(dir, "extras/extension.js"), "utf8"));
@@ -60,7 +65,7 @@ test("build writes deploy/extras and no root copy; verify catches extras drift",
     await unlink(resolve(dir, "deploy/extras/THIRD-PARTY-LICENSES.txt"));
     await assert.rejects(verifyGeneratedArtifacts(dir), /THIRD-PARTY-LICENSES\.txt is missing/);
     await build(dir);
-    await writeFile(resolve(dir, "extras/src/version.js"), (await readFile(resolve(dir, "extras/src/version.js"), "utf8")).replace('"0.2.0"', '"0.2.1"'), "utf8");
+    await writeFile(resolve(dir, "extras/src/version.js"), (await readFile(resolve(dir, "extras/src/version.js"), "utf8")).replace('"0.3.0"', '"0.3.1"'), "utf8");
     await assert.rejects(verifyGeneratedArtifacts(dir), /deploy\/extras\/extension\.js is stale/);
   } finally {
     await rm(parent, { recursive: true, force: true });
@@ -80,7 +85,15 @@ test("the built extras bundle loads, sets window.PlexusExtras, renders, and unlo
     const values = {};
     await mod.default.onload({ extensionAPI: { settings: { get: (k) => values[k], set: (k, v) => { values[k] = v; }, panel: { create: () => {} } } } });
     const extras = globalThis.window.PlexusExtras;
-    assert.deepEqual({ ...extras.versions }, { api: 1, extras: "0.2.0", tex: "3.2.2" });
+    assert.deepEqual({ ...extras.versions }, { api: 1, extras: "0.3.0", tex: "3.2.2", pdf: "4.10.38" });
+    assert.equal(typeof extras.features.pdf.isActive, "function");
+    await assert.rejects(extras.inspectPdf(new Uint8Array([1])), (e) => e.code === "FEATURE_OFF");
+    extras.features.pdf.enable("session");
+    const svgPage = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="#f00"/></svg>';
+    const info = await extras.inspectPdf(createPDF([svgPage, svgPage], { pageSize: "A4", orientation: "portrait" }));
+    assert.equal(info.numPages, 2);
+    assert.deepEqual(info.pages[0], { page: 1, width: 595, height: 842 });
+    await assert.rejects(extras.inspectPdf(new TextEncoder().encode("not a pdf")), (e) => e.code === "PDF_OPEN_FAILED");
     extras.features.tex.enable("session");
     const svg = await extras.tex2svg("\\frac{a}{b}");
     assert.match(svg, /^<svg/);

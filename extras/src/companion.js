@@ -1,8 +1,14 @@
-// The object Plexus finds at window.PlexusExtras. The renderer starts on the first formula, not at load; if it cannot
-// start, the feature is marked failed, one notice shows for the session, and the next enable(...) tries again.
+// The object Plexus finds at window.PlexusExtras. Each renderer starts on its first use, not at load; if it cannot
+// start, that feature is marked failed, one notice shows for the session, and the next enable(...) tries again.
 const fail = (code, message) => ({ code, message: String(message ?? code) });
 
-export function createCompanion({ versions, gate, loadRenderer, notice = () => {}, preamble = null } = {}) {
+// A gate that is never on: for callers that give no gate for a feature.
+const OFF_GATE = Object.freeze({
+  isActive: () => false, mode: () => "off", label: () => "Off", enable: () => false, disable: () => {}, setMode: () => false,
+});
+
+// One feature: its gate, its lazily started renderer, and the failed flag with its single notice.
+function createFeature({ gate, load, make, name, retryHint, notice }) {
   let renderer = null;
   let failed = false;
   let pending = null;
@@ -10,20 +16,20 @@ export function createCompanion({ versions, gate, loadRenderer, notice = () => {
 
   const start = () => {
     if (renderer) return Promise.resolve(renderer);
-    if (failed) return Promise.reject(fail("RENDERER_FAILED", "The LaTeX renderer could not start"));
+    if (failed) return Promise.reject(fail("RENDERER_FAILED", `The ${name} renderer could not start`));
     pending ??= (async () => {
       try {
-        const mod = await loadRenderer();
-        renderer = mod.createTexRenderer();
+        if (typeof load !== "function") throw new Error(`No ${name} renderer in this build`);
+        renderer = make(await load());
         return renderer;
       } catch (error) {
         failed = true;
-        console.warn("[plexus extras] the LaTeX renderer could not start", error);
+        console.warn(`[plexus extras] the ${name} renderer could not start`, error);
         if (!noticed) {
           noticed = true;
-          try { notice("Plexus Extras could not start LaTeX. Turn LaTeX formulas on again in its settings to retry."); } catch { /* no notice */ }
+          try { notice(`Plexus Extras could not start ${name}. ${retryHint}`); } catch { /* no notice */ }
         }
-        throw fail("RENDERER_FAILED", "The LaTeX renderer could not start");
+        throw fail("RENDERER_FAILED", `The ${name} renderer could not start`);
       } finally {
         pending = null;
       }
@@ -31,7 +37,7 @@ export function createCompanion({ versions, gate, loadRenderer, notice = () => {
     return pending;
   };
 
-  const tex = Object.freeze({
+  const api = Object.freeze({
     isActive: () => gate.isActive(),
     mode: () => gate.mode(),
     label: () => (failed ? "Could not start" : gate.label()),
@@ -41,17 +47,31 @@ export function createCompanion({ versions, gate, loadRenderer, notice = () => {
       return gate.enable(kind, minutes);
     },
     disable: () => gate.disable(),
-    // The settings panel's choice; any choice but Off also clears a failed start so the next formula retries.
+    // The settings panel's choice; any choice but Off also clears a failed start so the next use retries.
     setMode(mode) {
       if (mode !== "off") failed = false;
       return gate.setMode(mode);
     },
   });
+  return { api, start, active: () => gate.isActive() };
+}
+
+export function createCompanion({
+  versions, gate, loadRenderer, pdfGate = null, loadPdfRenderer = null, notice = () => {}, preamble = null,
+} = {}) {
+  const tex = createFeature({
+    gate, load: loadRenderer, make: (mod) => mod.createTexRenderer(), name: "LaTeX",
+    retryHint: "Turn LaTeX formulas on again in its settings to retry.", notice,
+  });
+  const pdf = createFeature({
+    gate: pdfGate ?? OFF_GATE, load: loadPdfRenderer, make: (mod) => mod.createPdfRenderer(), name: "PDF pages",
+    retryHint: "Turn PDF pages on again in its settings to retry.", notice,
+  });
 
   // options.preamble: a string to use, false for none, or left out for the Plexus/LaTeX preamble page.
   async function tex2svg(source, options = {}) {
-    if (!gate.isActive()) throw fail("FEATURE_OFF", "LaTeX formulas are off in Plexus Extras");
-    const r = await start();
+    if (!tex.active()) throw fail("FEATURE_OFF", "LaTeX formulas are off in Plexus Extras");
+    const r = await tex.start();
     const o = { ...(options ?? {}) };
     if (o.preamble === false || o.preamble === null) o.preamble = "";
     else if (typeof o.preamble !== "string") {
@@ -65,6 +85,21 @@ export function createCompanion({ versions, gate, loadRenderer, notice = () => {
     }
   }
 
+  const PDF_CODES = new Set(["PDF_BAD_RANGE", "PDF_BAD_INPUT", "PDF_TOO_LARGE", "PDF_OPEN_FAILED"]);
+  const pdfCall = async (method, bytes, options) => {
+    if (!pdf.active()) throw fail("FEATURE_OFF", "PDF pages are off in Plexus Extras");
+    const r = await pdf.start();
+    try {
+      return await r[method](bytes, options);
+    } catch (error) {
+      throw fail(PDF_CODES.has(error?.code) ? error.code : "RENDER_FAILED", error?.message ?? error);
+    }
+  };
+  // { numPages, pages: [{ page, width, height }] } in PDF points.
+  const inspectPdf = (bytes) => pdfCall("inspect", bytes);
+  // { numPages, rendered: [{ page, width, height, pixelWidth, pixelHeight, dataURL, mimeType }] }.
+  const renderPdfPages = (bytes, options = {}) => pdfCall("renderPages", bytes, { ...(options ?? {}) });
+
   // The preamble as Plexus shows it: { on, lines, uid, page }. Reads the page only; ensure() is the one write.
   const preambleApi = Object.freeze({
     info: () => {
@@ -75,8 +110,10 @@ export function createCompanion({ versions, gate, loadRenderer, notice = () => {
 
   return Object.freeze({
     versions: Object.freeze({ ...versions }),
-    features: Object.freeze({ tex }),
+    features: Object.freeze({ tex: tex.api, pdf: pdf.api }),
     preamble: preambleApi,
     tex2svg,
+    inspectPdf,
+    renderPdfPages,
   });
 }

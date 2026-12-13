@@ -58,11 +58,11 @@ test("pack metadata and rows: Insert group, two interactive rows with when and h
   assert.equal(pack.id, "extras");
   assert.equal(pack.group, "Text");
   const list = rows(fakeEnv());
-  assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"], ["latex-reset-size", "Reset LaTeX size"], ["latex-preamble", "Edit LaTeX preamble"]]);
+  assert.deepEqual(list.map((r) => [r.id, r.label]), [["latex", "LaTeX formula…"], ["latex-edit", "Edit LaTeX formula"], ["latex-reset-size", "Reset LaTeX size"], ["latex-preamble", "Edit LaTeX preamble"], ["pdf-pages", "Insert PDF pages…"]]);
   for (const r of list) {
     assert.equal(r.interactive === true, r.id !== "latex-reset-size", "the reset row opens no dialog");
     assert.ok(r.hint.length <= 60);
-    assert.equal(/Plexus Extras/.test(r.hint), r.id === "latex-preamble", "only the preamble still needs Extras");
+    assert.equal(/Plexus Extras/.test(r.hint), r.id === "latex-preamble" || r.id === "pdf-pages", "only the preamble and PDF pages need Extras");
   }
   assert.equal(list[0].when, "any");
   const edit = list[1].when;
