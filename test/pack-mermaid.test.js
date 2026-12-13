@@ -39,7 +39,7 @@ test("pack shape: id, group, two rows with when and hint, unique short labels", 
   assert.equal(mermaid.id, "mermaid");
   assert.equal(mermaid.group, "Generate");
   const rows = mermaid.commands({});
-  assert.deepEqual(rows.map((r) => r.id), ["diagram", "copy-mindmap"]);
+  assert.deepEqual(rows.map((r) => r.id), ["diagram", "copy-mindmap", "editor"]);
   assert.equal(rows[0].label, "Mermaid diagram…");
   assert.equal(rows[1].label, "Copy as Mermaid mindmap");
   assert.equal(rows[0].when, "any");

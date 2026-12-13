@@ -1,10 +1,16 @@
 // Lines pack: shapes to lines, joining, closing, freehand conversions, pen profiles, ellipse cuts, pie wedges, open-line fills.
 // Same contract as arrows.js. Geometry lives in model/line-tools.js; the rows only wire selection, one write and the toast.
-import { bump, isContainer, newElement } from "../model/elements.js";
+// Pie wedges and split-ellipse pieces carry customData.plexusArc (model/polygon-tools.js). setup(env) shows two angle
+// handles on a single selected wedge or arc while a drawing is open (FORK-25): dragging one previews the new outline and
+// writes it on release as one undo step. It listens to the editor's change and scroll emitters only while a drawing is
+// open; each change returns at once while a text is being typed, and the work itself waits for the next animation frame.
+import { absPoints, bump, isContainer, newElement, replaceById } from "../model/elements.js";
 import {
   FILL_STYLES, PROFILES, closeLinePatch, detachFrom, evenWidthPatch, expandInPlace, freehandToLine, highlighterPatch, isJoinable,
   isOpenStroke, joinLines, lineToFreehand, openLinePatch, pieWedge, replaceWith, shadowFor, shapeToLine, splitEllipse, taperStroke,
 } from "../model/line-tools.js";
+import { ARC_KEY, arcAbsPoints, arcFromPiece, arcHandles, arcOf, arcPatch, dragArc } from "../model/polygon-tools.js";
+import { sceneToViewport, viewportToScene } from "../model/scene.js";
 
 export const id = "lines";
 export const group = "Lines";
@@ -30,6 +36,13 @@ function write(env, editor, label, { changed = new Map(), replaced = new Map(), 
 }
 
 const replaceMap = (pairs) => new Map(pairs.map(([el, added]) => [el.id, replaceWith(el, ...added)]));
+
+// The element with its arc description stored, or the element as it is when the description cannot be made.
+const tagArc = (el, desc) => {
+  if (!desc) return el;
+  const patch = arcPatch(el, desc);
+  return patch ? { ...el, customData: patch.customData } : el;
+};
 
 export function commands(env) {
   return [
@@ -225,6 +238,7 @@ export function commands(env) {
         if (!cutters.length) cutters = (env.live?.(editor.app) ?? []).filter((el) => isLine(el));
         const res = splitEllipse(ellipse, cutters, { closeAlong, newId: env.newId });
         if (!res.pieces.length) return env.toast("That ellipse has no size");
+        if (res.cut) res.pieces = res.pieces.map((p) => tagArc(p, arcFromPiece(ellipse, absPoints(p), closeAlong)));
         write(env, editor, "Split ellipse", { replaced: replaceMap([[ellipse, res.pieces]]), select: res.pieces.map((p) => p.id) });
         if (!res.cut) env.toast("No line crosses the ellipse, so it became a line");
         return undefined;
@@ -261,8 +275,12 @@ export function commands(env) {
           const c = env.center(editor.app);
           source = newElement("ellipse", { x: c.x - 100, y: c.y - 100, width: 200, height: 200, backgroundColor: "#a5d8ff", fillStyle: "solid" }, { newId: env.newId });
         }
-        const wedge = pieWedge(source, start, sweep, { newId: env.newId });
-        if (!wedge) return env.toast("That ellipse has no size");
+        const made = pieWedge(source, start, sweep, { newId: env.newId });
+        if (!made) return env.toast("That ellipse has no size");
+        const wedge = tagArc(made, {
+          kind: "pie", cx: source.x + source.width / 2, cy: source.y + source.height / 2, rx: source.width / 2, ry: source.height / 2,
+          startDeg: start, sweepDeg: sweep, rot: Number.isFinite(source.angle) ? source.angle : 0,
+        });
         if (ellipse) write(env, editor, "Pie wedge", { replaced: replaceMap([[ellipse, [wedge]]]), select: [wedge.id] });
         else env.insert(editor, "Pie wedge", [wedge]);
         return undefined;
@@ -306,3 +324,187 @@ export function commands(env) {
     },
   ];
 }
+
+// ---- angle handles for pie wedges and arcs (FORK-25) ----
+
+const HANDLE_PX = 12;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const viewState = (ed) => {
+  const st = ed.app?.state ?? {};
+  const rect = ed.el?.getBoundingClientRect?.();
+  return rect ? { ...st, offsetLeft: rect.left, offsetTop: rect.top } : st;
+};
+
+// The single selected, unlocked wedge or arc of the open drawing with its description, or null.
+function selectedArc(env, ed) {
+  const st = ed.app?.state ?? {};
+  if (st.editingTextElement || st.editingLinearElement || st.newElement || st.multiElement || st.selectedElementsAreBeingDragged) return null;
+  const ids = Object.keys(st.selectedElementIds ?? {}).filter((id) => st.selectedElementIds[id]);
+  if (ids.length !== 1) return null;
+  const el = env.live(ed.app).find((x) => x.id === ids[0]);
+  if (!el || el.locked) return null;
+  const desc = arcOf(el);
+  return desc ? { el, desc } : null;
+}
+
+export function setup(env) {
+  const doc = env.doc;
+  const win = env.win ?? globalThis;
+  if (!doc?.createElement) return () => {};
+  let ed = null;
+  let offs = [];
+  let layer = null;
+  let current = null;
+  let drag = null;
+  let frame = null;
+
+  const useRaf = typeof win.requestAnimationFrame === "function" && typeof win.cancelAnimationFrame === "function";
+  const raf = (fn) => (useRaf ? win.requestAnimationFrame(fn) : (typeof win.setTimeout === "function" ? win : globalThis).setTimeout(fn, 16));
+  const caf = (h) => (useRaf ? win.cancelAnimationFrame(h) : (typeof win.clearTimeout === "function" ? win : globalThis).clearTimeout(h));
+
+  const removeLayer = () => {
+    try { layer?.root?.remove?.(); } catch { /* already gone */ }
+    layer = null;
+  };
+
+  const ensureLayer = () => {
+    if (layer) return layer;
+    const root = doc.createElement("div");
+    root.className = "plexus-portal plexus-arc-handles";
+    const svg = doc.createElementNS?.(SVG_NS, "svg");
+    let path = null;
+    if (svg) {
+      svg.setAttribute("class", "plexus-arc-preview");
+      path = doc.createElementNS(SVG_NS, "polyline");
+      svg.appendChild(path);
+      root.appendChild(svg);
+    }
+    const handle = (which, title) => {
+      const h = doc.createElement("div");
+      h.className = `plexus-arc-handle plexus-arc-handle-${which}`;
+      h.title = title;
+      h.setAttribute?.("role", "slider");
+      h.addEventListener("pointerdown", (e) => startDrag(e, which));
+      root.appendChild(h);
+      return h;
+    };
+    const start = handle("start", "Drag to change the start angle");
+    const end = handle("end", "Drag to change the sweep");
+    doc.body?.appendChild(root);
+    layer = { root, svg, path, start, end };
+    return layer;
+  };
+
+  const place = (node, p) => {
+    node.style.left = `${Math.round(p.x - HANDLE_PX / 2)}px`;
+    node.style.top = `${Math.round(p.y - HANDLE_PX / 2)}px`;
+  };
+
+  const drawPreview = (desc, state) => {
+    if (!layer?.svg || !layer.path) return;
+    const pts = desc ? arcAbsPoints(desc) : null;
+    if (!pts) { layer.svg.style.display = "none"; return; }
+    layer.svg.style.display = "";
+    layer.path.setAttribute("points", pts.map(([x, y]) => {
+      const v = sceneToViewport({ x, y, appState: state });
+      return `${v.x.toFixed(1)},${v.y.toFixed(1)}`;
+    }).join(" "));
+  };
+
+  const render = () => {
+    frame = null;
+    if (!ed || drag) return;
+    const hit = selectedArc(env, ed);
+    current = hit;
+    if (!hit) { removeLayer(); return; }
+    const state = viewState(ed);
+    const h = arcHandles(hit.desc);
+    const l = ensureLayer();
+    place(l.start, sceneToViewport({ x: h.start[0], y: h.start[1], appState: state }));
+    place(l.end, sceneToViewport({ x: h.end[0], y: h.end[1], appState: state }));
+    drawPreview(null, state);
+  };
+
+  const schedule = (_els, appState) => {
+    if (appState?.editingTextElement) return;
+    if (frame != null || drag) return;
+    frame = raf(render);
+  };
+
+  function startDrag(e, which) {
+    if (!ed || !current || (e.button !== undefined && e.button !== 0)) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    const target = e.currentTarget ?? e.target;
+    try { target?.setPointerCapture?.(e.pointerId); } catch { /* not capturable */ }
+    drag = { which, id: current.el.id, desc: current.desc, next: current.desc, target, pointerId: e.pointerId };
+    const move = (ev) => {
+      if (!drag || ev.pointerId !== drag.pointerId) return;
+      ev.preventDefault?.();
+      const state = viewState(ed);
+      const p = viewportToScene({ x: ev.clientX, y: ev.clientY, appState: state });
+      const next = dragArc(drag.desc, drag.which, [p.x, p.y], { snap: ev.shiftKey ? 15 : 1 });
+      if (!next) return;
+      drag.next = next;
+      const h = arcHandles(next);
+      place(layer.start, sceneToViewport({ x: h.start[0], y: h.start[1], appState: state }));
+      place(layer.end, sceneToViewport({ x: h.end[0], y: h.end[1], appState: state }));
+      drawPreview(next, state);
+    };
+    const finish = (ev) => {
+      if (!drag || (ev && ev.pointerId !== drag.pointerId)) return;
+      const done = drag;
+      drag = null;
+      for (const off of dragOffs.splice(0)) off();
+      try { done.target?.releasePointerCapture?.(done.pointerId); } catch { /* already released */ }
+      const changed = ev?.type === "pointerup" && (done.next.startDeg !== done.desc.startDeg || done.next.sweepDeg !== done.desc.sweepDeg);
+      if (changed && ed) {
+        env.apply(ed, done.which === "start" ? "Arc start angle" : "Arc sweep", (cur) => {
+          const el = cur.find((x) => x.id === done.id && !x.isDeleted);
+          const patch = el && !el.locked ? arcPatch(el, done.next) : null;
+          return patch ? replaceById(cur, new Map([[el.id, bump(el, patch)]])) : cur;
+        }, { select: [done.id] });
+      }
+      schedule();
+    };
+    const dragOffs = [
+      env.listen(doc, "pointermove", move, { capture: true }),
+      env.listen(doc, "pointerup", finish, { capture: true }),
+      env.listen(doc, "pointercancel", finish, { capture: true }),
+    ];
+    drag.offs = dragOffs;
+  }
+
+  const detach = () => {
+    for (const off of offs) { try { off?.(); } catch { /* already gone */ } }
+    offs = [];
+    if (frame != null) { caf(frame); frame = null; }
+    if (drag) { for (const off of drag.offs ?? []) off(); drag = null; }
+    removeLayer();
+    current = null;
+    ed = null;
+  };
+
+  const attach = (editor) => {
+    detach();
+    if (!editor?.app) return;
+    ed = editor;
+    const on = (emitter, fn) => {
+      try { const off = emitter?.on?.(fn); if (typeof off === "function") offs.push(off); } catch { /* no emitter */ }
+    };
+    on(editor.app.onChangeEmitter, schedule);
+    on(editor.app.onScrollChangeEmitter, () => schedule());
+    schedule();
+  };
+
+  const offOpen = env.onEditorOpen?.(attach);
+  const offClose = env.onEditorClose?.(detach);
+  return () => {
+    detach();
+    if (typeof offOpen === "function") offOpen();
+    if (typeof offClose === "function") offClose();
+  };
+}
+
+export { ARC_KEY };

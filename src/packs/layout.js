@@ -1,7 +1,9 @@
 // Layout pack: lays out the selected shapes and the arrows that join them (layered, tree, radial, grid).
 // A node is a shape with its bound text, or a group. Pure logic lives in model/layout-tools.js.
 import { replaceById } from "../model/elements.js";
-import { LAYOUT_DEFAULTS, LAYOUT_DIRECTIONS, LAYOUT_KINDS, buildGraph, parseGap, planLayout } from "../model/layout-tools.js";
+import {
+  LAYOUT_ALGORITHMS, LAYOUT_ALIGNS, LAYOUT_DEFAULTS, LAYOUT_ROUTINGS, algorithmOf, algorithmOptions, buildGraph, parseGap, planLayout,
+} from "../model/layout-tools.js";
 
 export const id = "layout";
 export const group = "Arrange";
@@ -15,7 +17,6 @@ const NONE = "Select the shapes to lay out first";
 const LOCKED = "Those shapes are locked";
 const WHEN = { min: 2 };
 
-const DIRECTION_LABELS = { right: "Right", down: "Down", left: "Left", up: "Up" };
 
 export function commands(env) {
   const run = async ({ label, kind, direction, ask }) => {
@@ -32,18 +33,29 @@ export function commands(env) {
         title: "Auto layout",
         submitLabel: "Lay out",
         fields: [
-          { key: "kind", label: "Layout", type: "select", value: prev.kind, options: LAYOUT_KINDS },
-          { key: "direction", label: "Direction", type: "select", value: prev.direction, options: LAYOUT_DIRECTIONS.map((value) => ({ value, label: DIRECTION_LABELS[value] })), hint: "Radial ignores the direction" },
-          { key: "layerGap", label: "Gap between layers (px)", type: "number", value: prev.layerGap, min: 0, max: 2000 },
+          { key: "algorithm", label: "Layout", type: "select", value: algorithmOf(prev.kind, prev.direction), options: LAYOUT_ALGORITHMS.map(({ value, label }) => ({ value, label })) },
           { key: "nodeGap", label: "Gap between shapes (px)", type: "number", value: prev.nodeGap, min: 0, max: 2000 },
-          { key: "route", label: "Route arrows", type: "checkbox", value: prev.route },
+          { key: "layerGap", label: "Gap between layers (px)", type: "number", value: prev.layerGap, min: 0, max: 2000 },
+          { key: "routing", label: "Arrows", type: "select", value: prev.routing ?? (prev.route === false ? "none" : "keep"), options: LAYOUT_ROUTINGS },
+          { key: "align", label: "Line shapes up at the", type: "select", value: prev.align ?? "center", options: LAYOUT_ALIGNS, hint: "Where a small shape sits in a layer of big ones" },
+          { key: "compact", label: "Compact: pack separate groups into a block", type: "checkbox", value: !!prev.compact },
         ],
       });
       if (!values) return;
       const layerGap = parseGap(values.layerGap);
       const nodeGap = parseGap(values.nodeGap);
       if (layerGap === null || nodeGap === null) return env.toast("Gaps need a number");
-      opts = { kind: values.kind, direction: values.direction, layerGap, nodeGap, route: !!values.route };
+      // A scripted answer may still name kind and direction (the form before SCR-62); those win over the default algorithm.
+      const legacy = values.kind !== undefined || values.direction !== undefined;
+      const algo = legacy
+        ? { kind: values.kind ?? prev.kind, direction: values.direction ?? prev.direction }
+        : algorithmOptions(values.algorithm) ?? { kind: prev.kind, direction: prev.direction };
+      const picked = LAYOUT_ROUTINGS.some((r) => r.value === values.routing) ? values.routing : "keep";
+      const routing = values.route === false ? "none" : picked;
+      opts = {
+        ...algo, layerGap, nodeGap, routing, route: routing !== "none",
+        align: LAYOUT_ALIGNS.some((a) => a.value === values.align) ? values.align : "center", compact: !!values.compact,
+      };
       memory.set("last", opts);
     }
     const plan = planLayout(env.all(app), ids, opts, { rootId: ids.length ? ids[ids.length - 1] : null });

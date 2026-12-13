@@ -1,4 +1,6 @@
-import { bump, newElement, removeElement } from "./elements.js";
+import { BINDING_GAP, isConnectable, outlinePoint } from "./connector-tools.js";
+import { bump, centerOf, newElement, removeElement, withAbsPoints } from "./elements.js";
+import { placeBound, relayoutText } from "./text-tools.js";
 import {
   FILL_STYLES, closeLinePatch, finitePoints, isClosedPoints, lineFromPoints, pathLength, rotatedAbsPoints, shapeOutline, simplify, splineSample, styleOf,
 } from "./line-tools.js";
@@ -755,3 +757,112 @@ export const movePatch = (el, move) => ({ x: (el.x || 0) + move.dx, y: (el.y || 
 
 // Should a touch pointerdown be dropped? Yes when a pen was seen within `windowMs` before it.
 export const dropTouch = (lastPenAt, now, windowMs = 2000) => finite(lastPenAt) && finite(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
+
+// ---- arrow end binding (FORK-21) ------------------------------------------------------------------------------------
+
+const BINDABLE_SKIP = new Set(["frame", "magicframe"]);
+const LABELS = { line: "Line", arrow: "Arrow", rectangle: "Rectangle", diamond: "Diamond", ellipse: "Ellipse", triangle: "Triangle" };
+
+// Distance from a point to an element's outline (0 inside it). Rotation is honoured.
+export function distanceToShape(el, point) {
+  if (!el || !finite(point?.[0]) || !finite(point?.[1])) return Infinity;
+  const c = centerOf(el);
+  const edge = outlinePoint(el, point, 0);
+  if (!edge) return Infinity;
+  const toPoint = Math.hypot(point[0] - c[0], point[1] - c[1]);
+  const toEdge = Math.hypot(edge[0] - c[0], edge[1] - c[1]);
+  return toPoint <= toEdge ? 0 : toPoint - toEdge;
+}
+
+// The connectable shape an arrow end at `point` should bind to: inside one (the smallest wins) or within `tolerance` of
+// its outline (the nearest wins). Frames, locked bound text and the ids in `skip` never count.
+export function bindTargetAt(elements, point, { tolerance = 16, skip = new Set() } = {}) {
+  let best = null;
+  for (const el of elements ?? []) {
+    if (!el || el.isDeleted || skip.has(el.id) || BINDABLE_SKIP.has(el.type) || !isConnectable(el)) continue;
+    const d = distanceToShape(el, point);
+    if (!(d <= tolerance)) continue;
+    const area = Math.abs((el.width || 0) * (el.height || 0));
+    if (!best || d < best.d - 1e-6 || (Math.abs(d - best.d) <= 1e-6 && area < best.area)) best = { el, d, area };
+  }
+  return best?.el ?? null;
+}
+
+const withBoundArrow = (el, arrowId) => {
+  const list = Array.isArray(el.boundElements) ? el.boundElements.filter((b) => b && b.id !== arrowId) : [];
+  return [...list, { id: arrowId, type: "arrow" }];
+};
+
+// A recognised two-point arrow or line whose ends touch shapes, bound to them: the ends move onto the outlines facing each
+// other and startBinding / endBinding are set. A line that touches a shape becomes an arrow without heads (only arrows
+// bind in Excalidraw). Returns { element, targets: Map(id -> bumped shape with the arrow in boundElements) } or null.
+export function bindEnds(element, elements, { tolerance = 16, gap = BINDING_GAP } = {}) {
+  if (!element || (element.type !== "arrow" && element.type !== "line") || !finitePoints(element.points) || element.points.length !== 2) return null;
+  const abs = element.points.map(([px, py]) => [(element.x || 0) + px, (element.y || 0) + py]);
+  const skip = new Set([element.id]);
+  const start = bindTargetAt(elements, abs[0], { tolerance, skip });
+  const end = bindTargetAt(elements, abs[1], { tolerance, skip });
+  if (!start && !end) return null;
+  if (start && end && start.id === end.id) return null;
+  const p0 = start ? outlinePoint(start, end ? centerOf(end) : abs[1], gap) ?? abs[0] : abs[0];
+  const p1 = end ? outlinePoint(end, start ? centerOf(start) : abs[0], gap) ?? abs[1] : abs[1];
+  if (!finite(p0[0]) || !finite(p0[1]) || !finite(p1[0]) || !finite(p1[1]) || Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 2) return null;
+  const heads = element.type === "line" ? { startArrowhead: null, endArrowhead: null } : {};
+  const next = {
+    ...element, ...withAbsPoints(element, [p0, p1]), type: "arrow", ...heads, elbowed: false, roundness: null,
+    startBinding: start ? { elementId: start.id, focus: 0, gap } : null,
+    endBinding: end ? { elementId: end.id, focus: 0, gap } : null,
+  };
+  const targets = new Map();
+  for (const t of [start, end]) if (t) targets.set(t.id, bump(t, { boundElements: withBoundArrow(t, element.id) }));
+  return { element: next, targets };
+}
+
+// convertStrokes' map with every new arrow or line bound to the shapes its ends touch in `current`. Returns
+// { map, targets } where targets are the shapes that gained the arrow (merge them into the same write).
+export function bindConverted(current, map, { tolerance = 16 } = {}) {
+  const gone = new Set(map.keys());
+  const scene = (current ?? []).filter((el) => el && !el.isDeleted && !gone.has(el.id));
+  const out = new Map();
+  const targets = new Map();
+  for (const [id, list] of map) {
+    const made = list[1];
+    const bound = made ? bindEnds(made, scene.map((el) => targets.get(el.id) ?? el), { tolerance }) : null;
+    if (!bound) { out.set(id, list); continue; }
+    out.set(id, [list[0], bound.element, ...list.slice(2)]);
+    for (const [tid, t] of bound.targets) {
+      const prev = targets.get(tid);
+      targets.set(tid, prev ? bump(prev, { boundElements: withBoundArrow(prev, bound.element.id) }) : t);
+    }
+  }
+  return { map: out, targets };
+}
+
+// ---- live recognition preview ---------------------------------------------------------------------------------------
+
+// What an unfinished stroke (absolute points) would snap to: { kind, label } or null when it would stay a stroke.
+export function previewKind(points, { minConfidence = 0.3 } = {}) {
+  const found = recognise(points, { minConfidence });
+  return found.kind === "none" ? null : { kind: found.kind, label: LABELS[found.kind] ?? found.kind, confidence: found.confidence };
+}
+
+// ---- quick text edit (SCR-70) ---------------------------------------------------------------------------------------
+
+// Patched text element for new content, laid out like Excalidraw does (bound text follows its container, free text
+// keeps the edge its alignment points at). Null when nothing changes or the text is locked.
+export function quickTextPatch(el, text, measure, { container = null } = {}) {
+  if (!el || el.type !== "text" || el.locked || el.isDeleted) return null;
+  const value = String(text ?? "").replace(/\r\n?/g, "\n");
+  if (value === String(el.originalText ?? el.text ?? "")) return null;
+  const fields = relayoutText(el, value, measure, { container });
+  const sized = { ...el, ...fields };
+  let pos;
+  if (container) pos = placeBound(container, sized);
+  else if (el.angle) {
+    const c = centerOf(el);
+    pos = { x: c[0] - fields.width / 2, y: c[1] - fields.height / 2 };
+  } else if (el.textAlign === "center") pos = { x: (el.x || 0) + (el.width || 0) / 2 - fields.width / 2, y: el.y || 0 };
+  else if (el.textAlign === "right") pos = { x: (el.x || 0) + (el.width || 0) - fields.width, y: el.y || 0 };
+  else pos = { x: el.x || 0, y: el.y || 0 };
+  return bump(el, { ...fields, ...pos });
+}

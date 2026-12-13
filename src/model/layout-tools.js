@@ -1,5 +1,5 @@
 import { bump, centerOf, selectionUnits, translate, withAbsPoints } from "./elements.js";
-import { BINDING_GAP, arrowLabelPosition, orthogonalRoute, outlinePoint, sidePoint } from "./connector-tools.js";
+import { BINDING_GAP, arrowLabelPosition, connectionGeometry, orthogonalRoute, outlinePoint, sidePoint } from "./connector-tools.js";
 import { liveElements } from "./scene.js";
 
 // Automatic layout (SCR-62), written from scratch: no graph library. Pure: callers pass elements in and get a
@@ -13,7 +13,45 @@ export const LAYOUT_KINDS = Object.freeze([
   { value: "grid", label: "Grid by connection" },
 ]);
 export const LAYOUT_DIRECTIONS = Object.freeze(["right", "down", "left", "up"]);
-export const LAYOUT_DEFAULTS = Object.freeze({ kind: "layered", direction: "right", layerGap: 80, nodeGap: 40, route: true });
+// The Auto layout form's algorithm choices (SCR-62): a kind and a direction in one pick.
+export const LAYOUT_ALGORITHMS = Object.freeze([
+  { value: "layered-right", label: "Layered, left to right", kind: "layered", direction: "right" },
+  { value: "layered-down", label: "Layered, top to bottom", kind: "layered", direction: "down" },
+  { value: "layered-left", label: "Layered, right to left", kind: "layered", direction: "left" },
+  { value: "layered-up", label: "Layered, bottom to top", kind: "layered", direction: "up" },
+  { value: "tree", label: "Tree, top to bottom", kind: "tree", direction: "down" },
+  { value: "tree-right", label: "Tree, left to right", kind: "tree", direction: "right" },
+  { value: "radial", label: "Radial", kind: "radial", direction: "right" },
+  { value: "grid", label: "Grid by connection", kind: "grid", direction: "right" },
+]);
+// How arrows between laid-out shapes are redrawn: keep each arrow's own style, force one style, or leave them alone.
+export const LAYOUT_ROUTINGS = Object.freeze([
+  { value: "keep", label: "Keep each arrow's style" },
+  { value: "straight", label: "Straight" },
+  { value: "elbow", label: "Elbow" },
+  { value: "curved", label: "Curved" },
+  { value: "none", label: "Leave arrows alone" },
+]);
+export const LAYOUT_ALIGNS = Object.freeze([
+  { value: "start", label: "Start of the layer" },
+  { value: "center", label: "Centre of the layer" },
+  { value: "end", label: "End of the layer" },
+]);
+export const LAYOUT_DEFAULTS = Object.freeze({
+  kind: "layered", direction: "right", layerGap: 80, nodeGap: 40, route: true, routing: "keep", align: "center", compact: false,
+});
+
+// { kind, direction } for an algorithm value, or null.
+export function algorithmOptions(value) {
+  const hit = LAYOUT_ALGORITHMS.find((a) => a.value === value);
+  return hit ? { kind: hit.kind, direction: hit.direction } : null;
+}
+
+// The algorithm value that matches a kind and direction (the closest one when there is no exact match).
+export function algorithmOf(kind, direction) {
+  return LAYOUT_ALGORITHMS.find((a) => a.kind === kind && a.direction === direction)?.value
+    ?? LAYOUT_ALGORITHMS.find((a) => a.kind === kind)?.value ?? "layered-right";
+}
 export const GAP_MAX = 2000;
 export const FRAME_PAD = 24;
 
@@ -39,9 +77,20 @@ export function layoutOptions(raw = {}) {
     direction: LAYOUT_DIRECTIONS.includes(raw?.direction) ? raw.direction : LAYOUT_DEFAULTS.direction,
     layerGap: gap(raw?.layerGap, LAYOUT_DEFAULTS.layerGap),
     nodeGap: gap(raw?.nodeGap, LAYOUT_DEFAULTS.nodeGap),
-    route: raw?.route === undefined ? LAYOUT_DEFAULTS.route : !!raw.route,
+    ...routingOf(raw),
+    align: LAYOUT_ALIGNS.some((a) => a.value === raw?.align) ? raw.align : LAYOUT_DEFAULTS.align,
+    compact: raw?.compact === true,
   };
 }
+
+// routing wins over the older route switch: route false means "none".
+function routingOf(raw) {
+  const routing = LAYOUT_ROUTINGS.some((r) => r.value === raw?.routing) ? raw.routing : raw?.route === false ? "none" : "keep";
+  return { routing, route: routing !== "none" };
+}
+
+// Offset of a node of size `size` inside a slot of size `slot` for an alignment.
+const alignIn = (slot, size, align) => (align === "start" ? 0 : align === "end" ? slot - size : (slot - size) / 2);
 
 // ---- graph from the selection ----
 
@@ -340,7 +389,7 @@ function layeredLocal(members, ctx) {
   for (let i = 0; i < m; i += 1) thick[rank[i]] = Math.max(thick[rank[i]], ls[i]);
   const start = new Float64Array(R);
   for (let r = 1; r < R; r += 1) start[r] = start[r - 1] + thick[r - 1] + o.layerGap;
-  return members.map((_, i) => ({ L: start[rank[i]] + (thick[rank[i]] - ls[i]) / 2, C: cpos[i] - cs[i] / 2 }));
+  return members.map((_, i) => ({ L: start[rank[i]] + alignIn(thick[rank[i]], ls[i], o.align), C: cpos[i] - cs[i] / 2 }));
 }
 
 function treeLocal(members, ctx) {
@@ -373,7 +422,7 @@ function treeLocal(members, ctx) {
   for (let i = 0; i < m; i += 1) thick[depth[i]] = Math.max(thick[depth[i]], ls[i]);
   const start = new Float64Array(levels);
   for (let d = 1; d < levels; d += 1) start[d] = start[d - 1] + thick[d - 1] + o.layerGap;
-  return members.map((_, i) => ({ L: start[depth[i]] + (thick[depth[i]] - ls[i]) / 2, C: begin[i] + width[i] / 2 - cs[i] / 2 }));
+  return members.map((_, i) => ({ L: start[depth[i]] + alignIn(thick[depth[i]], ls[i], o.align), C: begin[i] + width[i] / 2 - cs[i] / 2 }));
 }
 
 function radialLocal(members, ctx) {
@@ -438,8 +487,41 @@ function gridPlace(items, ctx) {
   return items.map((g, j) => {
     const c = j % cols;
     const r = Math.floor(j / cols);
-    return { L: lStart[c] + (colW[c] - ctx.ls[g]) / 2, C: cStart[r] + (rowH[r] - ctx.cs[g]) / 2 };
+    return { L: lStart[c] + alignIn(colW[c], ctx.ls[g], ctx.o.align), C: cStart[r] + alignIn(rowH[r], ctx.cs[g], ctx.o.align) };
   });
+}
+
+// ---- compact packing ----
+
+// Shelf-packs separate parts of a layout (in place, on LC) so the whole is about as wide as it is tall instead of one long
+// strip: parts go along L and wrap to a new shelf across C once the shelf passes the target width.
+function packGroups(groups, LC, ls, cs, gap) {
+  const boxes = groups.map((members) => {
+    let l1 = Infinity;
+    let c1 = Infinity;
+    let l2 = -Infinity;
+    let c2 = -Infinity;
+    for (const g of members) {
+      l1 = Math.min(l1, LC[g].L);
+      c1 = Math.min(c1, LC[g].C);
+      l2 = Math.max(l2, LC[g].L + ls[g]);
+      c2 = Math.max(c2, LC[g].C + cs[g]);
+    }
+    return { members, l1, c1, w: l2 - l1, h: c2 - c1 };
+  });
+  const area = boxes.reduce((sum, b) => sum + (b.w + gap) * (b.h + gap), 0);
+  const target = Math.max(Math.sqrt(area) * 1.15, ...boxes.map((b) => b.w));
+  let atL = 0;
+  let atC = 0;
+  let shelf = 0;
+  for (const b of boxes) {
+    if (atL > 0 && atL + b.w > target) { atL = 0; atC += shelf + gap; shelf = 0; }
+    const dl = atL - b.l1;
+    const dc = atC - b.c1;
+    for (const g of b.members) LC[g] = { L: LC[g].L + dl, C: LC[g].C + dc };
+    atL += b.w + gap;
+    shelf = Math.max(shelf, b.h);
+  }
 }
 
 // ---- overlap clean-up ----
@@ -549,14 +631,18 @@ export function layoutNodes(nodes, edges = [], raw = {}, rootHint = -1) {
     const block = singles.length >= 4;
     const gap = o.nodeGap + 24;
     let cursor = 0;
+    const groups = [];
     for (const members of comps) {
       if (block && members.length === 1) continue;
       cursor += place(members, local(members, ctx), cursor) + gap;
+      groups.push(members);
     }
     if (block) {
       const items = singles.map((c) => c[0]);
       place(items, gridPlace(items, ctx), cursor);
+      groups.push(items);
     }
+    if (o.compact && groups.length > 1) packGroups(groups, LC, ls, cs, gap);
   }
 
   const result = new Array(n);
@@ -622,6 +708,21 @@ export function routeConnection(arrow, s, e, direction = "right") {
   }
   if (!allFinite(pts)) return null;
   return { ...withAbsPoints(arrow, pts), angle: 0, ...flags, startBinding, endBinding };
+}
+
+// Patch for a connecting arrow redrawn in one style ("straight", "elbow" or "curved") between its shapes. Bindings keep
+// their own gap. null when the shapes overlap or touch.
+export function styledConnection(arrow, s, e, style = "straight") {
+  if (!arrow || !s || !e || arrow.type !== "arrow" || !arrow.startBinding || !arrow.endBinding) return null;
+  const gap = Number.isFinite(arrow.startBinding.gap) ? Math.max(0, arrow.startBinding.gap) : BINDING_GAP;
+  const geo = connectionGeometry(s, e, { kind: style === "elbow" ? "elbow" : style === "curved" ? "curved" : "straight", gap });
+  if (!geo || !allFinite(geo.points)) return null;
+  const keep = (b, g) => ({ ...stripFixed(b), ...g, elementId: b.elementId, ...(g.fixedPoint ? { fixedPoint: g.fixedPoint } : {}) });
+  return {
+    ...withAbsPoints(arrow, geo.points), angle: 0,
+    ...(geo.elbowed ? elbowFlags : { elbowed: false, roundness: geo.roundness ?? null }),
+    startBinding: keep(arrow.startBinding, geo.startBinding), endBinding: keep(arrow.endBinding, geo.endBinding),
+  };
 }
 
 const samePoints = (arrow, patch) => {
@@ -713,7 +814,7 @@ export function planLayout(elements, ids, raw = {}, { rootId = null } = {}) {
   }
 
   let rerouted = 0;
-  if (o.route && moved) {
+  if (o.route && (moved || o.routing !== "keep")) {
     const labels = new Map();
     for (const el of live) if (el.type === "text" && el.containerId && !labels.has(el.containerId)) labels.set(el.containerId, el);
     const now = (id) => changes.get(id) ?? byId.get(id);
@@ -721,7 +822,7 @@ export function planLayout(elements, ids, raw = {}, { rootId = null } = {}) {
       if (el.locked) continue;
       const s = now(el.startBinding.elementId);
       const e = now(el.endBinding.elementId);
-      const patch = routeConnection(el, s, e, o.direction);
+      const patch = o.routing === "keep" ? routeConnection(el, s, e, o.direction) : styledConnection(el, s, e, o.routing);
       if (!patch || samePoints(el, patch)) continue;
       const next = bump(el, patch);
       changes.set(el.id, next);

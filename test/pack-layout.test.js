@@ -75,7 +75,7 @@ test("auto layout with Enter alone writes one undo step and keeps the selection"
   const { rows, writes, forms, toasts } = setup({ elements: scene(), selection: sel });
   await rows.auto.run({});
   assert.equal(forms.length, 1);
-  assert.deepEqual(forms[0].fields.map((f) => f.key), ["kind", "direction", "layerGap", "nodeGap", "route"]);
+  assert.deepEqual(forms[0].fields.map((f) => f.key), ["algorithm", "nodeGap", "layerGap", "routing", "align", "compact"]);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].label, "Auto layout");
   assert.deepEqual(writes[0].opts.select, sel);
@@ -90,7 +90,7 @@ test("auto layout remembers the answers and the direct rows reuse the gaps", asy
   const second = setup({ elements: scene(), selection: sel });
   await second.rows.auto.run({});
   const f = Object.fromEntries(second.forms[0].fields.map((x) => [x.key, x.value]));
-  assert.deepEqual(f, { kind: "layered", direction: "down", layerGap: 150, nodeGap: 10, route: false });
+  assert.deepEqual(f, { algorithm: "layered-down", nodeGap: 10, layerGap: 150, routing: "none", align: "center", compact: false });
   const third = setup({ elements: scene(), selection: sel });
   await third.rows["layered-right"].run({});
   const o = new Map(third.writes[0].out.map((e) => [e.id, e]));

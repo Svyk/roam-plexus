@@ -1,5 +1,6 @@
 // Canvas preferences pack: double-click text switch, canvas right-click menu switch, reversed wheel zoom, zoom limits,
-// refit on resize, a fit zoom limit, a canvas theme that follows Roam while a drawing is open, and a toolbar tint taken from the scene background. It writes no scene elements and makes no undo steps.
+// refit on resize (off, only while the view is unchanged, or always), the input device (mouse wheel zoom, middle-button
+// drag zoom; the gestures pack acts on them), a fit zoom limit, a canvas theme that follows Roam while a drawing is open, and a toolbar tint taken from the scene background. It writes no scene elements and makes no undo steps.
 // setup(env) installs five capture listeners on the document (dblclick, contextmenu, wheel, pointerup, keydown). Each one
 // returns after a single cheap test (event target, key or modifier) unless its setting is switched on. Settings are read
 // through a 250 ms cache, so a busy wheel never rebuilds the whole settings object.
@@ -23,7 +24,14 @@ const BASE_MS = 200;
 const PICK_TOLERANCE_PX = 8;
 const ZOOM_CODES = new Set(["Equal", "Minus", "Digit0", "Digit1", "Digit2", "Digit3", "NumpadAdd", "NumpadSubtract", "Numpad0"]);
 
-const SETTING_ID = { zoomMin: "zoom-min", zoomMax: "zoom-max", fitOnResize: "fit-on-resize", dynamicStyle: "dynamic-style" };
+const SETTING_ID = {
+  zoomMin: "zoom-min", zoomMax: "zoom-max", fitOnResize: "fit-on-resize", dynamicStyle: "dynamic-style",
+  fitOnResizeMode: "fit-on-resize-mode", inputDevice: "input-device", middleDragZoom: "middle-drag-zoom",
+};
+export const FIT_MODES = Object.freeze(["off", "unchanged", "always"]);
+export const INPUT_DEVICES = Object.freeze(["auto", "mouse", "trackpad"]);
+const FIT_LABELS = { off: "off", unchanged: "while the view is unchanged", always: "always" };
+const DEVICE_LABELS = { auto: "Detect each scroll", mouse: "Mouse: the wheel zooms", trackpad: "Trackpad: the wheel scrolls" };
 const overrides = {};
 const last = { zoom: { min: 10, max: 3000 } };
 let invalidate = () => {};
@@ -34,14 +42,29 @@ const onCanvas = (target) => {
   try { return !!target?.matches?.(CANVAS); } catch { return false; }
 };
 
+// Fit on resize as one of FIT_MODES. A stored mode wins; without one the older on/off switch reads as "unchanged" or "off".
+export function fitModeOf(mode, legacy) {
+  return FIT_MODES.includes(mode) ? mode : flag(legacy, false) ? "unchanged" : "off";
+}
+export const inputDeviceOf = (v) => (INPUT_DEVICES.includes(v) ? v : "trackpad");
+
+// Input device prefs for the gestures pack. Session overrides from "Input device…" win over the settings.
+export function inputPrefs(env) {
+  const s = (typeof env?.settings === "function" ? env.settings() : null) ?? {};
+  const pick = (key, value) => (key in overrides ? overrides[key] : value);
+  return { inputDevice: inputDeviceOf(pick("inputDevice", s.inputDevice)), middleDragZoom: flag(pick("middleDragZoom", s.middleDragZoom), false) };
+}
+
 function readPrefs(env) {
   const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
   const pick = (key, value) => (key in overrides ? overrides[key] : value);
+  const fitOnResizeMode = fitModeOf(pick("fitOnResizeMode", s.fitOnResizeMode), pick("fitOnResize", flag(s.fitOnResize, false)));
   return {
+    fitOnResizeMode,
     dblclickText: flag(s.dblclickText, true),
     canvasMenu: flag(s.canvasMenu, true),
     wheelInvert: flag(s.wheelInvert, false),
-    fitOnResize: !!pick("fitOnResize", flag(s.fitOnResize, false)),
+    fitOnResize: fitOnResizeMode !== "off",
     zoomMin: Number(pick("zoomMin", s.zoomMin ?? 10)),
     zoomMax: Number(pick("zoomMax", s.zoomMax ?? 3000)),
     dynamicStyle: tintModeOf(pick("dynamicStyle", s.dynamicStyle ?? "none")),
@@ -111,7 +134,10 @@ export function commands(env) {
       hint: "Refits the drawing when its window changes size",
       run: async () => {
         const next = !readPrefs(env).fitOnResize;
+        const stored = env.settings?.()?.fitOnResizeMode;
+        delete overrides.fitOnResizeMode;
         const saved = await persist(env, "fitOnResize", next);
+        if (FIT_MODES.includes(stored)) await persist(env, "fitOnResizeMode", next ? "unchanged" : "off");
         env.toast(`Fit on resize: ${next ? "on" : "off"}${sessionNote(saved)}`);
       },
     },
@@ -138,6 +164,55 @@ export function commands(env) {
         const saved = await persist(env, "dynamicStyle", mode);
         refreshNow();
         env.toast(`Canvas tint: ${mode === "none" ? "off" : mode}${sessionNote(saved)}`);
+      },
+    },
+    {
+      id: "fit-on-resize-mode",
+      label: "Fit on resize…",
+      keywords: ["fit", "refit", "window", "sidebar", "resize", "always", "unchanged"],
+      when: "any",
+      hint: "Choose when the drawing refits after a resize",
+      run: async () => {
+        const p = readPrefs(env);
+        const values = await env.form({
+          title: "Fit on resize",
+          submitLabel: "Apply",
+          fields: [{
+            key: "mode", label: "Refit the drawing", type: "select", value: p.fitOnResizeMode,
+            options: [{ value: "off", label: "Never" }, { value: "unchanged", label: "Only if I have not panned or zoomed" }, { value: "always", label: "Always" }],
+          }],
+        });
+        if (!values) return;
+        const mode = fitModeOf(values.mode, false);
+        const saved = await persist(env, "fitOnResizeMode", mode);
+        env.toast(`Fit on resize: ${FIT_LABELS[mode]}${sessionNote(saved)}`);
+      },
+    },
+    {
+      id: "input-device",
+      label: "Input device…",
+      keywords: ["mouse", "trackpad", "touchpad", "wheel", "scroll", "middle", "button", "zoom", "pan"],
+      when: "any",
+      hint: "Mouse or trackpad wheel, and middle-button zoom",
+      run: async () => {
+        const p = inputPrefs(env);
+        const values = await env.form({
+          title: "Input device",
+          submitLabel: "Apply",
+          fields: [
+            {
+              key: "device", label: "Plain wheel", type: "select", value: p.inputDevice,
+              options: INPUT_DEVICES.map((v) => ({ value: v, label: DEVICE_LABELS[v] })),
+            },
+            { key: "middle", label: "Middle button drag zooms (up zooms in)", type: "checkbox", value: p.middleDragZoom },
+          ],
+        });
+        if (!values) return;
+        const device = inputDeviceOf(values.device);
+        const middle = !!values.middle;
+        const savedDevice = await persist(env, "inputDevice", device);
+        const savedMiddle = await persist(env, "middleDragZoom", middle);
+        env.toast(`Input: ${device}${middle ? ", middle drag zooms" : ""}${sessionNote(savedDevice && savedMiddle)}`);
       },
     },
   ];
@@ -326,14 +401,15 @@ export function setup(env) {
   const onResize = (mine) => {
     if (session !== mine) return;
     if (mine.first) { mine.first = false; return; }
-    if (!prefs().fitOnResize) return;
+    if (prefs().fitOnResizeMode === "off") return;
     cancel(mine.resizeTimer);
     mine.resizeTimer = later(() => {
       mine.resizeTimer = null;
       if (session !== mine) return;
       const cur = env.editor();
       if (!cur || cur.app !== mine.ed.app) return;
-      if (!shouldRefit({ enabled: prefs().fitOnResize, base: mine.base, state: cur.app.state })) return;
+      const mode = prefs().fitOnResizeMode;
+      if (mode === "off" || (mode !== "always" && !shouldRefit({ enabled: true, base: mine.base, state: cur.app.state }))) return;
       if (!fitToContent(cur.app, { maxZoom: prefs().fitZoomMax })) return;
       mine.base = null;
       cancel(mine.baseTimer);

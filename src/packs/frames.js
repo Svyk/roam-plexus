@@ -1,9 +1,12 @@
-// Frame commands: jump between frames, name and number them, fit them to their contents, lay them out in a grid.
+// Frame commands: jump between frames, name and number them, fit them to their contents, lay them out in a grid, and the
+// frame settings (CMD-046): Excalidraw's global frameRendering switches plus each frame's own in customData.plexusFrame.
 // Pure logic lives in src/model/frame-tools.js.
+// setup(env) applies the stored global frame rendering to the view when a drawing opens (appState only, never the graph).
 import { replaceById } from "../model/elements.js";
 import { fuzzyScore } from "../model/fuzzy.js";
 import {
-  emptyFrames, fitPatches, frameChoices, liveFrames, numberedNames, readingOrder, renamePatches, stepFrame, stepStart,
+  effectiveRendering, emptyFrames, fitPatches, frameChoices, frameSettingsOf, frameSettingsPatch, frameTitle, liveFrames,
+  navigableFrames, normalFrameRendering, numberedNames, readingOrder, renamePatches, renderingDiffers, stepFrame, stepStart,
   tidyPatches, zoomPatch,
 } from "../model/frame-tools.js";
 
@@ -13,6 +16,26 @@ export const group = "Frames";
 const last = new Map();
 const MAX_COLUMNS = 50;
 const MAX_GAP = 5000;
+const RENDERING_KEY = "frameRendering";
+let sessionRendering = null; // the global switches chosen this session when the host could not store them
+
+// The global frame rendering: this session's choice, else the stored setting (object or JSON text), else all on.
+export function globalRendering(env) {
+  if (sessionRendering) return sessionRendering;
+  let raw = null;
+  try { raw = env.settings?.()?.[RENDERING_KEY] ?? null; } catch { raw = null; }
+  if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch { raw = null; } }
+  return normalFrameRendering(raw);
+}
+
+export function resetFrameRendering() { sessionRendering = null; }
+
+// Sets appState.frameRendering when it differs; view only, no undo step.
+function showRendering(env, ed, rendering) {
+  let state = {};
+  try { state = ed.app?.getAppState?.() ?? ed.app?.state ?? {}; } catch { state = {}; }
+  if (renderingDiffers(state, rendering)) env.setAppState(ed, { frameRendering: { ...rendering } });
+}
 
 export function commands(env) {
   const stateOf = (ed) => {
@@ -23,6 +46,7 @@ export function commands(env) {
     return new Set(Array.isArray(ids) ? ids : ids instanceof Set ? [...ids] : Object.keys(ids));
   };
   const frames = (ed) => liveFrames(env.live(ed.app));
+  const navFrames = (ed) => navigableFrames(frames(ed));
   const selectedFrames = (ed) => {
     const ids = idSet(ed.app);
     return readingOrder(frames(ed).filter((f) => ids.has(f.id)));
@@ -32,12 +56,13 @@ export function commands(env) {
     if (!patch) return env.toast("The canvas has no size yet");
     env.setAppState(ed, patch);
     env.select(ed, [frame.id]);
+    showRendering(env, ed, effectiveRendering(globalRendering(env), frame));
   };
   const noFrames = () => env.toast("No frames in this drawing");
   const step = (dir) => () => {
     const ed = env.need();
     if (!ed) return;
-    const ordered = readingOrder(frames(ed));
+    const ordered = readingOrder(navFrames(ed));
     if (!ordered.length) return noFrames();
     const next = stepFrame(ordered, stepStart(ordered, idSet(ed.app), stateOf(ed), dir), dir);
     if (next) show(ed, next);
@@ -58,7 +83,7 @@ export function commands(env) {
       run: async () => {
         const ed = env.need();
         if (!ed) return;
-        const choices = frameChoices(frames(ed));
+        const choices = frameChoices(navFrames(ed));
         if (!choices.length) return noFrames();
         const item = await env.pick({ title: "Go to frame", items: choices.map((c) => ({ id: c.id, label: c.label })), match: fuzzyScore });
         const hit = item && choices.find((c) => c.id === item.id);
@@ -83,7 +108,7 @@ export function commands(env) {
         const values = await env.form({
           title: "Rename frame",
           submitLabel: "Rename",
-          fields: [{ key: "name", label: "Name", type: "text", value: String(frame.name ?? "") }],
+          fields: [{ key: "name", label: "Name", type: "text", value: frameTitle(frame) }],
         });
         if (!values) return;
         const name = String(values.name ?? "").trim().slice(0, 200) || null;
@@ -183,6 +208,62 @@ export function commands(env) {
       },
     },
     {
+      id: "settings",
+      label: "Frame settings…",
+      keywords: ["frame", "render", "outline", "clip", "label", "name", "hide", "show", "visibility"],
+      when: "any",
+      hint: "Names, outlines and clipping for frames, one or all",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const picked = selectedFrames(ed).filter((f) => !f.locked);
+        const g = globalRendering(env);
+        const one = picked.length === 1 ? picked[0] : null;
+        const s = picked.length ? frameSettingsOf(picked[0]) : null;
+        const fields = [];
+        if (one) fields.push({ key: "name", label: "Name", type: "text", value: frameTitle(one) });
+        if (s) {
+          const what = picked.length === 1 ? "This frame" : `These ${picked.length} frames`;
+          fields.push(
+            { key: "enabled", label: `${what}: act as a frame`, type: "checkbox", value: s.enabled, hint: "Off leaves it out of frame navigation and drawing" },
+            { key: "showName", label: `${what}: show the name`, type: "checkbox", value: s.showName },
+            { key: "showOutline", label: `${what}: show the outline`, type: "checkbox", value: s.showOutline },
+            { key: "clip", label: `${what}: clip what sticks out`, type: "checkbox", value: s.clip },
+          );
+        }
+        fields.push(
+          { key: "gEnabled", label: "All frames: draw frames", type: "checkbox", value: g.enabled },
+          { key: "gName", label: "All frames: show names", type: "checkbox", value: g.name },
+          { key: "gOutline", label: "All frames: show outlines", type: "checkbox", value: g.outline },
+          { key: "gClip", label: "All frames: clip contents", type: "checkbox", value: g.clip },
+        );
+        const values = await env.form({ title: "Frame settings", submitLabel: "Apply", fields });
+        if (!values) return;
+        const nextGlobal = normalFrameRendering({ enabled: !!values.gEnabled, name: !!values.gName, outline: !!values.gOutline, clip: !!values.gClip });
+        let saved = true;
+        if (renderingDiffers({ frameRendering: g }, nextGlobal)) {
+          saved = false;
+          try { saved = (await env.setSetting?.(RENDERING_KEY, { ...nextGlobal })) === true; } catch { saved = false; }
+          sessionRendering = saved ? null : nextGlobal;
+        }
+        if (picked.length) {
+          const ids = new Set(picked.map((f) => f.id));
+          const spec = {
+            enabled: !!values.enabled, showName: !!values.showName, showOutline: !!values.showOutline, clip: !!values.clip,
+            ...(one ? { name: String(values.name ?? "") } : {}),
+          };
+          const preview = picked.map((f) => frameSettingsPatch(f, spec)).filter(Boolean);
+          if (preview.length) {
+            env.apply(ed, "Frame settings", (current) => replaceById(current, new Map(liveFrames(current)
+              .filter((f) => ids.has(f.id)).map((f) => [f.id, frameSettingsPatch(f, spec)]).filter(([, el]) => el))), { select: [...ids] });
+          }
+        }
+        const focus = one ? { ...one, customData: { ...(one.customData ?? {}), plexusFrame: { enabled: !!values.enabled, showName: !!values.showName, showOutline: !!values.showOutline, clip: !!values.clip } } } : null;
+        showRendering(env, ed, effectiveRendering(nextGlobal, focus));
+        if (!saved) env.toast("Frame drawing changed until Roam reloads");
+      },
+    },
+    {
       id: "select-empty",
       label: "Select empty frames",
       keywords: ["unused", "blank", "no contents"],
@@ -198,4 +279,13 @@ export function commands(env) {
       },
     },
   ];
+}
+
+export function setup(env) {
+  const off = env.onEditorOpen?.((ed) => {
+    const g = globalRendering(env);
+    if (g.enabled && g.name && g.outline && g.clip && !sessionRendering) return;
+    showRendering(env, ed, g);
+  });
+  return () => { if (typeof off === "function") off(); };
 }
