@@ -19,7 +19,8 @@
   },
   "devDependencies": {
     "esbuild": "0.28.1",
-    "mathjax-full": "3.2.2"
+    "mathjax-full": "3.2.2",
+    "pdfjs-dist": "^4.10.38"
   },
   "license": "MIT"
 }
