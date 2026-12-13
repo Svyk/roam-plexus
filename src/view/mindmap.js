@@ -1,13 +1,14 @@
-import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, budgetFolds, foldUids, nearestInDirection } from "../model/mindmap.js";
+import { CAUSE_LAYOUTS, EXTRA_LAYOUTS, FLOW_LAYOUT, LAYOUTS, allUids, drawnTree, editableText, flowEditable, flowParts, isExcludedString, plainText, hasMarkup, taskParts, treeFromPull, visibleNodes, countHidden, budgetFolds, foldUids, nearestInDirection, levelFoldChanges, boundaryLabelId, boundaryLabelOf, boundaryLabelPatches, boundaryLabelPlace, boundaryStylePatch, sanitizeBoundaryStyle, BOUNDARY_LABEL_FONT } from "../model/mindmap.js";
+import { newElement } from "../model/elements.js";
 import { flowStructure } from "../model/flow.js";
 import { rawText } from "../model/raw-text.js";
 import { resolveDrop } from "../model/mmdrop.js";
 import { ROOT_H, ROOT_W, elementBoxes, freeRootSpot } from "../model/mm-place.js";
 import { fitZoomInsets, viewportToScene } from "../model/scene.js";
 import { linkTarget, parseIndent } from "../model/mmextra.js";
-import { applyOps, boundaryId, bump, edgeId, idPrefix, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
+import { applyOps, boundaryId, bump, edgeId, hullId, idPrefix, isEmptyOps, makeSizer, mmOf, nodeId, patchMarker, planMap, projectionIds, reconcile, textId } from "../model/mmsync.js";
 import { TWEEN_MAX_ELEMENTS, TWEEN_MS, branchColours, paletteIdFor, shuffleColours, tweenCount, tweenElements } from "../model/mm-look.js";
-import { applyNodeStyle, foldChanges, groupedBranchOf, isUnboxed, nodeView, setBoxed, subtreeUids, toggleBranchGroup, zoomCycleNext } from "../model/mm-edit.js";
+import { applyNodeStyle, groupedBranchOf, isUnboxed, nodeView, setBoxed, subtreeUids, toggleBranchGroup, zoomCycleNext } from "../model/mm-edit.js";
 import { installMmChrome } from "./mm-chrome.js";
 import { openOutlinePrompt } from "./outline-prompt.js";
 import { openFormPrompt } from "./form-prompt.js";
@@ -62,6 +63,9 @@ const PIC_CAP = 100;
 const PIC_BATCH = 4;
 const LINK_DRAG_PX = 6;
 const FOLD_DIGITS = { Digit0: 0, Digit1: 1, Digit2: 2, Digit3: 3 };
+const BOUNDARY_IDS = Object.freeze({ boundary: boundaryId, hull: hullId });
+/** Setting (boolean, default false): Alt+1..3 close only the nodes at that depth and keep the folds below them. */
+export const FOLD_KEEPS_NESTED_KEY = "mindMapFoldKeepsNested";
 
 // The mounted mind map of an editor, for command packs. Set while the editor is mounted.
 const DOORS = new WeakMap();
@@ -101,7 +105,7 @@ function rawWalk(raw, fn) {
 }
 
 // Controller for mind maps. Nothing is registered until mount(); every listener, watch and portal dies with the editor.
-export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null, loadPicture = null }) {
+export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, measurer, native, toaster, raf = defaultRaf, caf = defaultCaf, now = () => Date.now(), zIndexFor = () => 1000, guardedWrite = defaultGuardedWrite, getTagColors = () => new Map(), createLaneRegions = async () => [], askForm = null, getOverrides = () => null, getMathEngine = () => null, loadPicture = null, getSettings = () => null }) {
   const sessions = new Map();
   // The branch copied or cut last (shared by every drawing in this window) and the looks waiting for blocks that are new.
   let clip = null;
@@ -127,6 +131,9 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
   }
   const textOf = (uid, node) => plainText(taskDisplayString(node.string), blockString);
   const sizer = makeSizer((text, size) => measurer.measure(text, size));
+  const readSetting = (key, fallback) => {
+    try { const v = getSettings?.()?.[key]; return v === undefined || v === null ? fallback : v; } catch { return fallback; }
+  };
   // Formula nodes: each formula is drawn once per size and kept (failures too), so a refresh draws nothing again.
   const MATH = createMathCache();
   const mathOf = (tex, size) => MATH.get(mathKey(tex, true, size, MATH_COLOR)) ?? null;
@@ -317,6 +324,12 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
           changed = true;
         }
         staged.push(tree);
+        const labelOps = boundaryLabelPatches(next, root, BOUNDARY_IDS);
+        if (labelOps.length) {
+          const lp = new Map(labelOps.map((o) => [o.id, o.patch]));
+          next = next.map((el) => (lp.has(el.id) ? bump(el, lp.get(el.id)) : el));
+          changed = true;
+        }
       }
       if (!changed) return false;
       if (animate && motionOk() && roots.every((r) => tweenCount(before, idPrefix(r)) <= TWEEN_MAX_ELEMENTS)) {
@@ -537,6 +550,7 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
 
     function detach(root, { force = false } = {}) {
       const ids = new Set(projectionIds(els(), root));
+      if (ids.size) for (const el of els()) if (!el.isDeleted && boundaryLabelOf(el)?.map === root) ids.add(el.id);
       if (ids.size && guard()) {
         const written = guardedWrite(app, { drawingUid, next: (list) => list.map((el) => (ids.has(el.id) ? bump(el, { isDeleted: true }) : el)), label: "Mind map", captureUpdate: "NEVER", force, onApplyAnyway: () => detach(root, { force: true }) });
         if (!written) return;
@@ -1528,11 +1542,68 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       return hulls.has(sel.uid);
     }
 
+    // What the selected node has: {boundary, outline, labels: {boundary, outline}, flow}; null with no selection.
+    function boundaryState(sel = selectedNode()) {
+      if (!sel) return null;
+      const mm = mmOf(rootElement(sel.root)) || {};
+      const labelText = (kind) => {
+        const el = els().find((e) => e.id === boundaryLabelId(sel.root, sel.uid, kind) && !e.isDeleted);
+        return el ? el.originalText ?? el.text ?? "" : "";
+      };
+      return {
+        boundary: Array.isArray(mm.bounds) && mm.bounds.includes(sel.uid),
+        outline: Array.isArray(mm.hulls) && mm.hulls.includes(sel.uid),
+        labels: { boundary: labelText("boundary"), outline: labelText("outline") },
+        flow: isFlow(sel.root),
+      };
+    }
+
+    // SCR-25: turn the boundary (Alt+B) or the subtree outline (Alt+Shift+B) on if needed, then apply a colour, line,
+    // fill and label. The map keeps geometry; colours stay until changed (an outline takes its branch colour again
+    // only when the branch colour changes). An empty label removes it. Returns "styled" or null.
+    function styleBoundary(raw, sel = selectedNode()) {
+      const style = sanitizeBoundaryStyle(raw);
+      if (!sel || !style) return null;
+      const rootEl = rootElement(sel.root);
+      if (!rootEl) return null;
+      const outline = style.kind === "outline";
+      if (outline && isFlow(sel.root)) { toast(FLOW_STEPS_HINT); return null; }
+      const key = outline ? "hulls" : "bounds";
+      const list = new Set(mmOf(rootEl)?.[key] || []);
+      if (!list.has(sel.uid)) {
+        list.add(sel.uid);
+        commit((l) => l.map((e) => (e.id === rootEl.id ? patchMarker(e, { [key]: [...list] }) : e)), [sel.root]);
+      }
+      const ownerId = outline ? hullId(sel.root, sel.uid) : boundaryId(sel.root, sel.uid);
+      const owner = els().find((e) => e.id === ownerId && !e.isDeleted);
+      if (!owner) return null;
+      const patch = boundaryStylePatch(style);
+      const labelId = boundaryLabelId(sel.root, sel.uid, style.kind);
+      const existing = els().find((e) => e.id === labelId);
+      const done = commit((l) => {
+        let next = l.map((e) => (e.id === ownerId && Object.keys(patch).length ? bump(e, patch) : e));
+        if (style.label === undefined) return next;
+        if (style.label === "") return next.map((e) => (e.id === labelId && !e.isDeleted ? bump(e, { isDeleted: true }) : e));
+        const at = boundaryLabelPlace(owner);
+        const color = style.strokeColor || owner.strokeColor || "#1e1e1e";
+        const text = { text: style.label, originalText: style.label, x: at.x, y: at.y, strokeColor: color, isDeleted: false };
+        if (existing) return next.map((e) => (e.id === labelId ? bump(e, text) : e));
+        let measured = 0;
+        try { measured = Number(measurer.measure(style.label, BOUNDARY_LABEL_FONT)) || 0; } catch { measured = 0; }
+        const width = Math.max(8, Math.round(measured || style.label.length * 8));
+        const el = newElement("text", { ...text, fontSize: BOUNDARY_LABEL_FONT, width, height: Math.round(BOUNDARY_LABEL_FONT * 1.25), customData: { plexus: { mmLabel: { map: sel.root, uid: sel.uid, kind: outline ? "h" : "b" } } } }, { newId: () => labelId });
+        next = [...next, el];
+        return next;
+      }, [sel.root]);
+      return done || Object.keys(patch).length === 0 ? "styled" : null;
+    }
+
     // Alt+1..3 fold the whole map to that depth, Alt+0 opens everything. Folding closes the subtree below as well.
-    function foldLevel(level, sel = selectedNode()) {
+    function foldLevel(level, sel = selectedNode(), opts = {}) {
       if (!sel) return false;
       const tree = trees.get(sel.root);
-      const changes = foldChanges(tree, level);
+      const keepNested = typeof opts.keepNested === "boolean" ? opts.keepNested : readSetting(FOLD_KEEPS_NESTED_KEY, false) === true;
+      const changes = levelFoldChanges(tree, level, { keepNested });
       if (!changes.length) { toast(level === 0 ? "Nothing is folded" : `Already folded to level ${level}`); return false; }
       const byUid = new Map();
       const stack = [tree];
@@ -2294,7 +2365,9 @@ export function createMindMap({ doc, api = globalThis.roamAlphaAPI, writer, meas
       toggleSubtreeOutline: () => { const sel = selectedNode(); return sel ? toggleHull(sel) : null; },
       shuffleBranches,
       addNode,
-      foldLevel: (level) => foldLevel(level),
+      foldLevel: (level, opts) => foldLevel(level, undefined, opts || {}),
+      styleBoundary: (style) => styleBoundary(style),
+      boundaryState: () => boundaryState(),
       zoomCycle: () => zoomCycle(),
       selectedNodes,
       linkTargets,

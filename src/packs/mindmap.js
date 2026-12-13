@@ -12,7 +12,7 @@ import {
   resolveSpacing, sanitizeSpacing, serialiseLooks, spacingToStore, withLook, withoutLook,
 } from "../model/mm-look.js";
 import { MAX_PALETTE, parseColours } from "../model/mmextra.js";
-import { mindMapDoor } from "../view/mindmap.js";
+import { FOLD_KEEPS_NESTED_KEY, mindMapDoor } from "../view/mindmap.js";
 import { ICONS, iconLabel } from "../model/icon-set.js";
 
 export const id = "mindmap";
@@ -325,6 +325,84 @@ export function commands(env) {
       run: () => {
         const ctx = start({ flow: false });
         if (ctx) ctx.door.toggleSubtreeOutline();
+      },
+    },
+    {
+      id: "fold-level-choose",
+      label: "Mind map: fold to a level…",
+      keywords: ["mind map", "collapse", "expand", "depth", "levels", "keep inner folds", "alt 1", "alt 2", "alt 3"],
+      when: WHEN_NODE,
+      hint: "Pick a depth; keep or close the folds inside it",
+      interactive: true,
+      run: async () => {
+        const ctx = start({ flow: false });
+        if (!ctx) return;
+        const keep = (env.settings?.() ?? {})[FOLD_KEEPS_NESTED_KEY] === true;
+        const values = await env.form({
+          title: "Fold the mind map",
+          submitLabel: "Fold",
+          fields: [
+            {
+              key: "level", label: "Show down to", type: "select", value: "1",
+              options: [{ value: "1", label: "Level 1 (main branches)" }, { value: "2", label: "Level 2" }, { value: "3", label: "Level 3" }, { value: "0", label: "Everything (unfold all)" }],
+            },
+            { key: "keepNested", label: "Keep the folds inside the closed branches", type: "checkbox", value: keep },
+            { key: "remember", label: "Use this for Alt+1, Alt+2 and Alt+3", type: "checkbox", value: false },
+          ],
+        });
+        if (!values) return;
+        const level = Math.max(0, Math.min(3, Number.parseInt(values.level, 10) || 0));
+        const keepNested = !!values.keepNested;
+        if (values.remember) {
+          const saved = await env.setSetting?.(FOLD_KEEPS_NESTED_KEY, keepNested);
+          if (saved === false) env.toast("Could not save the fold setting");
+        }
+        ctx.door.foldLevel(level, { keepNested });
+      },
+    },
+    {
+      id: "boundary-style",
+      label: "Mind map boundary style…",
+      keywords: ["mind map", "boundary", "outline", "hull", "colour", "label", "dashed", "fill", "alt b", "alt shift b"],
+      when: WHEN_NODE,
+      hint: "Colour, line, fill and a label for a branch boundary",
+      interactive: true,
+      run: async () => {
+        const ctx = start();
+        if (!ctx) return;
+        const state = ctx.door.boundaryState?.() ?? { boundary: false, outline: false, labels: { boundary: "", outline: "" } };
+        const kinds = [{ value: "boundary", label: "Boundary box (Alt+B)" }];
+        if (!ctx.opts.flow) kinds.push({ value: "outline", label: "Subtree outline (Alt+Shift+B)" });
+        const values = await env.form({
+          title: "Mind map boundary style",
+          submitLabel: "Apply",
+          fields: [
+            { key: "kind", label: "Shape", type: "select", value: state.outline && !state.boundary && !ctx.opts.flow ? "outline" : "boundary", options: kinds },
+            { key: "strokeColor", label: "Line colour (#rrggbb, blank keeps it)", type: "text", value: "" },
+            {
+              key: "strokeStyle", label: "Line", type: "select", value: "keep",
+              options: [{ value: "keep", label: "Keep as it is" }, { value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "dotted", label: "Dotted" }],
+            },
+            { key: "backgroundColor", label: "Fill (#rrggbb, none, or blank keeps it)", type: "text", value: "" },
+            { key: "opacity", label: "Opacity % (blank keeps it)", type: "text", value: "" },
+            { key: "label", label: "Label (blank removes it)", type: "text", value: state.labels?.boundary || state.labels?.outline || "" },
+          ],
+        });
+        if (!values) return;
+        const bad = ["strokeColor", "backgroundColor"].find((k) => {
+          const v = String(values[k] ?? "").trim();
+          return v !== "" && !/^#[0-9a-f]{6}$/i.test(v) && !(k === "backgroundColor" && v.toLowerCase() === "none");
+        });
+        if (bad) return env.toast("Write colours as #rrggbb");
+        const out = ctx.door.styleBoundary?.({
+          kind: values.kind === "outline" ? "outline" : "boundary",
+          strokeColor: values.strokeColor,
+          strokeStyle: values.strokeStyle === "keep" ? undefined : values.strokeStyle,
+          backgroundColor: values.backgroundColor,
+          opacity: String(values.opacity ?? "").trim() === "" ? undefined : values.opacity,
+          label: String(values.label ?? ""),
+        });
+        if (!out) env.toast("Could not style that boundary");
       },
     },
     {

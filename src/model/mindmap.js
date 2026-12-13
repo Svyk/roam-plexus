@@ -142,6 +142,103 @@ export function budgetFolds(tree, budget = MAP_BUDGET) {
   return folds;
 }
 
+/**
+ * Fold to a level (SCR-34). Level 0 opens every node. Level N opens every node above depth N and closes the nodes at
+ * depth N that have children. keepNested: false closes their whole subtree too (the original behaviour); true leaves
+ * every node below depth N as it is, so a branch opened later shows its own inner folds again. Returns the changed
+ * nodes only, as {uid, open}.
+ */
+export function levelFoldChanges(tree, level, { keepNested = false } = {}) {
+  const out = [];
+  if (!tree) return out;
+  const lvl = Number.isInteger(level) && level > 0 ? level : 0;
+  const stack = [{ node: tree, depth: 0 }];
+  while (stack.length) {
+    const { node, depth } = stack.pop();
+    if (node.children.length) {
+      let want = null;
+      if (lvl === 0 || depth < lvl) want = true;
+      else if (depth === lvl || !keepNested) want = false;
+      if (want !== null && (node.open !== false) !== want) out.push({ uid: node.uid, open: want });
+    }
+    for (const c of node.children) stack.push({ node: c, depth: depth + 1 });
+  }
+  return out;
+}
+
+/** Descendants a fold of `node` hides, counted the way the map draws them (every level, nested folds included). */
+export const foldBadgeCount = (node) => (node && Array.isArray(node.children) ? countHidden(node) : 0);
+
+// ---- boundary labels and styles (SCR-25) ----
+
+export const BOUNDARY_KINDS = Object.freeze(["boundary", "outline"]);
+export const BOUNDARY_LINES = Object.freeze(["solid", "dashed", "dotted"]);
+export const BOUNDARY_LABEL_FONT = 16;
+const LABEL_PREFIX = "pmmlbl-";
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+/** Id of the free text that names a boundary ("b") or a subtree outline ("h"); never inside the map's own id prefix. */
+export const boundaryLabelId = (root, uid, kind) => `${LABEL_PREFIX}${root}-${uid}-${kind === "outline" || kind === "h" ? "h" : "b"}`;
+export const boundaryLabelOf = (el) => {
+  const m = el && el.customData && el.customData.plexus && el.customData.plexus.mmLabel;
+  return m && typeof m.map === "string" && typeof m.uid === "string" && (m.kind === "b" || m.kind === "h") ? m : null;
+};
+
+/**
+ * Clean boundary style from a form: {kind, strokeColor?, strokeStyle?, backgroundColor?, opacity?, label?}; null when
+ * the kind is unknown. Blank colours mean "keep"; "none" means transparent fill.
+ */
+export function sanitizeBoundaryStyle(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const kind = BOUNDARY_KINDS.includes(raw.kind) ? raw.kind : null;
+  if (!kind) return null;
+  const out = { kind };
+  const stroke = typeof raw.strokeColor === "string" ? raw.strokeColor.trim() : "";
+  if (HEX_RE.test(stroke)) out.strokeColor = stroke.toLowerCase();
+  if (BOUNDARY_LINES.includes(raw.strokeStyle)) out.strokeStyle = raw.strokeStyle;
+  const fill = typeof raw.backgroundColor === "string" ? raw.backgroundColor.trim() : "";
+  if (fill.toLowerCase() === "none") out.backgroundColor = "transparent";
+  else if (HEX_RE.test(fill)) out.backgroundColor = fill.toLowerCase();
+  const op = Number(raw.opacity);
+  if (raw.opacity !== undefined && raw.opacity !== "" && Number.isFinite(op)) out.opacity = Math.max(5, Math.min(100, Math.round(op)));
+  if (typeof raw.label === "string") out.label = raw.label.replace(/\s+/g, " ").trim().slice(0, 80);
+  return out;
+}
+
+/** Element patch for the boundary or outline element from a sanitized style (geometry and markers untouched). */
+export function boundaryStylePatch(style) {
+  const p = {};
+  if (!style) return p;
+  if (style.strokeColor) p.strokeColor = style.strokeColor;
+  if (style.strokeStyle) p.strokeStyle = style.strokeStyle;
+  if (style.backgroundColor) { p.backgroundColor = style.backgroundColor; if (style.kind === "boundary" && style.backgroundColor !== "transparent") p.fillStyle = "solid"; }
+  if (style.opacity !== undefined) p.opacity = style.opacity;
+  return p;
+}
+
+/** Where a boundary's label sits: just above its top-left corner. */
+export const boundaryLabelPlace = (el) => ({ x: el.x + 4, y: el.y - Math.round(BOUNDARY_LABEL_FONT * 1.25) - 4 });
+
+/**
+ * Labels that must follow their boundary after a relayout: [{id, patch}] for map `root`. A label whose boundary is
+ * gone (deleted or turned off) is deleted. ids: {boundary(root, uid), hull(root, uid)}.
+ */
+export function boundaryLabelPatches(elements, root, ids) {
+  const out = [];
+  const byId = new Map();
+  for (const el of elements || []) if (el && typeof el.id === "string") byId.set(el.id, el);
+  for (const el of elements || []) {
+    if (!el || el.isDeleted || el.type !== "text") continue;
+    const m = boundaryLabelOf(el);
+    if (!m || m.map !== root) continue;
+    const owner = byId.get(m.kind === "h" ? ids.hull(root, m.uid) : ids.boundary(root, m.uid));
+    if (!owner || owner.isDeleted) { out.push({ id: el.id, patch: { isDeleted: true } }); continue; }
+    const at = boundaryLabelPlace(owner);
+    if (Math.abs(el.x - at.x) > 0.5 || Math.abs(el.y - at.y) > 0.5) out.push({ id: el.id, patch: { x: at.x, y: at.y } });
+  }
+  return out;
+}
+
 /** Tree with `open: false` on the uids in `folds` (structure shared where nothing changes). */
 export function foldUids(tree, folds) {
   if (!tree || !folds || folds.size === 0) return tree;

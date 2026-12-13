@@ -195,14 +195,24 @@ export function flowStructure(tree) {
     while (u != null && !visible.has(u)) u = parentRaw.get(u) ?? null;
     return u;
   };
+  // Loops survive folds: each end moves to its nearest drawn ancestor (the folded step that hides it). A step folded
+  // shut over its own ref hides that ref; a loop whose two ends land on one drawn node is not drawn; two refs that
+  // land on the same pair draw one arrow (the first ref in outline order), so unfolding restores each without stale copies.
   const loopsOf = new Map();
+  const ownsLoop = new Set();
+  const pairs = new Set();
   for (const r of refs.values()) {
     const p = raw.get(r.parent);
-    if (!p || !visible.has(r.parent) || p.open === false) continue;
+    if (!p || p.open === false) continue;
+    const from = resolve(r.parent);
     const to = resolve(r.target);
-    if (to == null || to === r.parent) continue;
-    if (!loopsOf.has(r.parent)) loopsOf.set(r.parent, []);
-    loopsOf.get(r.parent).push({ from: r.parent, to, kind: "loop", label: "", primary: false, via: r.uid });
+    if (from == null || to == null || to === from) continue;
+    if (from === r.parent) ownsLoop.add(from);
+    const key = `${from}\n${to}`;
+    if (pairs.has(key)) continue;
+    pairs.add(key);
+    if (!loopsOf.has(from)) loopsOf.set(from, []);
+    loopsOf.get(from).push({ from, to, kind: "loop", label: "", primary: false, via: r.uid });
   }
 
   const add = (node, parentUid, type, rank, lane, pred, branchHead, label, chips) => {
@@ -238,7 +248,7 @@ export function flowStructure(tree) {
       }
       return tails;
     }
-    const own = tagEnd ? [] : [{ from: node.uid, kind: "seq", noMerge: (loopsOf.get(node.uid) || []).length > 0 }];
+    const own = tagEnd ? [] : [{ from: node.uid, kind: "seq", noMerge: ownsLoop.has(node.uid) }];
     if (kids.length === 0) return own;
     const rest = processSeq(kids, own, node.uid);
     return tagEnd ? [] : rest;
