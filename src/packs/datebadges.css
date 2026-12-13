@@ -1,0 +1,143 @@
+/* Date badges: read-only pills and tinted outlines over dated regions and cards. Every rule is scoped to .plexus-date-badges. */
+.plexus-portal.plexus-date-badges {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-svg {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-outline {
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 11px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill:hover,
+.plexus-portal.plexus-date-badges .plexus-date-badges-pill:focus-visible {
+  outline: 2px solid rgba(25, 113, 194, 0.6);
+  outline-offset: 1px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #212529;
+  font: 12px/18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-refresh,
+.plexus-portal.plexus-date-badges .plexus-date-badges-close {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-refresh:hover,
+.plexus-portal.plexus-date-badges .plexus-date-badges-close:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-label {
+  flex: 1;
+}
+
+.plexus-portal.plexus-date-badges .plexus-date-badges-legend-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-legend {
+  background: #232329;
+  color: #e9ecef;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-refresh:hover,
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.plexus-portal.plexus-date-badges.plexus-date-badges--dark .plexus-date-badges-pill {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
