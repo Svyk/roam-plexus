@@ -3,7 +3,8 @@ import { sendRegionToPage } from "./host/send-region.js";
 import { boxExportFraction, boxMemberIds } from "./model/snip.js";
 import { readDrawingOptions, exportDark } from "./model/drawing-options.js";
 import { blankFrameSvg, exportImagesPlan, fitSvgToFrame } from "./model/export-tools.js";
-import { commonBounds, elementBounds, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
+import { commonBounds, elementBounds, liveElements, regionSceneBBox, cropSvgToFraction, normalizeSvgSize, viewPngCropRect, viewportToScene } from "./model/scene.js";
+import { fitIntoFrame, namedFrames } from "./model/browser-frame-fit.js";
 import { rewriteSvgTitles, roamPageUrl } from "./model/pagelink.js";
 import { createLiveShow, rememberIndex, saveIndex, viewPatch } from "./view/live-present.js";
 import { createExportDialog } from "./view/export-dialog.js";
@@ -1930,7 +1931,7 @@ export function createActions({
         toaster.show("Could not insert that", { kind: "error" });
         return null;
       }
-      const [rect, text] = makeEmbedAnchor({
+      const anchor = makeEmbedAnchor({
         ref,
         label: row.label || "Drawing",
         x: centre.x - width / 2,
@@ -1938,7 +1939,8 @@ export function createActions({
         width,
         height,
       });
-      const ok = insertGuarded(editor.app, editor.drawingUid, [rect, text], "Insert drawing");
+      const toInsert = choice.frame ? fitIntoFrame(anchor, choice.frame) : anchor;
+      const ok = insertGuarded(editor.app, editor.drawingUid, toInsert, "Insert drawing");
       if (!ok) {
         toaster.show("Could not insert that", { kind: "error" });
         return null;
@@ -1983,7 +1985,8 @@ export function createActions({
       toaster.show("Could not insert that", { kind: "error" });
       return null;
     }
-    const ok = insertGuarded(editor.app, editor.drawingUid, [image], "Insert image");
+    const toInsert = choice.frame ? fitIntoFrame([image], choice.frame) : [image];
+    const ok = insertGuarded(editor.app, editor.drawingUid, toInsert, "Insert image");
     if (!ok) {
       toaster.show("Could not insert that", { kind: "error" });
       return null;
@@ -2002,11 +2005,13 @@ export function createActions({
         return null;
       }
       const rows = collectInsertRows(pageUid, editor.drawingUid);
+      const frames = namedFrames(liveElements(editor.app?.getSceneElementsIncludingDeleted?.() ?? []));
       return new Promise((resolve) => {
         try {
           openInsert({
             doc,
             rows,
+            frames,
             zIndex: 100003,
             onChoose: (choice) => {
               if (!choice?.row) { resolve(null); return; }

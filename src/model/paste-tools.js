@@ -1,5 +1,6 @@
 import { newElement, removeElement, replaceById } from "./elements.js";
 import { parseEmbedRef } from "./embeds.js";
+import { urlCard } from "./url-card.js";
 import { detectDelimiter } from "./chart-tools.js";
 import { FILLS, FONT_SIZE, LINE_HEIGHT, PAD_X, PAD_Y } from "./snapshot.js";
 import { placedImage } from "./image-insert.js";
@@ -157,15 +158,21 @@ function cardAt({ title, link, x, y, width, height, geo, rounded, fill, newId })
 }
 
 // One link card centred on `center`. The text is the title, else host plus a short path.
+// Carries customData.plexus.embed so view/embeds.js renders the local zero-network rich URL card (monogram, domain, path, Copy/Open).
 export function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure, newId } = {}) {
   const href = parseHttpUrl(url);
   if (!href) throw new PasteError("That is not a web address");
-  const shown = String(title ?? "").replace(/\s+/g, " ").trim() || urlLabel(href);
+  const cleanTitle = String(title ?? "").replace(/\s+/g, " ").trim();
+  const parsed = urlCard(href);
+  const shown = cleanTitle || urlLabel(href) || parsed?.title || href;
   const geo = cardGeometry([shown], measure);
   const elements = cardAt({
     title: shown, link: href, x: num(center.x) - geo.width / 2, y: num(center.y) - geo.height / 2, width: geo.width, height: geo.height,
     geo, rounded: true, fill: FILLS.center, newId,
   });
+  if (elements[0]) {
+    elements[0] = { ...elements[0], customData: { ...(elements[0].customData ?? {}), plexus: { ...(elements[0].customData?.plexus ?? {}), embed: cleanTitle ? `[${cleanTitle}](${href})` : href } } };
+  }
   return { elements };
 }
 

@@ -2,8 +2,8 @@ import { filterInsertRows } from "../model/image-insert.js";
 
 const open = new WeakMap();
 
-// Enter fits. Shift+Enter is the pixel size. Escape cancels. onChoose receives { row, full } or null.
-export function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } = {}) {
+// Enter fits. Shift+Enter is the pixel size. Escape cancels. onChoose receives { row, full, frame } or null.
+export function openInsertPicker({ doc, rows = [], frames = [], onChoose, zIndex = 100003 } = {}) {
   const existing = open.get(doc);
   if (existing) existing.close();
   let dead = false;
@@ -20,9 +20,33 @@ export function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } =
   const hint = doc.createElement("div");
   hint.className = "plexus-picker-header";
   hint.textContent = "Enter fits. Shift+Enter is pixel size.";
+  let frameSelect = null;
+  const frameList = Array.isArray(frames) ? frames : [];
+  if (frameList.length) {
+    const bar = doc.createElement("div");
+    bar.className = "plexus-picker-header";
+    frameSelect = doc.createElement("select");
+    frameSelect.className = "plexus-insert-frame";
+    frameSelect.setAttribute?.("aria-label", "Place inside frame");
+    const none = doc.createElement("option");
+    none.value = "";
+    none.textContent = "Place at view centre";
+    frameSelect.append(none);
+    for (const f of frameList) {
+      const opt = doc.createElement("option");
+      opt.value = f.id;
+      opt.textContent = `Into frame: ${f.name}`;
+      frameSelect.append(opt);
+    }
+    bar.append(frameSelect);
+    root.append(input, hint, bar);
+  } else {
+    root.append(input, hint);
+  }
   const scroll = doc.createElement("div");
   scroll.className = "rm-autocomplete__results-scroll";
-  root.append(input, hint, scroll);
+  root.append(scroll);
+  const pickedFrame = () => (frameSelect?.value ? (frameList.find((f) => f.id === frameSelect.value)?.frame ?? null) : null);
 
   const finish = (value) => {
     if (dead) return;
@@ -67,7 +91,7 @@ export function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } =
       line.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        finish({ row, full: !!event.shiftKey });
+        finish({ row, full: !!event.shiftKey, ...(pickedFrame() ? { frame: pickedFrame() } : {}) });
       });
       scroll.append(line);
     });
@@ -85,7 +109,7 @@ export function openInsertPicker({ doc, rows = [], onChoose, zIndex = 100003 } =
       event.preventDefault();
       const matches = filterInsertRows(rows, input.value);
       const row = matches[Math.max(0, Math.min(active, matches.length - 1))];
-      if (row) finish({ row, full: !!event.shiftKey });
+      if (row) finish({ row, full: !!event.shiftKey, ...(pickedFrame() ? { frame: pickedFrame() } : {}) });
     }
   });
   root.addEventListener("pointerdown", (event) => event.stopPropagation());

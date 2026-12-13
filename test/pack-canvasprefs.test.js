@@ -83,16 +83,16 @@ test("pack exports id, group, commands and setup; rows carry when and hint, labe
   assert.equal(prefs.id, "canvasprefs");
   assert.equal(prefs.group, "Canvas");
   const rows = prefs.commands(s.env);
-  assert.deepEqual(rows.map((r) => r.id), ["zoom-limits", "fit-on-resize", "canvas-tint", "fit-on-resize-mode", "input-device"]);
-  assert.deepEqual(rows.map((r) => r.label), ["Zoom limits…", "Toggle fit on resize", "Canvas tint…", "Fit on resize…", "Input device…"]);
+  assert.deepEqual(rows.map((r) => r.id), ["zoom-limits", "fit-on-resize", "canvas-tint", "fit-on-resize-mode", "input-device", "arrow-binding", "midpoint-snap"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Zoom limits…", "Toggle fit on resize", "Canvas tint…", "Fit on resize…", "Input device…", "Toggle arrow binding", "Snap arrows to midpoints"]);
   for (const r of rows) {
     assert.equal(r.when, "any");
     assert.ok(typeof r.hint === "string" && r.hint.length > 0 && r.hint.length <= 60);
     assert.equal(typeof r.run, "function");
   }
   const out = packCommands(s.env, { packs: [prefs], warn: () => {} });
-  assert.deepEqual(out.map((r) => r.id), ["pack.canvasprefs.zoom-limits", "pack.canvasprefs.fit-on-resize", "pack.canvasprefs.canvas-tint", "pack.canvasprefs.fit-on-resize-mode", "pack.canvasprefs.input-device"]);
-  assert.deepEqual(out.map((r) => r.when), ["any", "any", "any", "any", "any"]);
+  assert.deepEqual(out.map((r) => r.id), ["pack.canvasprefs.zoom-limits", "pack.canvasprefs.fit-on-resize", "pack.canvasprefs.canvas-tint", "pack.canvasprefs.fit-on-resize-mode", "pack.canvasprefs.input-device", "pack.canvasprefs.arrow-binding", "pack.canvasprefs.midpoint-snap"]);
+  assert.deepEqual(out.map((r) => r.when), ["any", "any", "any", "any", "any", "any", "any"]);
   assert.ok(out.every((r) => r.hint));
 });
 

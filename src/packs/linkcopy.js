@@ -12,7 +12,7 @@ import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { DEFAULT_PAD } from "../model/region.js";
 import { isMarker } from "../model/marker-tools.js";
-import { hasLink, linkPatches, readableTargets } from "../model/link-tools.js";
+import { aliasPatches, cleanAlias, hasLink, linkAliasOf, linkPatches, readableTargets } from "../model/link-tools.js";
 import {
   chooserItems, defaultCopyKind, fullText, hopQuery, linkDetails, parseLinkInput, regionLink, textTarget, topLinked,
 } from "../model/link-copy.js";
@@ -114,9 +114,11 @@ export function commands(env) {
     if (!el) return env.toast("Select a shape that has a link");
     const info = linkDetails(env.all(ed.app), el);
     if (!info) return env.toast("Select a shape that has a link");
+    const currentAlias = linkAliasOf(el);
     const relation = relationField(env);
     const fields = [
       { key: "link", label: `Link (${info.kindLabel.toLowerCase()})`, type: "text", value: info.link, hint: info.alias ? `Shape text: ${info.alias}. ${modifierNote(linkModsOf(env.settings?.()))}` : modifierNote(linkModsOf(env.settings?.())) },
+      { key: "alias", label: "Alias (optional)", type: "text", value: currentAlias, hint: "Separate display alias kept on this linked shape." },
       { key: "remove", label: "Remove this link", type: "checkbox", value: false },
     ];
     if (relation) fields.push(relation);
@@ -131,8 +133,15 @@ export function commands(env) {
     const next = parseLinkInput(values.link);
     if (!next) return env.toast("Enter [[page]], ((block)) or a web address");
     if (el.locked) return env.toast("That shape is locked");
-    if (next !== info.link) {
-      const ok = env.apply(ed, "Edit link", (current) => replaceById(current, linkPatches(current, ids, next)), { select: ids });
+    const nextAlias = values.alias !== undefined ? cleanAlias(values.alias) : currentAlias;
+    const linkChanged = next !== info.link;
+    const aliasChanged = nextAlias !== currentAlias;
+    if (linkChanged || aliasChanged) {
+      const ok = env.apply(ed, "Edit link", (current) => {
+        let out = linkChanged ? replaceById(current, linkPatches(current, ids, next)) : current;
+        if (aliasChanged) out = replaceById(out, aliasPatches(out, ids, nextAlias));
+        return out;
+      }, { select: ids });
       if (ok === false) return;
     }
     const name = String(values.relation ?? "").trim();

@@ -12,6 +12,7 @@ import { elementsAtPoint } from "../model/hit-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { fitToContent } from "../host/canvas-prefs.js";
 import { isHostDark, resetThemeMemo } from "../host/theme.js";
+import { setupMidpointSnap, toggleBinding } from "../model/midpoint-snap.js";
 
 export const id = "canvasprefs";
 export const group = "Canvas";
@@ -27,6 +28,7 @@ const ZOOM_CODES = new Set(["Equal", "Minus", "Digit0", "Digit1", "Digit2", "Dig
 const SETTING_ID = {
   zoomMin: "zoom-min", zoomMax: "zoom-max", fitOnResize: "fit-on-resize", dynamicStyle: "dynamic-style",
   fitOnResizeMode: "fit-on-resize-mode", inputDevice: "input-device", middleDragZoom: "middle-drag-zoom",
+  midpointSnap: "midpoint-snap",
 };
 export const FIT_MODES = Object.freeze(["off", "unchanged", "always"]);
 export const INPUT_DEVICES = Object.freeze(["auto", "mouse", "trackpad"]);
@@ -213,6 +215,35 @@ export function commands(env) {
         const savedDevice = await persist(env, "inputDevice", device);
         const savedMiddle = await persist(env, "middleDragZoom", middle);
         env.toast(`Input: ${device}${middle ? ", middle drag zooms" : ""}${sessionNote(savedDevice && savedMiddle)}`);
+      },
+    },
+    {
+      id: "arrow-binding",
+      label: "Toggle arrow binding",
+      keywords: ["arrow", "bind", "binding", "snap", "connect"],
+      when: "any",
+      hint: "Turns arrow binding on or off and remembers it",
+      run: () => {
+        const ed = env.need();
+        if (!ed) return;
+        const storage = env.doc?.defaultView?.localStorage;
+        const next = toggleBinding(ed.app, storage);
+        if (next === null) return env.toast("Could not change arrow binding", { kind: "error" });
+        env.toast(`Arrow binding: ${next ? "on" : "off"}`);
+      },
+    },
+    {
+      id: "midpoint-snap",
+      label: "Snap arrows to midpoints",
+      keywords: ["arrow", "midpoint", "snap", "binding", "center", "edge"],
+      when: "any",
+      hint: "Snaps bound arrow ends to the middle of the shape face",
+      run: async () => {
+        const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
+        const cur = "midpointSnap" in overrides ? !!overrides.midpointSnap : flag(s.midpointSnap, false);
+        const next = !cur;
+        const saved = await persist(env, "midpointSnap", next);
+        env.toast(`Midpoint snapping: ${next ? "on" : "off"}${sessionNote(saved)}`);
       },
     },
   ];
@@ -442,6 +473,15 @@ export function setup(env) {
   };
   const onClose = () => { closeSession(); closeThemeWatch(); clearTint(); cancel(clampTimer); cancel(tintTimer); };
 
+  const stopMidpoint = setupMidpointSnap(env, {
+    getApi: (ed) => ed?.app ?? null,
+    enabled: () => {
+      const s = (typeof env.settings === "function" ? env.settings() : null) ?? {};
+      return "midpointSnap" in overrides ? !!overrides.midpointSnap : flag(s.midpointSnap, false);
+    },
+    storage: win?.localStorage,
+  });
+
   const offs = [
     env.listen(env.doc, "dblclick", onDblClick, { capture: true }),
     env.listen(env.doc, "contextmenu", onContextMenu, { capture: true }),
@@ -450,6 +490,7 @@ export function setup(env) {
     env.listen(env.doc, "keydown", onKey, { capture: true }),
     env.onEditorOpen?.(onOpen),
     env.onEditorClose?.(onClose),
+    stopMidpoint,
   ].filter((off) => typeof off === "function");
 
   return () => {

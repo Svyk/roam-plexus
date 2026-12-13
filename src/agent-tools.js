@@ -17,6 +17,7 @@ import { compassApi } from "./model/compass.js";
 import { publicWhen } from "./model/command-rank.js";
 import { plainText } from "./model/mindmap.js";
 import { elementBounds, liveElements } from "./model/scene.js";
+import { renderSceneSvg } from "./model/scene-svg.js";
 import { SHAPE_REQUESTS_PAGE, planRequestCompletion, prepareLibraryAdd } from "./model/shape-requests.js";
 import { STARTERS, buildStarter, remapForInsert } from "./model/templates.js";
 
@@ -1007,7 +1008,57 @@ export function createAgentTools({
         };
       }
       const ed = liveTarget(uid);
-      if (ed.error) return coded("NOT_OPEN", `${ed.error}. SVG export needs the open drawing.`);
+      if (ed.error) {
+        if (selectionOnly === true) return coded("NOT_OPEN", `${ed.error}. selectionOnly needs the open drawing.`);
+        const targetUid = clean(uid);
+        const drawing = targetUid ? host?.drawing?.(targetUid) : null;
+        const rawEls = drawing?.elements ? liveElements(drawing.elements) : [];
+        if (!targetUid || !drawing || !rawEls.length) return coded("NOT_OPEN", `${ed.error}. SVG export needs the open drawing or a saved drawing uid.`);
+        let pickIdsClosed;
+        if (selection !== undefined) {
+          const have = new Set(rawEls.map((el) => el.id));
+          if (!selection.every((id) => have.has(id))) return coded("NOT_FOUND", "selection names an element that is not in the drawing");
+          pickIdsClosed = selection;
+        } else if (area !== undefined) {
+          const hit = idsInArea(rawEls, area);
+          if (!hit.length) return coded("BAD_INPUT", "No element touches that area");
+          pickIdsClosed = hit;
+        }
+        let svg;
+        try {
+          const out = renderSceneSvg(drawing.elements, drawing.appState ?? {}, {
+            ...(pickIdsClosed ? { ids: pickIdsClosed } : {}),
+            ...(theme ? { theme } : {}),
+            ...(padding !== undefined ? { padding } : {}),
+            files: drawing.files ?? {},
+          });
+          svg = out?.svg ?? "";
+        } catch (error) {
+          return coded("EXPORT_FAILED", `Export failed: ${String(error?.message || error)}`);
+        }
+        if (!svg) return coded("EXPORT_FAILED", "Export returned nothing");
+        let imageReceipt;
+        if (images !== "original" || maxBytes !== undefined || imagePolicy !== undefined) {
+          const mode = imagePolicy?.mode ?? (images === "thumbnail" ? "placeholder" : images);
+          const labels = new Map();
+          const keep = new Set();
+          const wanted = new Set(originalIds ?? []);
+          for (const row of imageInventory(drawing.elements, drawing.files ?? {})) {
+            if (!row.fileId) continue;
+            const text = row.label || (row.tags && row.tags.join(", ")) || "";
+            if (text) labels.set(row.fileId, text);
+            if (wanted.has(row.id)) keep.add(row.fileId);
+          }
+          const res = applyImagePolicy(svg, { mode, keep, labels, maxBytes: (imagePolicy?.maxBytes ?? maxBytes) ?? null });
+          svg = res.svg;
+          imageReceipt = res.receipt;
+        }
+        const cap = imagePolicy?.maxBytes ?? maxBytes;
+        if (svg.length > SVG_CHARS_CAP || (cap !== undefined && svg.length > cap)) {
+          return coded("TOO_LARGE", cap !== undefined ? "The SVG is still over maxBytes; export a selection or raise maxBytes" : "The SVG is too large; export a selection or set images to placeholder", { ...(imageReceipt ? { images: imageReceipt } : {}) });
+        }
+        return { ok: true, uid: targetUid, format: "svg", mimeType: "image/svg+xml", bytes: svg.length, svg, revision: sceneRevision(drawing.elements), source: "saved", vector: true, ...(theme ? { theme } : {}), ...(imageReceipt ? { images: imageReceipt } : {}) };
+      }
       const scene = publicApi?.scene?.(ed.uid);
       if (!scene?.exportSvg) return coded("UNAVAILABLE", "The drawing is not ready");
       const ids = pickIds(ed);
@@ -1757,7 +1808,7 @@ export function createAgentTools({
   const renderRefTool = {
     name: "px_render_ref",
     readOnly: true,
-    description: "Render a region, a frame or a whole drawing as PNG or SVG. ref is a region or drawing uid, or {drawing, frame}, or {drawing, ids}. SVG of a closed drawing wraps the picture (raster: true).",
+    description: "Render a region, frame or drawing as PNG or vector SVG (open or closed). ref is a uid, {drawing, frame} or {drawing, ids}. Pass raster: true for a PNG-wrapped SVG.",
     parameters: {
       type: "object",
       required: ["ref"],
@@ -1766,18 +1817,20 @@ export function createAgentTools({
         format: { type: "string", enum: ["png", "svg"], description: "Default png." },
         scale: { type: "number", minimum: 1, maximum: 4, description: "PNG scale of an open drawing (default 2)." },
         padding: { type: "integer", minimum: 0, maximum: MAX_PADDING },
-        theme: { type: "string", enum: ["light", "dark"], description: "Open drawing only." },
+        theme: { type: "string", enum: ["light", "dark"], description: "Colour theme for open or closed vector SVG." },
+        raster: { type: "boolean", description: "SVG only: wrap the saved PNG instead of vector SVG on a closed drawing." },
       },
       additionalProperties: false,
     },
-    async execute({ ref, format = "png", scale, padding, theme } = {}) {
+    async execute({ ref, format = "png", scale, padding, theme, raster } = {}) {
       if (format !== "png" && format !== "svg") return coded("BAD_INPUT", "format must be png or svg");
       if (theme !== undefined && theme !== "light" && theme !== "dark") return coded("BAD_INPUT", "theme must be light or dark");
+      if (raster !== undefined && typeof raster !== "boolean") return coded("BAD_INPUT", "raster must be true or false");
       if (padding !== undefined && !(Number.isInteger(padding) && padding >= 0 && padding <= MAX_PADDING)) return coded("BAD_INPUT", `padding must be a whole number from 0 to ${MAX_PADDING}`);
       if (scale !== undefined && !(typeof scale === "number" && scale >= 1 && scale <= 4)) return coded("BAD_INPUT", "scale must be 1 to 4");
       if (typeof publicApi?.renderRef !== "function") return coded("UNAVAILABLE", "Rendering is not available");
       let out;
-      try { out = await publicApi.renderRef(ref, { format, scale, padding, theme }); } catch (error) { return coded("EXPORT_FAILED", String(error?.message || error)); }
+      try { out = await publicApi.renderRef(ref, { format, scale, padding, theme, ...(raster !== undefined ? { raster } : {}) }); } catch (error) { return coded("EXPORT_FAILED", String(error?.message || error)); }
       if (!out?.ok) {
         const code = { BAD_REF: "BAD_INPUT", BAD_INPUT: "BAD_INPUT", NOT_FOUND: "NOT_FOUND", NEEDS_OPEN: "NOT_OPEN" }[out?.code] ?? "EXPORT_FAILED";
         return coded(code, out?.error || "Could not render that");
@@ -1785,7 +1838,7 @@ export function createAgentTools({
       const size = { width: out.width, height: out.height };
       if (out.format === "svg") {
         if (out.svg.length > SVG_CHARS_CAP) return coded("TOO_LARGE", "The SVG is too large; render a smaller region");
-        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open, ...(out.raster ? { raster: true } : {}) };
+        return { ok: true, uid: out.uid, kind: out.kind, format: "svg", mimeType: out.mime, bytes: out.svg.length, size, svg: out.svg, open: out.open, ...(out.vector ? { vector: true } : {}), ...(out.raster ? { raster: true } : {}) };
       }
       if (!out.blob || typeof out.blob.arrayBuffer !== "function") return coded("EXPORT_FAILED", "Render returned nothing");
       const bytes = new Uint8Array(await out.blob.arrayBuffer());

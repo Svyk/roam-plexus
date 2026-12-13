@@ -147,7 +147,7 @@ function apiSetup({ elements = fixtureElements(), host = {} } = {}) {
 
 test("RoamPlexus.describe and scene.describe return the same frames as the pure function", () => {
   const { api, app } = apiSetup();
-  assert.equal(API_VERSION, 10);
+  assert.equal(API_VERSION, 11);
   const pure = describeScene(fixtureElements(), { regions: REGIONS });
   const viaApi = api.describe("draw00001");
   assert.equal(viaApi.uid, "draw00001");

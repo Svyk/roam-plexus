@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { budget } from "./helpers-bench.js";
 import test from "node:test";
 
-import { createAgentTools } from "../src/agent-tools.js";
+import { createAgentTools, GUIDE_TOPIC_NAMES } from "../src/agent-tools.js";
 import { ERROR_CODES, ERROR_CODE_LIST, codeForRun, coded, withCode } from "../src/model/agent-errors.js";
 import { GUIDE_BUDGET, TOPICS, TOPIC_NAMES, guideFor } from "../src/model/agent-guide.js";
 import { anchoredOrigin, applyImagePolicy, checkImageMeta, imageInventory, parseImageDataUrl, placedSize, withImageMeta } from "../src/model/agent-images.js";
@@ -482,11 +482,11 @@ test("px_inspect_library and px_guide tools", () => {
   assert.deepEqual([out.ok, out.itemCount], [true, 1]);
   assert.equal(s.tools.px_inspect_library.execute({ text: "nope" }).code, "BAD_INPUT");
   assert.equal(s.tools.px_inspect_library.execute({}).code, "BAD_INPUT");
-  assert.equal(s.tools.px_guide.execute({}).topics.length, 15);
+  assert.equal(s.tools.px_guide.execute({}).topics.length, GUIDE_TOPIC_NAMES.length);
   assert.match(s.tools.px_guide.execute({ topic: "arrows" }).text, /start/);
   const bad = s.tools.px_guide.execute({ topic: "zzz" });
-  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", 15]);
-  assert.deepEqual(s.tools.px_guide.parameters.properties.topic.enum, [...TOPIC_NAMES]);
+  assert.deepEqual([bad.ok, bad.code, bad.topics.length], [false, "NOT_FOUND", GUIDE_TOPIC_NAMES.length]);
+  assert.deepEqual(s.tools.px_guide.parameters.properties.topic.enum, [...GUIDE_TOPIC_NAMES]);
 });
 
 test("px_create_drawing: one place, no content creates the block without opening anything", async () => {

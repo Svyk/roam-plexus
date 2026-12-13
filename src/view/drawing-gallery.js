@@ -1,5 +1,5 @@
 import { attachThumbs, galleryRows, readDrawingRows, withHashes } from "../model/drawings.js";
-import { frameCrop, readDrawingOptions, resolveThumbnail, thumbMemory } from "../model/drawing-options.js";
+import { anchoredCrop, anchorPosition, frameCrop, readDrawingOptions, resolveThumbnail, thumbMemory } from "../model/drawing-options.js";
 import { exportBounds } from "../model/scene.js";
 import { createRoamHost } from "../host/roam.js";
 
@@ -15,15 +15,18 @@ export function addThumbnailCrops(rows, rawApi, { pad = 10 } = {}) {
   return rows.map((row) => {
     if (!row.thumb) return row;
     try {
-      const value = readDrawingOptions(host.pullBlock, row.uid).options.thumbnail;
-      if (!value) return row;
+      const opts = readDrawingOptions(host.pullBlock, row.uid).options;
+      const value = opts.thumbnail;
+      const anchor = opts.anchor || "center";
+      if (!value) return anchor !== "center" ? { ...row, anchor } : row;
       const drawing = host.drawing(row.uid);
       const elements = drawing?.elements ?? [];
       const frames = elements.filter((el) => el?.type === "frame" && !el.isDeleted);
       const found = resolveThumbnail(value, frames, thumbMemory.get(row.uid));
-      if (!found) return row;
-      const crop = frameCrop({ bounds: exportBounds(elements, drawing.appState), frame: found.frame, pad });
-      return crop ? { ...row, crop } : row;
+      if (!found) return anchor !== "center" ? { ...row, anchor } : row;
+      const rawCrop = frameCrop({ bounds: exportBounds(elements, drawing.appState), frame: found.frame, pad });
+      const crop = rawCrop ? (anchor !== "center" ? anchoredCrop(rawCrop, { anchor, boxAspect: TILE_W / TILE_H }) : rawCrop) : null;
+      return crop ? { ...row, crop, ...(anchor !== "center" ? { anchor } : {}) } : (anchor !== "center" ? { ...row, anchor } : row);
     } catch (error) {
       console.warn("[plexus] drawing gallery crop failed", error);
       return row;
@@ -129,6 +132,7 @@ export function openDrawingGallery({ doc, api, hashOf, lookup, openDrawing, toas
         img.className = "plexus-gallery-tile";
         img.alt = "";
         img.src = row.thumb;
+        if (row.anchor && row.anchor !== "center") img.style.objectPosition = anchorPosition(row.anchor);
         line.append(img);
       } else {
         const blank = doc.createElement("div");

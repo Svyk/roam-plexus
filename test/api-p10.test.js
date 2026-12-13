@@ -54,18 +54,18 @@ function fixture({ elements, host = {}, native: nativeExtra = {}, imageTools, op
 
 const live = (app) => app.els.filter((e) => !e.isDeleted);
 
-test("apiVersion is 10 and the new methods are described in spec()", () => {
+test("apiVersion is 11 and the new methods are described in spec()", () => {
   const { api, scene } = fixture();
-  assert.equal(API_VERSION, 10);
-  assert.equal(api.apiVersion, 10);
-  for (const v of [6, 7, 8, 9, 10]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
-  assert.deepEqual(api.validate("apiVersion", 11), { ok: false, error: "apiVersion must be 10" });
+  assert.equal(API_VERSION, 11);
+  assert.equal(api.apiVersion, 11);
+  for (const v of [6, 7, 8, 9, 10, 11]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
+  assert.deepEqual(api.validate("apiVersion", 12), { ok: false, error: "apiVersion must be 11" });
   const spec = api.spec();
   for (const name of ["icons", "listMethods", "create", "on", "scene.group", "scene.ungroup", "scene.addMermaid", "scene.addIcon", "scene.importSvg", "scene.addImage", "scene.imageOriginalSize", "scene.resetImageRatio", "scene.selected", "scene.inView", "scene.zoomTo", "scene.zoomToFit", "builder.sticky", "builder.connect", "builder.arrowThrough", "builder.label", "builder.group", "builder.embed"]) {
     assert.equal(typeof spec.described[name], "string", name);
     assert.ok(spec.described[name].length > 10 && spec.described[name].length <= 140, name);
   }
-  assert.match(api.help(), /apiVersion 10/);
+  assert.match(api.help(), /apiVersion 11/);
   const s = scene();
   const builder = api.build();
   for (const name of Object.keys(spec.described)) {
@@ -80,10 +80,10 @@ test("apiVersion is 10 and the new methods are described in spec()", () => {
 test("listMethods describes every public method, and every method is in the table", () => {
   const { api, scene } = fixture();
   const listed = api.listMethods();
-  assert.deepEqual(Object.keys(listed), ["api", "scene", "builder", "geometry", "color", "selectionActions", "panel", "latex"]);
+  assert.deepEqual(Object.keys(listed), ["api", "scene", "builder", "geometry", "color", "selectionActions", "panel", "latex", "mindmap"]);
   const names = new Set(Object.values(listed).flat().map((m) => m.name));
   for (const rows of Object.values(listed)) for (const row of rows) assert.ok(row.description.length > 8, row.name);
-  const owners = { api, scene: scene(), builder: api.build(), geometry: api.geometry, color: api.color, selectionActions: api.selectionActions, panel: api.panel, latex: api.latex };
+  const owners = { api, scene: scene(), builder: api.build(), geometry: api.geometry, color: api.color, selectionActions: api.selectionActions, panel: api.panel, latex: api.latex, mindmap: api.mindmap };
   for (const [group, owner] of Object.entries(owners)) {
     for (const key of Object.keys(owner)) {
       if (typeof owner[key] !== "function" || key === "seal") continue;

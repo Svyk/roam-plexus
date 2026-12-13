@@ -33,7 +33,7 @@ test("pack metadata and unique labels", () => {
   assert.equal(frameworks.id, "frameworks");
   assert.equal(frameworks.group, "Frameworks");
   const { rows } = setup();
-  assert.deepEqual(rows.map((r) => r.label), ["Thinking framework…", "Find framework…", "Framework list as text"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Thinking framework…", "Find framework…", "Framework list as text", "Check library updates…"]);
   for (const r of rows) assert.ok(Array.isArray(r.keywords) && r.keywords.length);
 });
 

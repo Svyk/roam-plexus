@@ -20,6 +20,7 @@ import { cardTexts } from "./model/ref-lines.js";
 import { createCanvasBacklinks } from "./view/backlinks.js";
 import { createPresenter } from "./view/present.js";
 import { installCanvasPaste } from "./view/canvas-paste.js";
+import { installCanvasLinkPaste, matchingRegion, regionSpecFor, selectionShape } from "./view/paste.js";
 import { createRegionRefRenderer, resolveRegionTarget } from "./view/regionref.js";
 import { createRenderRef } from "./render-ref.js";
 import { createDiscovery } from "./view/discover.js";
@@ -385,6 +386,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         graph: host.graphName(),
         persist: settings.cacheOnDisk && !host.isEncrypted(),
         limitBytes: settings.cacheLimitMb * 2 ** 20,
+        maxAgeDays: settings.cacheRetentionDays,
         generation: generationState.generation,
       });
       lifecycle.add(() => cache.dispose());
@@ -601,7 +603,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => presenter.dispose());
       const mmWriter = createMmWriter({ api, graph: host.graphName() });
       const createLaneRegions = createLaneRegionMaker({ host, emit: (detail) => emitter.emit(detail) });
-      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }) });
+      const mindmap = createMindMap({ doc, api, writer: mmWriter, measurer, native, toaster, guardedWrite: guard.guardedWrite, getTagColors: () => getSettings().mmTagColors, zIndexFor: (outer) => (outer ? baseZIndex(doc, outer) : 1000), createLaneRegions, getOverrides: getCustomKeys, getMathEngine: () => latexEngine(doc.defaultView, { roam: roamTexOf(doc.defaultView, api), choice: getSettings().texRenderer }), getSettings });
       lifecycle.add(() => mindmap.dispose());
       const flipCard = createFlipCardActions({
         doc, native, host, api, toaster, guard,
@@ -671,6 +673,43 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       lifecycle.add(() => templates.dispose());
       actions.setNewDrawingHook(({ uid, editor, name }) => templates.applyDefault({ uid, editor, name }));
       const arrange = createArrangeActions({ doc, native, toaster, guardedWrite: guard.guardedWrite, beforeBulk: (app, uid, label) => scenes.beforeBulk(app, uid, label) });
+      const insertIntoRoamInput = (ta, text) => {
+        let ok = false;
+        try { ok = doc.execCommand?.("insertText", false, text) === true; } catch { ok = false; }
+        if (ok) return true;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? start;
+        const next = ta.value.slice(0, start) + text + ta.value.slice(end);
+        const proto = doc.defaultView?.HTMLTextAreaElement?.prototype ?? Object.getPrototypeOf(ta);
+        const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+        if (setter) setter.call(ta, next); else ta.value = next;
+        const caret = start + text.length;
+        try { ta.setSelectionRange?.(caret, caret); } catch { /* not selectable */ }
+        const Ev = doc.defaultView?.Event ?? globalThis.Event;
+        ta.dispatchEvent?.(new Ev("input", { bubbles: true }));
+        return true;
+      };
+      lifecycle.add(installCanvasLinkPaste({
+        win: doc.defaultView,
+        getSettings,
+        toast: (message) => toaster.show(message),
+        insertText: insertIntoRoamInput,
+        linkFor: async (ids) => {
+          const ed = native.activeEditor(doc);
+          if (!ed?.drawingUid || !ed.app) return null;
+          const all = ed.app.getSceneElementsIncludingDeleted?.() ?? [];
+          const shape = selectionShape(all, ids);
+          if (!shape) return null;
+          const regions = host.regionsOf?.(ed.drawingUid) ?? [];
+          const found = matchingRegion(regions, shape);
+          if (found?.uid) return `((${found.uid}))`;
+          const spec = regionSpecFor(ed.drawingUid, shape);
+          if (!spec) return null;
+          const created = await host.createRegion?.(ed.drawingUid, spec);
+          const uid = typeof created === "string" ? created : created?.uid;
+          return uid ? `((${uid}))` : null;
+        },
+      }));
       lifecycle.add(installCanvasPaste({
         win: doc.defaultView,
         doc,
@@ -766,7 +805,10 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
 
       // Phase 12 dialogs and their commands. Each handle is closed on editor unmount and on unload.
       const mac = /mac|iphone|ipad/i.test(String(doc.defaultView?.navigator?.platform ?? ""));
-      const outline = createOutlineActions({ host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc, getSettings });
+      const outline = createOutlineActions({
+        host, native, api, toaster, clipboard: globalThis.navigator?.clipboard, doc, getSettings,
+        setSetting: (id, value) => writeSetting(extensionAPI, SETTING_IDS[id] ?? id, value),
+      });
       lifecycle.add(() => outline.dispose());
       let restoreHandle = null;
       let compareHandle = null;
@@ -925,7 +967,13 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         },
       };
 
-      const publicApi = createPublicApi({ renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter, version: extension?.version || "development", scenes, getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts), measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts) });
+      const publicApi = createPublicApi({
+        renderRef: createRenderRef({ host, scenes, cold, doc, api }), host, actions, emitter,
+        version: extension?.version || "development", scenes,
+        getCommands: () => commandList, runScripted: (fn, answers, opts) => packEnv.runScripted(fn, answers, opts),
+        measure: measurer.measure, openDrawing: (uid, opts) => actions.openDrawing(uid, opts),
+        suggester: () => suggest, mindmapWriter: mmWriter,
+      });
       packParts.publicApi = publicApi;
       installReady = () => installPublicApi(publicApi, { win: flagTarget });
       lifecycle.add(() => uninstallPublicApi(publicApi, { win: flagTarget }));

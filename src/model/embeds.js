@@ -1,6 +1,7 @@
 import { liveElements } from "./scene.js";
 import { framesIn } from "./frames.js";
 import { taskGlyphs } from "./task-glyphs.js";
+import { wrapTokenAware } from "./tokens.js";
 
 const EXPORT_MARK = "{{[[plexus-export]]}}";
 const REF_RE = /^\(\(([A-Za-z0-9_-]{9})\)\)$/;
@@ -54,6 +55,10 @@ export function baseElement(id, type, x, y, width, height) {
 }
 
 function wrapLines(text, perLine) {
+  if (/\[\[|\(\(|#|\[[^\]]+\]\(/.test(text)) {
+    const aware = wrapTokenAware(text, perLine);
+    return aware ? aware.split("\n") : [""];
+  }
   const lines = [];
   let cur = "";
   for (const word of text.split(" ")) {
