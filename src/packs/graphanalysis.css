@@ -1,0 +1,171 @@
+/* Graph analysis overlay: outlines, arrow strokes and badges in scene units, plus a legend card. Everything is scoped
+   under .plexus-graph-analysis so no rule can reach Roam's own DOM. */
+.plexus-portal.plexus-graph-analysis {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-node {
+  fill: none;
+  stroke-width: 3px;
+  stroke-opacity: 0.95;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-edge {
+  fill: none;
+  stroke-width: 5px;
+  stroke-opacity: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-badge {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 9px;
+  color: #fff;
+  font: 600 11px/16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  transform: scale(var(--plexus-inv-zoom, 1)) translate(-50%, -50%);
+  box-shadow: 0 1px 2px rgba(16, 22, 26, 0.3);
+  pointer-events: none;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-legend {
+  position: absolute;
+  right: 16px;
+  bottom: 64px;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 10px;
+  border: 1px solid rgba(16, 22, 26, 0.25);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #182026;
+  font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 8px rgba(16, 22, 26, 0.18);
+  pointer-events: auto;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-close {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-summary {
+  margin-bottom: 4px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-count {
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-select {
+  padding: 2px 8px;
+  border: 1px solid rgba(16, 22, 26, 0.25);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-select:hover,
+.plexus-portal.plexus-graph-analysis .plexus-graph-analysis-close:hover {
+  background: rgba(16, 22, 26, 0.08);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-legend {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(37, 42, 49, 0.95);
+  color: #dce0e5;
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-select {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-select:hover,
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.plexus-portal.plexus-graph-analysis--dark .plexus-graph-analysis-badge {
+  border-color: rgba(24, 32, 38, 0.9);
+}
