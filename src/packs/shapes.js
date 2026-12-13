@@ -1,11 +1,15 @@
 // Shapes pack: combine closed shapes (union, intersect, subtract, exclude) and speech bubbles.
-// The maths lives in model/polygon-tools.js (clipper) and model/callout-tools.js (bubble outlines and elements).
-// Every command is one env.apply, so one undo step.
+// The maths lives in model/polygon-tools.js (clipper, true curve outlines: SCR-63) and model/callout-tools.js (bubble
+// outlines and elements). "Speech bubble…" (SCR-131) is a comic callout dialog with a live preview: eight styles, a tail
+// by side or by angle and length, and the text. Every command is one env.apply, so one undo step.
 import { bump, boundTextOf, expandSelection, newElement, removeElement, replaceById } from "../model/elements.js";
 import {
-  BUBBLE_KINDS, LINE_HEIGHT, bodySize, bubbleElements, currentParams, pickStyle, reaimBubble, tailFromSide, tipTowards, wrapText,
+  LINE_HEIGHT, bodyRing, bodySize, bubbleElements, currentParams, pickStyle, rayExit, reaimBubble, tailFromSide, tipTowards, wrapText,
 } from "../model/callout-tools.js";
+import { mergePlexusData } from "../model/embeds.js";
 import { combineRings, elementToRing, ringSelfIntersects, regionToOutlines, ringBounds, ringToLine } from "../model/polygon-tools.js";
+import { shapeSvg } from "../model/shape-svg.js";
+import { openLivePreviewDialog } from "../view/mermaid-editor.js";
 
 export const id = "shapes";
 export const group = "Shapes";
@@ -22,12 +26,46 @@ const SIDE_OPTIONS = [
   { value: "bottom-left", label: "Bottom left" }, { value: "bottom", label: "Bottom" }, { value: "bottom-right", label: "Bottom right" },
   { value: "left", label: "Left" }, { value: "right", label: "Right" },
   { value: "top-left", label: "Top left" }, { value: "top", label: "Top" }, { value: "top-right", label: "Top right" },
-  { value: "none", label: "No tail" },
+  { value: "angle", label: "At an angle" }, { value: "none", label: "No tail" },
 ];
 const KIND_OPTIONS = [
   { value: "rounded", label: "Rounded box" }, { value: "oval", label: "Oval" }, { value: "cloud", label: "Cloud" },
-  { value: "shout", label: "Shout" }, { value: "thought", label: "Thought" },
+  { value: "shout", label: "Shout" }, { value: "thought", label: "Thought" }, { value: "starburst", label: "Starburst" },
+  { value: "whisper", label: "Whisper (dashed)" }, { value: "caption", label: "Caption box" },
 ];
+// Styles drawn on top of a base outline: starburst redraws a shout's outline with sharper spikes, whisper is a dashed
+// oval, caption is a plain box with bound text and no tail.
+const BASE_KIND = { rounded: "rounded", oval: "oval", cloud: "cloud", shout: "shout", thought: "thought", starburst: "shout", whisper: "oval", caption: "rounded" };
+const NO_TAIL = new Set(["starburst", "caption"]);
+const CAPTION_FILL = "#fff9db";
+
+// A starburst outline: sharp spikes around the body box, repeatable from its seed.
+export function starburstRing(x, y, w, h, seed = 1) {
+  const rx = w / 2;
+  const ry = h / 2;
+  const cx = x + rx;
+  const cy = y + ry;
+  let a = (seed >>> 0) || 1;
+  const rand = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+  const spikes = Math.max(12, Math.min(28, Math.round((w + h) / 18)));
+  const out = [];
+  for (let i = 0; i < spikes * 2; i += 1) {
+    const t = (Math.PI * i) / spikes - Math.PI / 2;
+    const k = i % 2 === 0 ? 1.12 + rand() * 0.14 : 0.7 + rand() * 0.06;
+    out.push([cx + rx * k * Math.cos(t), cy + ry * k * Math.sin(t)]);
+  }
+  return out;
+}
+
+// Where a tail at `deg` degrees (0 to the right, clockwise) of `length` ends, measured out from the body outline.
+export function tailFromAngle(params, deg, length) {
+  if (!(length > 0) || !Number.isFinite(deg)) return null;
+  const rad = (deg * Math.PI) / 180;
+  const dir = [Math.cos(rad), Math.sin(rad)];
+  const c = [params.x + params.w / 2, params.y + params.h / 2];
+  const root = rayExit(bodyRing(params.kind, params.x, params.y, params.w, params.h, params.seed), c, dir);
+  return root ? [root[0] + dir[0] * length, root[1] + dir[1] * length] : null;
+}
 const isBubbleLine = (el) => el?.type === "line" && !!el.customData?.plexus?.bubble;
 const isBubbleDot = (el) => !!el?.customData?.plexus?.bubbleDot;
 const clampNum = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
@@ -98,45 +136,45 @@ export function commands(env) {
     },
   });
 
-  const bubble = async () => {
-    const editor = env.need();
-    if (!editor) return;
+  // Everything a bubble needs from the selection: the text to wrap (shape with bound text or free text), the target
+  // the tail points at, and the remembered values.
+  const bubbleContext = (editor) => {
     const { scene, els } = picked(editor, { groups: false, boundText: false });
     const withText = els.find((el) => ["rectangle", "ellipse", "diamond"].includes(el.type) && boundTextOf(scene, el));
     const freeText = withText ? null : els.find((el) => el.type === "text" && !el.containerId);
     const subject = withText ?? freeText ?? null;
     const subjectText = withText ? boundTextOf(scene, withText) : freeText;
     const target = els.find((el) => el !== subject && el.id !== subjectText?.id && el.type !== "text" && !isBubbleDot(el)) ?? null;
-    const prev = memory.get("bubble") ?? { kind: "rounded", side: "bottom-left", length: 40, text: "Hello!", fontSize: 20 };
-    const values = await env.form({
-      title: "Speech bubble",
-      submitLabel: "Draw",
-      fields: [
-        { key: "kind", label: "Kind", type: "select", value: prev.kind, options: KIND_OPTIONS },
-        { key: "side", label: target ? "Tail (ignored: it points at the other selection)" : "Tail side", type: "select", value: prev.side, options: SIDE_OPTIONS },
-        { key: "length", label: "Tail length", type: "number", value: prev.length },
-        { key: "text", label: "Text", type: "textarea", value: subjectText ? subjectText.text : prev.text },
-        { key: "fontSize", label: "Text size", type: "number", value: subjectText ? subjectText.fontSize : prev.fontSize },
-      ],
-    });
-    if (!values) return;
-    const kind = BUBBLE_KINDS.includes(values.kind) ? values.kind : "rounded";
+    const prev = memory.get("bubble") ?? { kind: "rounded", side: "bottom-left", length: 40, text: "Hello!", fontSize: 20, angle: 120 };
+    return { editor, withText, freeText, subject, subjectText, target, prev, seed: Math.floor(Math.random() * 1e6) + 1 };
+  };
+
+  // Cleaned values, or { error }.
+  const bubbleValues = (values, ctx) => {
+    const kind = KIND_OPTIONS.some((o) => o.value === values.kind) ? values.kind : "rounded";
     const side = SIDE_OPTIONS.some((o) => o.value === values.side) ? values.side : "bottom-left";
     const length = clampNum(Number(values.length), 0, 600);
     const fontSize = clampNum(Number(values.fontSize), 8, 160);
-    if (length === null || fontSize === null) return env.toast("Check the numbers");
+    const angle = Number.isFinite(Number(values.angle)) ? ((Number(values.angle) % 360) + 360) % 360 : 120;
+    if (length === null || fontSize === null) return { error: "Check the numbers" };
     const text = String(values.text ?? "");
-    if (!text.trim()) return env.toast("Type some text for the bubble");
-    memory.set("bubble", { kind, side, length, text, fontSize: subjectText ? prev.fontSize : fontSize });
+    if (!text.trim()) return { error: "Type some text for the bubble" };
+    return { kind, side, length, fontSize, angle, text, prevFontSize: ctx.subjectText ? ctx.prev.fontSize : fontSize };
+  };
 
-    const lines = wrapText(text, 24);
-    const textWidth = Math.max(1, ...lines.map((line) => env.measure(line, fontSize)));
-    const textHeight = lines.length * fontSize * LINE_HEIGHT;
-    const fit = bodySize(kind, textWidth, textHeight, fontSize);
+  // The new elements for cleaned values: { added, remove: Set of ids the bubble replaces }.
+  const bubbleParts = (v, ctx, { newId = env.newId, center = null } = {}) => {
+    const { withText, freeText, subject, subjectText, target } = ctx;
+    const base = BASE_KIND[v.kind] ?? "rounded";
+    const lines = wrapText(v.text, 24);
+    const textWidth = Math.max(1, ...lines.map((line) => env.measure(line, v.fontSize)));
+    const textHeight = lines.length * v.fontSize * LINE_HEIGHT;
+    const fit = bodySize(v.kind === "caption" ? "rounded" : base, textWidth, textHeight, v.fontSize);
     let w = fit.w;
-    let h = fit.h;
+    let h = v.kind === "caption" ? Math.max(v.fontSize * 2, textHeight + v.fontSize) : fit.h;
     let cx;
     let cy;
+    const tailLen = NO_TAIL.has(v.kind) ? 0 : v.length;
     if (withText) {
       w = Math.max(w, withText.width);
       h = Math.max(h, withText.height);
@@ -147,21 +185,62 @@ export function commands(env) {
       cy = freeText.y + freeText.height / 2;
     } else if (target) {
       cx = target.x + target.width / 2;
-      cy = target.y - h / 2 - Math.max(length, 30) - 20;
+      cy = target.y - h / 2 - Math.max(tailLen, 30) - 20;
     } else {
-      const at = env.center(editor.app);
+      const at = center ?? env.center(ctx.editor.app);
       cx = at.x;
       cy = at.y;
     }
-    const params = { kind, x: cx - w / 2, y: cy - h / 2, w, h, seed: Math.floor(Math.random() * 1e6) + 1, side, length, tip: null };
-    params.tip = target ? tipTowards(params, target) : side === "none" || length <= 0 ? null : tailFromSide(params, side, length);
+    const frameId = subject?.frameId ?? null;
+    const style = pickStyle(withText ?? null);
+    const remove = new Set([withText?.id, subjectText?.id].filter(Boolean));
+    if (v.kind === "caption") {
+      const box = newElement("rectangle", {
+        ...style, backgroundColor: withText ? style.backgroundColor : CAPTION_FILL, x: cx - w / 2, y: cy - h / 2, width: w, height: h,
+        roundness: null, frameId, customData: mergePlexusData(null, { caption: { v: 1 } }),
+      }, { newId });
+      const t = newElement("text", {
+        x: cx - textWidth / 2, y: cy - textHeight / 2, width: textWidth, height: textHeight, text: lines.join("\n"), originalText: v.text,
+        fontSize: v.fontSize, ...(subjectText?.fontFamily !== undefined ? { fontFamily: subjectText.fontFamily } : {}),
+        textAlign: "center", verticalAlign: "middle", containerId: box.id, frameId,
+        ...(subjectText?.strokeColor ? { strokeColor: subjectText.strokeColor } : {}),
+      }, { newId });
+      box.boundElements = [{ id: t.id, type: "text" }];
+      return { added: [box, t], remove };
+    }
+    const params = { kind: base, x: cx - w / 2, y: cy - h / 2, w, h, seed: ctx.seed, side: v.side === "angle" ? "angle" : v.side, length: tailLen, tip: null };
+    if (target && !NO_TAIL.has(v.kind)) params.tip = tipTowards(params, target);
+    else if (tailLen <= 0 || v.side === "none") params.tip = null;
+    else if (v.side === "angle") params.tip = tailFromAngle(params, v.angle, tailLen);
+    else params.tip = tailFromSide(params, v.side, tailLen);
     const made = bubbleElements({
-      params, lines, textWidth, textHeight, fontSize, fontFamily: subjectText?.fontFamily, textColor: subjectText?.strokeColor,
-      style: pickStyle(withText ?? null), frameId: subject?.frameId ?? null, newId: env.newId,
+      params, lines, textWidth, textHeight, fontSize: v.fontSize, fontFamily: subjectText?.fontFamily, textColor: subjectText?.strokeColor,
+      style, frameId, newId,
     });
-    const gone = new Set([withText?.id, subjectText?.id].filter(Boolean));
-    const added = [made.line, ...made.dots, made.text];
-    env.apply(editor, "Speech bubble", (current) => {
+    let line = made.line;
+    if (v.kind === "starburst") {
+      const shape = ringToLine(starburstRing(params.x, params.y, w, h, ctx.seed));
+      line = { ...line, ...shape, customData: mergePlexusData(line.customData, { bubble: { ...line.customData.plexus.bubble, variant: "starburst", anchor: [shape.x, shape.y] } }) };
+    } else if (v.kind === "whisper") {
+      line = { ...line, strokeStyle: "dashed", customData: mergePlexusData(line.customData, { bubble: { ...line.customData.plexus.bubble, variant: "whisper" } }) };
+    }
+    if (v.side === "angle" && params.tip) line = { ...line, customData: mergePlexusData(line.customData, { bubble: { ...line.customData.plexus.bubble, angle: v.angle } }) };
+    return { added: [line, ...made.dots, made.text], remove };
+  };
+
+  const bubbleFields = (ctx) => [
+    { key: "kind", label: "Style", type: "select", value: ctx.prev.kind, options: KIND_OPTIONS },
+    { key: "text", label: "Text", type: "textarea", value: ctx.subjectText ? ctx.subjectText.text : ctx.prev.text },
+    { key: "fontSize", label: "Text size", type: "number", value: ctx.subjectText ? ctx.subjectText.fontSize : ctx.prev.fontSize, min: 8, max: 160 },
+    { key: "side", label: ctx.target ? "Tail (ignored: it points at the other selection)" : "Tail", type: "select", value: ctx.prev.side, options: SIDE_OPTIONS },
+    { key: "angle", label: "Tail angle (degrees, 0 is right)", type: "range", value: ctx.prev.angle ?? 120, min: 0, max: 359, step: 1 },
+    { key: "length", label: "Tail length", type: "number", value: ctx.prev.length, min: 0, max: 600 },
+  ];
+
+  const commitBubble = (ctx, v, parts) => {
+    memory.set("bubble", { kind: v.kind, side: v.side, length: v.length, text: v.text, fontSize: v.prevFontSize, angle: v.angle });
+    const { added, remove: gone } = parts;
+    env.apply(ctx.editor, "Speech bubble", (current) => {
       const changed = new Map();
       for (const el of current) {
         if (el.isDeleted) continue;
@@ -173,7 +252,46 @@ export function commands(env) {
         }
       }
       return replaceById(current, changed, added);
-    }, { select: added.map((el) => el.id) });
+    }, { select: added.filter((el) => !el.containerId).map((el) => el.id) });
+  };
+
+  const bubble = async () => {
+    const editor = env.need();
+    if (!editor) return;
+    const ctx = bubbleContext(editor);
+    const live = !env.scripted?.() && typeof env.doc?.createElement === "function" && !!env.doc?.body;
+    if (!live) {
+      const values = await env.form({ title: "Speech bubble", submitLabel: "Draw", fields: bubbleFields(ctx) });
+      if (!values) return;
+      const v = bubbleValues(values, ctx);
+      if (v.error) return env.toast(v.error);
+      commitBubble(ctx, v, bubbleParts(v, ctx));
+      return;
+    }
+    const centre = env.center(editor.app);
+    let n = 0;
+    const previewId = () => `bubble-preview-${(n += 1)}`;
+    await new Promise((resolve) => {
+      const handle = openLivePreviewDialog({
+        doc: env.doc, title: "Speech bubble", className: "plexus-bubble-editor", fields: bubbleFields(ctx),
+        buttons: [{ id: "draw", label: "Draw", primary: true }],
+        render: (values) => {
+          const v = bubbleValues(values, ctx);
+          if (v.error) return { error: true, message: v.error };
+          n = 0;
+          const parts = bubbleParts(v, ctx, { newId: previewId, center: centre });
+          const out = shapeSvg(parts.added, { width: 360, height: 260, pad: 10 });
+          return { svg: out.empty ? "" : out.svg, message: KIND_OPTIONS.find((o) => o.value === v.kind)?.label ?? "" };
+        },
+        onSubmit: (values) => {
+          const v = bubbleValues(values, ctx);
+          if (v.error) throw new Error(v.error);
+          commitBubble(ctx, v, bubbleParts(v, ctx));
+        },
+        onClose: () => resolve(),
+      });
+      if (!handle) resolve();
+    });
   };
 
   const aim = () => {

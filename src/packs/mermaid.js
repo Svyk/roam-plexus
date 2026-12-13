@@ -1,8 +1,15 @@
 // Mermaid pack: draws gantt, timeline, quadrant, ER, state and mind map text as editable elements in one frame,
 // and copies a selected mind map back out as Mermaid text. Parsing and drawing live in model/mermaid-*.js.
+// "Mermaid editor…" (FORK-50) opens a split dialog with a live preview (view/mermaid-editor.js), which also reads
+// sequence and class diagrams. What it draws keeps its source in the frame's customData.plexusMermaid, so the same
+// diagram opens again with its text and "Update selected" swaps it in place as one undo step.
 import { parseFlowchart, flowchartElements, skippedNote } from "../model/flowchart.js";
 import { MermaidError, KINDS, detectKind, parseMermaid } from "../model/mermaid-parse.js";
 import { drawMermaid, frameElements, sceneToMindmap } from "../model/mermaid-draw.js";
+import { bump, removeElement, replaceById } from "../model/elements.js";
+import { buildMermaid, openMermaidEditor } from "../view/mermaid-editor.js";
+
+export const SOURCE_KEY = "plexusMermaid";
 
 export const id = "mermaid";
 export const group = "Generate";
@@ -65,6 +72,54 @@ function buildDiagram(env, text, center) {
   }
 }
 
+// The selected diagram a "Mermaid editor…" drew: its frame and source text, or null.
+export function selectedSource(env, editor) {
+  const ids = new Set(env.selectedIds?.(editor.app) ?? []);
+  if (!ids.size) return null;
+  const live = env.live(editor.app);
+  const byId = new Map(live.map((el) => [el.id, el]));
+  for (const id of ids) {
+    const el = byId.get(id);
+    const frame = el?.customData?.[SOURCE_KEY] ? el : el?.frameId ? byId.get(el.frameId) : null;
+    const src = frame?.customData?.[SOURCE_KEY];
+    if (frame && !frame.locked && typeof src?.text === "string") return { frame, text: src.text };
+  }
+  return null;
+}
+
+// The scene with the diagram in `frame` (the frame, its children, their bound text and arrows bound to them) replaced
+// by `built`, which is moved so its frame sits where the old one was.
+export function swapDiagram(current, frameId, built) {
+  const old = current.find((el) => el.id === frameId && !el.isDeleted);
+  if (!old) return null;
+  const group = old.customData?.[SOURCE_KEY]?.id ?? frameId;
+  const gone = new Set([frameId]);
+  for (const el of current) if (!el.isDeleted && (el.type === "frame" || el.type === "magicframe") && el.customData?.[SOURCE_KEY]?.id === group) gone.add(el.id);
+  for (const el of current) if (!el.isDeleted && el.frameId && gone.has(el.frameId)) gone.add(el.id);
+  for (const el of current) if (!el.isDeleted && el.type === "text" && el.containerId && gone.has(el.containerId)) gone.add(el.id);
+  const frame = built.elements.find((el) => el.id === built.frameId) ?? built.elements.find((el) => el.type === "frame");
+  const dx = frame ? old.x - frame.x : 0;
+  const dy = frame ? old.y - frame.y : 0;
+  const added = built.elements.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy, ...(el.index === undefined ? { index: null } : {}) }));
+  const changed = new Map();
+  for (const el of current) {
+    if (el.isDeleted) continue;
+    if (gone.has(el.id)) changed.set(el.id, removeElement(el));
+    else if (el.type === "arrow" && (gone.has(el.startBinding?.elementId) || gone.has(el.endBinding?.elementId))) {
+      changed.set(el.id, bump(el, { ...(gone.has(el.startBinding?.elementId) ? { startBinding: null } : {}), ...(gone.has(el.endBinding?.elementId) ? { endBinding: null } : {}) }));
+    }
+  }
+  return replaceById(current, changed, added);
+}
+
+// Every frame of a built diagram carries the source and one shared id, so a flowchart with several subgraph frames swaps whole.
+const tagSource = (built, text) => ({
+  ...built,
+  elements: built.elements.map((el) => (el.type === "frame" || el.id === built.frameId
+    ? { ...el, customData: { ...(el.customData ?? {}), [SOURCE_KEY]: { text, kind: built.kind, id: built.frameId } } }
+    : el)),
+});
+
 export function commands(env) {
   return [
     {
@@ -121,6 +176,47 @@ export function commands(env) {
           await env.win.navigator.clipboard.writeText(made.text);
         } catch { return env.toast("Clipboard is not available", { kind: "error" }); }
         env.toast(`Copied ${made.count} ${made.count === 1 ? "node" : "nodes"} as Mermaid`);
+      },
+    },
+    {
+      id: "editor",
+      label: "Mermaid editor…",
+      keywords: ["mermaid", "code", "live", "preview", "flowchart", "sequence", "class", "state", "er", "diagram", "edit"],
+      when: "any",
+      hint: "Writes Mermaid with a live preview, then inserts it",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return;
+        const source = selectedSource(env, editor);
+        const build = (text) => buildMermaid(text, { newId: env.newId, measure: env.measure, center: centerOf(env, editor.app) });
+        let answer;
+        if (env.scripted?.() || typeof env.doc?.createElement !== "function") {
+          const values = await env.form({
+            title: "Mermaid editor",
+            submitLabel: source ? "Update" : "Insert",
+            fields: [
+              { key: "text", label: "Mermaid text", type: "textarea", value: source?.text || lastText || SAMPLE },
+              ...(source ? [{ key: "mode", label: "Where", type: "select", value: "update", options: [{ value: "update", label: "Update the selected diagram" }, { value: "insert", label: "Insert a new one" }] }] : []),
+            ],
+          });
+          if (!values) return;
+          answer = { text: String(values.text ?? "").trim(), mode: source && values.mode !== "insert" ? "update" : "insert" };
+        } else {
+          answer = await openMermaidEditor({
+            doc: env.doc, text: source?.text || lastText, canUpdate: !!source, measure: env.measure,
+            onCheck: (text) => { build(text); },
+          });
+        }
+        if (!answer?.text) return answer ? env.toast("Paste some Mermaid text first", { kind: "error" }) : undefined;
+        lastText = answer.text;
+        let built;
+        try { built = tagSource(build(answer.text), answer.text); } catch (error) { report(env, error); return; }
+        for (const w of built.warnings.slice(0, 1)) env.toast(w);
+        if (answer.mode === "update" && source) {
+          env.apply(editor, "Update Mermaid diagram", (current) => swapDiagram(current, source.frame.id, built) ?? current, { select: [built.frameId] });
+          return;
+        }
+        env.apply(editor, "Mermaid diagram", (current) => [...current, ...built.elements.map((el) => (el.index === undefined ? { ...el, index: null } : el))], { select: [built.frameId] });
       },
     },
   ];

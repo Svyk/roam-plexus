@@ -39,7 +39,7 @@ const randomCrowd = (n, m, seed = 7) => {
 };
 
 test("options clamp gaps, validate choices and parseGap rejects non-numbers", () => {
-  assert.deepEqual(layoutOptions({}), { kind: "layered", direction: "right", layerGap: 80, nodeGap: 40, route: true });
+  assert.deepEqual(layoutOptions({}), { kind: "layered", direction: "right", layerGap: 80, nodeGap: 40, route: true, routing: "keep", align: "center", compact: false });
   assert.equal(layoutOptions({ kind: "nope", direction: "sideways" }).kind, "layered");
   assert.equal(layoutOptions({ layerGap: -5, nodeGap: 99999 }).layerGap, 0);
   assert.equal(layoutOptions({ layerGap: -5, nodeGap: 99999 }).nodeGap, 2000);

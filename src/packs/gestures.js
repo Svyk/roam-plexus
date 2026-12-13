@@ -5,6 +5,9 @@
 // Cmd/Ctrl+F opens the search on the canvas. Each key has an off switch in the "gestureKeys" setting or in "Gesture keys…".
 // setup(env) installs four capture listeners on the document (pointerdown, pointerup, keydown, wheel); each returns at once
 // unless a drawing is open full-screen. The plain-wheel listener exists only while "Wheel zooms" is on.
+// "Input device…" (canvasprefs) can make a mouse wheel zoom (mode "mouse", or "auto" for wheels that move in notches) and
+// a middle-button drag zoom. Both ride on the existing wheel and pointerdown listeners; a pointermove listener exists
+// only during a middle-button drag.
 import { cycleTarget, elementsAtPoint, lassoPick, zoomAtPoint } from "../model/hit-tools.js";
 import { keyOn, parseGestureKeys, parseStep, planWrap, stepZoomPatch, STEP_MAX, STEP_MIN, STEP_NATIVE, toggleAutoResize } from "../model/gesture-keys.js";
 import { matchesSpec, parseCustomKeys, resolveKey } from "../model/keymap.js";
@@ -13,6 +16,7 @@ import { viewportToScene } from "../model/scene.js";
 import { startLassoOverlay } from "../view/lasso-overlay.js";
 import { hasAnyTags } from "../model/tag-tools.js";
 import { openTagFindFor } from "./tags.js";
+import { inputPrefs } from "./canvasprefs.js";
 
 export const id = "gestures";
 export const group = "Select and view";
@@ -50,6 +54,23 @@ function textFocused(doc, target) {
   };
   return hit(target) || hit(doc?.activeElement);
 }
+
+// "mouse" when the wheel event looks like a notched mouse wheel: line units, or whole 120-step notches with no sideways part.
+export function wheelDevice(e) {
+  if (e?.deltaMode === 1) return "mouse";
+  const w = Number(e?.wheelDeltaY);
+  if (Number.isFinite(w) && w !== 0 && Math.abs(w) % 120 === 0 && !Number(e?.deltaX)) return "mouse";
+  return "trackpad";
+}
+
+// True when a plain wheel event should zoom for the chosen input device.
+export function wheelZooms(mode, e) {
+  if (mode === "mouse") return true;
+  if (mode === "auto") return wheelDevice(e) === "mouse";
+  return false;
+}
+
+export const MIDDLE_DRAG_RATE = 4; // zoomAtPoint delta per pixel dragged
 
 function makeWheelHandler(env) {
   return (e) => {
@@ -444,16 +465,86 @@ export function setup(env) {
     if (patch) env.setAppState(ed, patch);
   };
 
+  // Input device: a plain wheel zooms for a mouse. "Wheel zooms" (its own listener) and taken events win.
+  let devCache = null;
+  const devPrefs = () => {
+    const t = Date.now();
+    if (devCache && t - devCache.at < CACHE_MS) return devCache.value;
+    devCache = { at: t, value: inputPrefs(env) };
+    return devCache.value;
+  };
+  const onDeviceWheel = (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.defaultPrevented || wheelRemove) return;
+    if (!onCanvas(e.target)) return;
+    if (!wheelZooms(devPrefs().inputDevice, e)) return;
+    const ed = env.editor();
+    if (!ed) return;
+    const dy = (Number(e.deltaY) || 0) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+    if (!dy) return;
+    const next = zoomAtPoint(ed.app.state ?? {}, e.clientX, e.clientY, dy);
+    if (!env.setAppState(ed, { zoom: { value: next.zoom }, scrollX: next.scrollX, scrollY: next.scrollY })) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onWheel = (e) => { onStepWheel(e); onDeviceWheel(e); };
+
+  // Middle-button drag zoom: up zooms in, down zooms out, around the point where the drag started.
+  let middle = null;
+  const endMiddle = () => {
+    if (!middle) return;
+    for (const off of middle.offs) off?.();
+    middle = null;
+  };
+  const onMiddleMove = (e) => {
+    const m = middle;
+    if (!m) return;
+    const cur = env.editor();
+    if (!cur || cur.app !== m.ed.app) { endMiddle(); return; }
+    const dy = e.clientY - m.y;
+    m.y = e.clientY;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    if (!dy) return;
+    const next = zoomAtPoint(cur.app.state ?? {}, m.x0, m.y0, dy * MIDDLE_DRAG_RATE);
+    env.setAppState(cur, { zoom: { value: next.zoom }, scrollX: next.scrollX, scrollY: next.scrollY });
+  };
+  const onMiddleUp = (e) => {
+    if (!middle || e.button !== 1) return;
+    e.preventDefault?.();
+    e.stopPropagation?.();
+    endMiddle();
+  };
+  const onMiddleDown = (e) => {
+    if (e.button !== 1) return;
+    if (middle) endMiddle();
+    if (!onCanvas(e.target) || !devPrefs().middleDragZoom) return;
+    const ed = env.editor();
+    if (!ed) return;
+    middle = {
+      ed, x0: e.clientX, y0: e.clientY, y: e.clientY,
+      offs: [
+        env.listen(doc, "pointermove", onMiddleMove, { capture: true }),
+        env.listen(doc, "pointercancel", endMiddle, { capture: true }),
+      ],
+    };
+    e.preventDefault?.();
+    e.stopPropagation?.();
+  };
+  const onDownAll = (e) => { onDown(e); onMiddleDown(e); };
+  const onUpAll = (e) => { onMiddleUp(e); onUp(e); };
+
   const onKeyAll = (e) => { dropOrphanLasso(); onKey(e); onEscape(e); onEnter(e); onFind(e); onWrapKey(e); };
 
   const offs = [
-    env.listen(doc, "pointerdown", onDown, { capture: true }),
-    env.listen(doc, "pointerup", onUp, { capture: true }),
+    env.listen(doc, "pointerdown", onDownAll, { capture: true }),
+    env.listen(doc, "pointerup", onUpAll, { capture: true }),
     env.listen(doc, "keydown", onKeyAll, { capture: true }),
-    env.listen(doc, "wheel", onStepWheel, { capture: true, passive: false }),
+    env.listen(doc, "wheel", onWheel, { capture: true, passive: false }),
   ];
   return () => {
     for (const off of offs) off();
+    endMiddle();
+    devCache = null;
     if (pending != null) { win.clearTimeout(pending); pending = null; }
     down = null;
     if (wheelRemove) { wheelRemove(); wheelRemove = null; }

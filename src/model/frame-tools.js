@@ -6,7 +6,12 @@ import { boundsOf, fitView } from "./select-tools.js";
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const isFrame = (el) => !!el && (el.type === "frame" || el.type === "magicframe");
-const nameOf = (el) => String(el?.name ?? "").trim();
+// A hidden name (CMD-046) lives in customData.plexusFrame.name while the element's own name is "".
+const nameOf = (el) => {
+  const hidden = el?.customData?.plexusFrame;
+  if (hidden && hidden.showName === false && typeof hidden.name === "string") return hidden.name.trim();
+  return String(el?.name ?? "").trim();
+};
 
 export const liveFrames = (elements) => liveElements(elements).filter(isFrame);
 
@@ -92,6 +97,11 @@ export function renamePatches(elements, names) {
   for (const f of liveFrames(elements)) {
     if (f.locked || !names.has(f.id)) continue;
     const name = names.get(f.id);
+    if (!frameSettingsOf(f).showName) {
+      const hidden = frameSettingsPatch(f, { name: name ?? "" });
+      if (hidden) out.set(f.id, hidden);
+      continue;
+    }
     if ((f.name ?? null) === name) continue;
     out.set(f.id, bump(f, { name }));
   }
@@ -156,4 +166,77 @@ export function tidyPatches(elements, ordered, columns = 3, gap = 80) {
     }
   }
   return out;
+}
+
+// ---- frame rendering (CMD-046) ----
+
+export const FRAME_RENDERING_DEFAULT = Object.freeze({ enabled: true, name: true, outline: true, clip: true });
+export const FRAME_SETTINGS_DEFAULT = Object.freeze({ enabled: true, showName: true, showOutline: true, clip: true });
+const bool = (v, d) => (v === undefined || v === null ? d : v !== false && v !== "false");
+
+// Excalidraw's appState.frameRendering ({ enabled, name, outline, clip }) from any stored shape; missing keys are on.
+export function normalFrameRendering(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  return { enabled: bool(src.enabled, true), name: bool(src.name, true), outline: bool(src.outline, true), clip: bool(src.clip, true) };
+}
+
+// A frame's own settings, kept in customData.plexusFrame: { enabled, showName, showOutline, clip } plus the stored name
+// while the name is hidden. Missing keys are on.
+export function frameSettingsOf(frame) {
+  const src = frame?.customData?.plexusFrame;
+  const s = src && typeof src === "object" ? src : {};
+  return {
+    enabled: bool(s.enabled, true), showName: bool(s.showName, true), showOutline: bool(s.showOutline, true), clip: bool(s.clip, true),
+    ...(typeof s.name === "string" ? { name: s.name } : {}),
+  };
+}
+
+// The name a person gave the frame, also while it is hidden on the canvas.
+export function frameTitle(frame) {
+  const s = frameSettingsOf(frame);
+  if (!s.showName && typeof s.name === "string") return s.name.trim();
+  return nameOf(frame);
+}
+
+export const frameEnabled = (frame) => frameSettingsOf(frame).enabled;
+
+// Frames navigation steps through: the enabled ones, or all of them when every frame is switched off.
+export function navigableFrames(frames) {
+  const list = (Array.isArray(frames) ? frames : []).filter(isFrame);
+  const on = list.filter(frameEnabled);
+  return on.length ? on : list;
+}
+
+// The rendering the canvas should use while `frame` is in focus: the global switches, each narrowed by the frame's own.
+export function effectiveRendering(global, frame) {
+  const g = normalFrameRendering(global);
+  if (!frame) return g;
+  const s = frameSettingsOf(frame);
+  return { enabled: g.enabled && s.enabled, name: g.name && s.showName, outline: g.outline && s.showOutline, clip: g.clip && s.clip };
+}
+
+const sameRendering = (a, b) => ["enabled", "name", "outline", "clip"].every((k) => !!a?.[k] === !!b?.[k]);
+export const renderingDiffers = (state, next) => !sameRendering(normalFrameRendering(state?.frameRendering), next);
+
+// Bumped frame for new settings ({ enabled, showName, showOutline, clip, name }), or null when nothing changes or the frame
+// is locked. A hidden name is kept in customData.plexusFrame.name and the element's name is "" so Excalidraw draws no label.
+export function frameSettingsPatch(frame, next = {}) {
+  if (!isFrame(frame) || frame.locked) return null;
+  const cur = frameSettingsOf(frame);
+  const title = next.name === undefined ? frameTitle(frame) : String(next.name ?? "").trim().slice(0, 200);
+  const want = {
+    enabled: bool(next.enabled, cur.enabled), showName: bool(next.showName, cur.showName),
+    showOutline: bool(next.showOutline, cur.showOutline), clip: bool(next.clip, cur.clip),
+  };
+  const allOn = want.enabled && want.showName && want.showOutline && want.clip;
+  const { plexusFrame: _old, ...restData } = frame.customData && typeof frame.customData === "object" ? frame.customData : {};
+  const plexusFrame = allOn ? null : { ...want, ...(want.showName ? {} : { name: title }) };
+  const customData = plexusFrame ? { ...restData, plexusFrame } : Object.keys(restData).length ? restData : undefined;
+  const name = want.showName ? title || null : "";
+  const sameData = JSON.stringify(frame.customData?.plexusFrame ?? null) === JSON.stringify(plexusFrame);
+  if (sameData && (frame.name ?? null) === name) return null;
+  const patched = bump(frame, { name });
+  if (customData === undefined) delete patched.customData;
+  else patched.customData = customData;
+  return patched;
 }

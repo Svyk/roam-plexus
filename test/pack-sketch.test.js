@@ -67,7 +67,7 @@ const down = (extra = {}) => ({ target: canvas, pointerType: "mouse", pointerId:
 
 test("rows, ids, labels, when and hint", () => {
   const { rows } = setup();
-  assert.deepEqual(Object.keys(rows), ["stroke-to-shape", "auto-shape", "fill-region", "tidy-handwriting", "palm-guard"]);
+  assert.deepEqual(Object.keys(rows), ["stroke-to-shape", "auto-shape", "fill-region", "tidy-handwriting", "quick-edit-text", "palm-guard"]);
   assert.equal(sketch.id, "sketch");
   assert.equal(sketch.group, "Sketch");
   assert.deepEqual(rows["stroke-to-shape"].when, { min: 1, types: ["freedraw"] });

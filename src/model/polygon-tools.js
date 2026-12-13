@@ -5,7 +5,7 @@
 // The clipper nodes both regions against each other (every crossing, touch and overlap becomes a shared vertex),
 // classifies each piece of edge as inside, outside or shared with the other region, keeps the pieces the operation
 // needs and links them into rings. Shared edges and shared vertices are handled exactly, not by nudging.
-import { absPoints, rotatePoint } from "./elements.js";
+import { absPoints, rotatePoint, withAbsPoints } from "./elements.js";
 
 const TAU = Math.PI * 2;
 const finite = (n) => Number.isFinite(n);
@@ -509,22 +509,133 @@ export function isClosedLine(el) {
   return gap <= Math.max(1e-6, 0.02 * Math.hypot(b.maxX - b.minX, b.maxY - b.minY));
 }
 
+// ---- true curve sampling (SCR-63) ----
+
+// Chord tolerance (scene px) for curve sampling: a curve's polygon stays within this distance of the drawn outline.
+export const CURVE_TOLERANCE = 0.5;
+const clampInt = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.ceil(v)));
+
+// Segments for an arc of `radius` swept through `angle` radians so the chord error stays under `tol`.
+export function arcSegments(radius, angle = TAU, tol = CURVE_TOLERANCE, { min = 4, max = 256 } = {}) {
+  const r = Math.abs(radius);
+  if (!(r > tol) || !finite(angle)) return min;
+  const step = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tol / r)));
+  return clampInt(Math.abs(angle) / (step || 1e-3), min, max);
+}
+
+// Points along a quadratic Bezier from p0 (excluded) to p2 (included) with control c.
+function quadPoints(p0, c, p2, n) {
+  const out = [];
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    const u = 1 - t;
+    out.push([u * u * p0[0] + 2 * u * t * c[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p2[1]]);
+  }
+  return out;
+}
+
+// A polygon with each vertex rounded the way Excalidraw draws it: the corner is a quadratic curve whose control point is
+// the vertex, from `cut(prev)` to `cut(next)` along the two edges. cuts: [fx, fy] fractions of each edge, per vertex.
+function roundCorners(verts, cuts, tol) {
+  const n = verts.length;
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const v = verts[i];
+    const prev = verts[(i + n - 1) % n];
+    const next = verts[(i + 1) % n];
+    const [fx, fy] = cuts[i];
+    const a = [v[0] + fx * (prev[0] - v[0]), v[1] + fy * (prev[1] - v[1])];
+    const b = [v[0] + fx * (next[0] - v[0]), v[1] + fy * (next[1] - v[1])];
+    const reach = Math.max(Math.hypot(a[0] - v[0], a[1] - v[1]), Math.hypot(b[0] - v[0], b[1] - v[1]));
+    const segs = arcSegments(reach, Math.PI / 2, tol, { min: 6, max: 48 });
+    out.push(a, ...quadPoints(a, v, b, segs));
+  }
+  return cleanRing(out);
+}
+
+// Excalidraw's rounded rectangle: straight sides and a quadratic curve at each corner (control point on the corner).
+export function roundedRectCurveRing(x, y, w, h, r, tol = CURVE_TOLERANCE) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  const verts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  if (rad <= 0 || !(w > 0) || !(h > 0)) return verts;
+  return roundCorners(verts, verts.map(() => [rad / w, rad / h]), tol);
+}
+
+// Excalidraw's diamond corner radius for one half-extent (legacy and proportional 25 percent, adaptive capped at 32).
+function diamondRadius(extent, roundness) {
+  if (roundness?.type === 3) {
+    const fixed = finite(roundness.value) && roundness.value > 0 ? roundness.value : 32;
+    return extent <= fixed / 0.25 ? extent * 0.25 : fixed;
+  }
+  return extent * 0.25;
+}
+
+// A diamond's outline, its corners rounded as Excalidraw draws them when `roundness` is set.
+export function diamondRing(x, y, w, h, roundness = null, tol = CURVE_TOLERANCE) {
+  const verts = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
+  if (!roundness || !(w > 0) || !(h > 0)) return verts;
+  const fx = Math.min(0.5, diamondRadius(w / 2, roundness) / (w / 2));
+  const fy = Math.min(0.5, diamondRadius(h / 2, roundness) / (h / 2));
+  return roundCorners(verts, verts.map(() => [fx, fy]), tol);
+}
+
+// An ellipse sampled densely enough for its size: the chord error stays under `tol`.
+export function smoothEllipseRing(cx, cy, rx, ry, tol = CURVE_TOLERANCE) {
+  return ellipseRing(cx, cy, rx, ry, Math.max(24, arcSegments(Math.max(Math.abs(rx), Math.abs(ry)), TAU, tol, { min: 24, max: 360 })));
+}
+
+// Dense points along the Catmull-Rom spline Excalidraw draws through a curved (round) line's points. `closed` wraps the
+// spline back to its first point; the result has no repeated closing point when closed.
+export function catmullRomRing(pts, closed = true, tol = CURVE_TOLERANCE) {
+  const base = closed && pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) <= 1e-6 ? pts.slice(0, -1) : pts;
+  const n = base.length;
+  if (n < 3) return base.map((p) => [p[0], p[1]]);
+  const at = (i) => (closed ? base[((i % n) + n) % n] : base[Math.min(n - 1, Math.max(0, i))]);
+  const out = [];
+  const segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i += 1) {
+    const p0 = at(i - 1);
+    const p1 = at(i);
+    const p2 = at(i + 1);
+    const p3 = at(i + 2);
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    const len = Math.hypot(c1[0] - p1[0], c1[1] - p1[1]) + Math.hypot(c2[0] - c1[0], c2[1] - c1[1]) + Math.hypot(p2[0] - c2[0], p2[1] - c2[1]);
+    const steps = clampInt(Math.sqrt(len / Math.max(tol, 1e-3)), 2, 64);
+    out.push([p1[0], p1[1]]);
+    for (let s = 1; s < steps; s += 1) {
+      const t = s / steps;
+      const u = 1 - t;
+      const b0 = u * u * u;
+      const b1 = 3 * u * u * t;
+      const b2 = 3 * u * t * t;
+      const b3 = t * t * t;
+      out.push([b0 * p1[0] + b1 * c1[0] + b2 * c2[0] + b3 * p2[0], b0 * p1[1] + b1 * c1[1] + b2 * c2[1] + b3 * p2[1]]);
+    }
+  }
+  if (!closed) out.push([base[n - 1][0], base[n - 1][1]]);
+  return out;
+}
+
 // A closed shape as a ring in scene coordinates with its rotation applied, or null when it is not a closed shape.
-export function elementToRing(el) {
+// Curves are sampled as drawn (SCR-63): rounded corners as Excalidraw's quadratic corners, ellipses densely enough for
+// their size, and a curved (round) closed line along its spline rather than through its control points.
+export function elementToRing(el, { tolerance = CURVE_TOLERANCE } = {}) {
   if (!el || el.isDeleted) return null;
   const w = el.width || 0;
   const h = el.height || 0;
   const x = el.x || 0;
   const y = el.y || 0;
   let ring = null;
-  if (el.type === "rectangle") ring = roundedRectRing(x, y, w, h, cornerRadius(el));
-  else if (el.type === "diamond") ring = [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]];
-  else if (el.type === "ellipse") ring = ellipseRing(x + w / 2, y + h / 2, w / 2, h / 2, 48);
+  if (el.type === "rectangle") ring = roundedRectCurveRing(x, y, w, h, cornerRadius(el), tolerance);
+  else if (el.type === "diamond") ring = diamondRing(x, y, w, h, el.roundness ?? null, tolerance);
+  else if (el.type === "ellipse") ring = smoothEllipseRing(x + w / 2, y + h / 2, w / 2, h / 2, tolerance);
   else if (isClosedLine(el)) {
     ring = absPoints(el);
     const first = ring[0];
     const last = ring[ring.length - 1];
     if (ring.length > 3 && Math.hypot(first[0] - last[0], first[1] - last[1]) <= Math.max(1e-6, 0.02 * Math.hypot(w, h))) ring = ring.slice(0, -1);
+    if (el.type === "line" && el.roundness && ring.length >= 3) ring = catmullRomRing(ring, true, tolerance);
   }
   if (!ring || ring.length < 3) return null;
   const angle = el.angle || 0;
@@ -543,4 +654,142 @@ export function ringToLine(ring) {
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   return { x: x0, y: y0, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+}
+
+// ---- pie wedges and ellipse arcs with angle handles (FORK-25) ----
+
+export const ARC_KEY = "plexusArc";
+const DEG = Math.PI / 180;
+const norm360 = (d) => ((d % 360) + 360) % 360;
+const clampSweep = (d) => Math.min(359, Math.max(1, d));
+
+function arcBox(pts) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [px, py] of pts) {
+    if (px < minX) minX = px;
+    if (py < minY) minY = py;
+    if (px > maxX) maxX = px;
+    if (py > maxY) maxY = py;
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+const onArc = (d, deg) => {
+  const a = deg * DEG;
+  const local = [d.rx * Math.cos(a), d.ry * Math.sin(a)];
+  const p = [d.cx + local[0], d.cy + local[1]];
+  return d.rot ? rotatePoint(p, [d.cx, d.cy], d.rot) : p;
+};
+
+// A clean arc description: { kind: "pie" | "arc", cx, cy, rx, ry, startDeg, sweepDeg, rot, closed }, or null.
+export function normalArc(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const d = {
+    kind: raw.kind === "arc" ? "arc" : "pie",
+    cx: Number(raw.cx), cy: Number(raw.cy), rx: Math.abs(Number(raw.rx)), ry: Math.abs(Number(raw.ry)),
+    startDeg: norm360(Number(raw.startDeg)), sweepDeg: clampSweep(Number(raw.sweepDeg)),
+    rot: finite(Number(raw.rot)) ? Number(raw.rot) : 0, closed: raw.kind === "arc" ? raw.closed !== false : true,
+  };
+  return [d.cx, d.cy, d.rx, d.ry, d.startDeg, d.sweepDeg].every(finite) && d.rx > 0 && d.ry > 0 ? d : null;
+}
+
+// Absolute points of an arc: a pie runs centre, rim, centre; a closed arc runs along the rim and back along the chord;
+// an open arc is the rim only. One point every 3 degrees or so.
+export function arcAbsPoints(raw) {
+  const d = normalArc(raw);
+  if (!d) return null;
+  const steps = Math.max(2, Math.ceil(d.sweepDeg / 3));
+  const rim = [];
+  for (let i = 0; i <= steps; i += 1) rim.push(onArc(d, d.startDeg + (d.sweepDeg * i) / steps));
+  if (d.kind === "pie") return [[d.cx, d.cy], ...rim, [d.cx, d.cy]];
+  return d.closed ? [...rim, [...rim[0]]] : rim;
+}
+
+// Line patch (position, points, size, no rotation) plus the stored description for an arc.
+export function arcPatch(el, raw) {
+  const d = normalArc(raw);
+  const pts = d ? arcAbsPoints(d) : null;
+  if (!pts || !pts.every((p) => finite(p[0]) && finite(p[1]))) return null;
+  const box = arcBox(pts);
+  const data = el?.customData && typeof el.customData === "object" ? el.customData : {};
+  return { ...withAbsPoints(el ?? {}, pts), angle: 0, customData: { ...data, [ARC_KEY]: { ...d, box } } };
+}
+
+// The arc a line stands for, followed through any move, resize or rotation made since it was drawn. Reads
+// customData.plexusArc, or the older customData.plexus.pie of a Pie wedge. null for any other element.
+export function arcOf(el) {
+  if (!el || el.type !== "line" || el.isDeleted || !Array.isArray(el.points) || el.points.length < 3) return null;
+  let stored = el.customData?.[ARC_KEY];
+  let d = normalArc(stored);
+  if (!d) {
+    const pie = el.customData?.plexus?.pie;
+    if (!pie) return null;
+    d = normalArc({ kind: "pie", cx: pie.cx, cy: pie.cy, rx: pie.rx, ry: pie.ry, startDeg: pie.start, sweepDeg: pie.sweep, rot: pie.rot ?? 0 });
+    if (!d) return null;
+    stored = { box: arcBox(arcAbsPoints(d)) };
+  }
+  const box0 = stored?.box;
+  const now = arcBox(absPoints(el));
+  if (box0 && box0.w > 1e-9 && box0.h > 1e-9 && now.w > 1e-9 && now.h > 1e-9) {
+    const sx = now.w / box0.w;
+    const sy = now.h / box0.h;
+    d = { ...d, cx: now.x + (d.cx - box0.x) * sx, cy: now.y + (d.cy - box0.y) * sy, rx: d.rx * sx, ry: d.ry * sy };
+  } else if (box0) {
+    d = { ...d, cx: d.cx + now.x - box0.x, cy: d.cy + now.y - box0.y };
+  }
+  const angle = finite(el.angle) ? el.angle : 0;
+  if (angle) {
+    const pivot = [now.x + now.w / 2, now.y + now.h / 2];
+    const [cx, cy] = rotatePoint([d.cx, d.cy], pivot, angle);
+    d = { ...d, cx, cy, rot: d.rot + angle };
+  }
+  return d;
+}
+
+// Where the angle handles sit: on the rim at the start and at the end of the sweep, plus the centre.
+export function arcHandles(raw) {
+  const d = normalArc(raw);
+  if (!d) return null;
+  return { center: [d.cx, d.cy], start: onArc(d, d.startDeg), end: onArc(d, d.startDeg + d.sweepDeg) };
+}
+
+// The ellipse's own angle (degrees, 0 to the right, clockwise on screen) of a scene point.
+export function arcAngleAt(raw, point) {
+  const d = normalArc(raw);
+  if (!d || !finite(point?.[0]) || !finite(point?.[1])) return null;
+  const p = d.rot ? rotatePoint(point, [d.cx, d.cy], -d.rot) : point;
+  const a = Math.atan2((p[1] - d.cy) / d.ry, (p[0] - d.cx) / d.rx) / DEG;
+  return norm360(a);
+}
+
+// The arc after dragging its "start" or "end" handle to `point`: start moves and the end stays put, or the sweep follows
+// the end. Angles snap to whole degrees, or to `snap` degrees when given (Shift: 15).
+export function dragArc(raw, which, point, { snap = 1 } = {}) {
+  const d = normalArc(raw);
+  const at = d ? arcAngleAt(d, point) : null;
+  if (at == null) return null;
+  const step = finite(snap) && snap > 0 ? snap : 1;
+  const angle = norm360(Math.round(at / step) * step);
+  if (which === "start") {
+    const end = d.startDeg + d.sweepDeg;
+    return { ...d, startDeg: angle, sweepDeg: clampSweep(norm360(end - angle) || 360) };
+  }
+  if (which === "end") return { ...d, sweepDeg: clampSweep(norm360(angle - d.startDeg) || 360) };
+  return null;
+}
+
+// The description for one piece of a split ellipse (absolute points along the rim, then back to the first point when
+// `closed`). null when the piece does not follow the ellipse.
+export function arcFromPiece(ellipse, piecePoints, closed = true) {
+  if (!ellipse || !(ellipse.width > 0) || !(ellipse.height > 0) || !Array.isArray(piecePoints) || piecePoints.length < 3) return null;
+  const base = { kind: "arc", cx: ellipse.x + ellipse.width / 2, cy: ellipse.y + ellipse.height / 2, rx: ellipse.width / 2, ry: ellipse.height / 2, startDeg: 0, sweepDeg: 90, rot: finite(ellipse.angle) ? ellipse.angle : 0, closed };
+  const rim = closed ? piecePoints.slice(0, -1) : piecePoints;
+  const a0 = arcAngleAt(base, rim[0]);
+  const a1 = arcAngleAt(base, rim[rim.length - 1]);
+  if (a0 == null || a1 == null) return null;
+  const sweep = norm360(a1 - a0) || 360;
+  return normalArc({ ...base, startDeg: a0, sweepDeg: sweep });
 }

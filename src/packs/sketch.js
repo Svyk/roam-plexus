@@ -1,11 +1,17 @@
-// Sketch pack: stroke to shape (and an auto mode), fill region, tidy handwriting, palm guard.
+// Sketch pack: stroke to shape (and an auto mode), fill region, tidy handwriting, palm guard, quick text edit.
 // Same contract as arrows.js. Geometry lives in model/sketch-tools.js; the rows only wire selection, one write and the toast.
+// A recognised arrow or line whose ends touch shapes binds to them (FORK-21) in the same write.
 // setup(env) installs two capture listeners on the document (pointerdown, pointerup); each returns at once unless Auto shape
-// or Palm guard is on. A pointermove listener exists only while Palm guard is on. No timers run unless a stroke just ended.
+// or Palm guard is on, or the pointer is a pen or finger (double-tap on a text opens the quick edit, SCR-70). A pointermove
+// listener exists only while Palm guard is on, or while an Auto shape stroke is being drawn (it feeds the live preview
+// badge and is removed when the pen lifts). No timers run unless a stroke or a tap just ended.
 import { bump, replaceById } from "../model/elements.js";
+import { elementsAtPoint } from "../model/hit-tools.js";
 import { expandInPlace } from "../model/line-tools.js";
+import { viewportToScene } from "../model/scene.js";
 import {
-  FILL_STYLES, convertStrokes, dropTouch, insertBehind, movePatch, newestStroke, planFill, tidyHandwriting,
+  FILL_STYLES, bindConverted, convertStrokes, dropTouch, insertBehind, movePatch, newestStroke, planFill, previewKind,
+  quickTextPatch, tidyHandwriting,
 } from "../model/sketch-tools.js";
 
 export const id = "sketch";
@@ -14,6 +20,12 @@ export const group = "Sketch";
 const CANVAS = "canvas.excalidraw__canvas.interactive";
 const SETTLE_MS = 300;
 const PEN_WINDOW_MS = 2000;
+const BIND_PX = 16;
+const PREVIEW_MS = 90;
+const TAP_MS = 350;
+const TAP_PX = 16;
+const TAP_SETTLE_MS = 80;
+const PICK_TOLERANCE_PX = 8;
 const last = new Map();
 const selectOpts = { groups: true, boundText: false };
 const isStroke = (el) => el.type === "freedraw" && !el.locked && !el.isDeleted;
@@ -23,7 +35,10 @@ const states = new WeakMap();
 const stateFor = (env) => {
   let st = states.get(env);
   if (!st) {
-    st = { auto: null, palm: false, lastPen: -Infinity, blocked: new Set(), moveOff: null, armed: null, timer: null };
+    st = {
+      auto: null, palm: false, lastPen: -Infinity, blocked: new Set(), moveOff: null, armed: null, timer: null,
+      previewOff: null, badge: null, previewAt: 0, lastTap: null, tapTimer: null,
+    };
     states.set(env, st);
   }
   return st;
@@ -33,6 +48,13 @@ const autoOn = (env, st) => (st.auto === null ? !!env.settings?.().autoShape : s
 const onCanvas = (target) => { try { return !!target?.matches?.(CANVAS); } catch { return false; } };
 const toolOf = (app) => { try { return (app.getAppState?.() ?? app.state)?.activeTool?.type; } catch { return undefined; } };
 const stamp = (e) => (Number.isFinite(e?.timeStamp) ? e.timeStamp : Date.now());
+const zoomOf = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
+
+// The arrow and line ends of a conversion plan bound to the shapes they touch, as one scene array.
+export function convertedScene(cur, plan, zoom = 1) {
+  const bound = bindConverted(cur, plan.map, { tolerance: BIND_PX / (zoom || 1) });
+  return replaceById(expandInPlace(cur, bound.map), bound.targets);
+}
 
 function stopEvent(e) {
   try { e.preventDefault?.(); } catch { /* not cancelable */ }
@@ -66,7 +88,77 @@ function convertNewest(env, st, armed) {
   if (!stroke || stroke.id === armed.before || stroke.locked) return;
   const plan = convertStrokes([stroke], { newId: env.newId, minConfidence: 0.3 });
   if (!plan.map.size) return;
-  env.apply(editor, "Auto shape", (cur) => expandInPlace(cur, plan.map));
+  const zoom = zoomOf(editor.app.state);
+  env.apply(editor, "Auto shape", (cur) => convertedScene(cur, plan, zoom));
+}
+
+// ---- live recognition preview (FORK-21) ----
+
+function hideBadge(st) {
+  try { st.badge?.remove?.(); } catch { /* already gone */ }
+  st.badge = null;
+}
+
+function stopPreview(st) {
+  st.previewOff?.();
+  st.previewOff = null;
+  hideBadge(st);
+}
+
+function showBadge(env, st, text, x, y) {
+  const doc = env.doc;
+  if (!doc?.createElement || !doc.body) return;
+  if (!st.badge) {
+    const node = doc.createElement("div");
+    node.className = "plexus-portal plexus-sketch-preview";
+    node.setAttribute?.("aria-hidden", "true");
+    doc.body.appendChild(node);
+    st.badge = node;
+  }
+  st.badge.textContent = text;
+  st.badge.style.left = `${Math.round(x + 14)}px`;
+  st.badge.style.top = `${Math.round(y + 14)}px`;
+}
+
+function startPreview(env, st) {
+  stopPreview(st);
+  st.previewAt = 0;
+  st.previewOff = env.listen(env.doc, "pointermove", (e) => {
+    const now = stamp(e);
+    if (now - st.previewAt < PREVIEW_MS) return;
+    st.previewAt = now;
+    const editor = env.editor();
+    const draft = editor?.app?.state?.newElement ?? editor?.app?.state?.draggingElement;
+    if (!draft || draft.type !== "freedraw" || !Array.isArray(draft.points) || draft.points.length < 3) { hideBadge(st); return; }
+    const pts = draft.points.map(([px, py]) => [(draft.x || 0) + px, (draft.y || 0) + py]);
+    const hit = previewKind(pts);
+    if (!hit) { hideBadge(st); return; }
+    showBadge(env, st, `\u2192 ${hit.label}`, e.clientX, e.clientY);
+  }, { capture: true, passive: true });
+}
+
+// ---- quick text edit (SCR-70) ----
+
+async function quickEdit(env, editor, text) {
+  if (!text || text.locked) { env.toast("That text is locked"); return false; }
+  const all = env.all(editor.app);
+  const container = text.containerId ? all.find((el) => el.id === text.containerId && !el.isDeleted) ?? null : null;
+  const values = await env.form({
+    title: "Quick edit text",
+    submitLabel: "Save",
+    fields: [{ key: "text", label: "Text", type: "textarea", value: String(text.originalText ?? text.text ?? "") }],
+  });
+  if (!values) return false;
+  const value = String(values.text ?? "");
+  if (!value.trim()) { env.toast("Type some text, or delete the element instead"); return false; }
+  const preview = quickTextPatch(text, value, env.measure, { container });
+  if (!preview) return false;
+  return env.apply(editor, "Quick edit text", (cur) => {
+    const now = cur.find((el) => el.id === text.id);
+    const box = now?.containerId ? cur.find((el) => el.id === now.containerId && !el.isDeleted) ?? null : null;
+    const next = now ? quickTextPatch(now, value, env.measure, { container: box }) : null;
+    return next ? replaceById(cur, new Map([[next.id, next]])) : cur;
+  }, { select: [text.containerId ?? text.id] });
 }
 
 export function setup(env) {
@@ -85,17 +177,49 @@ export function setup(env) {
     }
     cancel();
     st.armed = null;
+    stopPreview(st);
     if (!autoOn(env, st) || !onCanvas(e.target)) return;
     const editor = env.editor();
     if (!editor?.app || toolOf(editor.app) !== "freedraw") return;
     st.armed = { drawingUid: editor.drawingUid, before: newestStroke(env.all(editor.app))?.id ?? null };
+    startPreview(env, st);
+  };
+
+  const clearTap = () => { if (st.tapTimer !== null) { clear(st.tapTimer); st.tapTimer = null; } };
+  // A pen or finger double-tap on a text opens the quick edit, unless the editor already opened its own text editing.
+  const onTap = (e) => {
+    if (e.pointerType !== "pen" && e.pointerType !== "touch") return;
+    if (!onCanvas(e.target)) { st.lastTap = null; return; }
+    const t = stamp(e);
+    const prev = st.lastTap;
+    st.lastTap = { t, x: e.clientX, y: e.clientY };
+    if (!prev || t - prev.t > TAP_MS || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > TAP_PX) return;
+    st.lastTap = null;
+    const editor = env.editor();
+    if (!editor?.app || toolOf(editor.app) !== "selection") return;
+    const { clientX, clientY } = e;
+    clearTap();
+    st.tapTimer = (env.win?.setTimeout ?? setTimeout)(() => {
+      st.tapTimer = null;
+      const cur = env.editor();
+      if (!cur || cur.app !== editor.app) return;
+      const state = cur.app.state ?? {};
+      if (state.editingTextElement) return;
+      const rect = cur.el?.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+      const p = viewportToScene({ x: clientX, y: clientY, appState: { ...state, offsetLeft: rect.left, offsetTop: rect.top } });
+      const hits = elementsAtPoint(env.live(cur.app), [p.x, p.y], PICK_TOLERANCE_PX / zoomOf(state));
+      const text = hits.find((el) => el.type === "text");
+      if (text) quickEdit(env, cur, text).catch((error) => console.warn("[plexus] quick edit failed", error));
+    }, TAP_SETTLE_MS);
   };
 
   const onUp = (e) => {
     if (st.blocked.size && st.blocked.delete(e.pointerId)) { stopEvent(e); return; }
+    if (e.type === "pointerup") onTap(e);
     const armed = st.armed;
     if (!armed) return;
     st.armed = null;
+    stopPreview(st);
     if (!autoOn(env, st)) return;
     cancel();
     st.timer = (env.win?.setTimeout ?? setTimeout)(() => {
@@ -109,12 +233,15 @@ export function setup(env) {
     env.listen(env.doc, "pointerup", onUp, { capture: true }),
     env.listen(env.doc, "pointercancel", onUp, { capture: true }),
   ];
-  const offClose = env.onEditorClose?.(() => { cancel(); st.armed = null; });
+  const offClose = env.onEditorClose?.(() => { cancel(); clearTap(); st.armed = null; st.lastTap = null; stopPreview(st); });
   return () => {
     for (const r of removers) r();
     offClose?.();
     cancel();
+    clearTap();
     st.armed = null;
+    st.lastTap = null;
+    stopPreview(st);
     setPalm(env, st, false);
   };
 }
@@ -138,7 +265,8 @@ export function commands(env) {
         if (!strokes.length) return env.toast("Select a freehand stroke first");
         const plan = convertStrokes(strokes, { newId: env.newId });
         if (!plan.map.size) return env.toast(strokes.length === 1 ? "That stroke does not look like a shape" : "None of those strokes look like a shape");
-        const done = env.apply(editor, "Stroke to shape", (cur) => expandInPlace(cur, plan.map), { select: plan.ids });
+        const zoom = zoomOf(editor.app?.state);
+        const done = env.apply(editor, "Stroke to shape", (cur) => convertedScene(cur, plan, zoom), { select: plan.ids });
         if (done !== false && plan.skipped) env.toast(`${ok(plan.skipped, "stroke", "strokes")} left as drawn`);
         return undefined;
       },
@@ -212,6 +340,21 @@ export function commands(env) {
           replaceById(cur, new Map(cur.filter((el) => moves.has(el.id) && isStroke(el)).map((el) => [el.id, bump(el, movePatch(el, moves.get(el.id)))]))),
         { select: strokes.map((el) => el.id) });
         if (lines > 1) env.toast(`Tidied ${ok(lines, "line", "lines")} of writing`);
+        return undefined;
+      },
+    },
+    {
+      id: "quick-edit-text",
+      label: "Quick edit text…",
+      keywords: ["scribble", "handwriting", "pen", "edit", "text", "popup", "double tap", "correct"],
+      when: { min: 1, max: 1, types: ["text"] },
+      hint: "Edits the selected text in a small box",
+      run: async () => {
+        const editor = env.need();
+        if (!editor) return undefined;
+        const texts = env.selected(editor.app, { groups: false, boundText: true }).filter((el) => el.type === "text");
+        if (texts.length !== 1) return env.toast("Select one text first");
+        await quickEdit(env, editor, texts[0]);
         return undefined;
       },
     },
