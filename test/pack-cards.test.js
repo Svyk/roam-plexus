@@ -210,12 +210,12 @@ test("move note to its own page moves the block, keeps the link", async () => {
   assert.deepEqual(s.toasts, ["Moved the note to [[Ideas page]]"]);
 });
 
-test("move note refuses a block that is not a note of this drawing and a blank title", async () => {
+test("move note never moves a block from elsewhere without asking, and refuses a blank title", async () => {
   const s = setup({ elements: [rect("a", 0, 0, { link: "((elsewhere1))" })] });
   s.tree.set("elsewhere1", { uid: "elsewhere1", string: "x", children: [], parentUid: "other" });
   await s.rows.noteToPage.run({});
   assert.deepEqual(s.moved, []);
-  assert.match(s.toasts[0], /Only blocks under Notes/);
+  assert.match(s.toasts[0], /Enter a page title/);
   const blank = withNote({ form: { title: "[[]]" } });
   await blank.rows.noteToPage.run({});
   assert.deepEqual(blank.moved, []);

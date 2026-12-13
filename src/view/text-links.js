@@ -60,7 +60,17 @@ let defaultMeasure = null;
 const layouts = new WeakMap();
 
 export function tokenTarget(token) {
+  if (token.kind === "url") return { type: "url", url: token.url };
   return token.kind === "block" ? { type: "block", uid: token.uid } : { type: "page", title: token.title };
+}
+
+// What the chooser row says for a token: an alias shows its label, a tag its #, a block its text (blockLabel).
+export function tokenLabel(token, blockLabel = (uid) => `((${uid}))`) {
+  const alias = typeof token?.label === "string" && token.label.trim() ? token.label.trim() : "";
+  if (token?.kind === "url") return alias || token.url;
+  if (alias) return alias;
+  if (token?.kind === "block") return blockLabel(token.uid);
+  return token?.kind === "tag" ? `#${token.title}` : token?.title;
 }
 
 // Line boxes of one text element in the element's own (unrotated) frame, plus its tokens with their per-line segments.
@@ -108,11 +118,11 @@ function layoutOf(element, measure) {
   const flat = [];
   if (map) {
     const orig = hidden ? hidden.raw : String(element.originalText);
-    for (const tok of findTokens(orig, { nested: true })) nested.push({ ...tok, segs: segsIn(map, tok) });
-    for (const tok of findTokens(orig)) flat.push({ ...tok });
+    for (const tok of findTokens(orig, { nested: true, urls: true })) nested.push({ ...tok, segs: segsIn(map, tok) });
+    for (const tok of findTokens(orig, { urls: true })) flat.push({ ...tok });
   } else {
     boxes.forEach((b) => {
-      for (const tok of findTokens(b.line, { nested: true })) {
+      for (const tok of findTokens(b.line, { nested: true, urls: true })) {
         const seg = {
           x1: b.left + measure(b.line.slice(0, tok.start), font),
           x2: b.left + measure(b.line.slice(0, tok.end), font),
@@ -120,7 +130,7 @@ function layoutOf(element, measure) {
         };
         nested.push({ ...tok, segs: [seg] });
       }
-      for (const tok of findTokens(b.line)) flat.push({ ...tok });
+      for (const tok of findTokens(b.line, { urls: true })) flat.push({ ...tok });
     });
   }
   const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat };
@@ -257,6 +267,10 @@ export function installTextLinks({
   function go(token, eventLike) {
     if (disposed) return;
     const target = tokenTarget(token);
+    if (target.type === "url") {
+      try { win?.open?.(target.url, "_blank", "noopener"); } catch (error) { warn("web link open failed", error); }
+      return;
+    }
     const uid = foundUid(token);
     if (!uid) {
       toast?.(target.type === "block" ? "Block not found" : `No page named ${target.title}`);
@@ -287,7 +301,7 @@ export function installTextLinks({
     } catch { return `((${uid}))`; }
   }
 
-  const labelOf = (t) => (t.kind === "block" ? blockLabel(t.uid) : t.kind === "tag" ? `#${t.title}` : t.title);
+  const labelOf = (t) => tokenLabel(t, blockLabel);
 
   function closeChooser(refocus = true) {
     const c = chooser;

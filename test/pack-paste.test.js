@@ -28,14 +28,14 @@ test("pack shape and unique labels", () => {
   assert.equal(paste.group, "Paste");
   const { env } = setup();
   const rows = paste.commands(env, { readClipboard: async () => "" });
-  assert.deepEqual(rows.map((r) => r.id), ["code", "code-image", "edit-code-image", "url-card", "cards", "table"]);
+  assert.deepEqual(rows.map((r) => r.id), ["copy-roam-link", "code", "code-image", "edit-code-image", "url-card", "cards", "table"]);
   assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, rows.length);
   assert.ok(rows.every((r) => r.label.length <= 30 && typeof r.run === "function"));
 });
 
 test("no editor: no form, no write", async () => {
   const s = setup({ editor: false, form: () => assert.fail("no form") });
-  for (const r of paste.commands(s.env, { readClipboard: async () => "x" })) await r.run({});
+  for (const r of paste.commands(s.env, { readClipboard: async () => "x" }).filter((r) => r.id !== "copy-roam-link")) await r.run({});
   assert.equal(s.inserts.length, 0);
   assert.deepEqual(s.toasts, []);
 });
@@ -91,7 +91,7 @@ test("cards: columns clamp; table: header answer is honoured", async () => {
 
 test("cancelled form writes nothing", async () => {
   const s = setup({ form: () => null, clip: "x" });
-  for (const r of paste.commands(s.env, { readClipboard: async () => "x" })) await r.run({});
+  for (const r of paste.commands(s.env, { readClipboard: async () => "x" }).filter((r) => r.id !== "copy-roam-link")) await r.run({});
   assert.equal(s.inserts.length, 0);
   assert.deepEqual(s.toasts, []);
 });

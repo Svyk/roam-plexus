@@ -1,6 +1,6 @@
 // Cards pack: notes behind shapes, text to block, selection to a new drawing. Pure logic lives in src/model/card-tools.js.
 // These commands write to the graph, each one only on an explicit run and only blocks they create themselves.
-import { replaceById } from "../model/elements.js";
+import { bump, replaceById } from "../model/elements.js";
 import { embedLabel, makeEmbedAnchor, parseEmbedRef } from "../model/embeds.js";
 import { CARD_PRESETS, DEFAULT_CARD_PRESET, applyOrderRewrite, cardFrame, cardPresetSize, nextSlideSlot, planOrders } from "../model/frames.js";
 import { canCarry, linkPatches, targetsOf } from "../model/link-tools.js";
@@ -62,6 +62,28 @@ const staged = new Map();
 const pendingRemoval = new Map();
 
 const shapes = (n) => `${n} ${n === 1 ? "shape" : "shapes"}`;
+const COPY_CAP = 200;
+
+// CMD-089: patches that point shapes at `newUid` where they pointed at `oldUid`: their ((link)) or [alias](((link))),
+// and the embed of a block card. Map of id -> new element.
+export function relinkPatches(elements, ids, oldUid, newUid) {
+  const want = new Set(ids);
+  const out = new Map();
+  const swap = (text) => (typeof text === "string" ? text.split(`((${oldUid}))`).join(`((${newUid}))`) : text);
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.locked || !want.has(el.id)) continue;
+    const patch = {};
+    const link = swap(el.link);
+    if (link !== el.link) patch.link = link;
+    const plexus = el.customData?.plexus;
+    if (plexus && typeof plexus.embed === "string") {
+      const embed = swap(plexus.embed);
+      if (embed !== plexus.embed) patch.customData = { ...el.customData, plexus: { ...plexus, embed } };
+    }
+    if (Object.keys(patch).length) out.set(el.id, bump(el, patch));
+  }
+  return out;
+}
 
 // Puts one staged entry into the open drawing. True when the shapes went in.
 function placeEntry(env, ed, entry) {
@@ -238,25 +260,71 @@ export function commands(env, deps = {}) {
     if (ok !== false) env.toast(chosen.title ? `Linked to “${noteLabel(chosen.title)}”` : "Linked to the block");
   });
 
-  // Moves one note of this drawing to a page of its own. Returns the page title, or null when nothing moved.
-  const moveNote = async (ed, uid) => {
+  // True when `uid` is the drawing block or one of the blocks above it (moving it would carry the drawing along).
+  const holdsDrawing = (ed, uid) => {
+    let at = ed.drawingUid;
+    for (let i = 0; at && i < 64; i++) {
+      if (at === uid) return true;
+      try { at = host.blockInfo?.(at)?.parentUid ?? null; } catch { at = null; }
+    }
+    return false;
+  };
+
+  // Copies a block and its children (COPY_CAP blocks at most) to the end of `parentUid`. Returns the new block's uid.
+  const copyTree = async (uid, parentUid) => {
+    let left = COPY_CAP;
+    const one = async (from, under) => {
+      const block = host.pullBlock(from);
+      if (!block || left <= 0) return null;
+      left--;
+      const made = await host.createBlock({ parentUid: under, order: "last", string: block.string ?? "" });
+      for (const child of block.children ?? []) {
+        if (left <= 0) break;
+        await one(child.uid, made);
+      }
+      return made;
+    };
+    return one(uid, parentUid);
+  };
+
+  // Puts one block on a page of its own. A note under this drawing's Notes moves. Any other block (a back shared from
+  // another page, an embedded block) asks first: copy it to the page and link the shape to the copy (the default, so
+  // nothing leaves its page by surprise), or move it. Returns { title, uid, copied } or null when nothing happened.
+  const moveNote = async (ed, uid, { what = "note" } = {}) => {
     const info = host.blockInfo?.(uid);
+    if (!info) { env.toast("That block was not found"); return null; }
+    if (uid === ed.drawingUid) { env.toast("That is the drawing itself"); return null; }
     const notes = notesBlockOf(childrenOf(ed.drawingUid));
-    if (!info || !notes || info.parentUid !== notes.uid) {
-      env.toast(`Only blocks under ${NOTES_TITLE} of this drawing can move`);
-      return null;
+    const own = !!notes && info.parentUid === notes.uid;
+    const fields = [{ key: "title", label: "Page title", type: "text", value: cleanTitle(info.string) || "Note", hint: own ? "An existing page gets the note at its end" : "An existing page gets the block at its end" }];
+    if (!own) {
+      fields.push({
+        key: "how", label: "This block is not one of this drawing's notes", type: "radio", value: "copy",
+        hint: info.pageTitle ? `It lives on ${info.pageTitle}` : undefined,
+        options: [
+          { value: "copy", label: "Copy it to the page and link the shape to the copy" },
+          { value: "move", label: "Move it (it leaves where it is now)" },
+        ],
+      });
     }
     const values = await env.form({
-      title: "Move note to its own page",
-      submitLabel: "Move",
-      fields: [{ key: "title", label: "Page title", type: "text", value: cleanTitle(info.string) || "Note", hint: "An existing page gets the note at its end" }],
+      title: own ? "Move note to its own page" : `Put this ${what} on its own page`,
+      submitLabel: own ? "Move" : "Go",
+      fields,
     });
     if (!values) return null;
     const title = cleanTitle(values.title);
     if (!title) { env.toast("Enter a page title"); return null; }
+    const copy = !own && values.how !== "move";
+    if (!own && !copy && holdsDrawing(ed, uid)) { env.toast("That block holds this drawing. Copy it instead"); return null; }
     const pageUid = await host.ensurePage(title);
+    if (copy) {
+      const made = await copyTree(uid, pageUid);
+      if (!made) { env.toast("Could not copy the block", { kind: "error" }); return null; }
+      return { title, uid: made, copied: true };
+    }
     await env.api.data.block.move({ location: { "parent-uid": pageUid, order: "last" }, block: { uid } });
-    return title;
+    return { title, uid, copied: false };
   };
 
   const noteToPage = guarded(async () => {
@@ -266,8 +334,12 @@ export function commands(env, deps = {}) {
     if (!shapes) return;
     const hit = firstNote(env.all(ed.app), shapes);
     if (!hit) return env.toast("This shape has no note yet");
-    const title = await moveNote(ed, hit.uid);
-    if (title) env.toast(`Moved the note to [[${title}]]`);
+    const done = await moveNote(ed, hit.uid);
+    if (!done) return;
+    if (!done.copied) return env.toast(`Moved the note to [[${done.title}]]`);
+    const ids = shapes.filter((el) => noteUidOf(env.all(ed.app), el) === hit.uid).map((el) => el.id);
+    const ok = env.apply(ed, "Link shape to the copy", (current) => replaceById(current, relinkPatches(current, ids, hit.uid, done.uid)), { select: ids });
+    env.toast(ok === false ? `Copied the block to [[${done.title}]], but the shape still points at the original` : `Copied the block to [[${done.title}]] and linked the shape to the copy`);
   });
 
   const cardToOwnPage = guarded(async () => {
@@ -277,11 +349,12 @@ export function commands(env, deps = {}) {
     if (!cards.length) return env.toast("Select a block card first");
     const hit = firstNote(env.all(ed.app), cards);
     if (!hit) return env.toast("This card has no block");
-    const title = await moveNote(ed, hit.uid);
-    if (!title) return;
+    const done = await moveNote(ed, hit.uid, { what: "block" });
+    if (!done) return;
+    const { title } = done;
     const patched = cardToPage(hit.el, title);
     if (patched) env.apply(ed, "Card to its own page", (current) => replaceById(current, new Map(current.filter((el) => el.id === patched.id).map((el) => [el.id, cardToPage(el, title) ?? el]))), { select: [patched.id] });
-    env.toast(`Moved the block to [[${title}]]`);
+    env.toast(done.copied ? `Copied the block to [[${title}]]; the original stays where it was` : `Moved the block to [[${title}]]`);
   });
 
   const textToBlock = guarded(async () => {

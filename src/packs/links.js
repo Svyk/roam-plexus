@@ -10,8 +10,8 @@ import { groupUses, targetsFor, USES_CAP } from "../model/where-used.js";
 import { openWhereUsed } from "../view/where-used.js";
 import { regionLabel, drawingTitleOf, imageAltAt, isImageKind } from "../model/label.js";
 import {
-  canCarry, carriersByLink, firstReference, hasLink, linkPatches, listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText,
-  readableTargets, referenceLines, revealPatch, targetsOf, textOfShape,
+  aliasPatches, aliasedReferenceLines, canCarry, carriersByLink, classifyLink, cleanAlias, firstReference, hasLink, linkAliasOf, linkPatches,
+  listRows, normaliseBlock, normalisePage, normaliseUrl, pageLinkText, readableTargets, revealPatch, splitAliasInput, targetsOf, textOfShape,
 } from "../model/link-tools.js";
 
 export const id = "links";
@@ -302,6 +302,51 @@ export function commands(env) {
     });
   };
 
+  // CMD-065: the link target and its alias (display label) as two fields. The alias is kept on the shape and goes out
+  // as Markdown `[alias](target)` with Copy links. Typing `[label](target)` in the target field fills both.
+  const editAlias = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const el = readableTargets(env.all(ed.app), env.selected(ed.app)).find((e) => hasLink(e));
+    if (!el) return env.toast("Select a shape that has a link");
+    const ref = classifyLink(el.link);
+    const values = await env.form({
+      title: "Link and alias",
+      submitLabel: "Save",
+      fields: [
+        { key: "link", label: "Link target", type: "text", value: String(el.link ?? "").trim(), hint: "[[Page]], ((block uid)) or a web address" },
+        { key: "alias", label: "Alias (shown text)", type: "text", value: linkAliasOf(el) || textOfShape(env.all(ed.app), el), hint: "Leave empty to show the target itself" },
+        ...(el.type === "text" && !el.containerId ? [{ key: "relabel", label: "Show the alias as the text", type: "checkbox", value: false }] : []),
+      ],
+    });
+    if (!values) return;
+    if (el.locked) return env.toast("That shape is locked");
+    const split = splitAliasInput(values.link);
+    const link = parseTarget(split.link);
+    if (!link) return env.toast("Enter [[page]], ((block)) or a web address");
+    const alias = cleanAlias(split.alias ?? values.alias);
+    const ids = [el.id];
+    const sameLink = link === String(el.link ?? "").trim();
+    const sameAlias = alias === linkAliasOf(el) && !values.relabel;
+    if (sameLink && sameAlias) return env.toast("Nothing changed");
+    const ok = env.apply(ed, "Edit link and alias", (current) => {
+      const linked = sameLink ? current : replaceById(current, linkPatches(current, ids, link));
+      return replaceById(linked, aliasPatches(linked, ids, alias, { relabel: values.relabel === true, measure: env.measure }));
+    }, { select: ids });
+    if (ok === false) return;
+    env.toast(alias ? `Saved as ${aliasMarkdownOf(link, alias)}` : ref && sameLink ? "Alias removed" : "Link saved");
+  };
+  const parseTarget = (raw) => {
+    const t = String(raw ?? "").trim();
+    return normaliseUrl(t)?.link ?? normaliseBlock(t)?.link ?? (t.startsWith("((") ? null : normalisePage(t)?.link) ?? null;
+  };
+  const aliasMarkdownOf = (link, alias) => {
+    const target = classifyLink(link);
+    if (!target) return link;
+    const inner = target.kind === "page" ? `[[${target.title}]]` : target.kind === "block" ? `((${target.uid}))` : target.url ?? link;
+    return `[${alias}](${inner})`;
+  };
+
   const insertPageLink = async () => {
     const ed = env.need();
     if (!ed) return;
@@ -413,6 +458,14 @@ export function commands(env) {
       }),
     },
     {
+      id: "link-alias",
+      label: "Edit link and alias…",
+      keywords: ["alias", "label", "display", "markdown", "rename link", "link details", "target"],
+      when: { min: 1, match: hasLink },
+      hint: "Sets the link and the text Copy links shows for it",
+      run: editAlias,
+    },
+    {
       id: "unlink",
       label: "Remove links",
       keywords: ["clear", "detach", "delete link", "unlink"],
@@ -442,7 +495,7 @@ export function commands(env) {
         if (!ed) return;
         const found = targets(ed, { writes: false });
         if (!found) return;
-        const lines = referenceLines(env.all(ed.app), found.targets);
+        const lines = aliasedReferenceLines(env.all(ed.app), found.targets);
         if (!lines.length) return env.toast("No links on the selection");
         try {
           await env.win.navigator.clipboard.writeText(lines.join("\n"));

@@ -4,6 +4,7 @@ import { bump, boundTextOf, containerOf, isFrameLike, newElement } from "./eleme
 import { resolveElementRef } from "./compass-tools.js";
 import { liveElements } from "./scene.js";
 import { fitView } from "./select-tools.js";
+import { RAW_KEY } from "./raw-text.js";
 
 export const LIST_CAP = 200;
 export const TITLE_MAX = 300;
@@ -198,4 +199,76 @@ export function revealPatch(el, state, margin = 80) {
     scrollX: num(state?.width) / 2 / current - cx,
     scrollY: num(state?.height) / 2 / current - cy,
   };
+}
+
+// ---- CMD-065: a link's alias (display label), kept apart from its target.
+// Stored on the shape as customData.plexusLinkAlias; copied out as Markdown `[alias](target)`.
+export const ALIAS_KEY = "plexusLinkAlias";
+export const ALIAS_MAX = 200;
+
+// One line, no square brackets (they would end the Markdown label), at most ALIAS_MAX characters. "" when empty.
+export function cleanAlias(text) {
+  return [...String(text ?? "").replace(/[[\]]/g, "").replace(/\s+/g, " ").trim()].slice(0, ALIAS_MAX).join("");
+}
+
+// The alias stored on a shape, or "".
+export const linkAliasOf = (el) => (typeof el?.customData?.[ALIAS_KEY] === "string" ? cleanAlias(el.customData[ALIAS_KEY]) : "");
+
+// What a Markdown alias points at, written the way Roam reads it inside `(...)`.
+const aliasTarget = (ref) => (ref.kind === "page" ? `[[${ref.title}]]` : ref.kind === "block" ? `((${ref.uid}))` : ref.kind === "url" ? ref.url : null);
+
+// `[alias](target)` for a classified link; the plain reference when there is no alias or the link kind has no alias form.
+export function aliasMarkdown(ref, alias) {
+  if (!ref) return "";
+  const label = cleanAlias(alias);
+  const target = aliasTarget(ref);
+  return label && target ? `[${label}](${target})` : ref.ref;
+}
+
+// Text typed in a link field: `[label](target)` splits into { alias, link }, anything else is { alias: null, link: text }.
+export function splitAliasInput(text) {
+  const t = String(text ?? "").trim();
+  const m = /^\[([^[\]\n]*)\]\(((?:\[\[[^\n]+\]\])|(?:\(\([A-Za-z0-9_-]{9,10}\)\))|(?:https?:\/\/\S+))\)$/.exec(t);
+  return m ? { alias: cleanAlias(m[1]), link: m[2] } : { alias: null, link: t };
+}
+
+// Patches that set (or clear, with "" / null) the alias of the listed live, unlocked shapes. With `relabel`, a free
+// text whose words were the old alias or the link itself reads the new alias (width from measure(text, fontSize)).
+export function aliasPatches(elements, ids, alias, { relabel = false, measure = null } = {}) {
+  const want = new Set(ids);
+  const next = cleanAlias(alias);
+  const out = new Map();
+  for (const el of Array.isArray(elements) ? elements : []) {
+    if (!el || el.isDeleted || el.locked || !want.has(el.id) || !canCarry(el)) continue;
+    const before = linkAliasOf(el);
+    const data = { ...(el.customData || {}) };
+    if (next) data[ALIAS_KEY] = next;
+    else delete data[ALIAS_KEY];
+    const patch = { customData: data };
+    if (relabel && next && el.type === "text" && !el.containerId && !el.customData?.[RAW_KEY]) {
+      const shown = String(el.originalText ?? el.text ?? "").trim();
+      const link = String(el.link ?? "").trim();
+      if (!shown.includes("\n") && (shown === before || shown === link || !shown)) {
+        const fontSize = num(el.fontSize, 20);
+        let w = NaN;
+        try { w = measure ? measure(next, fontSize) : NaN; } catch { /* estimate below */ }
+        Object.assign(patch, { text: next, originalText: next, width: Math.max(1, Math.ceil(Number.isFinite(w) ? w : next.length * fontSize * 0.6)) });
+      }
+    }
+    if (before === next && !patch.text) continue;
+    out.set(el.id, bump(el, patch));
+  }
+  return out;
+}
+
+// Link lines of the targets like referenceLines, a shape with an alias as `[alias](target)`.
+export function aliasedReferenceLines(elements, targets) {
+  const out = [];
+  for (const el of targets ?? []) {
+    const ref = referenceOf(elements, el);
+    if (!ref) continue;
+    const line = aliasMarkdown(ref, linkAliasOf(el));
+    if (line && !out.includes(line)) out.push(line);
+  }
+  return out;
 }

@@ -11,6 +11,7 @@ const FORBIDDEN_RE = /\[\[|\(\(|#|::|`|[\r\n]/;
 const TEXT_LIMIT = 200;
 
 export const MODES = Object.freeze(["edit", "view", "zen"]);
+export const THUMB_ANCHORS = Object.freeze(["center", "top-left", "top", "top-right", "left", "right", "bottom-left", "bottom", "bottom-right"]);
 
 export const OPTIONS = Object.freeze({
   thumbnail: Object.freeze({ name: "Drawing thumbnail", kind: "text" }),
@@ -22,6 +23,7 @@ export const OPTIONS = Object.freeze({
   padding: Object.freeze({ name: "Export padding", kind: "int", min: 0, max: 500 }),
   scale: Object.freeze({ name: "Export scale", kind: "number", min: 0.5, max: 5 }),
   scene: Object.freeze({ name: "Export scene", kind: "bool" }),
+  anchor: Object.freeze({ name: "Drawing thumbnail anchor", kind: "enum", values: THUMB_ANCHORS }),
 });
 export const OPTION_KEYS = Object.freeze(Object.keys(OPTIONS));
 
@@ -269,4 +271,56 @@ export function exportDark(optionTheme, hostDark) {
   if (optionTheme === "dark") return true;
   if (optionTheme === "light") return false;
   return hostDark === true;
+}
+
+// SET-11: the point of a thumbnail anchor as fractions of the width and height: top-left is { x: 0, y: 0 }, center
+// (and anything unknown) { x: 0.5, y: 0.5 }.
+export function anchorPoint(anchor) {
+  const a = THUMB_ANCHORS.includes(anchor) ? anchor : "center";
+  const x = a.endsWith("left") || a === "left" ? 0 : a.endsWith("right") || a === "right" ? 1 : 0.5;
+  const y = a.startsWith("top") ? 0 : a.startsWith("bottom") ? 1 : 0.5;
+  return { x, y };
+}
+
+// CSS object-position / background-position for an anchor, e.g. "0% 100%" for bottom-left.
+export function anchorPosition(anchor) {
+  const { x, y } = anchorPoint(anchor);
+  return `${x * 100}% ${y * 100}%`;
+}
+
+// SET-11: where content of contentW x contentH goes in a boxW x boxH thumbnail. "cover" fills the box and crops the
+// overflow away from the anchor; "contain" shows it all and leaves the spare room away from the anchor.
+// Returns { x, y, width, height } in box pixels, or null for degenerate input.
+export function fitAnchored({ contentW, contentH, boxW, boxH, anchor = "center", mode = "cover" } = {}) {
+  const cw = Number(contentW);
+  const ch = Number(contentH);
+  const bw = Number(boxW);
+  const bh = Number(boxH);
+  if (![cw, ch, bw, bh].every((n) => Number.isFinite(n) && n > 0)) return null;
+  const scale = mode === "contain" ? Math.min(bw / cw, bh / ch) : Math.max(bw / cw, bh / ch);
+  const width = cw * scale;
+  const height = ch * scale;
+  const { x, y } = anchorPoint(anchor);
+  const round = (n) => Math.round(n * 1000) / 1000 || 0;
+  return { x: round((bw - width) * x), y: round((bh - height) * y), width: round(width), height: round(height) };
+}
+
+// SET-11: a frameCrop result moved so a thumbnail box of `boxAspect` (width / height) that is not the frame's shape
+// shows the frame from the anchor: the crop is scaled to cover the box and the spare part trimmed away from the anchor.
+// Percentages as in frameCrop. Unchanged when the shapes match or the input is unusable.
+export function anchoredCrop(crop, { anchor = "center", boxAspect } = {}) {
+  const aspect = Number(crop?.aspect);
+  const box = Number(boxAspect);
+  if (!crop || !(aspect > 0) || !(box > 0) || Math.abs(aspect - box) < 0.001) return crop ?? null;
+  const fit = fitAnchored({ contentW: aspect, contentH: 1, boxW: box, boxH: 1, anchor, mode: "cover" });
+  if (!fit) return crop;
+  const sx = fit.width / box;
+  const sy = fit.height;
+  const round = (n) => Math.round(n * 1000) / 1000 || 0;
+  return {
+    aspect: round(box),
+    width: round(crop.width * sx),
+    left: round(crop.left * sx + (fit.x / box) * 100),
+    top: round(crop.top * sy + fit.y * 100),
+  };
 }

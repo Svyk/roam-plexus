@@ -9,6 +9,8 @@ import { linkedTextElement } from "../model/behaviour-tools.js";
 import { viewportToScene } from "../model/scene.js";
 import { vetoed } from "../host/script-hooks.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
+import { serializeRegion } from "../model/region.js";
+import { matchingRegion, regionSpecFor, selectionShape } from "../view/paste.js";
 
 export const id = "paste";
 export const group = "Paste";
@@ -65,7 +67,49 @@ export function commands(env, deps = {}) {
   const writeClipboard = deps.writeClipboard ?? (async (text) => { await env.win?.navigator?.clipboard?.writeText?.(text); return true; });
   const textField = (value, hint) => ({ key: "text", label: "Text", type: "textarea", value, hint });
 
+  // VIEWB-29: the selection as one Roam link. An existing region that covers exactly these shapes is reused; otherwise
+  // a region is made (the one graph write, on this explicit run). Resolves "((uid))", or null after a toast.
+  const linkForSelection = async (ed, ids) => {
+    const shape = selectionShape(env.all(ed.app), ids);
+    if (!shape) { env.toast("Select shapes first"); return null; }
+    let regions = [];
+    try { regions = env.host?.regionsOf?.(ed.drawingUid) ?? []; } catch (error) { console.warn("[plexus] region list failed", error); }
+    const found = matchingRegion(regions, shape);
+    if (found) return `((${found}))`;
+    if (typeof env.host?.createRegion !== "function") { env.toast("Could not make a region", { kind: "error" }); return null; }
+    try {
+      const uid = await env.host.createRegion(ed.drawingUid, serializeRegion(regionSpecFor(ed.drawingUid, shape)));
+      return uid ? `((${uid}))` : null;
+    } catch (error) {
+      console.warn("[plexus] copy as link failed", error);
+      env.toast("Could not make a region", { kind: "error" });
+      return null;
+    }
+  };
+
   return [
+    {
+      id: "copy-roam-link",
+      label: "Copy selection as Roam link",
+      keywords: ["region", "reference", "clipboard", "block", "outline", "paste into roam", "link"],
+      when: { min: 1 },
+      hint: "Copies ((region)) for the selection, to paste into a block",
+      run: async () => {
+        const ed = env.need();
+        if (!ed) return;
+        const selected = env.selected(ed.app);
+        if (!selected.length) return env.toast("Select shapes first");
+        const link = await linkForSelection(ed, selected.map((el) => el.id));
+        if (!link) return;
+        try {
+          await writeClipboard(link);
+          env.toast(`Copied ${link}. Paste it into a block.`);
+        } catch (error) {
+          console.warn("[plexus] copy as link failed", error);
+          env.toast("Could not copy to the clipboard", { kind: "error" });
+        }
+      },
+    },
     {
       id: "code",
       label: "Paste as code block",

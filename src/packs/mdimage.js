@@ -22,6 +22,11 @@ import { openEmbedPicker } from "../view/embed-picker.js";
 import { openSidePanel, registerPanelTab, sidePanelHandle } from "../view/side-panel.js";
 import { MD_TAB_ID, createMdPanelTab } from "../view/md-panel.js";
 import { selectionSignal } from "./selectionbar.js";
+import { NOTES_TITLE, notesBlockOf, safeBlockString } from "../model/card-tools.js";
+import { referenceOf } from "../model/link-tools.js";
+import { findTokens } from "../model/tokens.js";
+import { rawText } from "../model/raw-text.js";
+import { lockName, withLock } from "../host/locks.js";
 
 export const id = "mdimage";
 export const group = "Embeds";
@@ -502,7 +507,9 @@ function controller(env) {
 
   // Places a markdown image of block `uid` centred in the view and selects it. True when it went in. `quiet` leaves the
   // failure toast to the caller (Add back-of-note card says where its new note stays).
-  async function insertUid(ed, uid, { label = "Markdown image from block", width: rawWidth, style: rawStyle, look: rawLook, quiet = false } = {}) {
+  // `at` centres the image on a scene point instead of the view; `origin` puts its top-left corner there. `replaceIds`
+  // deletes those elements (and text bound to them) in the same undo step.
+  async function insertUid(ed, uid, { label = "Markdown image from block", width: rawWidth, style: rawStyle, look: rawLook, quiet = false, at = null, origin = null, replaceIds = null } = {}) {
     const fail = (message) => { if (!quiet) env.toast(message); return false; };
     const d = defaultsNow();
     const fallbackWidth = d?.width ?? memory.get("width") ?? MD_WIDTH;
@@ -524,9 +531,9 @@ function controller(env) {
     const render = draw(source, { width, look, measure });
     const fileId = addRender(env, ed, render);
     if (!fileId) return fail("Could not add the image file");
-    const center = env.center(ed.app);
-    const x = Math.round((center?.x ?? 0) - render.width / 2);
-    const y = Math.round((center?.y ?? 0) - render.height / 2);
+    const center = at ?? env.center(ed.app);
+    const x = Math.round(origin ? origin.x : (center?.x ?? 0) - render.width / 2);
+    const y = Math.round(origin ? origin.y : (center?.y ?? 0) - render.height / 2);
     const plexusMd = { uid: source.tree.uid, hash: hashFor(env, source, look), width: render.width, style };
     if (baseLook) plexusMd.look = look;
     const image = {
@@ -534,7 +541,11 @@ function controller(env) {
       strokeColor: "transparent", fileId, status: "saved", scale: [1, 1], crop: null, link: embedRefOf(source.tree),
       customData: { plexusMd },
     };
-    if (!env.insert(ed, label, [image])) return false;
+    if (Array.isArray(replaceIds) && replaceIds.length) {
+      const gone = new Set(replaceIds);
+      const ok = env.apply(ed, label, (current) => replaceById(current, new Map(current.filter((e) => gone.has(e.id) || gone.has(e.containerId)).map((e) => [e.id, bump(e, { isDeleted: true })])), [image]), { select: [image.id] });
+      if (!ok) return false;
+    } else if (!env.insert(ed, label, [image])) return false;
     watchScene(ed);
     // Without a formula renderer formulas stay as their source text, so say why once.
     if (formulasOf(source, look).length) {
@@ -553,6 +564,38 @@ function controller(env) {
 }
 
 export const controllerFor = controller;
+
+const BLOCK_ONLY = /^(?:\[[^[\]\n]*\]\()?\(\(([A-Za-z0-9_-]{9})\)\)\)?$/;
+
+// VIEWB-3: the block an element stands for, to draw as a markdown image: a text that is one block ref or alias
+// ({ uid, whole: true }), the first block ref inside a text, or a shape linked to a block ({ uid, whole: false }).
+export function blockSourceOf(elements, el) {
+  if (!el || el.isDeleted) return null;
+  if (el.type === "text") {
+    const raw = rawText(el).trim();
+    const whole = BLOCK_ONLY.exec(raw);
+    if (whole && (!raw.startsWith("[") || raw.endsWith(")))"))) return { uid: whole[1], whole: true };
+    const tok = findTokens(raw).find((t) => t.kind === "block" && t.uid);
+    if (tok) return { uid: tok.uid, whole: false };
+  }
+  const ref = referenceOf(Array.isArray(elements) ? elements : [], el);
+  return ref?.kind === "block" ? { uid: ref.uid, whole: false } : null;
+}
+
+export const PASTE_TEXT_MAX = 20000;
+
+// The drawing's `Notes` block, made once under the drawing lock. Returns its uid.
+async function ensureNotes(env, ed) {
+  const host = env.host;
+  const childrenOf = (uid) => { try { return host.pullBlock(uid)?.children ?? []; } catch { return []; } };
+  const res = await withLock(lockName(host.graphName?.() ?? "", ed.drawingUid), async () => {
+    const found = notesBlockOf(childrenOf(ed.drawingUid));
+    if (found) return found.uid;
+    return host.createBlock({ parentUid: ed.drawingUid, order: "last", string: NOTES_TITLE });
+  });
+  if (!res.acquired) throw new Error("could not lock the drawing");
+  return res.value;
+}
 
 export function commands(env) {
   const c = controller(env);
@@ -659,6 +702,65 @@ export function commands(env) {
     env.toast(out.missing ? `Updated ${out.updated}, ${plural(out.missing, "source")} gone` : `Updated ${out.updated}`);
   };
 
+  // VIEWB-3: a block card, a block reference or a shape linked to a block, drawn as its markdown image. A card swaps
+  // for the image (as Live embed to markdown image); a text that is only the reference is replaced; anything else
+  // keeps its place and gets the image beside it.
+  const renderBlock = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const list = env.selected(ed.app, { groups: false, boundText: false }).filter((el) => !el.isDeleted);
+    if (list.length !== 1) return env.toast("Select one block card, block reference or linked shape");
+    const [el] = list;
+    if (isMdImage(el)) return env.toast("That is already a markdown image");
+    if (isRoamCard(el)) return c.toImage();
+    const found = blockSourceOf(env.all(ed.app), el);
+    if (!found) return env.toast("That shape has no block to draw");
+    if (!readSource(env, found.uid)) return env.toast("That block was not found");
+    const look = last();
+    const base = { label: "Render block as image", width: look.width, style: look.style, look: look.look };
+    if (found.whole && !el.locked && !el.containerId) {
+      await c.insertUid(ed, found.uid, { ...base, origin: { x: el.x, y: el.y }, replaceIds: [el.id] });
+      return;
+    }
+    await c.insertUid(ed, found.uid, { ...base, origin: { x: (Number(el.x) || 0) + Math.abs(Number(el.width) || 0) + 40, y: Number(el.y) || 0 } });
+  };
+
+  // VIEW-19: typed or pasted text becomes a note under Notes of this drawing, drawn as a markdown image. The block is
+  // written only when the form is submitted.
+  const pasteAsImage = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    let clip = "";
+    if (!env.scripted()) {
+      try { clip = String((await env.win?.navigator?.clipboard?.readText?.()) ?? ""); } catch { clip = ""; }
+    }
+    const got = await env.form({
+      title: "Paste text as Markdown image",
+      submitLabel: "Make image",
+      fields: [
+        { key: "text", label: "Text (Markdown)", type: "textarea", value: clip.slice(0, PASTE_TEXT_MAX), hint: `Saved as a note under ${NOTES_TITLE} of this drawing` },
+        { key: "width", label: "Width", type: "number", value: last().width, min: MD_MIN_WIDTH, max: MD_MAX_WIDTH, step: 10 },
+        { key: "style", label: "Style", type: "select", value: last().style, options: STYLE_OPTIONS },
+      ],
+    });
+    if (!got) return;
+    const text = safeBlockString(String(got.text ?? "").slice(0, PASTE_TEXT_MAX));
+    if (!text) return env.toast("Enter some text");
+    if (readWidth(got.width) == null) return env.toast(`Width must be between ${MD_MIN_WIDTH} and ${MD_MAX_WIDTH}`);
+    if (typeof env.host?.createBlock !== "function") return env.toast("Could not write to the graph", { kind: "error" });
+    let uid;
+    try {
+      const notesUid = await ensureNotes(env, ed);
+      uid = await env.host.createBlock({ parentUid: notesUid, order: "last", string: text });
+    } catch (error) {
+      console.warn("[plexus] markdown text note failed", error);
+      return env.toast("Could not write to the graph", { kind: "error" });
+    }
+    if (!uid) return env.toast("Could not write to the graph", { kind: "error" });
+    const ok = await c.insertUid(ed, uid, { label: "Paste text as Markdown image", width: got.width, style: got.style, look: last().look, quiet: true });
+    if (!ok) env.toast(`The text is saved under ${NOTES_TITLE}, but the image could not be drawn`);
+  };
+
   const toText = () => {
     const ed = env.need();
     if (!ed) return;
@@ -685,6 +787,8 @@ export function commands(env) {
     { id: "toText", label: "Markdown image to text", keywords: ["markdown", "convert", "plain", "unrender"], when: WHEN_ONE, hint: "Replaces the image with the block's plain text", run: toText },
     { id: "toEmbed", label: "Markdown image to live embed", keywords: ["markdown", "swap", "embed", "card", "live", "transclude"], when: WHEN_ONE, hint: "Swaps the image for a live embed of its block", run: () => { c.toEmbed(); } },
     { id: "toImage", label: "Live embed to markdown image", keywords: ["markdown", "swap", "embed", "card", "picture", "svg"], when: WHEN_CARD, hint: "Swaps a page or block card for its markdown image", run: () => c.toImage() },
+    { id: "renderBlock", label: "Render block as image…", keywords: ["markdown", "picture", "block ref", "embed", "card", "svg", "snapshot"], when: { min: 1, max: 1 }, hint: "Draws the selected block card or block reference as an image", run: renderBlock },
+    { id: "pasteAsImage", label: "Paste text as Markdown image…", keywords: ["markdown", "paste", "text", "picture", "render", "note"], when: "any", hint: "Makes a note from the text and draws it as an image", run: pasteAsImage },
   ];
 }
 

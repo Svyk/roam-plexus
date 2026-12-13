@@ -5,6 +5,7 @@ export const CARD_SIZES = ["s", "m", "l"];
 export const CARD_ALIGNS = ["left", "center", "right"];
 export const CARD_PAD_MAX = 48;
 export const SHOW_MODES = ["whole", "frame"];
+export const REF_ANCHORS = ["top", "center", "bottom"];
 export const WIDTH_MIN = 40;
 export const WIDTH_MAX = 4000;
 export const VIEW_PAD_MAX = 200;
@@ -42,6 +43,7 @@ function cleanEntry(value) {
   if (CARD_SIZES.includes(value.size)) entry.size = value.size;
   if (CARD_ALIGNS.includes(value.align)) entry.align = value.align;
   if (value.bare === true) entry.bare = true;
+  if (REF_ANCHORS.includes(value.anchor)) entry.anchor = value.anchor;
   const pad = Number(value.pad);
   if (value.pad != null && Number.isInteger(pad) && pad >= 0 && pad <= CARD_PAD_MAX) entry.pad = pad;
   if (SHOW_MODES.includes(value.show) && (value.show !== "frame" || FRAME_ID_RE.test(String(value.frame ?? "")))) {
@@ -56,7 +58,7 @@ function cleanEntry(value) {
     const h = Number(value.h);
     if (value.h != null && Number.isInteger(h) && h >= WIDTH_MIN && h <= WIDTH_MAX) entry.h = h;
   }
-  return entry.mode || entry.caption || entry.size || entry.align || entry.bare || entry.pad != null || entry.show || entry.vpad != null || entry.w != null ? entry : null;
+  return entry.mode || entry.caption || entry.size || entry.align || entry.bare || entry.anchor || entry.pad != null || entry.show || entry.vpad != null || entry.w != null ? entry : null;
 }
 
 // Accepts the 0.6.x form ({key: "link"}) and the object form ({mode?, caption?, size?, align?, bare?, pad?}); invalid entries are dropped.
@@ -89,7 +91,7 @@ export function withOverride(map, blockUid, refUid, patch) {
   const fields = typeof patch === "string" ? { mode: patch } : patch;
   if (typeof fields !== "object" || Array.isArray(fields)) return out;
   const next = { ...prev };
-  for (const field of ["mode", "caption", "size", "align", "bare", "pad", "show", "frame", "vpad", "w", "h"]) {
+  for (const field of OVERRIDE_FIELDS) {
     if (!(field in fields)) continue;
     if (fields[field] == null) delete next[field];
     else next[field] = fields[field];
@@ -103,8 +105,10 @@ export function withOverride(map, blockUid, refUid, patch) {
   return out;
 }
 
+const OVERRIDE_FIELDS = ["mode", "caption", "size", "align", "bare", "anchor", "pad", "show", "frame", "vpad", "w", "h"];
+
 function hasExtra(entry) {
-  return entry.caption != null || entry.size != null || entry.align != null || entry.bare === true || entry.pad != null
+  return entry.caption != null || entry.size != null || entry.align != null || entry.bare === true || entry.anchor != null || entry.pad != null
     || entry.show != null || entry.vpad != null || entry.w != null || entry.h != null;
 }
 
@@ -180,4 +184,62 @@ export function optionsPatch(values, base = 10) {
   const show = raw.startsWith("frame:") ? "frame" : raw === "whole" ? "whole" : "region";
   const n = Math.round(Number(values?.vpad));
   return showPatch({ show, frame: show === "frame" ? raw.slice(6) : null, vpad: Number.isFinite(n) && n !== base ? n : null });
+}
+
+// NEW-19: where a contained picture sits in its box when the box is taller than the picture. CSS object-position.
+export function anchorPosition(anchor) {
+  return anchor === "top" ? "center top" : anchor === "bottom" ? "center bottom" : anchor === "center" ? "center center" : "";
+}
+
+// NEW-19: the patch that makes another reference of the same region look exactly like `entry` (every field set or
+// cleared), for "Apply to all refs of this region".
+export function copyablePatch(entry) {
+  const clean = cleanEntry(entry) ?? {};
+  const patch = {};
+  for (const field of OVERRIDE_FIELDS) patch[field] = clean[field] ?? null;
+  return patch;
+}
+
+// The same patch written for every block in `blockUids` (one reference each to refUid). Blocks are taken once, in order.
+export function withOverrideMany(map, blockUids, refUid, patch) {
+  let out = map && typeof map === "object" ? map : {};
+  const seen = new Set();
+  for (const uid of Array.isArray(blockUids) ? blockUids : []) {
+    if (typeof uid !== "string" || !uid || seen.has(uid)) continue;
+    seen.add(uid);
+    out = withOverride(out, uid, refUid, patch);
+  }
+  return out;
+}
+
+export const RENDER_SCALES = [1, 2, 3];
+
+// VIEWB-7: the export scale for a picture shown `displayWidth` CSS pixels wide on a screen with `dpr` device pixels per
+// CSS pixel, when the 1x export is `naturalWidth` wide: the smallest of 1x, 2x, 3x that is sharp, else 3x. Bad input: 1.
+export function pickRenderScale({ displayWidth, dpr = 1, naturalWidth } = {}) {
+  const shown = Number(displayWidth);
+  const ratio = Number(dpr) > 0 ? Number(dpr) : 1;
+  const natural = Number(naturalWidth);
+  if (!(shown > 0) || !(natural > 0)) return 1;
+  const need = (shown * ratio) / natural;
+  return RENDER_SCALES.find((tier) => tier >= need - 0.01) ?? RENDER_SCALES[RENDER_SCALES.length - 1];
+}
+
+export const SVG_ELEMENT_LIMIT = 1500;
+
+// VIEWB-7: "svg" or "png" for a reference picture. Image crops and drawings that hold bitmaps, or that are too big
+// to stay quick as SVG, are PNG; other drawings are SVG (sharp at any width).
+export function pickRenderFormat({ kind, elementCount = 0, hasImages = false } = {}) {
+  if (kind === "imgrect" || kind === "imgpoly" || kind === "image") return "png";
+  if (hasImages) return "png";
+  return Number(elementCount) > SVG_ELEMENT_LIMIT ? "png" : "svg";
+}
+
+export const FIGURE_WIDTH_MIN = 80;
+
+// SET-79: the default embed width in pixels, or 0 for none (the figure height alone sizes the picture).
+export function figureWidthPx(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.max(FIGURE_WIDTH_MIN, Math.min(WIDTH_MAX, n));
 }

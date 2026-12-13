@@ -2,7 +2,7 @@
 // `roam/meta::` child, plus image export with those options and importing a scene back out of an exported image.
 // Only an explicit command writes the graph. Opening or reading a drawing never does. The one exception is the
 // `thumbRename: always` setting, which follows a frame the user renamed when the editor closes.
-import { META_STRING, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
+import { META_STRING, THUMB_ANCHORS, planMany, readDrawingOptions, rememberThumbnail, renameAction, resolveThumbnail, thumbMemory, thumbnailValue } from "../model/drawing-options.js";
 import {
   EXPORT_DEFAULTS, clearExportChanges, exportAppState, exportFields, fixedSizeSvg, hasSavedExport, exportOptionChanges, mergeExport, normalizeBoxRect, parseExportDefaults, pngWithScene,
   readChoice, readSceneFromImage, serializeExportDefaults, svgWithScene,
@@ -28,6 +28,10 @@ const dialogs = new WeakMap();
 const asked = new Set();
 
 const MODE_LABELS = { edit: "Edit", view: "View only", zen: "Zen" };
+const ANCHOR_LABELS = {
+  center: "Center", "top-left": "Top left", top: "Top", "top-right": "Top right", left: "Left", right: "Right",
+  "bottom-left": "Bottom left", bottom: "Bottom", "bottom-right": "Bottom right",
+};
 
 const framesOf = (env, ed) => env.live(ed.app).filter((el) => el.type === "frame");
 
@@ -497,6 +501,7 @@ export function commands(env) {
           submitLabel: "Save",
           fields: [
             { key: "thumbnail", type: "select", label: "Thumbnail frame", value: text(o.thumbnail), options: frameOptions },
+            { key: "anchor", type: "select", label: "Thumbnail anchor", value: text(o.anchor), options: choice("Center (default)", ...THUMB_ANCHORS.filter((a) => a !== "center").map((a) => [a, ANCHOR_LABELS[a]]), ["center", "Center"]), hint: "Which part stays in view when the thumbnail box crops the drawing" },
             { key: "mode", type: "select", label: "Opens in", value: text(o.mode), options: choice("Same as setting", ["edit", "Edit"], ["view", "View only"], ["zen", "Zen"]) },
             { key: "background", type: "select", label: "Export background", value: text(o.background), options: choice("Default", ["solid", "Solid"], ["transparent", "Transparent"]) },
             { key: "theme", type: "select", label: "Export theme", value: text(o.theme), options: choice("Default", ["follow", "Follow Roam"], ["light", "Light"], ["dark", "Dark"]) },
@@ -506,7 +511,7 @@ export function commands(env) {
           ],
         });
         if (!form) return;
-        const now = { thumbnail: text(o.thumbnail), mode: text(o.mode), background: text(o.background), theme: text(o.theme), padding: text(o.padding), scale: text(o.scale), scene: yesNo(o.scene) };
+        const now = { thumbnail: text(o.thumbnail), anchor: text(o.anchor), mode: text(o.mode), background: text(o.background), theme: text(o.theme), padding: text(o.padding), scale: text(o.scale), scene: yesNo(o.scene) };
         const changes = {};
         for (const key of Object.keys(now)) {
           const next = String(form[key] ?? "").trim();
@@ -603,6 +608,20 @@ export function commands(env) {
         const got = need();
         if (!got) return;
         return finishExport(env, got.ed, quickChoice(env, got.ed, got.state, "svg", "insert"));
+      },
+    },
+    {
+      id: "reset-remembered",
+      label: "Reset remembered choices",
+      keywords: ["remember my choice", "forget", "ask again", "prompt", "saved answers"],
+      when: "any",
+      hint: "Forms with Remember my choice ask again",
+      run: async () => {
+        if (typeof env.forgetChoice !== "function") return env.toast("Nothing is remembered");
+        const n = Object.keys(env.rememberedChoices?.() ?? {}).length;
+        if (!n) return env.toast("Nothing is remembered");
+        const done = await env.forgetChoice();
+        env.toast(done ? `Forgot ${n} remembered ${n === 1 ? "choice" : "choices"}` : "Could not reset the remembered choices", done ? undefined : { kind: "error" });
       },
     },
     {

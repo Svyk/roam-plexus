@@ -44,6 +44,8 @@ import {
   withLibraryLabel,
 } from "../model/resource-tools.js";
 import { commonBounds, liveElements } from "../model/scene.js";
+import { matchesRules, parseDiscoveryRules, ruleTags } from "../model/browser-rules.js";
+import { fitIntoFrame, namedFrames } from "../model/browser-frame-fit.js";
 import { zoomIntoRegion } from "../host/region-zoom.js";
 import { motionOk } from "../host/theme.js";
 import { svgToElements } from "../model/svg-to-elements.js";
@@ -68,6 +70,9 @@ const SCAN_CHUNK = 8;
 const LAST_LIBRARY_KEY = "plexus.library.last.v1";
 const DRILLED = new Set(["dframe", "region"]);
 const controllers = new WeakMap();
+const RULE_PULL = "[{:block/children [:block/string {:block/children [:block/string]}]} {:block/page [{:block/children [:block/string]}]}]";
+const RULE_FACTS_CAP = 2000;
+const RULE_LINES_CAP = 400;
 let lastTab = "all";
 let lastMainTab = "drawings";
 
@@ -106,7 +111,9 @@ function controller(env) {
   const thumbCache = createLru(400);
   const shapeThumbCache = createShapeThumbCache({ idb: env.win?.indexedDB ?? globalThis.indexedDB });
   const urls = new Set();
-  const where = { rule: "graph", tag: "" };
+  const where = { rule: "graph", tag: "", filter: "" };
+  // NEW-33: the frame the next insert from the panel goes into (one insert), set by "Insert into frame…".
+  let targetFrame = null;
   const unregister = [];
   let drag = null;
   let chooser = null;
@@ -189,6 +196,36 @@ function controller(env) {
   };
 
   // ---- inserting
+  // Every insert from the panel goes through here: with a target frame set for this drawing, the new elements are
+  // fitted inside that frame (once), else they land where the caller put them.
+  const insertHere = (ed, label, elements) => {
+    const aim = targetFrame;
+    if (aim && aim.drawingUid === ed.drawingUid) {
+      targetFrame = null;
+      const frame = env.live(ed.app).find((el) => el.id === aim.frameId && (el.type === "frame" || el.type === "magicframe"));
+      if (frame) {
+        const ok = env.insert(ed, `${label} into ${aim.name}`, fitIntoFrame(elements, frame));
+        if (ok !== false) env.toast(`Put it in ${aim.name}`);
+        return ok;
+      }
+      env.toast(`${aim.name} is gone; inserted in the view instead`);
+    }
+    return env.insert(ed, label, elements);
+  };
+
+  const insertIntoFrame = async () => {
+    const ed = env.need();
+    if (!ed) return;
+    const frames = namedFrames(env.live(ed.app));
+    if (!frames.length) return env.toast("This drawing has no frames");
+    const picked = frames.length === 1 ? frames[0] : await env.pick({ title: "Insert into frame", items: frames.map((f) => ({ id: f.id, label: f.name })) });
+    const frame = picked && frames.find((f) => f.id === picked.id);
+    if (!frame) return;
+    targetFrame = { drawingUid: ed.drawingUid, frameId: frame.id, name: frame.name };
+    env.toast(`Pick what to insert; it goes into ${frame.name}`);
+    open(null);
+  };
+
   const insertDrawings = (list, at = null) => {
     const ed = env.need();
     if (!ed) return;
@@ -202,7 +239,7 @@ function controller(env) {
       elements = placeInRow(usable.map((i) => makeEmbedAnchor({ ref: `((${i.id}))`, label: i.name, x: 0, y: 0, width: 360, height: 240 })), c);
     }
     if (!elements.length) return;
-    env.insert(ed, usable.length === 1 ? "Insert drawing" : "Insert drawings", elements);
+    insertHere(ed, usable.length === 1 ? "Insert drawing" : "Insert drawings", elements);
   };
 
   const insertIcons = (list, at = null) => {
@@ -216,7 +253,7 @@ function controller(env) {
     }
     const elements = placeInRow(groups, at ?? env.center(ed.app));
     if (!elements.length) { env.toast("Could not place that icon"); return; }
-    env.insert(ed, list.length === 1 ? "Insert icon" : "Insert icons", elements);
+    insertHere(ed, list.length === 1 ? "Insert icon" : "Insert icons", elements);
   };
 
   const pages = () => libraryPages(env);
@@ -260,7 +297,7 @@ function controller(env) {
       return;
     }
     const elements = placeInRow(built.map((b) => b.els), c);
-    env.insert(ed, built.length === 1 ? "Insert shape" : "Insert shapes", elements);
+    insertHere(ed, built.length === 1 ? "Insert shape" : "Insert shapes", elements);
   };
 
   const needsAsyncElements = (item) => item?.source === "page" && item.format === "shape" && !pages().elementsOf(item).length;
@@ -746,7 +783,7 @@ function controller(env) {
     const elements = list.length === 1
       ? makeEmbedAnchor({ ref: `((${list[0].id}))`, label: list[0].name, x: c.x - 180, y: c.y - 120, width: 360, height: 240 })
       : placeInRow(anchors, c);
-    if (elements.length) env.insert(ed, list.length === 1 ? "Insert region" : "Insert regions", elements);
+    if (elements.length) insertHere(ed, list.length === 1 ? "Insert region" : "Insert regions", elements);
   };
 
   // A selection of several kinds (drawings, icons, shapes, regions) goes in as one row and one undo step.
@@ -807,7 +844,7 @@ function controller(env) {
       const groups = found.filter((g) => g && g.length);
       if (!groups.length) { env.toast("Could not place those"); return; }
       const elements = placeInRow(groups, at ?? env.center(ed.app));
-      if (elements.length) env.insert(ed, groups.length === 1 ? "Insert item" : `Insert ${groups.length} items`, elements);
+      if (elements.length) insertHere(ed, groups.length === 1 ? "Insert item" : `Insert ${groups.length} items`, elements);
     };
     if (parts.some((p) => p && typeof p.then === "function")) return Promise.all(parts).then(place);
     place(parts);
@@ -874,7 +911,49 @@ function controller(env) {
     };
   };
 
-  const listDrawings = (state, rule, tag) => {
+  // NEW-06: block strings that describe a drawing for the filter: its children (and theirs, for roam/meta::) and the
+  // top-level blocks of its page. Read once per drawing edit.
+  const ruleFacts = new Map();
+  const linesOf = (item) => {
+    const hit = ruleFacts.get(item.id);
+    if (hit && hit.rev === item.rev) return hit.lines;
+    const lines = [];
+    try {
+      const raw = env.api?.data?.pull?.(RULE_PULL, [":block/uid", item.id]);
+      for (const c of raw?.[":block/children"] ?? []) {
+        lines.push(c?.[":block/string"]);
+        for (const g of c?.[":block/children"] ?? []) lines.push(g?.[":block/string"]);
+      }
+      for (const c of raw?.[":block/page"]?.[":block/children"] ?? []) lines.push(c?.[":block/string"]);
+    } catch (error) { console.warn("[plexus] browse filter read failed", error); }
+    const kept = lines.filter((x) => typeof x === "string" && x).slice(0, RULE_LINES_CAP);
+    ruleFacts.delete(item.id);
+    ruleFacts.set(item.id, { rev: item.rev, lines: kept });
+    if (ruleFacts.size > RULE_FACTS_CAP) ruleFacts.delete(ruleFacts.keys().next().value);
+    return kept;
+  };
+  const taggedSets = (tags) => {
+    const out = new Map();
+    for (const t of tags) {
+      const q = discoveryQuery({ rule: "tag", tag: t });
+      if (q.error) { out.set(t, new Set()); continue; }
+      try { out.set(t, new Set(mapDrawingRows(env.api.data.q(q.query, ...q.args)).map((r) => r.uid))); } catch (error) {
+        console.warn("[plexus] browse tag rule failed", error);
+        out.set(t, new Set());
+      }
+    }
+    return out;
+  };
+  const applyRules = (state, list, filter) => {
+    const { rules, error } = parseDiscoveryRules(filter);
+    if (error) { state.error = error; return []; }
+    if (!rules.length) return list;
+    const tagged = taggedSets(ruleTags(rules));
+    const needLines = rules.some((r) => r.type !== "tag");
+    return list.filter((item) => matchesRules(item, rules, { lines: needLines ? linesOf(item) : [], tagged }));
+  };
+
+  const listDrawings = (state, rule, tag, filter = "") => {
     const ed = env.editor();
     let pageUid = ed?.drawingUid ? env.host?.blockInfo?.(ed.drawingUid)?.pageUid ?? null : null;
     if (!ed) { const f = focusedBlock()?.["block-uid"]; pageUid = f ? env.host?.blockInfo?.(f)?.pageUid ?? null : null; }
@@ -886,6 +965,7 @@ function controller(env) {
       state.error = "Could not list drawings.";
       return [];
     }
+    if (String(filter ?? "").trim()) list = applyRules(state, list, filter);
     const counts = usesNow();
     return list.map((i) => ({ ...i, note: usesNote(counts.get(i.id) ?? 0) }));
   };
@@ -1150,7 +1230,7 @@ function controller(env) {
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
       empty: "No drawings found here. Try a wider place to look.",
       load: (state) => {
-        const list = listDrawings(state, where.rule, where.tag);
+        const list = listDrawings(state, where.rule, where.tag, where.filter);
         lastDrawingsList = list;
         if (searchInside) scheduleDrawingIndex(list);
         return list;
@@ -1202,7 +1282,16 @@ function controller(env) {
         tag.addEventListener("change", commit);
         tag.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault?.(); where.tag = tag.value; reload(); } });
         label.append(select);
-        wrap.append(label, tag);
+        const filter = doc.createElement("input");
+        filter.type = "text";
+        filter.className = "plexus-rb-search plexus-rb-filter";
+        filter.placeholder = "Filter: /regex/i; Status:: Done; #tag";
+        filter.title = "Clauses split by ; all must hold. /pattern/ tries the name, page and attributes; Name:: value; #tag; plain words";
+        filter.value = where.filter;
+        const commitFilter = () => { if (filter.value !== where.filter) { where.filter = filter.value; reload(); } };
+        filter.addEventListener("change", commitFilter);
+        filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault?.(); where.filter = filter.value; reload(); } });
+        wrap.append(label, tag, filter);
         slot.append(wrap);
       },
     },
@@ -2070,7 +2159,7 @@ function controller(env) {
     edgeTab?.syncHeight();
   };
 
-  const made = { open, openSearch, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline, drawingIndex };
+  const made = { insertIntoFrame, targetFrame: () => targetFrame, open, openSearch, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline, drawingIndex };
   controllers.set(env, made);
   return made;
 }
@@ -2107,6 +2196,7 @@ export function commands(env) {
     { id: "search-drawings", label: "Search inside drawings…", icon: "search", keywords: ["find", "search", "text", "frame", "caption", "tag", "drawing", "browse", "panel"], when: "any", interactive: true, hint: "Search text, frames, regions and tags across drawings", run: () => { controller(env).openSearch(); } },
     { id: "icons", label: "Browse icons", keywords: ["panel", "lucide", "symbols", "insert"], when: "any", interactive: true, hint: "Search icons and place them in the middle of the view", run: opener("icons") },
     { id: "frames", label: "Browse frames", keywords: ["panel", "slides", "jump", "export"], when: "any", interactive: true, hint: "Lists frames here, or the drawings that have frames", run: opener("frames") },
+    { id: "insert-into-frame", label: "Insert into frame…", keywords: ["frame", "place", "fit", "image", "drawing", "browse", "target"], when: "any", interactive: true, hint: "Pick a frame; the next insert from Browse fits inside it", run: () => controller(env).insertIntoFrame() },
     {
       id: "close", label: "Close panel", keywords: ["panel", "hide", "side"], when: "any", hint: "Closes the side panel",
       run: () => { const h = sidePanelHandle(); if (h?.isOpen() && h.doc === env.doc) closeSidePanel(); },

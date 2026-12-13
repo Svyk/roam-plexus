@@ -8,7 +8,7 @@ import { cropKey, png2xKey, thumbKey } from "../host/cache.js";
 import { cropCanvasToBlob } from "../host/cold-render.js";
 import { backgroundOf, cropToBlob, loadImageBitmap } from "../host/image-source.js";
 import { hostDarkMarker, isHostDark } from "../host/theme.js";
-import { cardScale, clampWidth, optionsPatch, parseSizeToken, pixelBox, sizeToken, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
+import { REF_ANCHORS, anchorPosition, cardScale, clampWidth, copyablePatch, figureWidthPx, optionsPatch, parseSizeToken, pixelBox, sizeToken, overrideKey, parseOverrides, refContext, resolveCaption, resolveDisplay, withOverride } from "../model/refdisplay.js";
 import { frameChoices, viewKey, viewRegion } from "../model/embeds.js";
 import { clipCovers, frameBandCovers } from "../model/frame-clip.js";
 import { createLongPress, dragWidth, keyWidth } from "../model/viewer-tools.js";
@@ -218,6 +218,7 @@ const RESIZE_WRITE_MS = 400;
 const PAD_DEFAULT = 10;
 const PREVIEW_MS = 120;
 const COPY_CAP = 50;
+const GRAPH_REF_CAP = 500;
 
 // setRefOverride(blockUid, refUid, patch) persists a display choice. Without it a choice lasts for this session only.
 // renderSharp(regionUid, { dark }) is optional: it asks the host to put a 2x render of the region in the cache (resolve
@@ -355,6 +356,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     return {
       figureHeight: num(s.figureHeight, 280),
       thumbHeight: num(s.thumbHeight, 72),
+      // SET-79: default embed width (0 = none); read defensively until the setting is wired.
+      figureWidth: figureWidthPx(s.figureWidth ?? s["figure-width"]),
       inlineDisplay: s.inlineDisplay === "link" ? "link" : "thumbnail",
       captionDisplay: s.captionDisplay === "always" || s.captionDisplay === "never" ? s.captionDisplay : "written",
       refOverrides: mergedOverrides(s.refOverrides),
@@ -420,6 +423,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
     if (info.refEl?.style) {
       info.refEl.style.padding = "";
       info.refEl.style.textAlign = "";
+      info.refEl.style.maxWidth = "";
     }
     for (const el of info.extras.splice(0)) el.remove?.();
     info.btn.classList.remove("plexus-hidden");
@@ -462,6 +466,8 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       img.style.width = box.width;
       img.style.height = box.height;
       if (box.objectFit) img.style.objectFit = box.objectFit;
+      const position = box.objectFit ? anchorPosition(info.anchor) : "";
+      if (position) img.style.objectPosition = position;
       img.style.maxHeight = "none";
       img.style.maxWidth = "100%";
     } else if (info.mode === "thumbnail") {
@@ -471,6 +477,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       img.style.maxWidth = `min(100%, ${4 * h}px)`;
     } else {
       img.style.maxHeight = `${Math.round(s.figureHeight * scale)}px`;
+      if (s.figureWidth) img.style.maxWidth = `min(100%, ${Math.round(s.figureWidth * scale)}px)`;
     }
     img.src = entry.url;
     root.className = `plexus-root plexus-regionref plexus-regionref--${info.mode}`;
@@ -930,7 +937,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       .map((e) => (typeof e === "string" ? { mode: e } : e))
       .filter((e) => e && typeof e === "object");
     const pick = (field) => entries.find((e) => e[field] != null)?.[field];
-    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), pad: pick("pad"), show: pick("show"), frame: pick("frame"), vpad: pick("vpad"), w: pick("w"), h: pick("h") };
+    return { mode: pick("mode"), caption: pick("caption"), size: pick("size"), align: pick("align"), bare: pick("bare"), anchor: pick("anchor"), pad: pick("pad"), show: pick("show"), frame: pick("frame"), vpad: pick("vpad"), w: pick("w"), h: pick("h") };
   };
 
   const captionOf = (ctx, override, s) => resolveCaption({ captionDisplay: s.captionDisplay, override: { caption: override.caption }, context: ctx.context });
@@ -1082,8 +1089,13 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       { key: "show", type: "select", label: "Show", value: current, options: [{ value: "region", label: "Saved region" }, { value: "whole", label: "Whole drawing" }, ...frames.map((f) => ({ value: `frame:${f.id}`, label: `Frame: ${f.name}` }))] },
       { key: "vpad", type: "number", label: "Padding", min: 0, max: 200, step: 1, value: Number.isInteger(ov.vpad) ? ov.vpad : base },
       { key: "pixels", type: "text", label: "Size in pixels", value: sizeToken(ov), hint: "Width, or width x height: 400 or 400x300. Blank uses the card size" },
+      { key: "anchor", type: "select", label: "Anchor in its box", value: REF_ANCHORS.includes(ov.anchor) ? ov.anchor : "", options: [{ value: "", label: "Default" }, ...REF_ANCHORS.map((a) => ({ value: a, label: a[0].toUpperCase() + a.slice(1) }))], hint: "Where a width x height picture sits when it does not fill the box" },
     ];
-    if (copies.length) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: [{ value: "this", label: "This one" }, { value: "all", label: `All ${copies.length + 1} copies on this page` }] });
+    const graphRefs = typeof host.blocksReferencing === "function";
+    const scopes = [{ value: "this", label: "This one" }];
+    if (copies.length) scopes.push({ value: "all", label: `All ${copies.length + 1} copies on this page` });
+    if (graphRefs) scopes.push({ value: "graph", label: "Every reference to this region" });
+    if (scopes.length > 1) fields.push({ key: "scope", type: "select", label: "Apply to", value: "this", options: scopes, hint: graphRefs ? "Every reference copies all of this one's display choices" : undefined });
 
     // Live preview: the embed on the page follows the form (120 ms after the last change); closing without Apply puts it back.
     const key = overrideKey(info.blockUid, info.refUid);
@@ -1131,12 +1143,23 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       onSubmit: async (values) => {
         const size = parseSizeToken(values.pixels);
         if (!size) throw new Error("Size is a width or width x height, such as 400 or 400x300");
-        const patch = String(values.pixels ?? "").trim() === sizeToken(ov) ? optionsPatch(values, base) : { ...optionsPatch(values, base), w: size.w, h: size.h };
-        const targets = values.scope === "all" ? [info.blockUid, ...copies] : [info.blockUid];
+        const sized = String(values.pixels ?? "").trim() === sizeToken(ov) ? optionsPatch(values, base) : { ...optionsPatch(values, base), w: size.w, h: size.h };
+        const anchor = REF_ANCHORS.includes(values.anchor) ? values.anchor : null;
+        const patch = values.anchor === undefined || anchor === (REF_ANCHORS.includes(ov.anchor) ? ov.anchor : null) ? sized : { ...sized, anchor };
+        let targets = values.scope === "all" ? [info.blockUid, ...copies] : [info.blockUid];
+        let write = patch;
+        if (values.scope === "graph") {
+          // NEW-19: every block that references this region gets this one's whole look, the new choices included.
+          const merged = withOverride({ [overrideKey(info.blockUid, info.refUid)]: ov }, info.blockUid, info.refUid, patch)[overrideKey(info.blockUid, info.refUid)];
+          write = copyablePatch(merged);
+          let rows = [];
+          try { rows = host.blocksReferencing([info.refUid], { limit: GRAPH_REF_CAP }) ?? []; } catch (error) { console.warn("[plexus] region references failed", error); }
+          targets = [...new Set([info.blockUid, ...rows.map((r) => r?.uid).filter((u) => typeof u === "string" && u)])];
+        }
         submitted = true;
         clearPreview();
         try {
-          for (const blockUid of targets) await writeOverride(blockUid, info.refUid, patch);
+          for (const blockUid of targets) await writeOverride(blockUid, info.refUid, blockUid === info.blockUid ? patch : write);
         } catch (error) {
           submitted = false;
           redraw();
@@ -1184,7 +1207,7 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
       root.title = label;
       btn.parentNode.insertBefore(root, btn.nextSibling);
       prune();
-      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, w: clampWidth(override.w) ?? undefined, h: override.h, disposers: [], hosts: [], extras: [], engaged: engagedButtons.has(btn) };
+      const info = { btn, refEl: ctx.refEl, refUid: uid, blockUid: ctx.blockUid, outerUid: ctx.outerUid, mode, label, capState, size: override.size, align: override.align, anchor: override.anchor, w: clampWidth(override.w) ?? undefined, h: override.h, disposers: [], hosts: [], extras: [], engaged: engagedButtons.has(btn) };
       roots.set(root, info);
       if (ctx.refEl && mode !== "link") {
         ctx.refEl.classList.add("plexus-ref-card");
@@ -1192,6 +1215,9 @@ export function createRegionRefRenderer({ host, cache, cold, getSettings, onOpen
         if (override.bare === true) ctx.refEl.classList.add("plexus-ref-bare");
         if (Number.isInteger(override.pad) && ctx.refEl.style) ctx.refEl.style.padding = `${override.pad}px`;
         if ((override.align === "left" || override.align === "center" || override.align === "right") && ctx.refEl.style) ctx.refEl.style.textAlign = override.align;
+        // SET-79: the card follows the default embed width; a pixel size of its own wins.
+        const fw = s.figureWidth;
+        if (mode === "image" && fw && override.w == null && ctx.refEl.style) ctx.refEl.style.maxWidth = `${Math.round(fw * cardScale(override.size))}px`;
         hostAncestors(ctx.refEl, info);
       }
       addMeta(root, info, block.children);
