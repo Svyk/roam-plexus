@@ -208,7 +208,25 @@ export function createDrawingFlip({
     return el;
   }
 
+  const hasHighlight = () => {
+    try { return !!(panel?.querySelector?.(".block-highlight-blue") ?? panel?.querySelectorAll?.(".block-highlight-blue")?.[0]); } catch { return false; }
+  };
+
+  // Clear Roam's blue block-selection highlight without letting mousedown hit `outer` (the drawing's own .rm-block).
+  function clearBlockHighlight() {
+    if (!hasHighlight()) return;
+    const View = doc.defaultView;
+    const Ev = View?.MouseEvent;
+    if (!Ev || !doc.body?.dispatchEvent) return;
+    try {
+      doc.body.dispatchEvent(new Ev("mousedown", { bubbles: true, cancelable: true, view: View }));
+      doc.body.dispatchEvent(new Ev("mouseup", { bubbles: true, cancelable: true, view: View }));
+    } catch { /* fake DOM without MouseEvent */ }
+  }
+
   // Roam renders its own editor into each row; the panel only keeps the keys and the pointer from reaching Excalidraw.
+  // Never stop mouseup or pointerup here: Roam ends block drag-selection (.block-highlight-blue) on a window/document
+  // mouseup listener, so swallowing mouseup leaves hovering the mouse stuck highlighting every block in Notes.
   function installStoppers() {
     const on = (type, fn) => { panel.addEventListener(type, fn); stopOffs.push(() => panel.removeEventListener(type, fn)); };
     const stop = (e) => e.stopPropagation();
@@ -216,14 +234,25 @@ export function createDrawingFlip({
       on(type, type === "keydown" || type === "keyup"
         ? (e) => {
           if (MENU_KEYS.has(e.key) && menuOpen()) return;
-          // Roam leaves the block on its own Escape listener above the panel; it must reach it.
-          if (e.key === "Escape" && isText(e.target)) return;
+          // Roam leaves the block (or clears block highlight) on its own Escape listener above the panel; it must reach it.
+          if (e.key === "Escape" && (isText(e.target) || hasHighlight())) return;
           e.stopPropagation();
         }
         : stop);
     }
-    for (const type of POINTER_EVENTS) on(type, stop);
-    for (const type of ["pointerup", "mouseup", "click"]) on(type, stop);
+    for (const type of POINTER_EVENTS) {
+      if (type === "mousedown") {
+        on(type, (e) => {
+          e.stopPropagation();
+          if (!e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new, .plexus-flip-front-img")) {
+            clearBlockHighlight();
+          }
+        });
+      } else {
+        on(type, stop);
+      }
+    }
+    on("click", stop);
   }
 
   function installKeyGuard() {
@@ -233,8 +262,8 @@ export function createDrawingFlip({
       const inUi = within(panel, t) || within(toggle, t);
       const inMenu = !!t?.closest?.(`${ROAM_MENU_SELECTOR}, .bp3-portal`);
       if (e.key === "Escape") {
-        // While a block is being edited, Roam's own Escape (leave the block) comes first; the next one flips back.
-        if (isText(t) || inMenu || menuOpen()) return;
+        // While a block is being edited or drag-highlighted, Roam's own Escape comes first; the next one flips back.
+        if (isText(t) || inMenu || menuOpen() || hasHighlight()) return;
         e.preventDefault?.();
         e.stopPropagation?.();
         void close();

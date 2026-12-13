@@ -379,16 +379,38 @@ export function createFlipLayer({
     entry.root.append(line);
   };
 
+  const clearHighlightIn = (root) => {
+    try { if (!root?.querySelector?.(".block-highlight-blue")) return; } catch { return; }
+    const Ev = view?.MouseEvent;
+    if (!Ev || !doc.body?.dispatchEvent) return;
+    try {
+      doc.body.dispatchEvent(new Ev("mousedown", { bubbles: true, cancelable: true, view }));
+      doc.body.dispatchEvent(new Ev("mouseup", { bubbles: true, cancelable: true, view }));
+    } catch { /* fake DOM */ }
+  };
+
   const installStoppers = (entry) => {
     const root = entry.root;
     const on = (type, fn) => { root.addEventListener?.(type, fn); };
     const stop = (e) => e.stopPropagation?.();
     const stopKey = (e) => {
       if (MENU_KEYS.has(e.key) && doc.querySelector?.(menuSelector)) return;
+      if (e.key === "Escape" && root?.querySelector?.(".block-highlight-blue")) return;
       e.stopPropagation?.();
     };
     for (const type of KEY_EVENTS) on(type, type === "keydown" || type === "keyup" ? stopKey : stop);
-    for (const type of POINTER_EVENTS) on(type, stop);
+    for (const type of POINTER_EVENTS) {
+      if (type === "mousedown") {
+        on(type, (e) => {
+          e.stopPropagation?.();
+          if (!e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new")) {
+            clearHighlightIn(root);
+          }
+        });
+      } else {
+        on(type, stop);
+      }
+    }
   };
 
   // ---- listeners that exist only while something is flipped ----
@@ -398,7 +420,7 @@ export function createFlipLayer({
     const t = e.target;
     const entry = rootOf(t);
     if (entry) {
-      if (menuOpen()) return;
+      if (menuOpen() || entry.root?.querySelector?.(".block-highlight-blue")) return;
       swallow(e);
       void flipBack(entry.id);
       return;

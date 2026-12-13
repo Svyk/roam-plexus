@@ -365,3 +365,58 @@ test("Escape typed in a Notes block reaches Roam above the panel, so the block i
   assert.deepEqual(seen, ["Escape"]);
   assert.equal(w.flip.isFlipped(), true);
 });
+
+test("mouseup and pointerup bubble out of the Notes panel so Roam ends block drag-selection; mousedown/click stay stopped", async () => {
+  const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
+  await w.flip.open();
+  const seenBody = [];
+  const seenOuter = [];
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "wheel"]) {
+    w.doc.body.addEventListener(type, () => seenBody.push(type));
+    w.outer.addEventListener(type, () => seenOuter.push(type));
+  }
+  const block = w.doc.createElement("div");
+  block.className = "rm-block";
+  w.flip.panel().append(block);
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "wheel"]) fire(block, type);
+  assert.deepEqual(seenBody, ["pointerup", "mouseup"]);
+  assert.deepEqual(seenOuter, ["pointerup", "mouseup"]);
+});
+
+test("clicking empty space or pressing Escape in Notes while .block-highlight-blue is active clears highlight without hitting outer or closing", async () => {
+  const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
+  w.doc.defaultView = {
+    MouseEvent: class FakeMouseEvent {
+      constructor(type, init = {}) { this.type = type; this.bubbles = !!init.bubbles; this.cancelable = !!init.cancelable; }
+      preventDefault() { this.defaultPrevented = true; }
+      stopPropagation() { this.stopped = true; }
+      stopImmediatePropagation() { this.stopped = true; }
+    },
+  };
+  w.doc.body.dispatchEvent = (ev) => { fire(w.doc.body, ev.type, ev); return true; };
+  await w.flip.open();
+  const hl = w.doc.createElement("div");
+  hl.className = "rm-block block-highlight-blue";
+  w.flip.panel().append(hl);
+  const bodyEvents = [];
+  const outerDowns = [];
+  w.doc.body.addEventListener("mousedown", () => bodyEvents.push("mousedown"));
+  w.doc.body.addEventListener("mouseup", () => bodyEvents.push("mouseup"));
+  w.outer.addEventListener("mousedown", () => outerDowns.push("mousedown"));
+
+  // Escape lets Roam clear the highlight before closing the panel.
+  const esc = fire(w.flip.panel(), "keydown", { key: "Escape" });
+  assert.equal(esc.defaultPrevented, false);
+  assert.equal(w.flip.isFlipped(), true);
+
+  // Clicking empty panel whitespace dispatches mousedown+mouseup on body (bypassing outer).
+  fire(w.flip.panel(), "mousedown");
+  assert.deepEqual(outerDowns, []);
+  assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
+
+  // Once the highlight is cleared, Escape flips back to the drawing.
+  hl.className = "rm-block";
+  const esc2 = fire(w.doc.body, "keydown", { key: "Escape" });
+  assert.equal(esc2.defaultPrevented, true);
+  assert.equal(w.flip.isFlipped(), false);
+});
