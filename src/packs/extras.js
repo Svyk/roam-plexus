@@ -1,16 +1,19 @@
 // LaTeX formulas (EXT-01, EXT-02, EXT-12, EXT-15; CMD-076/077). Formulas draw through Roam's own KaTeX by default, so
 // they need nothing but Roam; the "Formula renderer" setting can pick Plexus Extras (MathJax with the preamble page)
 // when it is installed. A formula image keeps its TeX and colour, and records which renderer drew it.
-// Pure logic lives in model/extras-compat.js, model/extras-tex.js and model/tex-engine.js.
+// PDF pages (EXP-8): pages of a local PDF become images on the drawing, rendered by Plexus Extras (pdf.js).
+// Pure logic lives in model/extras-compat.js, model/extras-tex.js, model/extras-pdf.js and model/tex-engine.js.
 import { bump, replaceById } from "../model/elements.js";
-import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, preambleInfo, texGate } from "../model/extras-compat.js";
+import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, pdfGate, preambleInfo, texGate } from "../model/extras-compat.js";
+import { PDF_LAYOUTS, PDF_MAX_BYTES, PDF_MAX_PAGES, PDF_SCALES, parsePdfPageSpec, pdfPageElements } from "../model/extras-pdf.js";
 import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
 import { isResettable, resetSizePatches } from "../model/mm-math.js";
-import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
+import { dataURLToBytes, parseUploadResult, shortName } from "../model/file-tools.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
 import { extrasRenderer, setTexChoiceSource, texChoiceOf, texEngine } from "../model/tex-engine.js";
 import { roamTexOf } from "../host/roam-katex.js";
 import { openExtrasNeededDialog, openTexDialog } from "../view/extras-dialogs.js";
+import { pickImageFileIn } from "./images.js";
 
 export const id = "extras";
 export const group = "Text";
@@ -20,6 +23,9 @@ const HINT_RESET = "Puts each selected formula back to its natural size";
 const HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again";
 const OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
+const HINT_PDF = "Imports pages of a local PDF as images; needs Plexus Extras";
+const PDF_OFF_MESSAGE = "PDF import is off. Turn it on in Roam Settings, Plexus Extras, PDF pages";
+const PDF_ACCEPT = "application/pdf,.pdf";
 const last = new Map();
 // Open LaTeX and "Extras needed" dialogs: closed when the drawing closes and on teardown.
 const dialogs = new Set();
@@ -264,6 +270,171 @@ export function commands(env, deps = {}) {
     return undefined;
   };
 
+  // ---- PDF pages ------------------------------------------------------------------------------------------------------
+
+  const pickPdf = deps.pickPdfFile ?? (() => pickImageFileIn(env.doc, PDF_ACCEPT));
+  const readBytes = deps.readPdfBytes ?? (async (file) => new Uint8Array(await file.arrayBuffer()));
+
+  // Bytes from a scripted answer: a Uint8Array, an ArrayBuffer or a data URL. null for anything else.
+  const bytesOf = (value) => {
+    if (value instanceof Uint8Array) return value;
+    if (value instanceof ArrayBuffer) return new Uint8Array(value);
+    if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+    if (typeof value === "string" && value.startsWith("data:")) return dataURLToBytes(value)?.bytes ?? null;
+    return null;
+  };
+
+  const defaultPages = (n) => (n > 5 ? "1-5" : n === 1 ? "1" : `1-${n}`);
+
+  // The Extras gate for PDF pages. true when on (a person set to "Ask each time" is asked first); otherwise the coded
+  // result (scripted) or undefined after a toast.
+  const allowPdf = async (extras, scripted) => {
+    const gate = pdfGate(win());
+    if (gate.active) return true;
+    if (gate.mode === "off") {
+      env.toast(PDF_OFF_MESSAGE);
+      return scripted ? { ok: false, code: "FEATURE_OFF", hint: PDF_OFF_MESSAGE } : undefined;
+    }
+    const hint = "Allow PDF pages in Plexus Extras settings";
+    if (scripted) return { ok: false, code: "FEATURE_OFF", hint };
+    const answer = await env.form({
+      title: "Allow PDF pages?",
+      submitLabel: "Allow",
+      fields: [{
+        key: "allow", type: "select", label: "Plexus Extras reads the PDF in Roam and turns pages into images", value: "minutes",
+        options: [{ value: "minutes", label: "For 30 minutes" }, { value: "session", label: "For this session" }, { value: "permanent", label: "Always" }],
+      }],
+    });
+    if (!answer) return undefined;
+    const kind = ["minutes", "session", "permanent"].includes(answer.allow) ? answer.allow : "minutes";
+    let enabled = false;
+    try { enabled = extras.features.pdf.enable(kind, 30) !== false; } catch { enabled = false; }
+    if (!enabled) { env.toast("Plexus Extras did not allow PDF pages", { kind: "error" }); return undefined; }
+    return true;
+  };
+
+  const pdfError = (error) => {
+    if (error?.code === "FEATURE_OFF") return PDF_OFF_MESSAGE;
+    if (error?.code === "RENDERER_FAILED") return extrasProblem({ reason: "failed", feature: "pdf" });
+    return String(error?.message || error || "Could not read that PDF");
+  };
+
+  // Each rendered page to a Roam upload when it can be; a page that does not upload keeps its picture in the drawing.
+  const uploadPage = async (page, name) => {
+    const send = env.api?.file?.upload;
+    const FileCtor = win()?.File ?? globalThis.File;
+    if (typeof send !== "function" || typeof FileCtor !== "function") return null;
+    const decoded = dataURLToBytes(page.dataURL);
+    if (!decoded) return null;
+    const ext = page.mimeType === "image/jpeg" ? "jpg" : "png";
+    try {
+      const file = new FileCtor([decoded.bytes], `${name}-p${page.page}.${ext}`, { type: page.mimeType || decoded.mime });
+      return parseUploadResult(await send.call(env.api.file, { file, toast: { hide: true } }))?.url ?? null;
+    } catch (error) {
+      console.warn("[plexus] PDF page upload failed", error);
+      return null;
+    }
+  };
+
+  const runPdf = async () => {
+    const scripted = !!env.scripted?.();
+    const check = checkExtras(win(), { feature: "pdf" });
+    if (!check.ok) return unavailable(check);
+    const extras = win().PlexusExtras;
+    const editor = env.need();
+    if (!editor) return scripted ? { ok: false, code: "NOT_OPEN" } : undefined;
+    const allowed = await allowPdf(extras, scripted);
+    if (allowed !== true) return allowed;
+    const bad = (error) => {
+      if (scripted) return { ok: false, code: "BAD_INPUT", error };
+      env.toast(error, { kind: "error" });
+      return undefined;
+    };
+
+    let bytes = null;
+    let fileName = "";
+    let answer = null;
+    if (scripted) {
+      answer = await env.form({
+        title: "Insert PDF pages",
+        fields: [
+          { key: "bytes", type: "text", label: "PDF bytes or data URL", value: "" },
+          { key: "fileName", type: "text", label: "File name", value: "" },
+          { key: "pages", type: "text", label: "Pages", value: "" },
+          { key: "scale", type: "select", label: "Sharpness", value: "2", options: PDF_SCALES.map((v) => ({ value: String(v), label: `${v}x` })) },
+          { key: "layout", type: "select", label: "Layout", value: "column", options: PDF_LAYOUTS.map((v) => ({ value: v, label: v })) },
+          { key: "frame", type: "checkbox", label: "Put each page in a frame", value: false },
+          { key: "lock", type: "checkbox", label: "Lock pages for markup", value: false },
+        ],
+      });
+      if (!answer) return { ok: false, code: "BAD_INPUT", error: "No answer" };
+      bytes = bytesOf(answer.bytes);
+      fileName = String(answer.fileName ?? "").trim();
+      if (!bytes?.length) return bad("Give the PDF as bytes or a data URL");
+    } else {
+      const file = await pickPdf();
+      if (!file) return undefined;
+      fileName = String(file.name ?? "");
+      if (file.size > PDF_MAX_BYTES) return bad(`${shortName(fileName || "That PDF")} is over 50 MB`);
+      try { bytes = await readBytes(file); } catch { bytes = null; }
+      if (!bytes?.length) return bad("Could not read that PDF");
+    }
+    if (bytes.length > PDF_MAX_BYTES) return bad("That PDF is over 50 MB");
+    const sourceName = fileName.replace(/\.pdf$/i, "");
+
+    let info = null;
+    try { info = await extras.inspectPdf(bytes); } catch (error) { return bad(pdfError(error)); }
+    const numPages = Number(info?.numPages) || 0;
+    if (numPages < 1) return bad("That PDF has no pages");
+
+    let values = answer;
+    if (!scripted) {
+      const prev = last.get("pdf") ?? {};
+      values = await env.form({
+        title: `Insert pages from ${shortName(fileName || "PDF")} (${numPages} page${numPages === 1 ? "" : "s"})`,
+        submitLabel: "Insert",
+        fields: [
+          { key: "pages", type: "text", label: "Pages", value: defaultPages(numPages), hint: `e.g. 1-5 or 1, 3, 7 (up to ${PDF_MAX_PAGES} pages)` },
+          { key: "scale", type: "select", label: "Sharpness", value: String(prev.scale ?? 2), options: [{ value: "1.5", label: "1.5x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }] },
+          { key: "layout", type: "select", label: "Layout", value: prev.layout ?? "column", options: [{ value: "column", label: "Column (vertical)" }, { value: "row", label: "Row (horizontal)" }, { value: "grid", label: "Grid" }] },
+          { key: "frame", type: "checkbox", label: "Put each page in a frame", value: prev.frame ?? false },
+          { key: "lock", type: "checkbox", label: "Lock pages for markup", value: prev.lock ?? false },
+        ],
+      });
+      if (!values) return undefined;
+    }
+    const spec = String(values.pages ?? "").trim() || defaultPages(numPages);
+    const parsed = parsePdfPageSpec(spec, numPages);
+    if (parsed.error) return bad(parsed.error);
+    const scale = PDF_SCALES.includes(Number(values.scale)) ? Number(values.scale) : 2;
+    const layout = PDF_LAYOUTS.includes(values.layout) ? values.layout : "column";
+    const frame = values.frame === true || values.frame === "true";
+    const lock = values.lock === true || values.lock === "true";
+    if (!scripted) last.set("pdf", { scale, layout, frame, lock });
+
+    let out = null;
+    try { out = await extras.renderPdfPages(bytes, { pages: parsed.pages.join(","), scale }); } catch (error) { return bad(pdfError(error)); }
+    const rendered = (out?.rendered ?? []).filter((r) => typeof r?.dataURL === "string" && r.dataURL.startsWith("data:image/"));
+    if (!rendered.length) return bad("Could not draw those pages");
+
+    const name = (sourceName || "pdf").replace(/[^\w.-]+/g, "-").slice(0, 40) || "pdf";
+    const urls = [];
+    for (const page of rendered) urls.push(await uploadPage(page, name));
+    const created = Date.now();
+    const files = rendered.map((page) => ({ id: env.newId(), dataURL: page.dataURL, mimeType: page.mimeType || "image/png", created }));
+    // The same drawing must still be open: another one may have opened while the pages rendered.
+    if (env.editor?.() && env.editor().app !== editor.app) return bad("Open a drawing full-screen first");
+    if (!env.addFiles(editor, files)) return bad("Could not add the page images");
+    const built = pdfPageElements({
+      rendered, fileIds: files.map((f) => f.id), urls, sourceName, totalPages: numPages, center: env.center(editor.app),
+      layout, frame, lock, newId: env.newId,
+    });
+    if (!env.insert(editor, "Insert PDF pages", built.elements)) return bad("Could not change the drawing");
+    const count = built.imageIds.length;
+    env.toast(`Inserted ${count} PDF page${count === 1 ? "" : "s"}`);
+    return scripted ? { ok: true, count, ids: built.imageIds, frameIds: built.frameIds, uploaded: urls.filter(Boolean).length } : undefined;
+  };
+
   return [
     {
       id: "latex",
@@ -299,6 +470,15 @@ export function commands(env, deps = {}) {
       hint: HINT_PREAMBLE,
       interactive: true,
       run: () => runPreamble(),
+    },
+    {
+      id: "pdf-pages",
+      label: "Insert PDF pages…",
+      keywords: ["pdf", "document", "pages", "import", "extras", "annotate", "slides"],
+      when: "any",
+      hint: HINT_PDF,
+      interactive: true,
+      run: () => runPdf(),
     },
   ];
 }

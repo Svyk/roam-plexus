@@ -76,6 +76,7 @@ export function bundledPackages(metafile, rootDirectory = defaultRoot) {
 export const COPYRIGHTS = {
   "mathjax-full": "Copyright (c) 2009-2022 The MathJax Consortium",
   mhchemparser: "Copyright (c) 2015-2023 Martin Hensel",
+  "pdfjs-dist": "Copyright (c) Mozilla Foundation",
 };
 
 // One text file with the name, version, copyright, licence and licence text of every third-party package in the extras
