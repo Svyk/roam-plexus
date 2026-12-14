@@ -8,7 +8,7 @@
 import { selectionSummary } from "../model/command-rank.js";
 import { PIN_CAP, parsePins } from "../model/selection-bar-tools.js";
 import {
-  DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, buildRailGroups, clampPosition, defaultPosition, dockLayoutOf, dockModeOf, nextDockLayout, nextDockMode, panelVisible, parseStored, penClick,
+  DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, buildQuickGridSections, buildRailGroups, clampPosition, defaultPosition, dockLayoutOf, dockModeOf, nextDockLayout, nextDockMode, panelVisible, parseStored, penClick,
   penStrip, penSwatch, penTitle, pinState, railPosition, repin, serializeStored, unpin,
 } from "../model/tools-dock-tools.js";
 import { commandIcon, iconTransform } from "../model/command-icons.js";
@@ -223,7 +223,9 @@ export function setup(env) {
     const layout = layoutNow();
     const cmds = env.commands?.() ?? [];
     const sel = summary();
-    const sections = buildPanelSections({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform });
+    const sections = layout === "grid"
+      ? buildQuickGridSections({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform })
+      : buildPanelSections({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform });
     const railGroups = layout === "rail" ? buildRailGroups({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform }) : null;
     const active = pens.active(snap.editor);
     const model = {
@@ -274,9 +276,26 @@ export function setup(env) {
       evaluate();
       return { wanted: override, shown: !!view };
     },
+    layoutNow,
+    async setLayout(targetLayout) {
+      const next = dockLayoutOf(targetLayout);
+      let persisted = true;
+      if (typeof env.setSetting === "function") {
+        layoutOverride = null;
+        const ok = await Promise.resolve(env.setSetting("toolsDockLayout", next)).catch(() => false);
+        if (ok === false) { layoutOverride = next; persisted = false; }
+      } else {
+        layoutOverride = next;
+        persisted = false;
+      }
+      lastRender = "";
+      if (!shownNow()) override = true;
+      evaluate();
+      return { layout: next, shown: !!view, persisted };
+    },
     toggleRail() {
       const next = onToggleLayout();
-      if (next === "rail" && !shownNow()) { override = true; evaluate(); }
+      if (next !== "island" && !shownNow()) { override = true; evaluate(); }
       return { layout: next, shown: !!view };
     },
   });
@@ -335,19 +354,41 @@ export function commands(env) {
       label: "Tools panel: compact rail",
       keywords: ["rail", "strip", "sidebar", "dock", "right", "edge", "compact", "pens", "tools"],
       when: "any",
-      hint: "Switches Tools between a slim right rail and floating panel",
+      hint: "Cycles Tools: floating panel, right rail or 5-column grid",
       run: async () => {
         const panel = env && typeof env === "object" ? running.get(env) : null;
         if (panel) {
           const { layout } = panel.toggleRail();
-          env.toast(layout === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
+          env.toast(layout === "rail" ? "Tools docked as right rail" : layout === "grid" ? "Tools as 5-column quick grid" : "Tools as floating panel");
           return undefined;
         }
         const settings = env.settings?.() ?? {};
         const next = nextDockLayout(dockLayoutOf(settings.toolsDockLayout));
         const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDockLayout", next) : false;
         if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
-        env.toast(next === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
+        env.toast(next === "rail" ? "Tools docked as right rail" : next === "grid" ? "Tools as 5-column quick grid" : "Tools as floating panel");
+        return undefined;
+      },
+    },
+    {
+      id: "grid",
+      label: "Tools panel: compact grid",
+      keywords: ["grid", "quick", "utility", "export", "insert", "icons", "popup", "dock", "tools"],
+      when: "any",
+      hint: "Opens Tools as a 5-column Utility / Export / Insert grid",
+      run: async () => {
+        const panel = env && typeof env === "object" ? running.get(env) : null;
+        if (panel) {
+          const next = panel.layoutNow() === "grid" ? "island" : "grid";
+          await panel.setLayout(next);
+          env.toast(next === "grid" ? "Tools as 5-column quick grid" : "Tools as floating panel");
+          return undefined;
+        }
+        const settings = env.settings?.() ?? {};
+        const next = dockLayoutOf(settings.toolsDockLayout) === "grid" ? "island" : "grid";
+        const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDockLayout", next) : false;
+        if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
+        env.toast(next === "grid" ? "Tools as 5-column quick grid" : "Tools as floating panel");
         return undefined;
       },
     },

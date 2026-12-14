@@ -36,7 +36,11 @@ export function setSessionViewMode(mode) {
 // A menu entry's run(item, items) gets the whole multi-selection as its second argument.
 export function createResourceTab(spec, deps) {
   const { doc, store, queue, thumbCache } = deps;
-  const state = { query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent", shown: LIST_CAP, error: "", kinds: new Set(KINDS.map((k) => k.id)), pending: 0 };
+  const state = {
+    query: "", favouritesOnly: false, collection: "", sort: spec.sorts?.[0]?.id ?? "recent",
+    shown: LIST_CAP, error: "", kinds: new Set(KINDS.map((k) => k.id)), pending: 0,
+    multiSelect: false, hasFrames: false, groups: new Set(),
+  };
   let items = [];
   let parts = {};
   let selected = new Set();
@@ -47,6 +51,7 @@ export function createResourceTab(spec, deps) {
   let visible = [];
   let matched = [];
   let favSet = new Set();
+  let collectedSet = new Set();
   let lastWindow = null;
   let scrollFrame = null;
   let searchTimer = null;
@@ -170,7 +175,7 @@ export function createResourceTab(spec, deps) {
 
   const activate = (item, event) => {
     const shiftOpens = !!event?.shiftKey && !event?.metaKey && !event?.ctrlKey && !!spec.shiftActivates?.(item, state);
-    const multi = !shiftOpens && !!(event?.shiftKey || event?.metaKey || event?.ctrlKey);
+    const multi = !shiftOpens && !!(state.multiSelect || event?.shiftKey || event?.metaKey || event?.ctrlKey);
     if (multi) {
       toggleSelect(item.key);
       const chosen = byKeys([...selected]);
@@ -302,6 +307,16 @@ export function createResourceTab(spec, deps) {
       into.setAttribute?.("aria-label", `${spec.drill.label ?? "Open"}: ${item.name}`);
       actions.append(into);
     }
+    let collBtn = null;
+    if (typeof deps.askCollection === "function") {
+      const inColl = collectedSet.has(item.key);
+      collBtn = mk("button", `plexus-rb-act plexus-rb-tile-coll${inColl ? " is-collected" : ""}`);
+      collBtn.type = "button";
+      collBtn.innerHTML = uiIconSvg(inColl ? "book-marked" : "bookmark-plus", { size: 13 });
+      collBtn.title = inColl ? "In a collection — add or change" : "Add to collection";
+      collBtn.setAttribute?.("aria-label", `Add to collection: ${item.name}`);
+      actions.append(collBtn);
+    }
     const menuful = !!deps.openMenu;
     const more = mk("button", "plexus-rb-act plexus-rb-coll", "⋯");
     more.type = "button";
@@ -342,7 +357,7 @@ export function createResourceTab(spec, deps) {
       });
       main.addEventListener("dragend", () => deps.endDrag?.());
     }
-    const rec = { item, node, box, star, snippetEl, snippetKey: "", sig: sig(item), loading: false, done: false };
+    const rec = { item, node, box, star, collBtn, collected: collectedSet.has(item.key), snippetEl, snippetKey: "", sig: sig(item), loading: false, done: false };
     syncSnippet(rec, item);
     node.addEventListener("click", (e) => {
       const t = e.target;
@@ -351,6 +366,12 @@ export function createResourceTab(spec, deps) {
       if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
       if (splitBtn && (t === splitBtn || splitBtn.contains?.(t))) { e.preventDefault?.(); openDrawer(rec.item); return; }
       if (into && (t === into || into.contains?.(t))) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
+      if (collBtn && (t === collBtn || collBtn.contains?.(t))) {
+        e.preventDefault?.();
+        const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
+        deps.askCollection(keys);
+        return;
+      }
       if (t === more) {
         e.preventDefault?.();
         const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
@@ -391,17 +412,18 @@ export function createResourceTab(spec, deps) {
         collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null,
       });
     }
+    const applyExtraFilters = (list) => (typeof spec.filterExtras === "function" ? spec.filterExtras(list, state) : list);
     if (spec.compose) {
-      const filter = (list) => filterItems(list, { favouritesOnly: state.favouritesOnly, favourites: s.favourites, collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null });
-      return spec.compose(parts, { query: state.query, kinds: state.kinds, filter }).items;
+      const filter = (list) => applyExtraFilters(filterItems(list, { favouritesOnly: state.favouritesOnly, favourites: s.favourites, collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null }));
+      return spec.compose(parts, { query: state.query, kinds: state.kinds, filter, hasFrames: state.hasFrames, groups: state.groups }).items;
     }
     const base = spec.search ? spec.search(items, state.query) : items;
     const keepOrder = !!spec.search && !!spec.keepSearchOrder && String(state.query ?? "").trim() !== "";
     const sorted = spec.sorts && !keepOrder ? sortItems(base, state.sort) : base;
-    return filterItems(sorted, {
+    return applyExtraFilters(filterItems(sorted, {
       query: spec.search ? "" : state.query, favouritesOnly: state.favouritesOnly, favourites: s.favourites,
       collection: state.collection ? collectionKeys(s, state.collection) ?? [] : null,
-    });
+    }));
   };
 
   const scrollHost = () => {
@@ -424,7 +446,12 @@ export function createResourceTab(spec, deps) {
   const paint = ({ recompute = true } = {}) => {
     if (!ui) return;
     if (recompute) {
-      favSet = new Set(store.read().favourites);
+      const curStore = store.read();
+      favSet = new Set(curStore.favourites);
+      collectedSet = new Set();
+      for (const c of curStore.collections ?? []) {
+        for (const k of c.keys ?? []) collectedSet.add(k);
+      }
       matched = matches();
       if (drawer && !matched.some((m) => m.key === drawer.item.key)) closeDrawer();
       if (typeof spec.onMatchCount === "function") {
@@ -483,6 +510,15 @@ export function createResourceTab(spec, deps) {
         setPressed(rec.star, fav);
         rec.star.setAttribute?.("aria-label", fav ? "Remove from favourites" : "Add to favourites");
       }
+      if (rec.collBtn) {
+        const inColl = collectedSet.has(item.key);
+        if (rec.collected !== inColl) {
+          rec.collected = inColl;
+          rec.collBtn.innerHTML = uiIconSvg(inColl ? "book-marked" : "bookmark-plus", { size: 13 });
+          rec.collBtn.title = inColl ? "In a collection — add or change" : "Add to collection";
+          try { inColl ? rec.collBtn.classList?.add("is-collected") : rec.collBtn.classList?.remove("is-collected"); } catch { /* detached */ }
+        }
+      }
       const sel = selected.has(item.key);
       if (rec.sel !== sel) { rec.sel = sel; try { sel ? rec.node.classList?.add("is-selected") : rec.node.classList?.remove("is-selected"); } catch { /* detached */ } }
       frag.append(rec.node);
@@ -495,7 +531,7 @@ export function createResourceTab(spec, deps) {
     if (moreCount) ui.more.textContent = `Show more (${moreCount})`;
     const none = visible.length === 0;
     ui.empty.hidden = !none;
-    const filtered = !!(state.favouritesOnly || state.query || state.collection || spec.hasFilter?.(state));
+    const filtered = !!(state.favouritesOnly || state.query || state.collection || state.hasFrames || state.groups.size > 0 || (spec.kinds && state.kinds.size < KINDS.length) || spec.hasFilter?.(state));
     if (none && drill) {
       ui.empty.textContent = drill.loading ? "Loading…" : drill.error
         || (filtered ? "Nothing matches. Clear the search or the filters." : spec.drill.empty ?? "Nothing in here.");
@@ -842,6 +878,171 @@ export function createResourceTab(spec, deps) {
       });
       removers.push(() => closeSearchMenu());
     }
+    let filterBtn = null;
+    let filterPop = null;
+    let syncFilterBtn = () => {};
+    let closeFilterPop = () => {};
+    let renderFilterPop = () => {};
+    const hasFilterPop = !!(spec.kinds || spec.filterPopover || typeof spec.assetGroups === "function");
+    if (hasFilterPop) {
+      filterBtn = mk("button", "plexus-rb-iconbtn plexus-rb-filter-btn");
+      filterBtn.type = "button";
+      filterBtn.innerHTML = uiIconSvg("filter", { size: 15 });
+      filterBtn.title = "Filter resources";
+      filterBtn.setAttribute?.("aria-label", "Filter resources");
+      filterBtn.setAttribute?.("aria-haspopup", "dialog");
+      filterBtn.setAttribute?.("aria-expanded", "false");
+      filterPop = mk("div", "plexus-rb-filter-pop");
+      filterPop.hidden = true;
+      let fOpen = false;
+      let fDocOff = [];
+      const fDetach = () => { for (const off of fDocOff.splice(0)) off(); };
+      closeFilterPop = () => {
+        if (!fOpen) return;
+        fOpen = false;
+        fDetach();
+        filterPop.hidden = true;
+        filterBtn.setAttribute?.("aria-expanded", "false");
+      };
+      syncFilterBtn = () => {
+        if (state.groups.size > 0 && typeof spec.assetGroups === "function") {
+          const valid = new Set((spec.assetGroups() ?? []).map((g) => g.id));
+          for (const id of [...state.groups]) if (!valid.has(id)) state.groups.delete(id);
+        }
+        const active = (spec.kinds && state.kinds.size < KINDS.length) || state.hasFrames || state.groups.size > 0;
+        setPressed(filterBtn, active);
+        try { active ? filterBtn.classList?.add("is-filtered") : filterBtn.classList?.remove("is-filtered"); } catch { /* detached */ }
+      };
+      renderFilterPop = () => {
+        const kids = [];
+        const head = mk("div", "plexus-rb-fpop-head");
+        const selAll = mk("button", "plexus-rb-chip plexus-rb-fpop-all", spec.kinds ? "Select all" : "Reset");
+        selAll.type = "button";
+        selAll.addEventListener("click", (e) => {
+          e.stopPropagation?.();
+          if (spec.kinds) state.kinds = new Set(KINDS.map((k) => k.id));
+          state.hasFrames = false;
+          state.groups = new Set();
+          syncKinds();
+          syncFilterBtn();
+          renderFilterPop();
+          paint();
+        });
+        head.append(selAll);
+        if (spec.kinds) {
+          const selNone = mk("button", "plexus-rb-chip plexus-rb-fpop-none", "Select none");
+          selNone.type = "button";
+          selNone.addEventListener("click", (e) => {
+            e.stopPropagation?.();
+            state.kinds = new Set();
+            state.hasFrames = false;
+            state.groups = new Set();
+            syncKinds();
+            syncFilterBtn();
+            renderFilterPop();
+            paint();
+          });
+          head.append(selNone);
+        }
+        const done = mk("button", "plexus-rb-chip plexus-rb-fpop-done", "Done");
+        done.type = "button";
+        done.addEventListener("click", (e) => { e.stopPropagation?.(); closeFilterPop(); });
+        head.append(done);
+        kids.push(head);
+
+        const mkCheckRow = (label, checked, onToggle, { dataAttr = null, dataVal = null, sub = "" } = {}) => {
+          const row = mk("label", "plexus-rb-fpop-row");
+          const cb = mk("input", "plexus-rb-fpop-cb");
+          cb.type = "checkbox";
+          cb.checked = !!checked;
+          if (dataAttr) cb.setAttribute?.(dataAttr, String(dataVal ?? ""));
+          cb.addEventListener("change", () => onToggle(!!cb.checked));
+          const txt = mk("span", "plexus-rb-fpop-lbl", label);
+          row.append(cb, txt);
+          if (sub) row.append(mk("span", "plexus-rb-fpop-sub", sub));
+          return row;
+        };
+
+        if (spec.kinds) {
+          for (const k of KINDS) {
+            kids.push(mkCheckRow(k.label, state.kinds.has(k.id), (on_) => {
+              if (on_) state.kinds.add(k.id); else state.kinds.delete(k.id);
+              syncKinds();
+              syncFilterBtn();
+              paint();
+            }, { dataAttr: "data-fpop-kind", dataVal: k.id }));
+          }
+        }
+        if (spec.hasFramesOption) {
+          kids.push(mkCheckRow("Has named frames", state.hasFrames, (on_) => {
+            state.hasFrames = on_;
+            syncFilterBtn();
+            if (typeof spec.onHasFramesChange === "function") spec.onHasFramesChange(on_);
+            paint();
+          }, { dataAttr: "data-fpop-opt", dataVal: "has-frames", sub: "Drawings that contain frames" }));
+        }
+        const groups = typeof spec.assetGroups === "function" ? (spec.assetGroups() ?? []) : [];
+        if (groups.length || typeof spec.onSettings === "function") {
+          kids.push(mk("div", "plexus-rb-fpop-sec", "Roam asset groups"));
+          if (groups.length) {
+            for (const g of groups) {
+              kids.push(mkCheckRow(g.name, state.groups.has(g.id), (on_) => {
+                if (on_) state.groups.add(g.id); else state.groups.delete(g.id);
+                syncFilterBtn();
+                paint();
+              }, { dataAttr: "data-fpop-group", dataVal: g.id, sub: g.rule }));
+            }
+          } else {
+            const addBtn = mk("button", "plexus-rb-chip plexus-rb-chip--quiet plexus-rb-fpop-addgrp", "Configure groups in settings…");
+            addBtn.type = "button";
+            addBtn.addEventListener("click", (e) => { e.stopPropagation?.(); closeFilterPop(); spec.onSettings?.(); });
+            kids.push(addBtn);
+          }
+        }
+        filterPop.replaceChildren(...kids);
+      };
+      on(filterBtn, "click", (e) => {
+        e.stopPropagation?.();
+        if (fOpen) { closeFilterPop(); return; }
+        closeSearchMenu();
+        fOpen = true;
+        renderFilterPop();
+        filterPop.hidden = false;
+        filterBtn.setAttribute?.("aria-expanded", "true");
+        const onDocDown = (ev) => {
+          if (filterPop.contains?.(ev.target) || filterBtn.contains?.(ev.target)) return;
+          closeFilterPop();
+        };
+        const onDocKey = (ev) => {
+          if (ev.key !== "Escape") return;
+          ev.preventDefault?.();
+          ev.stopPropagation?.();
+          closeFilterPop();
+          filterBtn.focus?.();
+        };
+        doc.addEventListener("pointerdown", onDocDown, true);
+        doc.addEventListener("keydown", onDocKey, true);
+        fDocOff.push(
+          () => doc.removeEventListener?.("pointerdown", onDocDown, true),
+          () => doc.removeEventListener?.("keydown", onDocKey, true),
+        );
+      });
+      removers.push(() => closeFilterPop());
+    }
+
+    const multiBtn = mk("button", "plexus-rb-iconbtn plexus-rb-multi-btn");
+    multiBtn.type = "button";
+    multiBtn.innerHTML = uiIconSvg("list-plus", { size: 15 });
+    multiBtn.title = "Select multiple resources";
+    multiBtn.setAttribute?.("aria-label", "Select multiple resources");
+    setPressed(multiBtn, false);
+    on(multiBtn, "click", () => {
+      state.multiSelect = !state.multiSelect;
+      setPressed(multiBtn, state.multiSelect);
+      try { state.multiSelect ? container.classList?.add("plexus-rb--multi") : container.classList?.remove("plexus-rb--multi"); } catch { /* detached */ }
+      if (!state.multiSelect && selected.size > 1) { selected = new Set(); syncSelection(); }
+    });
+
     const viewBtn = mk("button", "plexus-rb-view");
     viewBtn.type = "button";
     const syncView = (mode) => {
@@ -852,14 +1053,32 @@ export function createResourceTab(spec, deps) {
       setPressed(viewBtn, list);
       try { list ? container.classList.add("plexus-rb--list") : container.classList.remove("plexus-rb--list"); } catch { /* detached */ }
     };
-    if (searchMenuBtn) bar.append(search, searchMenuBtn, viewBtn, searchMenuEl);
-    else bar.append(search, viewBtn);
+
+    let settingsBtn = null;
+    if (typeof spec.onSettings === "function") {
+      settingsBtn = mk("button", "plexus-rb-iconbtn plexus-rb-settings-btn");
+      settingsBtn.type = "button";
+      settingsBtn.innerHTML = uiIconSvg("sliders-horizontal", { size: 15 });
+      settingsBtn.title = "Browse settings (asset groups & insert width)";
+      settingsBtn.setAttribute?.("aria-label", "Browse settings");
+      on(settingsBtn, "click", (e) => { e.stopPropagation?.(); closeFilterPop(); closeSearchMenu(); spec.onSettings(); });
+    }
+
+    bar.append(search);
+    if (filterBtn) bar.append(filterBtn);
+    if (searchMenuBtn) bar.append(searchMenuBtn);
+    bar.append(multiBtn, viewBtn);
+    if (settingsBtn) bar.append(settingsBtn);
+    if (searchMenuEl) bar.append(searchMenuEl);
+    if (filterPop) bar.append(filterPop);
+
     const kindRow = mk("div", "plexus-rb-kinds");
     const kindChips = new Map();
     let allChip = null;
     const syncKinds = () => {
       for (const [id, chip] of kindChips) setPressed(chip, state.kinds.has(id));
       if (allChip) setPressed(allChip, state.kinds.size === KINDS.length);
+      syncFilterBtn();
     };
     if (spec.kinds) {
       allChip = mk("button", "plexus-rb-chip", "All");

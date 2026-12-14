@@ -4,6 +4,20 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-13
+
+### Added
+
+- **Unified Browse Filter popover, compact VRM toolbar & 1-click tile collection toggle**:
+  - Compact icon-only toolbar row in Browse with **Filter** popover (checkboxes for asset types, **Has named frames**, and custom **Roam asset groups**, plus `Select all` / `Select none` / `Done`), **Multi-select** mode toggle, **Grid/List** toggle, and **Browse settings**.
+  - 1-click **Collection** bookmark button right on every tile (highlights when already collected), without opening the `•••` menu.
+- **Roam-native asset groups & default insert width**:
+  - Configure custom Roam asset groups (`Name = #tag`, `Page/*`, `Attr:: value`, or `/regex/i`, stored cleanly across both Browse settings and Plexus/Roam settings) and a **Browse insert width (px)** setting that proportionally scales inserted icons and library shapes (including line/arrow points and stroke widths).
+- **Compact 5-column Utility / Export / Insert quick-grid for Tools**:
+  - New `grid` layout in `tools-dock-layout` (`island`, `rail`, `grid`) and **Tools panel: compact grid** command (`pack.toolsdock.grid`) grouping Utility, Export, and Insert commands into a 5-column icon-only popup grid.
+- **Unique Plexus empty-drawing welcome screen**:
+  - Blank drawings display a bespoke hand-sketched **Plexus** constellation/astrolabe emblem, read-only graph drawing milestone rank (*Spark of Thought* → *Grand Cartographer*), and 4 clickable Plexus shortcuts (zero support/social clutter). Fully click-through (`pointer-events: none` outside the buttons), adapts to canvas light/dark theme, hides automatically in short embeds, vanishes on the first element, and is toggleable via **Empty drawing welcome** (`empty-welcome`).
+
 ## [0.61.0] - 2026-12-13
 
 ### Added

@@ -184,6 +184,41 @@
   flex: 0 0 auto;
 }
 
+/* Compact 5-column Utility / Export / Insert icon-only quick-grid mode */
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid {
+  padding: 6px 8px 8px;
+  border-radius: 12px;
+  gap: 6px;
+}
+
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-grid {
+  grid-template-columns: repeat(5, 30px);
+  gap: 4px;
+}
+
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pin,
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pen,
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pin:hover,
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pen:hover,
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-heading {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  opacity: 0.72;
+}
+
 :root.bp3-dark .plexus-portal.plexus-dock-island,
 body.bt-theme-dark .plexus-portal.plexus-dock-island {
   color: var(--plexus-fg, #f5f8fa);

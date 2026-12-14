@@ -61,6 +61,7 @@ import * as text from "./text.js";
 import * as toolsdock from "./toolsdock.js";
 import * as view from "./view.js";
 import * as viewer from "./viewer.js";
+import * as welcome from "./welcome.js";
 export const PACKS = [
   agent,
   align,
@@ -124,4 +125,5 @@ export const PACKS = [
   toolsdock,
   view,
   viewer,
+  welcome,
 ];

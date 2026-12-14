@@ -256,6 +256,7 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.selectionbar.toggle": "mouse-pointer-2",
   "pack.toolsdock.toggle": "panel-right",
   "pack.toolsdock.rail": "columns-2",
+  "pack.toolsdock.grid": "layout-grid",
   // slides
   "pack.slides.present": "presentation",
   "pack.slides.sorter": "gallery-horizontal",

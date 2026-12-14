@@ -144,11 +144,13 @@ test("LaTeX setup: live strokeColor change re-renders SVG in place and registers
 // ---- 2. Compact right-edge vertical rail mode for Tools -------------------------------------------------------------
 
 test("Tools rail model: dockLayoutOf, nextDockLayout, railPosition and buildRailGroups", () => {
-  assert.deepEqual(DOCK_LAYOUTS, ["island", "rail"]);
+  assert.deepEqual(DOCK_LAYOUTS, ["island", "rail", "grid"]);
   assert.equal(dockLayoutOf("rail"), "rail");
+  assert.equal(dockLayoutOf("grid"), "grid");
   assert.equal(dockLayoutOf("nope"), "island");
   assert.equal(nextDockLayout("island"), "rail");
-  assert.equal(nextDockLayout("rail"), "island");
+  assert.equal(nextDockLayout("rail"), "grid");
+  assert.equal(nextDockLayout("grid"), "island");
 
   assert.deepEqual(railPosition({ width: 36, height: 300 }, { width: 1200, height: 800 }, null), { x: 1164, y: 250 });
   assert.deepEqual(railPosition({ width: 36, height: 300 }, { width: 1200, height: 800 }, 860), { x: 824, y: 250 });

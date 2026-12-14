@@ -76,6 +76,9 @@ export const SETTING_IDS = Object.freeze({
   fitZoomMax: "fit-zoom-max",
   penOnOpen: "pen-on-open",
   offerFrameworks: "offer-frameworks",
+  emptyWelcome: "empty-welcome",
+  browseAssetGroups: "browse-asset-groups",
+  browseInsertWidth: "browse-insert-width",
   canvasFind: "canvas-find",
   zoomStep: "zoom-step",
   gestureKeys: "gesture-keys",
@@ -202,6 +205,9 @@ const DEFAULTS = Object.freeze({
   [SETTING_IDS.fitZoomMax]: "100",
   [SETTING_IDS.penOnOpen]: "never",
   [SETTING_IDS.offerFrameworks]: true,
+  [SETTING_IDS.emptyWelcome]: true,
+  [SETTING_IDS.browseAssetGroups]: "",
+  [SETTING_IDS.browseInsertWidth]: "0",
   [SETTING_IDS.canvasFind]: true,
   [SETTING_IDS.zoomStep]: "",
   [SETTING_IDS.gestureKeys]: "{}",
@@ -273,7 +279,7 @@ export const OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
 export const PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
 export const PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
 export const TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
-export const TOOLS_DOCK_LAYOUTS = Object.freeze(["island", "rail"]);
+export const TOOLS_DOCK_LAYOUTS = Object.freeze(["island", "rail", "grid"]);
 export const PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 export const TOOLBAR_LABELS = Object.freeze(["under", "icons", "names"]);
 export const LINK_BRACKETS = Object.freeze(["show", "hide"]);
@@ -405,7 +411,9 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
-      { id: SETTING_IDS.toolsDockLayout, name: "Tools panel layout", description: "island: draggable floating panel. rail: slim single-column strip docked to the right edge.", action: { type: "select", items: ["island", "rail"] } },
+      { id: SETTING_IDS.toolsDockLayout, name: "Tools panel layout", description: "island: floating panel. rail: slim right strip. grid: 5-column Utility / Export / Insert icon grid.", action: { type: "select", items: ["island", "rail", "grid"] } },
+      { id: SETTING_IDS.browseAssetGroups, name: "Browse asset groups", description: "Custom Browse filter groups separated by \\n: Name = #tag, Page/*, Attr:: value, or /regex/.", action: { type: "input", placeholder: "Icons = Icons/*\\nDiagrams = #diagram" } },
+      { id: SETTING_IDS.browseInsertWidth, name: "Browse insert width (px)", description: "Default target width in pixels for inserted Browse icons and shapes (0 = native size).", action: { type: "input", placeholder: "0" } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
       { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
@@ -429,6 +437,7 @@ export function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.fitZoomMax, name: "Fit zoom limit (%)", description: "Highest zoom when a drawing is fitted to its contents, 10 to 3000.", action: { type: "input", placeholder: "100" } },
       { id: SETTING_IDS.penOnOpen, name: "Pen mode on open", description: "never: leave it off. touch: on when the device has a pen or touch screen. always: on for every drawing.", action: { type: "select", items: ["never", "touch", "always"] } },
       { id: SETTING_IDS.offerFrameworks, name: "Offer frameworks on blank drawings", description: "A new empty drawing offers a starting layout.", action: { type: "switch" } },
+      { id: SETTING_IDS.emptyWelcome, name: "Empty drawing welcome", description: "Shows the Plexus emblem, drawing rank and quick shortcuts when a drawing opens blank.", action: wrap({ type: "switch" }) },
       { id: SETTING_IDS.canvasFind, name: "Cmd/Ctrl+F searches the canvas", description: "Off leaves the key to Roam and the browser.", action: { type: "switch" } },
       { id: SETTING_IDS.zoomStep, name: "Wheel zoom step (%)", description: "How much one wheel notch zooms. Blank keeps the native step.", action: { type: "input", placeholder: "" } },
       { id: SETTING_IDS.pasteUrl, name: "Pasted web addresses", description: "ask: choose each time. card: a link card. text: plain text.", action: { type: "select", items: ["ask", "card", "text"] } },
@@ -597,6 +606,9 @@ export function readSettings(extensionAPI) {
     fitZoomMax: String(clampNumber(get(SETTING_IDS.fitZoomMax), 100, 10, 3000)),
     penOnOpen: oneOf(get(SETTING_IDS.penOnOpen), PEN_ON_OPEN, "never"),
     offerFrameworks: on(get(SETTING_IDS.offerFrameworks)),
+    emptyWelcome: on(get(SETTING_IDS.emptyWelcome)),
+    browseAssetGroups: typeof get(SETTING_IDS.browseAssetGroups) === "string" ? get(SETTING_IDS.browseAssetGroups).slice(0, 4000) : "",
+    browseInsertWidth: (() => { const n = Number(get(SETTING_IDS.browseInsertWidth)); return Number.isFinite(n) && n > 0 ? Math.round(Math.min(1200, Math.max(48, n))) : 0; })(),
     canvasFind: on(get(SETTING_IDS.canvasFind)),
     zoomStep: zoomStepOf(get(SETTING_IDS.zoomStep)),
     gestureKeys: gestureKeysOf(get(SETTING_IDS.gestureKeys)),

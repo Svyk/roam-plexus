@@ -4,7 +4,7 @@ import { applies, whyNot } from "./command-rank.js";
 
 export const DOCK_STORAGE_KEY = "plexus-tools-dock";
 export const DOCK_MODES = Object.freeze(["auto", "always", "off"]);
-export const DOCK_LAYOUTS = Object.freeze(["island", "rail"]);
+export const DOCK_LAYOUTS = Object.freeze(["island", "rail", "grid"]);
 export const DOUBLE_MS = 500;
 export const PEN_STRIP = 6;
 export const MARGIN = 8;
@@ -13,7 +13,10 @@ const SKIP_WORDS = new Set(["the", "a", "an", "to", "of", "and"]);
 
 export const dockModeOf = (value) => (DOCK_MODES.includes(value) ? value : "auto");
 export const dockLayoutOf = (value) => (DOCK_LAYOUTS.includes(value) ? value : "island");
-export const nextDockLayout = (layout) => (dockLayoutOf(layout) === "rail" ? "island" : "rail");
+export const nextDockLayout = (layout) => {
+  const cur = dockLayoutOf(layout);
+  return DOCK_LAYOUTS[(DOCK_LAYOUTS.indexOf(cur) + 1) % DOCK_LAYOUTS.length];
+};
 
 // Shown when the setting is "always", or "auto" and at least one command is pinned. Never in view or zen mode.
 export function dockVisible(mode, pinCount, state) {
@@ -238,6 +241,37 @@ export function buildPanelSections({ pins, commands, selection, iconOf, transfor
     if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
   }
   return out;
+}
+
+// Compact 5-column Utility / Export / Insert quick-grid sections (similar to Obsidian Excalidraw's Tools Panel popup).
+export const GRID_SECTIONS = Object.freeze([
+  {
+    id: "utility",
+    title: "Utility",
+    ids: [
+      "pack.browser.browse", "pack.gestures.find", "pack.view.zoomMenu", "pack.layers.layers", "present",
+      "pack.modes.view-mode", "pack.modes.zen-mode", "focusMode", "pack.align.left", "pack.layout.auto",
+    ],
+  },
+  {
+    id: "export",
+    title: "Export",
+    ids: [
+      "exportDrawing", "pack.options.export-svg", "pack.options.export-svg-block", "copyMarkdown", "pack.print.print",
+    ],
+  },
+  {
+    id: "insert",
+    title: "Insert",
+    ids: [
+      "stickyNote", "note", "embed", "insertImage", "pack.files.insert-file",
+      "pack.svg.insertIcon", "pack.extras.latex", "pack.shapes.bubble", "pack.mermaid.diagram", "pack.frameworks.framework",
+    ],
+  },
+]);
+
+export function buildQuickGridSections({ pins, commands, selection, iconOf, transformOf }) {
+  return buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections: GRID_SECTIONS });
 }
 
 // Curated compact quick-tools for the right-edge vertical rail when few commands are pinned.

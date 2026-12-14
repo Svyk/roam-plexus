@@ -138,13 +138,16 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
       if (dead) return;
       dropButtonListeners();
       for (const child of [...root.children]) { try { child.remove?.(); } catch { /* gone */ } }
-      const rail = view.layout === "rail";
+      const layout = view.layout === "rail" ? "rail" : view.layout === "grid" ? "grid" : "island";
+      const rail = layout === "rail";
+      const quickGrid = layout === "grid";
       if (rail) root.classList?.add?.("plexus-dock-rail"); else root.classList?.remove?.("plexus-dock-rail");
+      if (quickGrid) root.classList?.add?.("plexus-dock-quickgrid"); else root.classList?.remove?.("plexus-dock-quickgrid");
       if (!rail && view.minimised) root.classList?.add?.("plexus-dock-min"); else root.classList?.remove?.("plexus-dock-min");
-      root.setAttribute?.("data-layout", rail ? "rail" : "island");
+      root.setAttribute?.("data-layout", layout);
       fold.setAttribute?.("aria-expanded", view.minimised ? "false" : "true");
-      layoutBtn.setAttribute?.("aria-label", rail ? "Switch to floating panel" : "Dock as right rail");
-      layoutBtn.setAttribute?.("aria-pressed", rail ? "true" : "false");
+      layoutBtn.setAttribute?.("aria-label", rail ? "Switch to 5-column quick grid" : quickGrid ? "Switch to floating panel" : "Dock as right rail");
+      layoutBtn.setAttribute?.("aria-pressed", layout !== "island" ? "true" : "false");
       if (rail) {
         const railHead = mk("div", "plexus-dock-rail-head");
         railHead.append(layoutBtn, shut);

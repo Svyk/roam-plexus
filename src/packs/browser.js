@@ -10,6 +10,9 @@ import {
   frameRefText, joinNote, outlineText, parseInputId, regionItems, spliceAt, usesMap, usesNote,
 } from "../model/browse-anywhere.js";
 import {
+  browseInsertWidthOf, filterByAssetGroups, parseAssetGroups, scaleElementsToWidth, serializeAssetGroups,
+} from "../model/browse-groups.js";
+import {
   DRAWING_BATCH_QUERY, DRAWING_INDEX_PULL, INDEX_BATCH_SIZE, createDrawingSearchIndex, extractPulledDrawing,
   indexDrawingsInBatches, resolveMatchElements,
 } from "../model/drawing-search.js";
@@ -151,6 +154,70 @@ function controller(env) {
     return { kind: "device" };
   };
   const isPlexusLibraryMode = () => env.settings?.().libraryButton !== "Excalidraw library";
+  let sessionGroups = null;
+  let sessionInsertWidth = null;
+  const currentAssetGroups = () => parseAssetGroups(sessionGroups ?? env.settings?.().browseAssetGroups ?? "");
+  const browseInsertWidth = () => browseInsertWidthOf(sessionInsertWidth ?? env.settings?.().browseInsertWidth ?? 0);
+  const drawingHasFramesSync = (item) => {
+    if (!item || item.kind !== "drawing") return true;
+    let hit = frameScan.get(item.id);
+    if (!hit || hit.rev !== item.rev) {
+      let count = 0;
+      try { count = frameItems(env.host?.drawing?.(item.id)?.elements ?? []).length; } catch { count = 0; }
+      hit = { rev: item.rev, count };
+      frameScan.set(item.id, hit);
+    }
+    return hit.count > 0;
+  };
+  const applyBrowseFilters = (list, st) => {
+    let out = Array.isArray(list) ? list : [];
+    if (st?.hasFrames) out = out.filter((it) => it.kind !== "drawing" || drawingHasFramesSync(it));
+    if (st?.groups?.size) out = filterByAssetGroups(out, st.groups, currentAssetGroups());
+    return out;
+  };
+  const openBrowseSettings = async () => {
+    if (typeof env.form !== "function") return;
+    const values = await env.form({
+      title: "Browse settings",
+      submitLabel: "Save",
+      fields: [
+        {
+          key: "groups",
+          label: "Roam asset groups",
+          type: "textarea",
+          value: serializeAssetGroups(currentAssetGroups()),
+          placeholder: "Icons = Icons/*\nDiagrams = #diagram\nDone = Status:: Done",
+          hint: "One per line: Name = #tag, Page/*, Attr:: value, or /regex/",
+        },
+        {
+          key: "insertWidth",
+          label: "Default insert width (px)",
+          type: "number",
+          value: browseInsertWidth(),
+          min: 0,
+          max: 1200,
+          step: 1,
+          hint: "0 keeps native size; otherwise scales inserted icons and shapes to this width",
+        },
+      ],
+    });
+    if (!values) return;
+    const groupsText = serializeAssetGroups(values.groups, { singleLine: true });
+    const widthNum = browseInsertWidthOf(values.insertWidth);
+    let savedAll = true;
+    if (typeof env.setSetting === "function") {
+      const okG = await Promise.resolve(env.setSetting("browseAssetGroups", groupsText)).catch(() => false);
+      const okW = await Promise.resolve(env.setSetting("browseInsertWidth", String(widthNum))).catch(() => false);
+      if (okG === false) { sessionGroups = groupsText; savedAll = false; } else sessionGroups = null;
+      if (okW === false) { sessionInsertWidth = widthNum; savedAll = false; } else sessionInsertWidth = null;
+    } else {
+      sessionGroups = groupsText;
+      sessionInsertWidth = widthNum;
+      savedAll = false;
+    }
+    env.toast(savedAll ? "Saved Browse settings" : "Applied Browse settings for this session");
+    sidePanelHandle()?.refresh?.();
+  };
   const groupName = (gid) => GROUPS.find((g) => g.id === gid)?.name ?? "";
 
   const objectUrl = (blob) => {
@@ -249,9 +316,10 @@ function controller(env) {
     const ed = env.need();
     if (!ed) return;
     const color = strokeColor(ed);
+    const iconSize = browseInsertWidth() || ICON_SIZE;
     const groups = [];
     for (const item of list) {
-      const out = svgToElements(iconSvg(item.icon, { color }), { size: ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
+      const out = svgToElements(iconSvg(item.icon, { color }), { size: iconSize, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
       if (!out.error && out.elements.length) groups.push(out.elements);
     }
     const elements = placeInRow(groups, at ?? env.center(ed.app));
@@ -279,7 +347,8 @@ function controller(env) {
   };
   const buildFromElements = (item, els) => {
     if (item.framework) return buildFramework(item.framework, { measure: env.measure, newId: env.newId, origin: { x: 0, y: 0 } });
-    const placed = instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId });
+    const rawPlaced = instantiateItem({ elements: els }, { x: 0, y: 0 }, { newId: env.newId });
+    const placed = scaleElementsToWidth(rawPlaced, browseInsertWidth());
     if (item.source === "page") {
       const uid = item.blockUid ?? item.uid;
       if (uid) return stampShapeElements(placed, uid);
@@ -830,7 +899,7 @@ function controller(env) {
         return makeEmbedAnchor({ ref: `((${item.id}))`, label: item.name, x: 0, y: 0, width: 360, height: 240 });
       }
       if (item.kind === "icon") {
-        const out = svgToElements(iconSvg(item.icon, { color }), { size: ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
+        const out = svgToElements(iconSvg(item.icon, { color }), { size: browseInsertWidth() || ICON_SIZE, center: [0, 0], newId: env.newId, groupId: env.newId(), currentColor: color });
         return !out.error && out.elements.length ? out.elements : null;
       }
       const build = (raw) => { const els = buildFromElements(item, raw ?? []); return els.length ? els : null; };
@@ -1231,6 +1300,9 @@ function controller(env) {
       id: "drawings", title: "Drawings",
       placeholder: () => (searchInside ? "Search inside drawings, frames, text, #tags…" : "Search drawings or pages"),
       insertLabel: "Insert on this canvas", drillable: true, keepSearchOrder: true,
+      assetGroups: currentAssetGroups,
+      filterExtras: applyBrowseFilters,
+      onSettings: openBrowseSettings,
       splitDrawer: { ...drillSpec, label: "Preview frames in split pane" },
       hasFilter: () => !!where.hasFrames || !!String(where.filter ?? "").trim(),
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
@@ -1368,6 +1440,9 @@ function controller(env) {
     },
     {
       id: "icons", title: "Icons", placeholder: "Search icons", insertLabel: "Insert icon",
+      assetGroups: currentAssetGroups,
+      filterExtras: applyBrowseFilters,
+      onSettings: openBrowseSettings,
       empty: "No icons match.",
       load: () => iconItems(),
       search: searchIconItems,
@@ -1379,6 +1454,9 @@ function controller(env) {
     {
       id: "library", title: "Library", placeholder: "Search shapes, keywords or #category", insertLabel: "Insert on this canvas",
       virtual: true,
+      assetGroups: currentAssetGroups,
+      filterExtras: applyBrowseFilters,
+      onSettings: openBrowseSettings,
       hasFilter: () => !!activeCategory,
       search: (list, query) => searchShapes(list, query, { category: activeCategory }),
       empty: () => {
@@ -1904,6 +1982,10 @@ function controller(env) {
     return {
       id: "all", title: "All", placeholder: "Search pages, drawings, frames, icons and shapes", insertLabel: "Insert on this canvas", drillable: true,
       kinds: true, badges: true,
+      hasFramesOption: true,
+      assetGroups: currentAssetGroups,
+      filterExtras: applyBrowseFilters,
+      onSettings: openBrowseSettings,
       empty: "Nothing to show yet.",
       loadParts: (state) => [
         { kind: "drawing", load: () => listDrawings({}, "graph", "") },
@@ -2248,7 +2330,11 @@ function controller(env) {
     edgeTab?.syncHeight();
   };
 
-  const made = { insertIntoFrame, targetFrame: () => targetFrame, open, openSearch, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline, drawingIndex };
+  const clearSessionBrowseOverrides = () => {
+    sessionGroups = null;
+    sessionInsertWidth = null;
+  };
+  const made = { insertIntoFrame, targetFrame: () => targetFrame, open, openSearch, openLibraryAdd, toggleLibraryPanel, attachTrigger, syncEdgeTab, syncEdgeTabHeight, clearSessionBrowseOverrides, onEditor, dispose, listenKeys, store, queue, where, outline, insertOutline, drawingIndex };
   controllers.set(env, made);
   return made;
 }
@@ -2257,7 +2343,10 @@ export function setup(env) {
   const c = controller(env);
   const offOpen = env.onEditorOpen?.((ed) => c.onEditor(ed));
   const offClose = env.onEditorClose?.(() => c.onEditor(null));
-  const offSetting = env.onSettingChange?.((key) => { if (!key || key === "libraryButton") c.syncEdgeTab(); });
+  const offSetting = env.onSettingChange?.((key) => {
+    if (!key || key === "browseAssetGroups" || key === "browseInsertWidth") c.clearSessionBrowseOverrides();
+    if (!key || key === "libraryButton") c.syncEdgeTab();
+  });
   const offResize = env.listen?.(env.win, "resize", () => c.syncEdgeTabHeight());
   const offKeys = c.listenKeys();
   const ed = env.editor?.();
