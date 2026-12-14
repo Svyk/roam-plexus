@@ -1,4 +1,4 @@
-/* Plexus v0.60.0 | MIT | generated; edit src/ */
+/* Plexus v0.61.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -9276,6 +9276,7 @@ var SETTING_IDS = Object.freeze({
   autoShape: "auto-shape",
   selectionBar: "selection-bar",
   toolsDock: "tools-dock",
+  toolsDockLayout: "tools-dock-layout",
   toolbarPins: "toolbar-pins",
   fitZoomMax: "fit-zoom-max",
   penOnOpen: "pen-on-open",
@@ -9400,6 +9401,7 @@ var DEFAULTS = Object.freeze({
   [SETTING_IDS.autoShape]: false,
   [SETTING_IDS.selectionBar]: true,
   [SETTING_IDS.toolsDock]: "auto",
+  [SETTING_IDS.toolsDockLayout]: "island",
   [SETTING_IDS.toolbarPins]: "[]",
   [SETTING_IDS.fitZoomMax]: "100",
   [SETTING_IDS.penOnOpen]: "never",
@@ -9474,6 +9476,7 @@ var OPEN_MODES = Object.freeze(["edit", "view", "zen"]);
 var PASTE_MULTILINES = Object.freeze(["ask", "one", "lines"]);
 var PEN_ON_OPEN = Object.freeze(["never", "touch", "always"]);
 var TOOLS_DOCKS = Object.freeze(["auto", "always", "off"]);
+var TOOLS_DOCK_LAYOUTS = Object.freeze(["island", "rail"]);
 var PASTE_URLS = Object.freeze(["ask", "card", "text"]);
 var TOOLBAR_LABELS = Object.freeze(["under", "icons", "names"]);
 var LINK_BRACKETS = Object.freeze(["show", "hide"]);
@@ -9596,6 +9599,7 @@ function createSettingsPanel({ onChange } = {}) {
       { id: SETTING_IDS.libraryTarget, name: "Add to library puts shapes in", description: "auto: the graph library when there is only one, else ask. ask: choose each time. This device: this computer only. Or a library name.", action: { type: "input", placeholder: "auto" } },
       { id: SETTING_IDS.selectionBar, name: "Show the selection bar", description: "A small bar of quick actions above a selection.", action: { type: "switch" } },
       { id: SETTING_IDS.toolsDock, name: "Show the tools panel", description: "auto: when a command is pinned. always: every drawing. off: never.", action: { type: "select", items: ["auto", "always", "off"] } },
+      { id: SETTING_IDS.toolsDockLayout, name: "Tools panel layout", description: "island: draggable floating panel. rail: slim single-column strip docked to the right edge.", action: { type: "select", items: ["island", "rail"] } },
       { id: SETTING_IDS.linkCtrlClick, name: "Ctrl/Cmd-click opens a link", description: "Ctrl or Cmd plus click on a canvas link opens it.", action: { type: "switch" } },
       { id: SETTING_IDS.linkDblClick, name: "Double-click opens a link", description: "Double-click on a linked element opens the link.", action: { type: "switch" } },
       { id: SETTING_IDS.linkLongPress, name: "Long press opens a link", description: "Press and hold on a linked element opens the link.", action: { type: "switch" } },
@@ -9769,6 +9773,7 @@ function readSettings(extensionAPI) {
     autoShape: onlyTrue(get(SETTING_IDS.autoShape)),
     selectionBar: on(get(SETTING_IDS.selectionBar)),
     toolsDock: oneOf(get(SETTING_IDS.toolsDock), TOOLS_DOCKS, "auto"),
+    toolsDockLayout: oneOf(get(SETTING_IDS.toolsDockLayout), TOOLS_DOCK_LAYOUTS, "island"),
     toolbarPins: toolbarPinsOf(get(SETTING_IDS.toolbarPins)),
     fitZoomMax: String(clampNumber(get(SETTING_IDS.fitZoomMax), 100, 10, 3e3)),
     penOnOpen: oneOf(get(SETTING_IDS.penOnOpen), PEN_ON_OPEN, "never"),
@@ -11196,6 +11201,7 @@ function svgSize(svg) {
   const height = read("height");
   return finite3(width) && finite3(height) ? { width, height } : null;
 }
+var isHexColor2 = (value) => COLOR.test(String(value ?? "").trim());
 function texColor(value) {
   const c = String(value ?? "").trim();
   return COLOR.test(c) ? c.toLowerCase() : DEFAULT_COLOR;
@@ -11245,6 +11251,7 @@ function texImageElement({ id: id63, fileId, center = { x: 0, y: 0 }, size, form
   });
   el.crop = null;
   el.index = null;
+  el.strokeColor = texColor(form.color);
   el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size, renderer) } : { plexusTex: record(form, size, renderer) };
   return el;
 }
@@ -11260,6 +11267,7 @@ function editTexPatch(el, { fileId, size, form, url = null, renderer = null }) {
     width: size.width * k,
     height: size.height * k,
     crop: null,
+    strokeColor: texColor(form.color),
     customData: { ...rest, ...url ? { firebaseUrl: url } : {}, plexusTex: record(form, size, renderer) }
   };
 }
@@ -11268,6 +11276,34 @@ function selectedFormula(elements) {
   if (live6.length !== 1) return null;
   const el = live6[0];
   return texOf(el) && !el.locked ? el : null;
+}
+function pendingTexRecolor(elements, selectedIds, { seenStroke = null } = {}) {
+  if (!Array.isArray(elements) || !selectedIds || typeof selectedIds !== "object") return [];
+  let need3 = 0;
+  for (const k in selectedIds) {
+    if (selectedIds[k]) need3 += 1;
+  }
+  if (!need3) return [];
+  const out = [];
+  let visited = 0;
+  for (let i = 0; i < elements.length; i += 1) {
+    const el = elements[i];
+    if (!el || !selectedIds[el.id]) continue;
+    visited += 1;
+    if (!el.isDeleted && !el.locked && el.type === "image") {
+      const tex = texOf(el);
+      if (tex && isHexColor2(el.strokeColor)) {
+        const nextColor = texColor(el.strokeColor);
+        if (nextColor === tex.color) {
+          seenStroke?.set(el.id, nextColor);
+        } else if (!seenStroke || seenStroke.get(el.id) !== nextColor) {
+          out.push({ el, tex, nextColor });
+        }
+      }
+    }
+    if (visited >= need3) break;
+  }
+  return out;
 }
 
 // src/model/mm-math.js
@@ -17870,7 +17906,7 @@ var DEFAULT_ACTIONS = Object.freeze({
   image: ["pack.images.replace", "pack.images.original-size", "pack.files.annotate", "pack.links.link-page"],
   frame: ["pack.frames.rename", "pack.frames.fit", "pack.linkcopy.copy-frame", "pack.options.thumb-set"],
   line: ["pack.connectors.elbow", "pack.connectors.curved", "pack.connectors.straight", "pack.arrows.reverse", "pack.connectors.cycleHeads"],
-  shape: ["pack.connectors.nextStep", "pack.style.change-shape", "pack.cards.addNote", "pack.links.link-page"],
+  shape: ["pack.connectors.nextStep", "pack.style.change-shape", "pack.lines.pie-slice", "pack.cards.addNote", "pack.links.link-page"],
   several: ["pack.align.left", "pack.align.top", "pack.spacing.space-evenly", "pack.connectors.connect", "pack.layout.auto"]
 });
 var SHORT_LABELS = Object.freeze({
@@ -17885,7 +17921,8 @@ var SHORT_LABELS = Object.freeze({
   "pack.connectors.cycleHeads": "Arrowheads",
   "pack.cards.addNote": "Add note",
   "pack.connectors.nextStep": "Next step",
-  "pack.cards.textToBlock": "Text to block"
+  "pack.cards.textToBlock": "Text to block",
+  "pack.lines.pie-slice": "Pie slice"
 });
 var GROUP_WORDS = /* @__PURE__ */ new Set(["layout", "combine", "font", "link", "pen", "embed"]);
 function shortLabel(row) {
@@ -22371,6 +22408,7 @@ var COMMAND_ICONS = Object.freeze({
   "pack.browser.close": "x",
   "pack.selectionbar.toggle": "mouse-pointer-2",
   "pack.toolsdock.toggle": "panel-right",
+  "pack.toolsdock.rail": "columns-2",
   // slides
   "pack.slides.present": "presentation",
   "pack.slides.sorter": "gallery-horizontal",
@@ -22427,8 +22465,11 @@ var COMMAND_ICONS = Object.freeze({
   "pack.canvasprefs.input-device": "mouse-pointer-2",
   "pack.mask.mask-image": "lasso",
   "pack.mask.remove-mask": "image",
+  "pack.lines.pie-wedge": "chart-pie",
+  "pack.lines.pie-slice": "chart-pie",
   "pack.extras.latex": "square-function",
   "pack.extras.latex-edit": "square-pen",
+  "pack.extras.latex-color": "palette",
   "pack.extras.pdf-pages": "files",
   // pages and blocks
   "pack.pages.bring-in": "file-plus",
@@ -22510,7 +22551,7 @@ function fillCommandIcon(node, id63, group63, size = 16) {
 
 // src/view/tools-dock.js
 var TOOLS_DOCK_EVENT = "plexus-tools-dock";
-function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onClose } = {}) {
+function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onClose } = {}) {
   const root = doc.createElement("div");
   root.className = "plexus-portal plexus-dock-island";
   root.setAttribute?.("role", "toolbar");
@@ -22556,13 +22597,13 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     span.setAttribute?.("aria-hidden", "true");
     return span;
   };
-  const button = (className, title, handlers = {}, keep = false) => {
+  const button = (className, title, handlers = {}, keep = false, tipSide = "top") => {
     const bind = keep ? on2 : onButton;
     const b = mk("button", `plexus-dock-button ${className}`);
     b.type = "button";
     b.setAttribute?.("tabindex", "-1");
     b.setAttribute?.("aria-label", title);
-    const offTip = tipHandle.tip.attach(b, { name: title, side: "top" });
+    const offTip = tipHandle.tip.attach(b, { name: title, side: tipSide });
     (keep ? keepTipCleanups : buttonTipCleanups).push(offTip);
     if (handlers.click) bind(b, "click", (e) => {
       e.preventDefault?.();
@@ -22580,11 +22621,13 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
   const grip = mk("div", "plexus-dock-grip");
   grip.append(icon2("grip-horizontal"));
   grip.setAttribute?.("title", "Drag to move. Double-click to collapse or expand.");
+  const layoutBtn = button("plexus-dock-layout", "Dock as right rail", { click: () => onToggleLayout?.() }, true, "left");
   const fold4 = button("plexus-dock-fold", "Collapse or expand", { click: () => onMinimise?.() }, true);
-  const shut = button("plexus-dock-close", "Hide the tools panel", { click: () => onClose?.() }, true);
+  const shut = button("plexus-dock-close", "Hide the tools panel", { click: () => onClose?.() }, true, "left");
+  layoutBtn.append(icon2("columns-2"));
   fold4.append(icon2("chevrons-up-down"));
   shut.append(icon2("x"));
-  head2.append(grip, fold4, shut);
+  head2.append(grip, layoutBtn, fold4, shut);
   let drag = null;
   on2(grip, "pointerdown", (e) => {
     if (e.button !== void 0 && e.button !== 0) return;
@@ -22614,32 +22657,49 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     e.preventDefault?.();
     onMinimise?.();
   });
+  const pinButton = (p, tipSide = "top", { pinnable = true } = {}) => {
+    const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.title, {
+      click: (e) => pinnable && e.altKey && p.pinned ? onPinToggle?.(p.id) : onRun?.(p.id),
+      contextmenu: pinnable ? () => onPinToggle?.(p.id) : void 0
+    }, false, tipSide);
+    b.setAttribute?.("data-pin", p.id);
+    if (p.dim) b.setAttribute?.("aria-disabled", "true");
+    if (p.icon) {
+      const mark = icon2(p.icon);
+      if (p.transform) mark.style.transform = p.transform;
+      b.append(mark);
+    } else b.append(mk("span", "plexus-dock-glyph", p.glyph));
+    return b;
+  };
+  const penButton = (pen, tipSide = "top") => {
+    const b = button("plexus-dock-pen", pen.title, {
+      click: () => onPen?.(pen.id),
+      contextmenu: onPenEdit ? () => onPenEdit(pen.id) : void 0
+    }, false, tipSide);
+    b.setAttribute?.("aria-pressed", pen.pressed ? "true" : "false");
+    b.setAttribute?.("data-pen", pen.id);
+    const dot = mk("span", "plexus-dock-swatch");
+    const size = pen.swatch.thickness + 6;
+    dot.style.height = `${size}px`;
+    dot.style.width = `${size}px`;
+    dot.style.background = pen.swatch.color;
+    dot.style.opacity = String(pen.swatch.opacity);
+    b.append(dot);
+    return b;
+  };
   const section = (s, heading2) => {
     const box2 = mk("div", "plexus-dock-section");
     box2.setAttribute?.("data-section", s.id);
     if (heading2) box2.append(mk("div", "plexus-dock-heading", s.title));
     const grid = mk("div", "plexus-dock-grid");
-    for (const p of s.buttons) {
-      const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.title, {
-        click: (e) => e.altKey && p.pinned ? onPinToggle?.(p.id) : onRun?.(p.id),
-        contextmenu: () => onPinToggle?.(p.id)
-      });
-      b.setAttribute?.("data-pin", p.id);
-      if (p.dim) b.setAttribute?.("aria-disabled", "true");
-      if (p.icon) {
-        const mark = icon2(p.icon);
-        if (p.transform) mark.style.transform = p.transform;
-        b.append(mark);
-      } else b.append(mk("span", "plexus-dock-glyph", p.glyph));
-      grid.append(b);
-    }
+    for (const p of s.buttons) grid.append(pinButton(p, "top"));
     box2.append(grid);
     return box2;
   };
   let dead2 = false;
   return {
     root,
-    // view: { minimised, count, sections: [{ id, title, buttons }], pens: [{ id, title, swatch, pressed }], morePens }
+    // view: { layout?: "island"|"rail", minimised, sections: [{ id, title, buttons }], railGroups?: [{ id, buttons }], pens: [{ id, title, swatch, pressed }], morePens }
     render(view2) {
       if (dead2) return;
       dropButtonListeners();
@@ -22649,8 +22709,45 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
         } catch {
         }
       }
-      root.classList?.toggle?.("plexus-dock-min", !!view2.minimised);
+      const rail = view2.layout === "rail";
+      if (rail) root.classList?.add?.("plexus-dock-rail");
+      else root.classList?.remove?.("plexus-dock-rail");
+      if (!rail && view2.minimised) root.classList?.add?.("plexus-dock-min");
+      else root.classList?.remove?.("plexus-dock-min");
+      root.setAttribute?.("data-layout", rail ? "rail" : "island");
       fold4.setAttribute?.("aria-expanded", view2.minimised ? "false" : "true");
+      layoutBtn.setAttribute?.("aria-label", rail ? "Switch to floating panel" : "Dock as right rail");
+      layoutBtn.setAttribute?.("aria-pressed", rail ? "true" : "false");
+      if (rail) {
+        const railHead = mk("div", "plexus-dock-rail-head");
+        railHead.append(layoutBtn, shut);
+        root.append(railHead);
+        const groups = Array.isArray(view2.railGroups) ? view2.railGroups : [];
+        for (let g = 0; g < groups.length; g += 1) {
+          const grp = groups[g];
+          if (!grp?.buttons?.length) continue;
+          if (g > 0) root.append(mk("div", "plexus-dock-divider"));
+          const col = mk("div", "plexus-dock-rail-col");
+          col.setAttribute?.("data-section", grp.id);
+          const pinnable = grp.id !== "browse";
+          for (const p of grp.buttons) col.append(pinButton(p, "left", { pinnable }));
+          root.append(col);
+        }
+        if (view2.pens.length) {
+          root.append(mk("div", "plexus-dock-divider"));
+          const col = mk("div", "plexus-dock-rail-col plexus-dock-pens");
+          col.setAttribute?.("data-section", "pens");
+          for (const pen of view2.pens) col.append(penButton(pen, "left"));
+          if (view2.morePens) {
+            const more = button("plexus-dock-more", "More pens", { click: () => onMorePens?.() }, false, "left");
+            more.append(icon2("ellipsis"));
+            col.append(more);
+          }
+          root.append(col);
+        }
+        return;
+      }
+      head2.replaceChildren?.(grip, layoutBtn, fold4, shut);
       root.append(head2);
       if (view2.minimised) {
         const pinned = view2.sections.find((s) => s.id === "pinned");
@@ -22663,22 +22760,7 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
         box2.setAttribute?.("data-section", "pens");
         box2.append(mk("div", "plexus-dock-heading", "Pens"));
         const grid = mk("div", "plexus-dock-grid");
-        for (const pen of view2.pens) {
-          const b = button("plexus-dock-pen", pen.title, {
-            click: () => onPen?.(pen.id),
-            contextmenu: onPenEdit ? () => onPenEdit(pen.id) : void 0
-          });
-          b.setAttribute?.("aria-pressed", pen.pressed ? "true" : "false");
-          b.setAttribute?.("data-pen", pen.id);
-          const dot = mk("span", "plexus-dock-swatch");
-          const size = pen.swatch.thickness + 6;
-          dot.style.height = `${size}px`;
-          dot.style.width = `${size}px`;
-          dot.style.background = pen.swatch.color;
-          dot.style.opacity = String(pen.swatch.opacity);
-          b.append(dot);
-          grid.append(b);
-        }
+        for (const pen of view2.pens) grid.append(penButton(pen, "top"));
         if (view2.morePens) {
           const more = button("plexus-dock-more", "More pens", { click: () => onMorePens?.() });
           more.append(icon2("ellipsis"));
@@ -49225,13 +49307,13 @@ function layeredLocal(members, ctx) {
   for (let i = 0; i < m; i += 1) R = Math.max(R, rank[i] + 1);
   const layers = Array.from({ length: R }, () => []);
   const itemRank = [];
-  const itemKey2 = [];
+  const itemKey3 = [];
   const up = [];
   const down = [];
   for (let i = 0; i < m; i += 1) {
     layers[rank[i]].push(i);
     itemRank.push(rank[i]);
-    itemKey2.push(i);
+    itemKey3.push(i);
     up.push([]);
     down.push([]);
   }
@@ -49250,7 +49332,7 @@ function layeredLocal(members, ctx) {
         const id63 = total++;
         dummies += 1;
         itemRank.push(r);
-        itemKey2.push((u + v) / 2);
+        itemKey3.push((u + v) / 2);
         up.push([]);
         down.push([]);
         layers[r].push(id63);
@@ -49260,7 +49342,7 @@ function layeredLocal(members, ctx) {
       link(prev, v);
     }
   }
-  for (const layer of layers) layer.sort((a, b) => itemKey2[a] - itemKey2[b] || a - b);
+  for (const layer of layers) layer.sort((a, b) => itemKey3[a] - itemKey3[b] || a - b);
   const posIn = new Int32Array(total);
   const reindex = (layer) => {
     for (let i = 0; i < layer.length; i += 1) posIn[layer[i]] = i;
@@ -54849,6 +54931,7 @@ function formatShapesMarkdown(shapes2) {
 // src/model/library-store.js
 var LIBRARIES_PREFIX = "Plexus/Libraries/";
 var LIBRARY_SOFT_LIMIT = 1e4;
+var SHARD_TARGET = 2e3;
 var LIBRARY_NAME_MAX = 40;
 var SHAPE_NAME_MAX2 = 60;
 var DEVICE = "device";
@@ -54865,11 +54948,29 @@ function cleanShapeName(raw, fallback = "") {
   return clean3 || fallback;
 }
 var libraryTitle = (name) => `${LIBRARIES_PREFIX}${name}`;
-function libraryNameFromTitle(title) {
+var SHARD_SEGMENT_PREFIX = "__shard_";
+function libraryShardTitle(name, shard = 1) {
+  const n = Math.max(1, Math.floor(Number(shard) || 1));
+  return n <= 1 ? `${LIBRARIES_PREFIX}${name}` : `${LIBRARIES_PREFIX}${name}/${SHARD_SEGMENT_PREFIX}${n}`;
+}
+function parseLibraryPageTitle(title) {
   const t = String(title ?? "");
   if (!t.startsWith(LIBRARIES_PREFIX)) return null;
-  const name = t.slice(LIBRARIES_PREFIX.length);
-  return name && !name.includes("/") ? name : null;
+  const rest = t.slice(LIBRARIES_PREFIX.length);
+  if (!rest) return null;
+  const slash = rest.indexOf("/");
+  if (slash === -1) return { name: rest, shard: 1 };
+  const name = rest.slice(0, slash);
+  const tail = rest.slice(slash + 1);
+  if (!name || !tail.startsWith(SHARD_SEGMENT_PREFIX)) return null;
+  const numPart = tail.slice(SHARD_SEGMENT_PREFIX.length);
+  if (!/^[2-9]\d*$|^1\d+$/.test(numPart)) return null;
+  const shard = Number(numPart);
+  return Number.isSafeInteger(shard) && shard >= 2 ? { name, shard } : null;
+}
+function libraryNameFromTitle(title) {
+  const parsed = parseLibraryPageTitle(title);
+  return parsed && parsed.shard === 1 ? parsed.name : null;
 }
 var sameName2 = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 function checkLibraryName(raw, names = [], { except = null } = {}) {
@@ -54880,6 +54981,39 @@ function checkLibraryName(raw, names = [], { except = null } = {}) {
   return { name, error: null };
 }
 var LIBRARIES_QUERY = `[:find ?t ?u :where [?p :node/title ?t] [?p :block/uid ?u] [(clojure.string/starts-with? ?t "${LIBRARIES_PREFIX}")]]`;
+function mapLibraryShards(rows2) {
+  const byKey = /* @__PURE__ */ new Map();
+  for (const row of Array.isArray(rows2) ? rows2 : []) {
+    const title = String(row?.[0] ?? "");
+    const uid = String(row?.[1] ?? "");
+    const parsed = parseLibraryPageTitle(title);
+    if (!parsed) continue;
+    const key = parsed.name.toLowerCase();
+    let entry = byKey.get(key);
+    if (!entry) {
+      entry = { name: parsed.name, title: libraryTitle(parsed.name), uid: "", shards: [] };
+      byKey.set(key, entry);
+    }
+    if (!entry.shards.some((s) => s.shard === parsed.shard)) {
+      entry.shards.push({ shard: parsed.shard, title, uid });
+    }
+    if (parsed.shard === 1) {
+      entry.name = parsed.name;
+      entry.title = title;
+      entry.uid = uid;
+    }
+  }
+  const out = [];
+  for (const entry of byKey.values()) {
+    entry.shards.sort((a, b) => a.shard - b.shard);
+    if (!entry.uid && entry.shards.length) {
+      entry.uid = entry.shards[0].uid;
+      entry.title = entry.shards[0].title;
+    }
+    out.push(entry);
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
+}
 function mapLibraryRows(rows2) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
@@ -54891,6 +55025,70 @@ function mapLibraryRows(rows2) {
     out.push({ name, title, uid: String(row?.[1] ?? "") });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true, sensitivity: "base" }));
+}
+function planShardWrites(name, shards, countsByUid, incomingCount, { shardTarget = SHARD_TARGET } = {}) {
+  const total = Math.max(0, Math.floor(Number(incomingCount) || 0));
+  if (!total) return [];
+  const cap = Math.max(1, Math.floor(Number(shardTarget) || SHARD_TARGET));
+  const sorted = [...Array.isArray(shards) ? shards : []].sort((a, b) => a.shard - b.shard);
+  const plan = [];
+  let remaining = total;
+  let maxShard = sorted.length ? sorted[sorted.length - 1].shard : 0;
+  if (sorted.length) {
+    const tail = sorted[sorted.length - 1];
+    const have = Math.max(0, Math.floor(Number(countsByUid?.get?.(tail.uid) ?? countsByUid?.[tail.uid] ?? 0) || 0));
+    const room = Math.max(0, cap - have);
+    if (room > 0) {
+      const take = Math.min(remaining, room);
+      plan.push({ shard: tail.shard, title: tail.title, uid: tail.uid, count: take, create: false });
+      remaining -= take;
+    }
+  }
+  while (remaining > 0) {
+    maxShard = Math.max(1, maxShard + 1);
+    const take = Math.min(remaining, cap);
+    plan.push({ shard: maxShard, title: libraryShardTitle(name, maxShard), uid: null, count: take, create: true });
+    remaining -= take;
+  }
+  return plan;
+}
+function libraryPageFingerprint(pulled) {
+  if (!pulled || typeof pulled !== "object") return "";
+  const hasKnown = ":block/uid" in pulled || ":edit/time" in pulled || ":block/children" in pulled;
+  if (!hasKnown) {
+    try {
+      return `raw:${JSON.stringify(pulled)}`;
+    } catch {
+      return "";
+    }
+  }
+  const uid = String(pulled[":block/uid"] ?? "");
+  const pageEdit = finite18(Number(pulled[":edit/time"])) ? Number(pulled[":edit/time"]) : 0;
+  const kids2 = Array.isArray(pulled[":block/children"]) ? pulled[":block/children"] : [];
+  let maxEdit = 0;
+  let totalGrand = 0;
+  let hash = 2166136261;
+  const mix3 = (s, et) => {
+    for (let j = 0; j < s.length; j += 1) hash = Math.imul(hash ^ s.charCodeAt(j), 16777619) >>> 0;
+    hash = Math.imul(hash ^ et & 4294967295, 16777619) >>> 0;
+  };
+  for (let i = 0; i < kids2.length; i += 1) {
+    const k = kids2[i];
+    const et = finite18(Number(k?.[":edit/time"])) ? Number(k[":edit/time"]) : 0;
+    if (et > maxEdit) maxEdit = et;
+    mix3(String(k?.[":block/uid"] ?? ""), et);
+    const grand = Array.isArray(k?.[":block/children"]) ? k[":block/children"] : null;
+    if (grand) {
+      totalGrand += grand.length;
+      for (let g = 0; g < grand.length; g += 1) {
+        const gc = grand[g];
+        const get = finite18(Number(gc?.[":edit/time"])) ? Number(gc[":edit/time"]) : 0;
+        if (get > maxEdit) maxEdit = get;
+        mix3(String(gc?.[":block/uid"] ?? ""), get);
+      }
+    }
+  }
+  return `${uid}|${pageEdit}|${kids2.length}|${totalGrand}|${maxEdit}|${hash}`;
 }
 var SHAPES_QUERY = `[:find ?nu ?ns ?no ?cu ?ct ?kind ?meta :in $ ?title :where [?p :node/title ?title] [?p :block/children ?n] [?n :block/uid ?nu] [?n :block/string ?ns] (not [(clojure.string/includes? ?ns "::")]) [?n :block/order ?no] [?n :block/children ?c] [?c :block/uid ?cu] [?c :block/string ?cs] [(get-else $ ?c :edit/time 0) ?ct] (or (and [(clojure.string/starts-with? ?cs "\`\`\`")] [(clojure.string/includes? ?cs "plexus-shape/")] [(ground "shape") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "{{[[excalidraw]]}}")] [(ground "drawing") ?kind] [(ground "") ?meta]) (and [(clojure.string/starts-with? ?cs "Category::")] [(ground "category") ?kind] [(str ?cs) ?meta]) (and [(clojure.string/starts-with? ?cs "Keywords::")] [(ground "keywords") ?kind] [(str ?cs) ?meta]))]`;
 function mapShapeRows(rows2) {
@@ -55073,7 +55271,7 @@ function registerBuiltinLibrary({ id: id63, name, index = null, items = null, ve
   const ver = String(version || "1");
   let cachedItems2 = null;
   let byId = null;
-  let cachedIndex2 = null;
+  let cachedIndex3 = null;
   const getItems = () => {
     if (!cachedItems2) {
       const raw = typeof items === "function" ? items() : items;
@@ -55093,9 +55291,9 @@ function registerBuiltinLibrary({ id: id63, name, index = null, items = null, ve
     return cachedItems2;
   };
   const getIndex = () => {
-    if (!cachedIndex2) {
+    if (!cachedIndex3) {
       const source = index != null ? typeof index === "function" ? index() : index : getItems();
-      cachedIndex2 = Object.freeze(
+      cachedIndex3 = Object.freeze(
         (Array.isArray(source) ? source : []).map((it, i) => Object.freeze({
           id: it?.id != null ? String(it.id) : String(i),
           name: String(it?.name ?? "").trim() || `Shape ${i + 1}`,
@@ -55104,7 +55302,7 @@ function registerBuiltinLibrary({ id: id63, name, index = null, items = null, ve
         }))
       );
     }
-    return cachedIndex2;
+    return cachedIndex3;
   };
   const elementsOf2 = (shapeId) => {
     getItems();
@@ -56068,7 +56266,7 @@ function sharedWriteLimiter(key, opts = {}) {
 var WRITE_CHUNK = 25;
 var MARKDOWN_CHUNK = 20;
 var WATCH_DEBOUNCE_MS = 150;
-var WATCH_PATTERN2 = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
+var WATCH_PATTERN2 = "[:block/uid :edit/time {:block/children [:block/uid :edit/time {:block/children [:block/uid :edit/time]}]}]";
 var DATA_PULL_PATTERN = "[:block/string :edit/time]";
 var TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
 var instances = /* @__PURE__ */ new WeakMap();
@@ -56081,6 +56279,7 @@ function libraryPages(env, seams = {}) {
   const sleep3 = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const now = seams.now ?? (() => Date.now());
   const withLockFn = seams.withLockFn ?? withLock;
+  const shardTarget = Math.max(1, Math.floor(Number(seams.shardTarget) || SHARD_TARGET));
   const limiter = seams.limiter ?? (seams.fresh ? createWriteLimiter({ now, sleep: sleep3, ...seams.limiterOpts ?? {} }) : sharedWriteLimiter(env.api ?? env, { now, sleep: sleep3 }));
   let busy2 = false;
   const written = /* @__PURE__ */ new Set();
@@ -56287,6 +56486,23 @@ function libraryPages(env, seams = {}) {
     elementCache.set(`${dataUid}@${Number(editTime) || 0}`, elements);
     elementCache.set(`${dataUid}@latest`, elements);
   }
+  function listWithShards() {
+    if (typeof api()?.data?.q !== "function") return [];
+    try {
+      return mapLibraryShards(querySync(LIBRARIES_QUERY));
+    } catch (error) {
+      console.warn("[plexus] library list failed", error);
+      return [];
+    }
+  }
+  async function listWithShardsAsync() {
+    try {
+      return mapLibraryShards(await queryAsync(LIBRARIES_QUERY));
+    } catch (error) {
+      console.warn("[plexus] library list failed", error);
+      return [];
+    }
+  }
   function list2() {
     if (typeof api()?.data?.q !== "function") return [];
     try {
@@ -56304,11 +56520,27 @@ function libraryPages(env, seams = {}) {
       return [];
     }
   }
+  function shardsOf(name) {
+    const lower2 = String(name ?? "").toLowerCase();
+    const hit = listWithShards().find((l) => l.name.toLowerCase() === lower2);
+    if (hit?.shards?.length) return hit.shards;
+    const uid = pageUid(name);
+    return uid ? [{ shard: 1, title: libraryTitle(name), uid }] : [];
+  }
+  async function shardsOfAsync(name) {
+    const lower2 = String(name ?? "").toLowerCase();
+    const hit = (await listWithShardsAsync()).find((l) => l.name.toLowerCase() === lower2);
+    if (hit?.shards?.length) return hit.shards;
+    const uid = pageUid(name);
+    return uid ? [{ shard: 1, title: libraryTitle(name), uid }] : [];
+  }
   function shapes2(name) {
     const rec = indexCache2.get(name);
     if (rec && (!rec.dirty || rec.loading)) return rec.list;
     try {
-      const next = mapShapeRows(querySync(SHAPES_QUERY, libraryTitle(name)));
+      const shards = shardsOf(name);
+      const titles = shards.length ? shards.map((s) => s.title) : [libraryTitle(name)];
+      const next = titles.length === 1 ? mapShapeRows(querySync(SHAPES_QUERY, titles[0])) : titles.flatMap((t) => mapShapeRows(querySync(SHAPES_QUERY, t)));
       indexCache2.set(name, { list: next, dirty: false, loading: rec?.loading ?? null });
       return next;
     } catch (error) {
@@ -56324,7 +56556,19 @@ function libraryPages(env, seams = {}) {
     indexCache2.set(name, holder);
     const job2 = (async () => {
       try {
-        const next = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+        const shards = shardsOf(name);
+        const titles = shards.length ? shards.map((s) => s.title) : [libraryTitle(name)];
+        let next;
+        if (titles.length === 1) {
+          next = mapShapeRows(await queryAsync(SHAPES_QUERY, titles[0]));
+        } else {
+          next = [];
+          for (let i = 0; i < titles.length; i += 1) {
+            const part = mapShapeRows(await queryAsync(SHAPES_QUERY, titles[i]));
+            for (let j = 0; j < part.length; j += 1) next.push(part[j]);
+            if (i + 1 < titles.length) await sleep3(0);
+          }
+        }
         holder.list = next;
         holder.dirty = false;
         return next;
@@ -56337,6 +56581,17 @@ function libraryPages(env, seams = {}) {
     })();
     holder.loading = job2;
     return job2;
+  }
+  async function loadAllShapes({ force = false } = {}) {
+    const libs = await listAsync();
+    const out = [];
+    for (let i = 0; i < libs.length; i += 1) {
+      const lib = libs[i];
+      const listShapes = await loadShapes(lib.name, { force });
+      out.push({ name: lib.name, shapes: listShapes });
+      if (i + 1 < libs.length) await sleep3(0);
+    }
+    return out;
   }
   function shapeDataUid(shape) {
     return shape?.dataUid ?? shape?.drawingUid ?? null;
@@ -56404,12 +56659,18 @@ function libraryPages(env, seams = {}) {
       return null;
     }
   };
-  const shapeCount = (name) => {
-    const uid = pageUid(name);
+  const pageShapeCount = (uid) => {
     if (!uid) return 0;
     const kids2 = host().pullBlock(uid)?.children;
     if (!Array.isArray(kids2)) return 0;
     return kids2.filter((c) => !isAttributeBlock(c?.string)).length;
+  };
+  const shapeCount = (name) => {
+    const shards = shardsOf(name);
+    if (!shards.length) return 0;
+    let total = 0;
+    for (const s of shards) total += pageShapeCount(s.uid);
+    return total;
   };
   function usageFor(blockUids) {
     const uids = [...new Set((Array.isArray(blockUids) ? blockUids : []).filter((u) => typeof u === "string" && u))];
@@ -56504,7 +56765,12 @@ function libraryPages(env, seams = {}) {
     };
     function sync() {
       if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
-      const current19 = new Map(list2().map((l) => [l.uid, l.name]));
+      const current19 = /* @__PURE__ */ new Map();
+      for (const lib of listWithShards()) {
+        for (const s of lib.shards) {
+          if (s.uid) current19.set(s.uid, lib.name);
+        }
+      }
       for (const [uid, mark] of [...marks]) if (!current19.has(uid)) {
         drop(mark);
         marks.delete(uid);
@@ -56514,7 +56780,7 @@ function libraryPages(env, seams = {}) {
         if (marks.has(uid) || !uid) continue;
         const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
         const handler = (before, after) => {
-          if (JSON.stringify(before) !== JSON.stringify(after)) fire2(name);
+          if (libraryPageFingerprint(before) !== libraryPageFingerprint(after)) fire2(name);
         };
         try {
           api().data.addPullWatch(WATCH_PATTERN2, ident, handler);
@@ -56547,33 +56813,47 @@ function libraryPages(env, seams = {}) {
     const check = checkLibraryName(rawName, list2().map((l) => l.name), { except: oldName });
     if (check.error) return { error: check.error };
     return withWriteLock(async () => {
-      const uid = pageUid(oldName);
-      if (!uid) return { error: "That library is gone" };
+      const shards = shardsOf(oldName);
+      const primaryUid = shards[0]?.uid ?? pageUid(oldName);
+      if (!primaryUid) return { error: "That library is gone" };
       if (oldName === check.name) return { name: check.name };
-      const nextTitle = libraryTitle(check.name);
-      await limiter.run(
-        () => api().data.page.update({ page: { uid, title: nextTitle } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }
+      const onWait = makeWaitNotifier();
+      for (const s of shards) {
+        const nextTitle = libraryShardTitle(check.name, s.shard);
+        const existingUid = host().pageUidByTitle(nextTitle);
+        if (existingUid && existingUid !== s.uid) {
+          return { error: "A library with that name exists" };
         }
-      );
+      }
+      for (const s of [...shards].reverse()) {
+        const nextTitle = libraryShardTitle(check.name, s.shard);
+        await limiter.run(
+          () => api().data.page.update({ page: { uid: s.uid, title: nextTitle } }),
+          {
+            onWait,
+            alreadyLanded: () => host().pageUidByTitle(nextTitle) === s.uid ? { landed: true, value: true } : { landed: false }
+          }
+        );
+      }
       indexCache2.delete(oldName);
       invalidate2(check.name);
-      return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
+      return pageUid(check.name) === primaryUid ? { name: check.name } : { error: "Could not rename the library" };
     });
   }
   async function remove(name) {
     return withWriteLock(async () => {
-      const uid = pageUid(name);
-      if (!uid) return { name };
-      await limiter.run(
-        () => api().data.page.delete({ page: { uid } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => !pageUid(name) ? { landed: true, value: true } : { landed: false }
-        }
-      );
+      const shards = shardsOf(name);
+      if (!shards.length) return { name };
+      const onWait = makeWaitNotifier();
+      for (const s of [...shards].reverse()) {
+        await limiter.run(
+          () => api().data.page.delete({ page: { uid: s.uid } }),
+          {
+            onWait,
+            alreadyLanded: () => !host().pageUidByTitle(s.title) ? { landed: true, value: true } : { landed: false }
+          }
+        );
+      }
       indexCache2.delete(name);
       return pageUid(name) ? { error: "Could not delete the library" } : { name };
     });
@@ -56813,6 +57093,34 @@ function libraryPages(env, seams = {}) {
     }
     await createBlockDirect({ parentUid: pUid, order: 0, string: line }, { onWait });
   }
+  async function writeShapesSharded(name, shapesToWrite, fallbackFor, { onProgress = null } = {}) {
+    const shards = shardsOf(name);
+    const countsByUid = new Map(shards.map((s) => [s.uid, pageShapeCount(s.uid)]));
+    const plan = planShardWrites(name, shards, countsByUid, shapesToWrite.length, { shardTarget });
+    const onWait = makeWaitNotifier(onProgress);
+    const ok2 = [];
+    const uids = [];
+    let offset = 0;
+    for (const step of plan) {
+      const slice = shapesToWrite.slice(offset, offset + step.count);
+      const targetUid2 = step.create ? await ensurePageDirect(step.title, { onWait }) : step.uid;
+      if (!targetUid2) {
+        for (let k = 0; k < slice.length; k += 1) {
+          ok2.push(false);
+          uids.push(null);
+        }
+      } else {
+        const base3 = offset;
+        const batch = await writeShapesBatch(targetUid2, slice, (i) => fallbackFor(base3 + i), { onProgress });
+        for (let k = 0; k < batch.ok.length; k += 1) {
+          ok2.push(batch.ok[k]);
+          uids.push(batch.uids[k]);
+        }
+      }
+      offset += step.count;
+    }
+    return { ok: ok2, uids };
+  }
   async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount2(s?.elements) > 0);
     if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], uids: [], warning: null };
@@ -56825,7 +57133,7 @@ function libraryPages(env, seams = {}) {
       if (warning) console.warn(`[plexus] ${warning}`);
       const names = shapeNames(found, have);
       const named = found.map((s, i) => ({ ...s, name: names[i] }));
-      const batch = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
+      const batch = await writeShapesSharded(name, named, (i) => names[i], { onProgress });
       invalidate2(name);
       const added = batch.ok.filter(Boolean).length;
       const failed = found.length - added;
@@ -56854,7 +57162,10 @@ function libraryPages(env, seams = {}) {
           console.warn("[plexus] library source write failed", error);
         }
       }
-      const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
+      const shards = shardsOf(targetName);
+      const titles = shards.length ? shards.map((s) => s.title) : [title];
+      const existing = [];
+      for (const t of titles) existing.push(...mapShapeRows(await queryAsync(SHAPES_QUERY, t)));
       const existingNames = existing.map((s) => s.name);
       const toAdd = missingShapesToInstall(existingNames, valid);
       const skipped2 = valid.length - toAdd.length;
@@ -56865,7 +57176,7 @@ function libraryPages(env, seams = {}) {
       const totalAfter = existing.length + toAdd.length;
       const warning = totalAfter > LIBRARY_SOFT_LIMIT ? `Library "${targetName}" now has over ${LIBRARY_SOFT_LIMIT.toLocaleString("en-US")} shapes (${totalAfter})` : null;
       if (warning) console.warn(`[plexus] ${warning}`);
-      const batch = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const batch = await writeShapesSharded(targetName, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
       const added = batch.ok.filter(Boolean).length;
       const failed = toAdd.length - added;
       invalidate2(targetName);
@@ -56935,7 +57246,7 @@ function libraryPages(env, seams = {}) {
       const title = libraryTitle(library);
       const pUid = await ensurePageDirect(title, { onWait });
       if (!pUid) return { ok: false, error: "Could not create the library page" };
-      const batch = await writeShapesBatch(pUid, [{ name, category, keywords, elements }], () => name);
+      const batch = await writeShapesSharded(library, [{ name, category, keywords, elements }], () => name);
       invalidate2(library);
       if (!batch.ok[0] || !batch.uids[0]) {
         return { ok: false, error: "Could not write the shape to the library" };
@@ -56963,9 +57274,10 @@ function libraryPages(env, seams = {}) {
   }
   async function upgradeLibrary(name, { onProgress = null } = {}) {
     return withWriteLock(async () => {
-      const pUid = pageUid(name);
-      if (!pUid) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
-      const all = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+      const shards = shardsOf(name);
+      if (!shards.length) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
+      const all = [];
+      for (const s of shards) all.push(...mapShapeRows(await queryAsync(SHAPES_QUERY, s.title)));
       const legacy = all.filter((s) => s.format === "drawing" && s.dataUid);
       const skipped2 = all.length - legacy.length;
       if (!legacy.length) {
@@ -57129,8 +57441,11 @@ function libraryPages(env, seams = {}) {
   const made = {
     list: list2,
     listAsync,
+    listWithShards,
+    shardsOf,
     shapes: shapes2,
     loadShapes,
+    loadAllShapes,
     invalidate: invalidate2,
     elementsOf: elementsOf2,
     loadElements,
@@ -68562,10 +68877,85 @@ function scorePrepared(rec, words, phrase) {
   return worstRank;
 }
 var indexCache = /* @__PURE__ */ new WeakMap();
+var LARGE_INDEX_THRESHOLD = 5e3;
+function addPosting(map, key, idx) {
+  let bucket = map.get(key);
+  if (!bucket) {
+    bucket = [idx];
+    map.set(key, bucket);
+  } else if (bucket[bucket.length - 1] !== idx) {
+    bucket.push(idx);
+  }
+}
+function indexSubstrings(byG1, byG2, byG3, words, idx) {
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const n = w.length;
+    if (!n) continue;
+    for (let j = 0; j < n; j += 1) {
+      addPosting(byG1, w.charCodeAt(j), idx);
+      if (j + 2 <= n) addPosting(byG2, w.slice(j, j + 2), idx);
+      if (j + 3 <= n) addPosting(byG3, w.slice(j, j + 3), idx);
+    }
+  }
+}
+function indexPrefixes(byG1, byG2, byG3, words, idx) {
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const n = w.length;
+    if (!n) continue;
+    addPosting(byG1, w.charCodeAt(0), idx);
+    if (n >= 2) addPosting(byG2, w.slice(0, 2), idx);
+    if (n >= 3) addPosting(byG3, w.slice(0, 3), idx);
+  }
+}
+function intersectSorted(a, b) {
+  const out = [];
+  let i = 0;
+  let j = 0;
+  const al = a.length;
+  const bl = b.length;
+  while (i < al && j < bl) {
+    const av = a[i];
+    const bv = b[j];
+    if (av === bv) {
+      out.push(av);
+      i += 1;
+      j += 1;
+    } else if (av < bv) i += 1;
+    else j += 1;
+  }
+  return out;
+}
 function createShapeSearchIndex(items) {
   const list2 = Array.isArray(items) ? items : [];
-  const prepared = new Array(list2.length);
-  for (let i = 0; i < list2.length; i += 1) prepared[i] = prepareShape(list2[i]);
+  const len = list2.length;
+  const prepared = new Array(len);
+  const byCategory = /* @__PURE__ */ new Map();
+  const categoryCounts = /* @__PURE__ */ new Map();
+  const usePostings = len > LARGE_INDEX_THRESHOLD;
+  const byG1 = usePostings ? /* @__PURE__ */ new Map() : null;
+  const byG2 = usePostings ? /* @__PURE__ */ new Map() : null;
+  const byG3 = usePostings ? /* @__PURE__ */ new Map() : null;
+  for (let i = 0; i < len; i += 1) {
+    const rec = prepareShape(list2[i]);
+    prepared[i] = rec;
+    if (rec.catId) {
+      let cList = byCategory.get(rec.catId);
+      if (!cList) {
+        cList = [];
+        byCategory.set(rec.catId, cList);
+      }
+      cList.push(i);
+      categoryCounts.set(rec.catId, (categoryCounts.get(rec.catId) ?? 0) + 1);
+    }
+    if (usePostings) {
+      indexSubstrings(byG1, byG2, byG3, rec.nameWords, i);
+      indexSubstrings(byG1, byG2, byG3, rec.kwWords, i);
+      indexPrefixes(byG1, byG2, byG3, rec.catWords, i);
+      indexPrefixes(byG1, byG2, byG3, rec.libWords, i);
+    }
+  }
   function search2(query = "", { category = null } = {}) {
     const parsed = parseShapeQuery(query);
     if (parsed.invalidCategory) return [];
@@ -68577,10 +68967,10 @@ function createShapeSearchIndex(items) {
     const phrase = parsed.phrase;
     if (!wantCat && words.length === 0) return list2;
     if (words.length === 0) {
-      const filtered = [];
-      for (let i = 0; i < prepared.length; i += 1) {
-        if (prepared[i].catId === wantCat) filtered.push(prepared[i].item);
-      }
+      const catIndices = byCategory.get(wantCat);
+      if (!catIndices) return [];
+      const filtered = new Array(catIndices.length);
+      for (let i = 0; i < catIndices.length; i += 1) filtered[i] = prepared[catIndices[i]].item;
       return filtered;
     }
     const b1 = [];
@@ -68591,40 +68981,100 @@ function createShapeSearchIndex(items) {
     const b5 = [];
     const b6 = [];
     const b7 = [];
-    for (let i = 0; i < prepared.length; i += 1) {
-      const rec = prepared[i];
-      if (wantCat && rec.catId !== wantCat) continue;
+    const pushRank = (rank, item) => {
+      if (rank === 1) b1.push(item);
+      else if (rank === 2) b2.push(item);
+      else if (rank === 2.5) b25.push(item);
+      else if (rank === 3) b3.push(item);
+      else if (rank === 4) b4.push(item);
+      else if (rank === 5) b5.push(item);
+      else if (rank === 6) b6.push(item);
+      else if (rank === 7) b7.push(item);
+    };
+    if (usePostings) {
+      const lists = [];
+      if (wantCat) {
+        const catBucket = byCategory.get(wantCat);
+        if (!catBucket || !catBucket.length) return [];
+        lists.push(catBucket);
+      }
+      for (let w = 0; w < words.length; w += 1) {
+        const word = words[w];
+        const wl = word.length;
+        if (wl >= 3) {
+          const head2 = byG3.get(word.slice(0, 3));
+          if (!head2 || !head2.length) return [];
+          lists.push(head2);
+          if (wl > 3) {
+            const tail = byG3.get(word.slice(wl - 3));
+            if (!tail || !tail.length) return [];
+            if (tail !== head2) lists.push(tail);
+          }
+          if (wl >= 6) {
+            const mid = byG3.get(word.slice((wl >> 1) - 1, (wl >> 1) + 2));
+            if (!mid || !mid.length) return [];
+            lists.push(mid);
+          }
+        } else if (wl === 2) {
+          const b = byG2.get(word);
+          if (!b || !b.length) return [];
+          lists.push(b);
+        } else {
+          const b = byG1.get(word.charCodeAt(0));
+          if (!b || !b.length) return [];
+          lists.push(b);
+        }
+      }
+      lists.sort((a, b) => a.length - b.length);
+      let candidates = lists[0];
+      for (let i = 1; i < lists.length && candidates.length > 64; i += 1) {
+        candidates = intersectSorted(candidates, lists[i]);
+        if (!candidates.length) return [];
+      }
+      for (let i = 0; i < candidates.length; i += 1) {
+        const rec = prepared[candidates[i]];
+        if (wantCat && rec.catId !== wantCat) continue;
+        const rank = scorePrepared(rec, words, phrase);
+        if (rank !== 0) pushRank(rank, rec.item);
+      }
+      return b1.concat(b2, b25, b3, b4, b5, b6, b7);
+    }
+    const scan2 = wantCat ? byCategory.get(wantCat) ?? null : null;
+    if (wantCat && !scan2) return [];
+    const total = scan2 ? scan2.length : len;
+    for (let k = 0; k < total; k += 1) {
+      const rec = prepared[scan2 ? scan2[k] : k];
       const rank = scorePrepared(rec, words, phrase);
-      if (rank === 0) continue;
-      if (rank === 1) b1.push(rec.item);
-      else if (rank === 2) b2.push(rec.item);
-      else if (rank === 2.5) b25.push(rec.item);
-      else if (rank === 3) b3.push(rec.item);
-      else if (rank === 4) b4.push(rec.item);
-      else if (rank === 5) b5.push(rec.item);
-      else if (rank === 6) b6.push(rec.item);
-      else b7.push(rec.item);
+      if (rank !== 0) pushRank(rank, rec.item);
     }
     return b1.concat(b2, b25, b3, b4, b5, b6, b7);
   }
   return {
-    size: list2.length,
+    size: len,
     prepared,
+    categoryCounts,
     search: search2
   };
 }
-function searchShapes(items, query = "", opts = {}) {
-  if (!Array.isArray(items) || !items.length) return [];
+function cachedIndex(items) {
   let idx = indexCache.get(items);
   if (!idx) {
     idx = createShapeSearchIndex(items);
     indexCache.set(items, idx);
   }
-  return idx.search(query, opts);
+  return idx;
+}
+function searchShapes(items, query = "", opts = {}) {
+  if (!Array.isArray(items) || !items.length) return [];
+  return cachedIndex(items).search(query, opts);
 }
 function countShapeCategories(items) {
+  if (!Array.isArray(items) || !items.length) return /* @__PURE__ */ new Map();
+  const existing = indexCache.get(items);
+  if (existing?.categoryCounts) return new Map(existing.categoryCounts);
   const counts = /* @__PURE__ */ new Map();
-  for (const item of Array.isArray(items) ? items : []) {
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
     const cat = item?.category ? categoryById(item.category) ?? categoryOf(item.category) : null;
     if (!cat) continue;
     counts.set(cat.id, (counts.get(cat.id) ?? 0) + 1);
@@ -71174,6 +71624,420 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   }, { newId });
 }
 
+// src/host/collections-sync.js
+var COLLECTIONS_PAGE = "Plexus/Collections";
+var COLLECTIONS_HEADER = "plexus-collections/1 ";
+var COLLECTIONS_PULL = "[:block/uid :edit/time {:block/children [:block/uid :block/string :edit/time]}]";
+var WRITE_DEBOUNCE_MS = 250;
+var TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
+var TOMBSTONE_CAP = 5e3;
+var itemKey2 = (colLower, key) => `${colLower}\0${key}`;
+function cleanTsMap(raw, { cutoff = 0, cap = TOMBSTONE_CAP } = {}) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const entries2 = [];
+  for (const [k, v] of Object.entries(raw)) {
+    const n = Number(v);
+    if (typeof k === "string" && k && Number.isFinite(n) && n > 0 && n >= cutoff) {
+      entries2.push([k, Math.floor(n)]);
+    }
+  }
+  if (entries2.length > cap) {
+    entries2.sort((a, b) => b[1] - a[1]);
+    entries2.length = cap;
+  }
+  for (const [k, n] of entries2) out[k] = n;
+  return out;
+}
+function emptySyncMeta() {
+  return { fav: {}, delFav: {}, col: {}, delCol: {}, item: {}, delItem: {} };
+}
+function sanitiseSyncMeta(raw, nowMs = 0) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptySyncMeta();
+  const cutoff = nowMs > TOMBSTONE_TTL_MS ? nowMs - TOMBSTONE_TTL_MS : 0;
+  return {
+    fav: cleanTsMap(raw.fav, { cutoff: 0, cap: TOMBSTONE_CAP * 2 }),
+    delFav: cleanTsMap(raw.delFav, { cutoff, cap: TOMBSTONE_CAP }),
+    col: cleanTsMap(raw.col, { cutoff: 0, cap: TOMBSTONE_CAP }),
+    delCol: cleanTsMap(raw.delCol, { cutoff, cap: TOMBSTONE_CAP }),
+    item: cleanTsMap(raw.item, { cutoff: 0, cap: TOMBSTONE_CAP * 2 }),
+    delItem: cleanTsMap(raw.delItem, { cutoff, cap: TOMBSTONE_CAP })
+  };
+}
+function hasAnyMeta(meta) {
+  if (!meta) return false;
+  return Object.keys(meta.fav).length > 0 || Object.keys(meta.delFav).length > 0 || Object.keys(meta.col).length > 0 || Object.keys(meta.delCol).length > 0 || Object.keys(meta.item).length > 0 || Object.keys(meta.delItem).length > 0;
+}
+function recordDiffMeta(meta, prevStore, nextStore, ts) {
+  const prev = sanitiseStore(prevStore);
+  const next = sanitiseStore(nextStore);
+  const t = Math.max(1, Math.floor(Number(ts) || Date.now()));
+  const prevFav = new Set(prev.favourites);
+  const nextFav = new Set(next.favourites);
+  for (const k of nextFav) {
+    if (!prevFav.has(k)) {
+      meta.fav[k] = t;
+      delete meta.delFav[k];
+    }
+  }
+  for (const k of prevFav) {
+    if (!nextFav.has(k)) {
+      delete meta.fav[k];
+      meta.delFav[k] = t;
+    }
+  }
+  const prevCols = new Map(prev.collections.map((c) => [c.name.toLowerCase(), c]));
+  const nextCols = new Map(next.collections.map((c) => [c.name.toLowerCase(), c]));
+  for (const [lower2, c] of nextCols) {
+    const old = prevCols.get(lower2);
+    if (!old) {
+      meta.col[lower2] = t;
+      delete meta.delCol[lower2];
+      for (const k of c.keys) {
+        const ck = itemKey2(lower2, k);
+        meta.item[ck] = t;
+        delete meta.delItem[ck];
+      }
+    } else {
+      const oldKeys = new Set(old.keys);
+      const newKeys = new Set(c.keys);
+      for (const k of newKeys) {
+        if (!oldKeys.has(k)) {
+          const ck = itemKey2(lower2, k);
+          meta.item[ck] = t;
+          delete meta.delItem[ck];
+        }
+      }
+      for (const k of oldKeys) {
+        if (!newKeys.has(k)) {
+          const ck = itemKey2(lower2, k);
+          delete meta.item[ck];
+          meta.delItem[ck] = t;
+        }
+      }
+    }
+  }
+  for (const [lower2, old] of prevCols) {
+    if (!nextCols.has(lower2)) {
+      delete meta.col[lower2];
+      meta.delCol[lower2] = t;
+      for (const k of old.keys) delete meta.item[itemKey2(lower2, k)];
+    }
+  }
+}
+function serialiseEnvelope(store, meta) {
+  const clean3 = sanitiseStore(store);
+  const cleanMeta = sanitiseSyncMeta(meta);
+  if (!hasAnyMeta(cleanMeta)) return serialiseStore(clean3);
+  return JSON.stringify({ ...clean3, meta: cleanMeta });
+}
+function encodeCollectionsBlock(store, meta = null) {
+  return `\`\`\`plexus-collections
+${COLLECTIONS_HEADER}${serialiseEnvelope(store, meta)}
+\`\`\``;
+}
+function decodeCollectionsEnvelope(text2) {
+  const s = String(text2 ?? "");
+  const idx = s.indexOf(COLLECTIONS_HEADER);
+  if (idx === -1) return null;
+  const start = idx + COLLECTIONS_HEADER.length;
+  const end = s.indexOf("\n```", start);
+  const raw = (end === -1 ? s.slice(start) : s.slice(start, end)).trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const store = sanitiseStore(parsed);
+    const meta = sanitiseSyncMeta(parsed.meta);
+    return { store, meta };
+  } catch {
+    return null;
+  }
+}
+function mergeResourceStoresWithMeta(local, remote, { localMeta = null, remoteMeta = null, nowMs = 0 } = {}) {
+  const a = sanitiseStore(local);
+  const b = sanitiseStore(remote);
+  const ma = sanitiseSyncMeta(localMeta, nowMs);
+  const mb = sanitiseSyncMeta(remoteMeta, nowMs);
+  const mergedMeta = emptySyncMeta();
+  const maxEntry = (ta, tb) => Math.max(Number(ta) || 0, Number(tb) || 0);
+  const favDelKeys = /* @__PURE__ */ new Set([...Object.keys(ma.delFav), ...Object.keys(mb.delFav)]);
+  for (const k of favDelKeys) {
+    const dt = maxEntry(ma.delFav[k], mb.delFav[k]);
+    if (dt > 0) mergedMeta.delFav[k] = dt;
+  }
+  const aFav = new Set(a.favourites);
+  const bFav = new Set(b.favourites);
+  const favourites = [];
+  const favOrder = [...a.favourites, ...b.favourites.filter((k) => !aFav.has(k))];
+  for (const k of favOrder) {
+    const addA = aFav.has(k) ? ma.fav[k] || 1 : 0;
+    const addB = bFav.has(k) ? mb.fav[k] || 1 : 0;
+    const addTs = Math.max(addA, addB);
+    const delTs = mergedMeta.delFav[k] || 0;
+    if (addTs >= delTs && addTs > 0) {
+      favourites.push(k);
+      if (ma.fav[k] || mb.fav[k]) mergedMeta.fav[k] = addTs;
+      if (delTs > 0 && addTs > delTs) delete mergedMeta.delFav[k];
+    }
+  }
+  const colDelKeys = /* @__PURE__ */ new Set([...Object.keys(ma.delCol), ...Object.keys(mb.delCol)]);
+  for (const lower2 of colDelKeys) {
+    const dt = maxEntry(ma.delCol[lower2], mb.delCol[lower2]);
+    if (dt > 0) mergedMeta.delCol[lower2] = dt;
+  }
+  const itemDelKeys = /* @__PURE__ */ new Set([...Object.keys(ma.delItem), ...Object.keys(mb.delItem)]);
+  for (const ck of itemDelKeys) {
+    const dt = maxEntry(ma.delItem[ck], mb.delItem[ck]);
+    if (dt > 0) mergedMeta.delItem[ck] = dt;
+  }
+  const aCols = new Map(a.collections.map((c) => [c.name.toLowerCase(), c]));
+  const bCols = new Map(b.collections.map((c) => [c.name.toLowerCase(), c]));
+  const colOrder = [...aCols.keys(), ...[...bCols.keys()].filter((lower2) => !aCols.has(lower2))];
+  const collections = [];
+  for (const lower2 of colOrder) {
+    const ca = aCols.get(lower2);
+    const cb = bCols.get(lower2);
+    const addA = ca ? ma.col[lower2] || 1 : 0;
+    const addB = cb ? mb.col[lower2] || 1 : 0;
+    const addTs = Math.max(addA, addB);
+    const delTs = mergedMeta.delCol[lower2] || 0;
+    if (delTs > addTs || addTs <= 0) continue;
+    if (ma.col[lower2] || mb.col[lower2]) mergedMeta.col[lower2] = addTs;
+    if (delTs > 0 && addTs > delTs) delete mergedMeta.delCol[lower2];
+    const keysA = new Set(ca?.keys ?? []);
+    const keysB = new Set(cb?.keys ?? []);
+    const keyOrder = [...ca?.keys ?? [], ...(cb?.keys ?? []).filter((k) => !keysA.has(k))];
+    const keys = [];
+    for (const k of keyOrder) {
+      const ck = itemKey2(lower2, k);
+      const ia = keysA.has(k) ? ma.item[ck] || addA || 1 : 0;
+      const ib = keysB.has(k) ? mb.item[ck] || addB || 1 : 0;
+      const iAdd = Math.max(ia, ib);
+      const iDel = mergedMeta.delItem[ck] || 0;
+      if (iAdd >= iDel && iAdd > 0) {
+        keys.push(k);
+        if (ma.item[ck] || mb.item[ck]) mergedMeta.item[ck] = iAdd;
+        if (iDel > 0 && iAdd > iDel) delete mergedMeta.delItem[ck];
+      }
+    }
+    collections.push({ name: ca?.name ?? cb.name, keys });
+  }
+  return {
+    store: sanitiseStore({ v: 1, favourites, collections }),
+    meta: sanitiseSyncMeta(mergedMeta, nowMs)
+  };
+}
+function createCollectionsSync(env, store, seams = {}) {
+  const api = () => env?.api;
+  const host = () => env?.host;
+  const graph = () => {
+    try {
+      return host()?.graphName?.() || "graph";
+    } catch {
+      return "graph";
+    }
+  };
+  const sleep3 = seams.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const now = seams.now ?? (() => Date.now());
+  const withLockFn = seams.withLockFn ?? withLock;
+  const limiter = seams.limiter ?? sharedWriteLimiter(api() ?? env, { now, sleep: sleep3 });
+  let stopped = false;
+  let unsubStore = null;
+  let wantWatch = false;
+  let watchIdent = null;
+  let watchHandler = null;
+  let writeTimer = null;
+  let lastSyncedText = "";
+  let pendingWriteText = "";
+  let applyingRemote = false;
+  let lastLocalSnapshot = sanitiseStore(store.read());
+  let meta = emptySyncMeta();
+  const pageUid = () => {
+    try {
+      return host()?.pageUidByTitle?.(COLLECTIONS_PAGE) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const readRemote = () => {
+    const pUid = pageUid();
+    if (!pUid) return null;
+    try {
+      const raw = api()?.data?.pull?.(COLLECTIONS_PULL, [":block/uid", pUid]);
+      const kids2 = Array.isArray(raw?.[":block/children"]) ? raw[":block/children"] : [];
+      for (const kid of kids2) {
+        const envl = decodeCollectionsEnvelope(kid?.[":block/string"]);
+        if (envl) return { uid: kid[":block/uid"], store: envl.store, meta: envl.meta, text: serialiseEnvelope(envl.store, envl.meta) };
+      }
+    } catch {
+    }
+    try {
+      const pulled = host()?.pullBlock?.(pUid);
+      for (const kid of pulled?.children ?? []) {
+        const envl = decodeCollectionsEnvelope(kid?.string);
+        if (envl) return { uid: kid.uid, store: envl.store, meta: envl.meta, text: serialiseEnvelope(envl.store, envl.meta) };
+      }
+    } catch {
+    }
+    return null;
+  };
+  const applyRemote = (remote, { merge = true } = {}) => {
+    if (!remote || stopped) return false;
+    const local = store.read();
+    let targetStore;
+    let targetMeta;
+    if (merge) {
+      const merged = mergeResourceStoresWithMeta(local, remote.store, {
+        localMeta: meta,
+        remoteMeta: remote.meta,
+        nowMs: now()
+      });
+      targetStore = merged.store;
+      targetMeta = merged.meta;
+    } else {
+      targetStore = remote.store;
+      targetMeta = sanitiseSyncMeta(remote.meta, now());
+    }
+    meta = targetMeta;
+    lastSyncedText = remote.text;
+    const targetText = serialiseStore(targetStore);
+    lastLocalSnapshot = targetStore;
+    if (targetText === serialiseStore(local)) return false;
+    applyingRemote = true;
+    try {
+      store.write(targetStore);
+    } finally {
+      applyingRemote = false;
+    }
+    return true;
+  };
+  const pullNow = () => {
+    if (stopped) return false;
+    const remote = readRemote();
+    if (!remote) return false;
+    return applyRemote(remote, { merge: true });
+  };
+  const attachWatchIfReady = () => {
+    if (stopped || !wantWatch || watchHandler || typeof api()?.data?.addPullWatch !== "function") return;
+    const pUid = pageUid();
+    if (!pUid) return;
+    watchIdent = `[:block/uid "${String(pUid).replace(/["\\]/g, "")}"]`;
+    watchHandler = (_before, after) => {
+      if (stopped) return;
+      const kids2 = Array.isArray(after?.[":block/children"]) ? after[":block/children"] : [];
+      for (const kid of kids2) {
+        const envl = decodeCollectionsEnvelope(kid?.[":block/string"]);
+        if (envl) {
+          const text2 = serialiseEnvelope(envl.store, envl.meta);
+          if (text2 === lastSyncedText || text2 === pendingWriteText) return;
+          const hasLocalPending = writeTimer != null || !!pendingWriteText;
+          applyRemote({ uid: kid[":block/uid"], store: envl.store, meta: envl.meta, text: text2 }, { merge: hasLocalPending });
+          if (hasLocalPending) {
+            const mergedText = serialiseEnvelope(store.read(), meta);
+            if (mergedText !== text2) scheduleWrite();
+          }
+          return;
+        }
+      }
+    };
+    try {
+      api().data.addPullWatch(COLLECTIONS_PULL, watchIdent, watchHandler);
+    } catch {
+      watchHandler = null;
+      watchIdent = null;
+    }
+  };
+  const writeRemote = async (snapshot = store.read()) => {
+    if (stopped) return false;
+    const data = api()?.data;
+    if (!data?.block?.create && !data?.block?.update) return false;
+    const clean3 = sanitiseStore(snapshot);
+    const cleanMeta = sanitiseSyncMeta(meta, now());
+    const text2 = serialiseEnvelope(clean3, cleanMeta);
+    if (text2 === lastSyncedText) return true;
+    const blockString = encodeCollectionsBlock(clean3, cleanMeta);
+    pendingWriteText = text2;
+    try {
+      const lock = await withLockFn(lockName(graph(), "plexus-collections"), async () => {
+        let pUid = pageUid();
+        if (!pUid) {
+          if (typeof data?.page?.create === "function") {
+            const uid = api()?.util?.generateUID?.() || `plx${Math.random().toString(36).slice(2, 11)}`;
+            await limiter.run(() => data.page.create({ page: { title: COLLECTIONS_PAGE, uid } }));
+            pUid = pageUid() || uid;
+          } else if (typeof host()?.ensurePage === "function") {
+            pUid = await limiter.run(() => host().ensurePage(COLLECTIONS_PAGE));
+          }
+        }
+        if (!pUid) return false;
+        const existing = readRemote();
+        if (existing?.uid && typeof data?.block?.update === "function") {
+          await limiter.run(() => data.block.update({ block: { uid: existing.uid, string: blockString, open: false } }));
+        } else if (typeof data?.block?.create === "function") {
+          const uid = api()?.util?.generateUID?.() || `plx${Math.random().toString(36).slice(2, 11)}`;
+          await limiter.run(() => data.block.create({ location: { "parent-uid": pUid, order: 0 }, block: { uid, string: blockString, open: false } }));
+        } else {
+          return false;
+        }
+        lastSyncedText = text2;
+        attachWatchIfReady();
+        return true;
+      });
+      return !!lock.value;
+    } catch (error) {
+      console.warn("[plexus] collections sync write failed", error);
+      return false;
+    } finally {
+      if (pendingWriteText === text2) pendingWriteText = "";
+    }
+  };
+  const scheduleWrite = () => {
+    if (stopped || applyingRemote) return;
+    if (writeTimer != null) clearTimeout(writeTimer);
+    writeTimer = setTimeout(() => {
+      writeTimer = null;
+      writeRemote(store.read()).catch(() => {
+      });
+    }, seams.debounceMs ?? WRITE_DEBOUNCE_MS);
+  };
+  const startWatch = () => {
+    wantWatch = true;
+    attachWatchIfReady();
+  };
+  const stopWatch = () => {
+    wantWatch = false;
+    if (watchHandler && watchIdent) {
+      try {
+        api()?.data?.removePullWatch?.(COLLECTIONS_PULL, watchIdent, watchHandler);
+      } catch {
+      }
+    }
+    watchHandler = null;
+    watchIdent = null;
+  };
+  unsubStore = store.subscribe((next) => {
+    if (applyingRemote) return;
+    recordDiffMeta(meta, lastLocalSnapshot, next, now());
+    lastLocalSnapshot = sanitiseStore(next);
+    scheduleWrite();
+  });
+  const dispose = () => {
+    stopped = true;
+    if (writeTimer != null) {
+      clearTimeout(writeTimer);
+      writeTimer = null;
+    }
+    try {
+      unsubStore?.();
+    } catch {
+    }
+    unsubStore = null;
+    stopWatch();
+  };
+  return { pullNow, startWatch, stopWatch, writeRemote, dispose };
+}
+
 // src/host/library-trigger.js
 var hasClass = (node, cls) => {
   if (!node) return false;
@@ -71294,6 +72158,8 @@ function installLibraryTrigger({ container, app, enabled: enabled2 = () => true,
 var THUMB_DB_NAME = "plexus-thumbs";
 var THUMB_STORE_NAME = "svg";
 var THUMB_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1e3;
+var THUMB_MAX_ENTRIES = 15e3;
+var EVICT_BATCH_CAP = 500;
 var pageThumbKey = (dataUid, editTime = 0) => `${String(dataUid ?? "")}@${Number(editTime) || 0}`;
 var builtinThumbKey = (libraryId, shapeId, buildVersion = "1") => `builtin:${String(libraryId ?? "")}:${String(shapeId ?? "")}:${String(buildVersion || "1")}`;
 var reqPromise2 = (request2) => new Promise((resolve, reject) => {
@@ -71307,8 +72173,9 @@ var txPromise2 = (tx) => new Promise((resolve, reject) => {
 });
 function createShapeThumbCache({
   idb = globalThis.indexedDB,
-  memoryCap = 400,
+  memoryCap = 1200,
   maxAgeMs = THUMB_MAX_AGE_MS,
+  maxEntries = THUMB_MAX_ENTRIES,
   now = () => Date.now()
 } = {}) {
   const memory11 = createLru(memoryCap);
@@ -71319,21 +72186,50 @@ function createShapeThumbCache({
     const cutoff = now() - maxAgeMs;
     const tx = db.transaction(THUMB_STORE_NAME, "readwrite");
     const store = tx.objectStore(THUMB_STORE_NAME);
-    const source = typeof store.index === "function" ? store.index("ts") : store;
+    const hasIndex = typeof store.index === "function";
+    const source = hasIndex ? store.index("ts") : store;
+    const range = hasIndex && typeof globalThis.IDBKeyRange?.upperBound === "function" ? globalThis.IDBKeyRange.upperBound(cutoff, true) : void 0;
     await new Promise((resolve, reject) => {
-      const cursorReq = source.openCursor();
+      let deleted = 0;
+      let visited = 0;
+      const cursorReq = range ? source.openCursor(range) : source.openCursor();
       cursorReq.onerror = () => reject(cursorReq.error);
       cursorReq.onsuccess = () => {
         const cursor = cursorReq.result;
-        if (!cursor) {
+        if (!cursor || deleted >= EVICT_BATCH_CAP || !range && visited >= EVICT_BATCH_CAP) {
           resolve();
           return;
         }
+        visited += 1;
         const ts = Number(cursor.value?.ts);
-        if (Number.isFinite(ts) && ts < cutoff) cursor.delete();
+        if (Number.isFinite(ts) && ts < cutoff) {
+          cursor.delete();
+          deleted += 1;
+        }
         cursor.continue();
       };
     });
+    if (typeof store.count === "function" && Number.isFinite(maxEntries) && maxEntries > 0) {
+      const total = await reqPromise2(store.count());
+      const excess = Math.min(EVICT_BATCH_CAP, Math.max(0, (Number(total) || 0) - maxEntries));
+      if (excess > 0) {
+        await new Promise((resolve, reject) => {
+          let trimmed = 0;
+          const cursorReq = source.openCursor();
+          cursorReq.onerror = () => reject(cursorReq.error);
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor || trimmed >= excess) {
+              resolve();
+              return;
+            }
+            cursor.delete();
+            trimmed += 1;
+            cursor.continue();
+          };
+        });
+      }
+    }
     await txPromise2(tx);
   }
   function openDb() {
@@ -75024,6 +75920,7 @@ var DEFAULT_LIST_ROW_HEIGHT = 44;
 var DEFAULT_GRID_GAP = 8;
 var DEFAULT_LIST_GAP = 4;
 var MAX_WINDOW_TILES = 150;
+var MAX_SCROLL_HEIGHT = 1e7;
 var finite25 = (n) => typeof n === "number" && Number.isFinite(n);
 var pos = (n, fallback) => finite25(n) && n > 0 ? n : fallback;
 function computeGridWindow({
@@ -75046,7 +75943,7 @@ function computeGridWindow({
   const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
   const rowHeight = th + g;
   const totalRows = Math.ceil(count / columns);
-  const totalHeight = totalRows > 0 ? totalRows * rowHeight - g : 0;
+  const rawTotalHeight = totalRows > 0 ? totalRows * rowHeight - g : 0;
   if (count === 0) {
     return {
       columns,
@@ -75062,15 +75959,19 @@ function computeGridWindow({
       rendered: 0
     };
   }
-  const clampedScroll = Math.max(0, Math.min(finite25(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
+  const compressed = rawTotalHeight > MAX_SCROLL_HEIGHT;
+  const totalHeight = compressed ? MAX_SCROLL_HEIGHT : rawTotalHeight;
+  const maxScroll = Math.max(0, totalHeight - vh);
+  const clampedScroll = Math.max(0, Math.min(finite25(scrollTop) ? scrollTop : 0, maxScroll));
+  const virtualScroll = compressed && maxScroll > 0 ? clampedScroll / maxScroll * Math.max(0, rawTotalHeight - vh) : clampedScroll;
   const visibleRows = Math.max(1, Math.ceil(vh / rowHeight));
   const maxRows = Math.max(visibleRows, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
   const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite25(bufferScreens) ? bufferScreens : 1) / rowHeight));
   const allowedBufferRows = Math.max(0, Math.min(bufferTotalRows, maxRows - visibleRows));
   const above = Math.floor(allowedBufferRows / 2);
   const below = allowedBufferRows - above;
-  const firstVisibleRow = Math.floor(clampedScroll / rowHeight);
-  const lastVisibleRow = Math.min(totalRows - 1, Math.floor((clampedScroll + vh) / rowHeight));
+  const firstVisibleRow = Math.floor(virtualScroll / rowHeight);
+  const lastVisibleRow = Math.min(totalRows - 1, Math.floor((virtualScroll + vh) / rowHeight));
   let startRow = Math.max(0, firstVisibleRow - above);
   let endRow = Math.min(totalRows, lastVisibleRow + 1 + below);
   const capRows = Math.max(1, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
@@ -75081,9 +75982,16 @@ function computeGridWindow({
   }
   const startIndex = startRow * columns;
   const endIndex = Math.min(count, endRow * columns);
-  const topSpacer = startRow * rowHeight;
+  let topSpacer = startRow * rowHeight;
   const remainingRows = totalRows - endRow;
-  const bottomSpacer = remainingRows > 0 ? remainingRows * rowHeight : 0;
+  let bottomSpacer = remainingRows > 0 ? remainingRows * rowHeight : 0;
+  if (compressed) {
+    const renderedHeight = Math.max(0, (endRow - startRow) * rowHeight);
+    const spare = Math.max(0, totalHeight - renderedHeight);
+    const ratio = maxScroll > 0 ? clampedScroll / maxScroll : 0;
+    topSpacer = Math.round(spare * ratio);
+    bottomSpacer = Math.max(0, spare - topSpacer);
+  }
   return {
     columns,
     rowHeight,
@@ -75127,15 +76035,21 @@ function createResourceTab(spec, deps) {
   let alive = false;
   let visible = [];
   let matched = [];
+  let favSet = /* @__PURE__ */ new Set();
   let lastWindow = null;
   let scrollFrame = null;
+  let searchTimer = null;
   let resizeObs = null;
   let lastReload = 0;
   let loadToken = 0;
   let unsubscribe2 = null;
   let drill = null;
   let drillToken = 0;
+  let drawer = null;
+  let drawerToken = 0;
   const removers = [];
+  const DEBOUNCE_THRESHOLD = 2e3;
+  const SEARCH_DEBOUNCE_MS = 60;
   const mk = (tag, className, text2) => {
     const n = doc.createElement(tag);
     if (className) n.className = className;
@@ -75156,6 +76070,7 @@ function createResourceTab(spec, deps) {
   const emptyText = () => typeof spec.empty === "function" ? spec.empty(state) : spec.empty ?? "Nothing here yet.";
   const insertLabel = (item) => (typeof spec.insertLabel === "function" ? spec.insertLabel(item) : spec.insertLabel) ?? "Insert";
   const canDrill = (item) => !!spec.drill && !item.more && (spec.drill.can?.(item) ?? true);
+  const canDrawer = (item) => !!spec.splitDrawer && !item.more && (spec.splitDrawer.can?.(item) ?? true);
   const canDrag = (item) => (!!spec.onDrop || typeof spec.dragText === "function") && (spec.canDrop?.(item) ?? true);
   const drawShapes = (box2, thumb) => {
     const s = thumb.shapes;
@@ -75368,7 +76283,7 @@ function createResourceTab(spec, deps) {
     const star = mk("button", "plexus-rb-star", "★");
     star.type = "button";
     star.title = "Favourite";
-    const fav = store.read().favourites.includes(item.key);
+    const fav = favSet.has(item.key);
     star.setAttribute?.("aria-label", fav ? "Remove from favourites" : "Add to favourites");
     setPressed(star, fav);
     const actions = mk("span", "plexus-rb-actions");
@@ -75379,6 +76294,15 @@ function createResourceTab(spec, deps) {
       add.title = `${insertLabel(item)} (Enter)`;
       add.setAttribute?.("aria-label", `${insertLabel(item)}: ${item.name}`);
       actions.append(add);
+    }
+    let splitBtn = null;
+    if (canDrawer(item)) {
+      splitBtn = mk("button", "plexus-rb-act plexus-rb-split-btn");
+      splitBtn.innerHTML = uiIconSvg("frame", { size: 13 });
+      splitBtn.type = "button";
+      splitBtn.title = spec.splitDrawer.label ?? "Preview frames in split pane";
+      splitBtn.setAttribute?.("aria-label", `${spec.splitDrawer.label ?? "Preview frames"}: ${item.name}`);
+      actions.append(splitBtn);
     }
     let into = null;
     if (canDrill(item)) {
@@ -75462,7 +76386,12 @@ function createResourceTab(spec, deps) {
         insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]);
         return;
       }
-      if (into && t === into) {
+      if (splitBtn && (t === splitBtn || splitBtn.contains?.(t))) {
+        e.preventDefault?.();
+        openDrawer(rec.item);
+        return;
+      }
+      if (into && (t === into || into.contains?.(t))) {
         e.preventDefault?.();
         enterDrill(rec.item, { focus: true });
         return;
@@ -75542,10 +76471,21 @@ function createResourceTab(spec, deps) {
     const containerWidth = widthFromList || widthFromHost || 320;
     return { scrollTop, viewportHeight, containerWidth, listMode: sessionView === "list" };
   };
-  const paint = () => {
+  const paint = ({ recompute = true } = {}) => {
     if (!ui) return;
-    const all = matches();
-    matched = all;
+    if (recompute) {
+      favSet = new Set(store.read().favourites);
+      matched = matches();
+      if (drawer && !matched.some((m) => m.key === drawer.item.key)) closeDrawer();
+      if (typeof spec.onMatchCount === "function") {
+        try {
+          spec.onMatchCount(matched.length, drill ? drill.items.length : items.length);
+        } catch (error) {
+          warn8("onMatchCount", error);
+        }
+      }
+    }
+    const all = matched;
     let moreCount = 0;
     if (spec.virtual && !drill && !spec.compose) {
       const m = virtualMetrics();
@@ -75594,7 +76534,7 @@ function createResourceTab(spec, deps) {
         frag.append(rec.node);
         continue;
       }
-      const fav = store.read().favourites.includes(item.key);
+      const fav = favSet.has(item.key);
       if (rec.fav !== fav) {
         rec.fav = fav;
         setPressed(rec.star, fav);
@@ -75696,6 +76636,7 @@ function createResourceTab(spec, deps) {
   };
   function enterDrill(item, { focus = false } = {}) {
     if (!alive || !canDrill(item)) return;
+    closeDrawer();
     drill = { item, items: [], loading: true, error: "", query: state.query };
     state.query = "";
     if (ui) ui.search.value = "";
@@ -75716,6 +76657,128 @@ function createResourceTab(spec, deps) {
     syncCrumb();
     paint();
     if (focus) (tileOf2(from.item.key) ?? ui?.search)?.focus?.();
+  }
+  function renderDrawer() {
+    if (!ui?.drawer) return;
+    if (!drawer) {
+      ui.drawer.hidden = true;
+      ui.drawerList.replaceChildren();
+      return;
+    }
+    ui.drawer.hidden = false;
+    ui.drawerTitle.textContent = `${drawer.item.name}${drawer.loading ? "" : ` (${drawer.items.length})`}`;
+    ui.drawerTitle.title = drawer.item.name;
+    ui.drawerList.replaceChildren();
+    if (drawer.loading) {
+      ui.drawerEmpty.hidden = false;
+      ui.drawerEmpty.textContent = "Loading…";
+      return;
+    }
+    if (drawer.error || !drawer.items.length) {
+      ui.drawerEmpty.hidden = false;
+      ui.drawerEmpty.textContent = drawer.error || spec.splitDrawer?.empty || "Nothing in here.";
+      return;
+    }
+    ui.drawerEmpty.hidden = true;
+    const frag = doc.createDocumentFragment ? doc.createDocumentFragment() : ui.drawerList;
+    for (const sub of drawer.items) {
+      const row = mk("div", "plexus-rb-drawer-row");
+      row.setAttribute?.("data-key", sub.key);
+      const btn = mk("button", "plexus-rb-drawer-main");
+      btn.type = "button";
+      const thumb = mk("span", "plexus-rb-drawer-thumb");
+      const label = mk("span", "plexus-rb-drawer-name", sub.name);
+      label.title = sub.name;
+      btn.append(thumb, label);
+      if (sub.meta) btn.append(mk("span", "plexus-rb-drawer-meta", sub.meta));
+      btn.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        try {
+          const out = spec.onActivate?.([sub], { multi: false, sidebar: !!e.shiftKey });
+          out?.catch?.((err) => warn8("drawer open", err));
+        } catch (err) {
+          warn8("drawer open", err);
+        }
+      });
+      if (canDrag(sub)) {
+        btn.draggable = true;
+        btn.setAttribute?.("draggable", "true");
+        btn.addEventListener("dragstart", (e) => {
+          let text2 = null;
+          try {
+            text2 = spec.dragText?.([sub]) || null;
+          } catch {
+            text2 = null;
+          }
+          try {
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = "copy";
+              e.dataTransfer.setData?.("text/plain", text2 ?? sub.name);
+            }
+          } catch {
+          }
+          if (!text2 && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop([sub], point));
+        });
+        btn.addEventListener("dragend", () => deps.endDrag?.());
+      }
+      row.append(btn);
+      if (spec.onInsert && (spec.canInsert?.(sub) ?? true)) {
+        const ins = mk("button", "plexus-rb-act plexus-rb-insert", "+");
+        ins.type = "button";
+        ins.title = insertLabel(sub);
+        ins.setAttribute?.("aria-label", `${insertLabel(sub)}: ${sub.name}`);
+        ins.addEventListener("click", (e) => {
+          e.preventDefault?.();
+          e.stopPropagation?.();
+          insertItems([sub]);
+        });
+        row.append(ins);
+      }
+      Promise.resolve().then(() => spec.thumb?.(sub)).then((got) => {
+        if (!alive || !drawer || !got) return;
+        showThumb({ box: thumb, item: sub }, got);
+      }).catch(() => {
+      });
+      frag.append(row);
+    }
+    if (frag !== ui.drawerList) ui.drawerList.replaceChildren(frag);
+  }
+  function closeDrawer() {
+    if (!drawer) return;
+    drawer = null;
+    drawerToken += 1;
+    renderDrawer();
+  }
+  function openDrawer(item) {
+    if (!alive || !canDrawer(item)) return;
+    if (drawer?.item?.key === item.key) {
+      closeDrawer();
+      return;
+    }
+    const at = { item, items: [], loading: true, error: "" };
+    drawer = at;
+    const token2 = ++drawerToken;
+    renderDrawer();
+    const done2 = (list2) => {
+      if (!alive || drawer !== at || token2 !== drawerToken) return;
+      at.loading = false;
+      at.items = Array.isArray(list2) ? list2 : [];
+      renderDrawer();
+    };
+    let out;
+    try {
+      out = spec.splitDrawer.load(at.item);
+    } catch (err) {
+      warn8("drawer", err);
+      at.error = "Could not load frames.";
+      out = [];
+    }
+    if (out && typeof out.then === "function") out.then(done2, (err) => {
+      warn8("drawer", err);
+      at.error = "Could not load frames.";
+      done2([]);
+    });
+    else done2(out);
   }
   const focusables = () => visible.map((it) => nodes.get(it.key)).filter(Boolean).map((rec) => rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main")).filter(Boolean);
   const syncCollections = () => {
@@ -75758,8 +76821,10 @@ function createResourceTab(spec, deps) {
         parts = { ...parts, [kind]: Array.isArray(list2) ? list2 : [] };
         state.pending -= 1;
         items = Object.values(parts).flat().filter((i) => !i.more);
-        const keys = new Set(items.map((i) => i.key));
-        selected = new Set([...selected].filter((k) => keys.has(k)));
+        if (selected.size) {
+          const keys = new Set(items.map((i) => i.key));
+          selected = new Set([...selected].filter((k) => keys.has(k)));
+        }
         paint();
       };
       for (const entry of entries2) {
@@ -75791,8 +76856,10 @@ function createResourceTab(spec, deps) {
     const apply = (list2) => {
       if (!alive || token2 !== loadToken) return;
       items = Array.isArray(list2) ? list2 : [];
-      const keys = new Set(items.map((i) => i.key));
-      selected = new Set([...selected].filter((k) => keys.has(k)));
+      if (selected.size) {
+        const keys = new Set(items.map((i) => i.key));
+        selected = new Set([...selected].filter((k) => keys.has(k)));
+      }
       paint();
     };
     if (out && typeof out.then === "function") {
@@ -76027,12 +77094,29 @@ function createResourceTab(spec, deps) {
       e.stopPropagation?.();
       leaveDrill({ focus: true });
     });
-    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list2, empty, more);
+    const drawerEl = mk("div", "plexus-rb-drawer");
+    drawerEl.hidden = true;
+    const drawerHead = mk("div", "plexus-rb-drawer-head");
+    const drawerTitle = mk("span", "plexus-rb-drawer-title");
+    const drawerClose = mk("button", "plexus-rb-act plexus-rb-drawer-close", "×");
+    drawerClose.type = "button";
+    drawerClose.title = "Close frames pane";
+    drawerClose.setAttribute?.("aria-label", "Close frames pane");
+    on2(drawerClose, "click", (e) => {
+      e.stopPropagation?.();
+      closeDrawer();
+    });
+    drawerHead.append(drawerTitle, drawerClose);
+    const drawerList = mk("div", "plexus-rb-drawer-list");
+    const drawerEmpty = mk("div", "plexus-rb-empty plexus-rb-drawer-empty");
+    drawerEmpty.hidden = true;
+    drawerEl.append(drawerHead, drawerList, drawerEmpty);
+    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list2, empty, more, drawerEl);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
     on2(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
-    ui = { container, search: search2, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list: list2, empty, more, crumb, crumbName, syncSearch: () => {
+    ui = { container, search: search2, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list: list2, empty, more, crumb, crumbName, drawer: drawerEl, drawerTitle, drawerList, drawerEmpty, syncSearch: () => {
       search2.placeholder = placeholderText();
       if (searchMenuOpen) renderSearchMenu();
     } };
@@ -76043,10 +77127,10 @@ function createResourceTab(spec, deps) {
         if (typeof raf === "function") {
           scrollFrame = raf(() => {
             scrollFrame = null;
-            if (alive) paint();
+            if (alive) paint({ recompute: false });
           });
         } else {
-          paint();
+          paint({ recompute: false });
         }
       };
       on2(container, "scroll", scheduleVirtualPaint, { passive: true });
@@ -76080,11 +77164,29 @@ function createResourceTab(spec, deps) {
         observer = null;
       }
     }
+    const flushSearch = () => {
+      if (searchTimer != null) {
+        try {
+          (doc.defaultView?.clearTimeout ?? clearTimeout)(searchTimer);
+        } catch {
+        }
+        searchTimer = null;
+      }
+    };
     on2(search2, "input", () => {
       state.query = search2.value;
       state.shown = LIST_CAP3;
+      flushSearch();
       if (spec.onQueryChange?.(state.query) === "reload") {
         reload({ force: true });
+        return;
+      }
+      if (items.length > DEBOUNCE_THRESHOLD) {
+        const setT = doc.defaultView?.setTimeout ?? setTimeout;
+        searchTimer = setT(() => {
+          searchTimer = null;
+          if (alive) paint();
+        }, SEARCH_DEBOUNCE_MS);
         return;
       }
       paint();
@@ -76122,6 +77224,11 @@ function createResourceTab(spec, deps) {
       return Math.max(1, n);
     };
     on2(search2, "keydown", (e) => {
+      if (e.key === "Enter" && searchTimer != null) {
+        flushSearch();
+        paint();
+        return;
+      }
       if (e.key !== "ArrowDown" || e.isComposing) return;
       const first = focusables()[0];
       if (!first) return;
@@ -76251,8 +77358,16 @@ function createResourceTab(spec, deps) {
       }
       scrollFrame = null;
     }
+    if (searchTimer != null) {
+      try {
+        (doc.defaultView?.clearTimeout ?? clearTimeout)(searchTimer);
+      } catch {
+      }
+      searchTimer = null;
+    }
     lastWindow = null;
     matched = [];
+    favSet = /* @__PURE__ */ new Set();
     try {
       unsubscribe2?.();
     } catch {
@@ -76261,6 +77376,8 @@ function createResourceTab(spec, deps) {
     nodes = /* @__PURE__ */ new Map();
     drill = null;
     drillToken += 1;
+    drawer = null;
+    drawerToken += 1;
     items = [];
     selected = /* @__PURE__ */ new Set();
     ui = null;
@@ -76273,12 +77390,17 @@ function createResourceTab(spec, deps) {
     onShow: () => reload(),
     refresh: () => reload({ force: true }),
     // Test and pack hooks: the current state, without touching the DOM.
-    peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null }),
+    peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null, drawer: drawer ? { key: drawer.item.key, count: drawer.items.length } : null }),
     drillInto: (key) => {
       const item = items.find((i) => i.key === key);
       if (item) enterDrill(item);
     },
     drillOut: () => leaveDrill(),
+    openDrawerFor: (key) => {
+      const item = items.find((i) => i.key === key);
+      if (item) openDrawer(item);
+    },
+    closeDrawer: () => closeDrawer(),
     focusSearch: () => {
       try {
         ui?.search?.focus?.();
@@ -76456,6 +77578,7 @@ var LIBRARY_WAIT_MS = 1500;
 var MAIN_Z = 30;
 var THUMB_WIDTH = 160;
 var SCAN_CHUNK = 8;
+var MANY_LIBS_THRESHOLD = 6;
 var LAST_LIBRARY_KEY = "plexus.library.last.v1";
 var DRILLED = /* @__PURE__ */ new Set(["dframe", "region"]);
 var controllers4 = /* @__PURE__ */ new WeakMap();
@@ -76496,17 +77619,18 @@ function controller3(env) {
     storage = null;
   }
   const store = createStoreBinding({ storage, key: STORE_KEY });
+  const collectionsSync = createCollectionsSync(env, store);
   const queue = createLoadQueue();
   const thumbCache = createLru(400);
   const shapeThumbCache = createShapeThumbCache({ idb: env.win?.indexedDB ?? globalThis.indexedDB });
   const urls = /* @__PURE__ */ new Set();
-  const where = { rule: "graph", tag: "", filter: "" };
+  const where = { rule: "graph", tag: "", filter: "", hasFrames: false };
   let targetFrame = null;
   const unregister = [];
   let drag = null;
   let chooser = null;
   let activeCategory = null;
-  const shapeUsageCache = /* @__PURE__ */ new Map();
+  const shapeUsageCache = createLru(2e3);
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {
@@ -77461,10 +78585,9 @@ function controller3(env) {
     const counts = usesNow();
     return list2.map((i) => ({ ...i, note: usesNote(counts.get(i.id) ?? 0) }));
   };
-  const framedDrawings = async () => {
-    const list2 = listDrawings({}, "graph", "");
+  const filterHasFrames = async (list2) => {
     const out = [];
-    for (let i = 0; i < list2.length; i++) {
+    for (let i = 0; i < list2.length; i += 1) {
       const item = list2[i];
       let hit = frameScan.get(item.id);
       if (!hit || hit.rev !== item.rev) {
@@ -77482,6 +78605,7 @@ function controller3(env) {
     }
     return out;
   };
+  const framedDrawings = () => filterHasFrames(listDrawings({}, "graph", ""));
   const drawingThumb = (item) => blobThumb(item.id, false);
   const pullBatchRaw = async (uids) => {
     const data = env.api?.data;
@@ -77667,7 +78791,7 @@ function controller3(env) {
     const missing = [];
     for (const it of graphItems) {
       const uid = it.blockUid ?? it.uid;
-      if (!shapeUsageCache.has(uid)) missing.push(uid);
+      if (shapeUsageCache.get(uid) === void 0) missing.push(uid);
     }
     if (missing.length) {
       const fetched = pages().usageFor(missing);
@@ -77733,10 +78857,19 @@ function controller3(env) {
       insertLabel: "Insert on this canvas",
       drillable: true,
       keepSearchOrder: true,
+      splitDrawer: { ...drillSpec, label: "Preview frames in split pane" },
+      hasFilter: () => !!where.hasFrames || !!String(where.filter ?? "").trim(),
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
-      empty: "No drawings found here. Try a wider place to look.",
+      empty: () => where.hasFrames ? "No drawings with frames match here." : "No drawings found here. Try a wider place to look.",
       load: (state) => {
         const list2 = listDrawings(state, where.rule, where.tag, where.filter);
+        if (where.hasFrames) {
+          return filterHasFrames(list2).then((framed) => {
+            lastDrawingsList = framed;
+            if (searchInside) scheduleDrawingIndex(framed);
+            return framed;
+          });
+        }
         lastDrawingsList = list2;
         if (searchInside) scheduleDrawingIndex(list2);
         return list2;
@@ -77819,7 +78952,23 @@ function controller3(env) {
             reload();
           }
         });
-        wrap.append(label, tag, filter);
+        const hasFramesBtn = doc.createElement("button");
+        hasFramesBtn.type = "button";
+        hasFramesBtn.className = `plexus-rb-chip plexus-rb-has-frames${where.hasFrames ? " is-on" : ""}`;
+        hasFramesBtn.textContent = "Has frames";
+        hasFramesBtn.title = "Show only drawings that contain named frames";
+        hasFramesBtn.setAttribute?.("aria-pressed", where.hasFrames ? "true" : "false");
+        hasFramesBtn.addEventListener("click", (e) => {
+          e.stopPropagation?.();
+          where.hasFrames = !where.hasFrames;
+          hasFramesBtn.setAttribute?.("aria-pressed", where.hasFrames ? "true" : "false");
+          try {
+            where.hasFrames ? hasFramesBtn.classList?.add("is-on") : hasFramesBtn.classList?.remove("is-on");
+          } catch {
+          }
+          reload();
+        });
+        wrap.append(label, hasFramesBtn, tag, filter);
         slot.append(wrap);
       }
     },
@@ -77930,13 +79079,22 @@ function controller3(env) {
           return rows2;
         };
         if (active2.kind === "all") return thenRows(loadEveryShape(), finalize);
-        if (active2.kind === "graph") return finalize(pageShapeRows(active2.name, pages().shapes(active2.name)));
+        if (active2.kind === "graph") {
+          const storePages = pages();
+          if (typeof storePages.loadShapes === "function") {
+            return storePages.loadShapes(active2.name).then((rows2) => finalize(pageShapeRows(active2.name, rows2)));
+          }
+          return finalize(pageShapeRows(active2.name, storePages.shapes(active2.name)));
+        }
         if (active2.kind === "builtin") {
           const hit = builtins2.find((b) => b.id === active2.id);
           return finalize(hit ? builtinShapeRows(hit) : []);
         }
         const frameworks = frameworkRows(FRAMEWORKS, groupName2);
         return thenRows(deviceRows(), (device) => finalize([...device, ...frameworks]));
+      },
+      onMatchCount(shownCount, totalCount) {
+        chooser?.setCount?.(shownCount, totalCount);
       },
       topControls(slot, { reload, repaint, on: on2 }) {
         const doc = env.doc;
@@ -77955,7 +79113,10 @@ function controller3(env) {
         importBtn.title = "Import a shared .excalidrawlib file or URL";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
-        bar.append(addSelBtn, sync, importBtn);
+        const countEl = doc.createElement("span");
+        countEl.className = "plexus-rb-lib-count";
+        countEl.hidden = true;
+        bar.append(addSelBtn, sync, countEl, importBtn);
         const inlineBox = doc.createElement("div");
         inlineBox.className = "plexus-rb-lib-inline";
         inlineBox.hidden = true;
@@ -78176,6 +79337,16 @@ function controller3(env) {
             catRow.append(chip);
           }
         };
+        const setCount = (shownCount, totalCount) => {
+          if (!totalCount) {
+            countEl.hidden = true;
+            countEl.textContent = "";
+            return;
+          }
+          countEl.hidden = false;
+          const fmt6 = (n) => Number(n).toLocaleString("en-US");
+          countEl.textContent = shownCount === totalCount ? `${fmt6(totalCount)} ${totalCount === 1 ? "shape" : "shapes"}` : `${fmt6(shownCount)} / ${fmt6(totalCount)}`;
+        };
         const rebuild = (libs, builtins2 = builtinLibraries()) => {
           const entries2 = builtinChipEntries(libs, builtins2).filter((e) => !e.chip.hidden);
           const active2 = resolveLibraryChoice(libs, builtins2);
@@ -78191,16 +79362,42 @@ function controller3(env) {
             setChipPressed(allChip, active2.kind === "all");
             chipRow.append(allChip);
           }
-          for (const l of libs) {
-            const chip = doc.createElement("button");
-            chip.type = "button";
-            chip.className = "plexus-rb-chip plexus-rb-lib-chip";
-            chip.textContent = l.name;
-            chip.title = SYNCED_NOTE;
-            chip.setAttribute?.("data-lib-kind", "graph");
-            chip.setAttribute?.("data-lib-name", l.name);
-            setChipPressed(chip, active2.kind === "graph" && active2.name === l.name);
-            chipRow.append(chip);
+          if (libs.length > MANY_LIBS_THRESHOLD) {
+            const sel = doc.createElement("select");
+            sel.className = "plexus-rb-select plexus-rb-lib-select";
+            sel.setAttribute?.("aria-label", "Choose shape library");
+            const optNone = doc.createElement("option");
+            optNone.value = "";
+            optNone.textContent = `Libraries (${libs.length})…`;
+            sel.append(optNone);
+            for (const l of libs) {
+              const o = doc.createElement("option");
+              o.value = l.name;
+              o.textContent = l.name;
+              sel.append(o);
+            }
+            sel.value = active2.kind === "graph" ? active2.name : "";
+            sel.addEventListener("change", () => {
+              if (!sel.value) return;
+              setLibraryChoice({ kind: "graph", name: sel.value });
+              activeCategory = null;
+              closeInline();
+              showSync();
+              reload();
+            });
+            chipRow.append(sel);
+          } else {
+            for (const l of libs) {
+              const chip = doc.createElement("button");
+              chip.type = "button";
+              chip.className = "plexus-rb-chip plexus-rb-lib-chip";
+              chip.textContent = l.name;
+              chip.title = SYNCED_NOTE;
+              chip.setAttribute?.("data-lib-kind", "graph");
+              chip.setAttribute?.("data-lib-name", l.name);
+              setChipPressed(chip, active2.kind === "graph" && active2.name === l.name);
+              chipRow.append(chip);
+            }
           }
           for (const { builtin: b, chip: state } of entries2) {
             const group63 = doc.createElement("span");
@@ -78232,7 +79429,7 @@ function controller3(env) {
           if (!inlineBox.hidden) fillTargetSelect(libs);
           showSync();
         };
-        chooser = { rebuild, rebuildCategories, openInline, closeInline };
+        chooser = { rebuild, rebuildCategories, setCount, openInline, closeInline };
         rebuild(pages().list(), builtinLibraries());
         on2(addSelBtn, "click", (e) => {
           e.stopPropagation?.();
@@ -78356,9 +79553,17 @@ function controller3(env) {
   const loadEveryShape = () => {
     startLibraryWatch();
     const frameworks = frameworkRows(FRAMEWORKS, groupName2);
-    const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
     const builtins2 = builtinLibraries().flatMap(builtinShapeRows);
-    return thenRows(deviceRows(), (device) => [...device, ...named, ...builtins2, ...frameworks].map(withLibraryLabel));
+    const storePages = pages();
+    const graphPromise = typeof storePages.loadAllShapes === "function" ? storePages.loadAllShapes().then((groups) => groups.flatMap((g) => pageShapeRows(g.name, g.shapes))) : Promise.resolve(storePages.list().flatMap((l) => pageShapeRows(l.name, storePages.shapes(l.name))));
+    return Promise.all([Promise.resolve(deviceRows()), graphPromise]).then(([device, named]) => {
+      const merged = [];
+      for (const r of device) merged.push(withLibraryLabel(r));
+      for (const r of named) merged.push(withLibraryLabel(r));
+      for (const r of builtins2) merged.push(withLibraryLabel(r));
+      for (const r of frameworks) merged.push(withLibraryLabel(r));
+      return merged;
+    });
   };
   const allSpec = (list2) => {
     const by = Object.fromEntries(list2.map((t) => [t.id, t]));
@@ -78507,6 +79712,8 @@ function controller3(env) {
   const panelClosed = () => {
     origin = null;
     stopTracking();
+    stopLibraryWatch();
+    collectionsSync.stopWatch();
     closeShapeUsagePopover();
   };
   const syncPanelTheme = (handle, ed) => {
@@ -78559,9 +79766,11 @@ function controller3(env) {
       env.toast("The panel opens from the command list, not in a scripted run");
       return null;
     }
+    collectionsSync.pullNow();
     ensureTabs();
     const handle = env.editor() ? openInDrawing(tab) : openAnywhere(tab);
-    if (!handle) env.toast("Could not open the panel", { kind: "error" });
+    if (handle) collectionsSync.startWatch();
+    else env.toast("Could not open the panel", { kind: "error" });
     return handle;
   };
   const openSearch = () => {
@@ -78745,6 +79954,7 @@ function controller3(env) {
     closeShapeUsagePopover();
     chooser = null;
     stopLibraryWatch();
+    collectionsSync.dispose();
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
     for (const off of unregister.splice(0)) off();
@@ -89753,6 +90963,8 @@ var HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
 var HINT_RESET = "Puts each selected formula back to its natural size";
 var HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 var HINT_EDIT = "Opens the formula's TeX again";
+var HINT_COLOR = "Changes the colour of selected LaTeX formulas";
+var RECOLOR_DEBOUNCE_MS = 350;
 var OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
 var HINT_PDF = "Imports pages of a local PDF as images; needs Plexus Extras";
 var PDF_OFF_MESSAGE = "PDF import is off. Turn it on in Roam Settings, Plexus Extras, PDF pages";
@@ -89781,7 +90993,7 @@ var choiceOf = (env) => {
     return "roam";
   }
 };
-function commands25(env, deps = {}) {
+function texController(env, deps = {}) {
   const win = () => deps.win ?? env.win;
   const openNeeded = deps.openNeeded ?? openExtrasNeededDialog;
   const openTex = deps.openTex ?? openTexDialog;
@@ -89864,6 +91076,88 @@ function commands25(env, deps = {}) {
     if (!ok2) throw new Error("Could not change the drawing");
     return done2;
   };
+  const recolorFormulas = async (editor, engine, entries2, { select = null } = {}) => {
+    const rendered = [];
+    for (const entry of entries2) {
+      const form = { tex: entry.tex.tex, display: entry.tex.display, fontSize: entry.tex.fontSize, color: texColor(entry.nextColor) };
+      const file = await prepare3(editor, engine, form);
+      rendered.push({ id: entry.el.id, form, file });
+    }
+    if (!rendered.length || env.editor?.()?.app !== editor.app) return 0;
+    const byId = new Map(rendered.map((r) => [r.id, r]));
+    let count = 0;
+    const opts = Array.isArray(select) ? { select } : void 0;
+    const ok2 = env.apply(editor, "Recolour LaTeX formula", (current19) => {
+      const changed = /* @__PURE__ */ new Map();
+      for (const el of current19) {
+        const hit = byId.get(el.id);
+        if (!hit || el.isDeleted || el.locked) continue;
+        const patch = editTexPatch(el, {
+          fileId: hit.file.fileId,
+          size: hit.file.size,
+          form: hit.form,
+          url: hit.file.url,
+          renderer: hit.file.renderer
+        });
+        if (patch) {
+          changed.set(el.id, bump(el, patch));
+          count += 1;
+        }
+      }
+      return replaceById(current19, changed);
+    }, opts);
+    if (!ok2) throw new Error("Could not change the drawing");
+    return count;
+  };
+  const noRenderer2 = () => {
+    const check = checkExtras(win());
+    if (!check.ok) return unavailable(check);
+    const gate = texGate(win());
+    if (gate.mode === "off") {
+      env.toast(OFF_MESSAGE);
+      return env.scripted?.() ? { ok: false, code: "FEATURE_OFF", hint: OFF_MESSAGE } : void 0;
+    }
+    const hint = "Allow LaTeX formulas in Plexus Extras settings";
+    if (env.scripted?.()) return { ok: false, code: "FEATURE_OFF", hint };
+    env.toast(hint);
+    return void 0;
+  };
+  const runColor = async () => {
+    const scripted = !!env.scripted?.();
+    const engine = engineNow({ ask: !scripted });
+    if (!engine.available()) return noRenderer2();
+    const editor = env.need();
+    if (!editor) return scripted ? { ok: false, code: "NOT_OPEN" } : void 0;
+    const picked = (env.selected(editor.app, { groups: false, boundText: false }) ?? []).filter((el) => !el.locked && texOf(el));
+    if (!picked.length) {
+      env.toast("Select LaTeX formulas first");
+      return scripted ? { ok: false, code: "BAD_INPUT" } : void 0;
+    }
+    const current19 = texOf(picked[0])?.color ?? strokeColor3(editor);
+    const answer = await env.form({
+      title: "LaTeX colour",
+      submitLabel: "Apply",
+      fields: [{ key: "color", type: "color", label: "Colour", value: current19 }]
+    });
+    if (!answer) return scripted ? { ok: false, code: "BAD_INPUT", error: "No answer" } : void 0;
+    const nextColor = texColor(answer.color);
+    try {
+      const entries2 = picked.map((el) => ({ el, tex: texOf(el), nextColor }));
+      const count = await recolorFormulas(editor, engine, entries2);
+      return scripted ? { ok: true, count, color: nextColor } : void 0;
+    } catch (error) {
+      const message = String(error?.message || error || "Could not recolour that formula");
+      if (scripted) return { ok: false, code: "BAD_INPUT", error: message };
+      env.toast(message, { kind: "error" });
+      return void 0;
+    }
+  };
+  return { win, openNeeded, openTex, engineNow, strokeColor: strokeColor3, unavailable, draw: draw2, prepare: prepare3, insertFormula, editFormula, recolorFormulas, noRenderer: noRenderer2, runColor };
+}
+function commands25(env, deps = {}) {
+  const ctrl = texController(env, deps);
+  const { win, engineNow, strokeColor: strokeColor3, unavailable, draw: draw2, insertFormula, editFormula, noRenderer: noRenderer2, runColor } = ctrl;
+  const openTex = ctrl.openTex;
   const openPreamble = async (extras, { open: open7 = true } = {}) => {
     const uid = await extras.preamble.ensure();
     if (open7) {
@@ -89905,19 +91199,6 @@ function commands25(env, deps = {}) {
       env.toast("Could not open the LaTeX preamble page");
       return void 0;
     }
-  };
-  const noRenderer2 = () => {
-    const check = checkExtras(win());
-    if (!check.ok) return unavailable(check);
-    const gate = texGate(win());
-    if (gate.mode === "off") {
-      env.toast(OFF_MESSAGE);
-      return env.scripted?.() ? { ok: false, code: "FEATURE_OFF", hint: OFF_MESSAGE } : void 0;
-    }
-    const hint = "Allow LaTeX formulas in Plexus Extras settings";
-    if (env.scripted?.()) return { ok: false, code: "FEATURE_OFF", hint };
-    env.toast(hint);
-    return void 0;
   };
   const run = async ({ mode }) => {
     const scripted = !!env.scripted?.();
@@ -90202,6 +91483,15 @@ function commands25(env, deps = {}) {
       run: () => run({ mode: "edit" })
     },
     {
+      id: "latex-color",
+      label: "LaTeX colour…",
+      keywords: ["tex", "math", "equation", "formula", "color", "colour", "stroke", "recolour", "recolor"],
+      when: { min: 1, types: ["image"], match: isFormula },
+      hint: HINT_COLOR,
+      interactive: true,
+      run: () => runColor()
+    },
+    {
       id: "latex-reset-size",
       label: "Reset LaTeX size",
       keywords: ["tex", "math", "equation", "formula", "size", "scale", "natural", "original", "katex"],
@@ -90229,12 +91519,127 @@ function commands25(env, deps = {}) {
     }
   ];
 }
-function setup17(env) {
+function setup17(env, deps = {}) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
-  const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {
+  const ctrl = texController(env, deps);
+  const cmds = commands25(env, deps);
+  const editCmd = cmds.find((c) => c.id === "latex-edit");
+  const colorCmd = cmds.find((c) => c.id === "latex-color");
+  let activeEditor2 = null;
+  let offChange = null;
+  let timer = null;
+  let inFlight = false;
+  let disposed = false;
+  const seenStroke = /* @__PURE__ */ new Map();
+  const stopTimer = () => {
+    if (timer != null) {
+      try {
+        (env.win?.clearTimeout ?? clearTimeout).call(env.win ?? globalThis, timer);
+      } catch {
+      }
+      timer = null;
+    }
+  };
+  const detachChange = () => {
+    stopTimer();
+    seenStroke.clear();
+    try {
+      offChange?.();
+    } catch {
+    }
+    offChange = null;
+  };
+  const flushRecolor = async (editor) => {
+    timer = null;
+    if (disposed || inFlight || !editor?.app || env.editor?.()?.app !== editor.app) return;
+    const selectedIds = editor.app.state?.selectedElementIds;
+    if (!selectedIds) return;
+    const live6 = env.live ? env.live(editor.app) : [];
+    const pending2 = pendingTexRecolor(live6, selectedIds, { seenStroke });
+    if (!pending2.length) return;
+    const engine = ctrl.engineNow({ ask: false });
+    if (!engine.available()) return;
+    for (const item of pending2) seenStroke.set(item.el.id, item.nextColor);
+    inFlight = true;
+    try {
+      await ctrl.recolorFormulas(editor, engine, pending2);
+    } catch (error) {
+      console.warn("[plexus] live LaTeX recolour failed", error);
+    } finally {
+      inFlight = false;
+      if (!disposed && activeEditor2 === editor) {
+        const again = pendingTexRecolor(env.live ? env.live(editor.app) : [], editor.app.state?.selectedElementIds, { seenStroke });
+        if (again.length) scheduleRecolor(editor);
+      }
+    }
+  };
+  const scheduleRecolor = (editor) => {
+    if (disposed || inFlight) return;
+    stopTimer();
+    const setT = env.win?.setTimeout ?? setTimeout;
+    timer = setT.call(env.win ?? globalThis, () => {
+      flushRecolor(editor);
+    }, deps.recolorDebounceMs ?? RECOLOR_DEBOUNCE_MS);
+  };
+  const onEditorChange = () => {
+    const editor = activeEditor2;
+    if (!editor?.app || inFlight) return;
+    const selectedIds = editor.app.state?.selectedElementIds;
+    if (!selectedIds) return;
+    const pending2 = pendingTexRecolor(env.live ? env.live(editor.app) : [], selectedIds, { seenStroke });
+    if (pending2.length) scheduleRecolor(editor);
+  };
+  const attachEditor = (ed) => {
+    detachChange();
+    activeEditor2 = ed ?? null;
+    if (!ed?.app?.onChangeEmitter?.on) return;
+    try {
+      offChange = ed.app.onChangeEmitter.on(onEditorChange);
+    } catch {
+      offChange = null;
+    }
+  };
+  const offOpen = env.onEditorOpen?.((ed) => attachEditor(ed)) ?? (() => {
   });
+  const offClose = env.onEditorClose?.(() => {
+    detachChange();
+    activeEditor2 = null;
+    closeDialogs();
+  }) ?? (() => {
+  });
+  const cur = env.editor?.();
+  if (cur) attachEditor(cur);
+  const offActions = typeof env.selectionActions?.add === "function" ? env.selectionActions.add((ctx) => {
+    const list2 = (ctx?.elements ?? []).filter((el) => el && !el.isDeleted && !el.locked);
+    if (!list2.length) return null;
+    const formulas = list2.filter(isFormula);
+    if (!formulas.length || formulas.length !== list2.length) return null;
+    const out = [];
+    if (formulas.length === 1 && editCmd) {
+      out.push({ id: "pack.extras.latex-edit", label: "Edit LaTeX", title: "Edit LaTeX formula", run: () => editCmd.run({}) });
+    }
+    if (colorCmd) {
+      out.push({ id: "pack.extras.latex-color", label: "Colour", title: HINT_COLOR, run: () => colorCmd.run({}) });
+    }
+    return out.length ? out : null;
+  }) : () => {
+  };
   return () => {
-    offClose();
+    disposed = true;
+    detachChange();
+    activeEditor2 = null;
+    try {
+      offOpen();
+    } catch {
+    }
+    try {
+      offClose();
+    } catch {
+    }
+    try {
+      offActions();
+    } catch {
+    }
     offChoice();
     closeDialogs();
   };
@@ -91507,6 +92912,7 @@ function plexusCanvasItems({ app, native, actions, openSettings, drawingUid, gua
     // Same path as Alt+Shift+F: a flipped shape advances to its next face or turns back, and a selection with nothing
     // to flip says so instead of doing nothing.
     { id: "flip-shape", label: "Plexus: Flip shape", enabled: can(() => selectedIds().length > 0 && (typeof actions.flip === "function" || typeof actions.flipSelection === "function")), kbd: kbd("flip"), run: call("flip-shape", () => typeof actions.flip === "function" ? actions.flip() : actions.flipSelection()) },
+    { id: "pie-slice", label: "Plexus: Convert to pie slice", enabled: !!tools?.pieSlice && !!(single && single.type === "ellipse" && !single.locked), run: call("pie-slice", () => tools.pieSlice()) },
     { id: "flip-drawing", label: "Plexus: Flip drawing", enabled: can(() => !!drawingUid && noSelection2() && typeof actions.flipDrawing === "function"), kbd: kbd("flip"), run: call("flip-drawing", () => actions.flipDrawing()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },
@@ -102214,6 +103620,37 @@ function commands39(env) {
         });
         if (ellipse) write(env, editor, "Pie wedge", { replaced: replaceMap([[ellipse, [wedge2]]]), select: [wedge2.id] });
         else env.insert(editor, "Pie wedge", [wedge2]);
+        return void 0;
+      }
+    },
+    {
+      id: "pie-slice",
+      label: "Convert to pie slice",
+      keywords: ["pie", "slice", "wedge", "sector", "pacman", "circle", "ellipse", "arc"],
+      when: { min: 1, max: 1, types: ["ellipse"] },
+      hint: "Turns the selected ellipse into an adjustable pie slice",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, selectOpts);
+        const ellipses = sel.filter((el) => el?.type === "ellipse" && live4(el));
+        const ellipse = ellipses.length === 1 && sel.every((el) => el === ellipses[0] || el?.type === "text" && el.containerId === ellipses[0].id) ? ellipses[0] : null;
+        if (!ellipse) return env.toast("Select one ellipse first");
+        const start = 45;
+        const sweep = 270;
+        const made = pieWedge(ellipse, start, sweep, { newId: env.newId });
+        if (!made) return env.toast("That ellipse has no size");
+        const wedge2 = tagArc(made, {
+          kind: "pie",
+          cx: ellipse.x + ellipse.width / 2,
+          cy: ellipse.y + ellipse.height / 2,
+          rx: ellipse.width / 2,
+          ry: ellipse.height / 2,
+          startDeg: start,
+          sweepDeg: sweep,
+          rot: Number.isFinite(ellipse.angle) ? ellipse.angle : 0
+        });
+        write(env, editor, "Convert to pie slice", { replaced: replaceMap([[ellipse, [wedge2]]]), select: [wedge2.id] });
         return void 0;
       }
     },
@@ -117808,11 +119245,14 @@ __export(toolsdock_exports, {
 // src/model/tools-dock-tools.js
 var DOCK_STORAGE_KEY = "plexus-tools-dock";
 var DOCK_MODES = Object.freeze(["auto", "always", "off"]);
+var DOCK_LAYOUTS = Object.freeze(["island", "rail"]);
 var DOUBLE_MS = 500;
 var PEN_STRIP = 6;
 var MARGIN2 = 8;
 var SKIP_WORDS = /* @__PURE__ */ new Set(["the", "a", "an", "to", "of", "and"]);
 var dockModeOf = (value) => DOCK_MODES.includes(value) ? value : "auto";
+var dockLayoutOf = (value) => DOCK_LAYOUTS.includes(value) ? value : "island";
+var nextDockLayout = (layout2) => dockLayoutOf(layout2) === "rail" ? "island" : "rail";
 function dockVisible(mode, pinCount, state) {
   if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
   if (mode === "always") return true;
@@ -117909,6 +119349,18 @@ function defaultPosition(size, view2, obstacleLeft = null) {
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   return clampPosition({ x: right - w - MARGIN2, y: (vh - h) / 2 }, size, view2);
 }
+function railPosition(size, view2, obstacleLeft = null) {
+  const w = finite32(size?.width) ?? 36;
+  const h = finite32(size?.height) ?? 0;
+  const vw = finite32(view2?.width) ?? 0;
+  const vh = finite32(view2?.height) ?? 0;
+  const edge = finite32(obstacleLeft);
+  const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
+  const x = Math.max(0, Math.round(right - w));
+  const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
+  const y = Math.round(Math.min(Math.max((vh - h) / 2, MARGIN2), maxY));
+  return { x, y };
+}
 function parseStored2(text2) {
   let data;
   try {
@@ -117966,6 +119418,61 @@ function buildPanelSections({ pins, commands: commands63, selection, iconOf, tra
   }
   return out;
 }
+var RAIL_QUICK_IDS = Object.freeze([
+  "pack.browser.browse",
+  "stickyNote",
+  "note",
+  "embed",
+  "pack.svg.insertIcon",
+  "pack.align.left",
+  "pack.layout.auto",
+  "present"
+]);
+function buildRailGroups({ pins, commands: commands63, selection, iconOf, transformOf, quickIds = RAIL_QUICK_IDS }) {
+  const rows2 = new Map((commands63 ?? []).map((c) => [c.id, c]));
+  const pinned = pinRows(pins, commands63);
+  const used = /* @__PURE__ */ new Set();
+  const made = (row, isPinned) => {
+    const st = pinState(row, selection);
+    const icon2 = iconOf?.(row.id, row.group) ?? null;
+    return {
+      id: row.id,
+      icon: icon2,
+      glyph: icon2 ? "" : glyphOf2(row),
+      transform: transformOf?.(row.id) ?? "",
+      title: pinTitle(row, st),
+      dim: st.dim,
+      pinned: isPinned
+    };
+  };
+  const out = [];
+  const browseRow = rows2.get("pack.browser.browse");
+  if (browseRow) {
+    used.add(browseRow.id);
+    out.push({ id: "browse", buttons: [made(browseRow, pinned.some((p) => p.id === browseRow.id))] });
+  }
+  const pinnedButtons = [];
+  for (const row of pinned) {
+    if (used.has(row.id)) continue;
+    used.add(row.id);
+    pinnedButtons.push(made(row, true));
+  }
+  if (pinnedButtons.length) out.push({ id: "pinned", buttons: pinnedButtons });
+  const quickCap = Math.max(0, 4 - pinnedButtons.length);
+  if (quickCap > 0) {
+    const quickButtons = [];
+    for (const id63 of quickIds) {
+      if (quickButtons.length >= quickCap) break;
+      if (used.has(id63)) continue;
+      const row = rows2.get(id63);
+      if (!row) continue;
+      used.add(id63);
+      quickButtons.push(made(row, false));
+    }
+    if (quickButtons.length) out.push({ id: "quick", buttons: quickButtons });
+  }
+  return out;
+}
 
 // src/packs/toolsdock.js
 var id60 = "toolsdock";
@@ -117987,6 +119494,8 @@ function setup40(env) {
   let lastClick = null;
   let lastRender = "";
   let override = null;
+  let layoutOverride = null;
+  const layoutNow = () => layoutOverride ?? dockLayoutOf(env.settings?.()?.toolsDockLayout);
   const store = () => {
     try {
       return win?.localStorage ?? null;
@@ -118119,7 +119628,13 @@ function setup40(env) {
     view2.place(next);
     if (persist2) save2();
   };
+  const placeRail = () => {
+    if (!view2) return;
+    const spot = railPosition(view2.size(), viewport(), rightObstacleLeft());
+    view2.place(spot);
+  };
   const onMove = (pos3, final) => {
+    if (layoutNow() === "rail") return;
     userPlaced = true;
     place3(pos3, final);
   };
@@ -118128,6 +119643,21 @@ function setup40(env) {
     save2();
     lastRender = "";
     evaluate();
+  };
+  const onToggleLayout = () => {
+    const next = nextDockLayout(layoutNow());
+    if (typeof env.setSetting === "function") {
+      layoutOverride = null;
+      Promise.resolve(env.setSetting("toolsDockLayout", next)).then(() => {
+        lastRender = "";
+        evaluate();
+      });
+    } else {
+      layoutOverride = next;
+      lastRender = "";
+      evaluate();
+    }
+    return next;
   };
   const onClose = () => {
     override = false;
@@ -118183,7 +119713,7 @@ function setup40(env) {
   };
   const ensure = () => {
     if (view2) return;
-    view2 = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onClose });
+    view2 = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onClose });
     view2.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view2.root);
     announce2(true);
@@ -118203,11 +119733,17 @@ function setup40(env) {
       remove();
       return;
     }
-    const sections2 = buildPanelSections({ pins, commands: env.commands?.() ?? [], selection: summary(), iconOf: commandIcon, transformOf: iconTransform });
+    const layout2 = layoutNow();
+    const cmds = env.commands?.() ?? [];
+    const sel = summary();
+    const sections2 = buildPanelSections({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform });
+    const railGroups = layout2 === "rail" ? buildRailGroups({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform }) : null;
     const active2 = pens.active(snap.editor);
     const model = {
+      layout: layout2,
       minimised,
       sections: sections2,
+      railGroups,
       pens: penStrip(pens.pens(), BUILTIN_PENS.map((p) => p.id), PEN_STRIP).map((pen) => ({ id: pen.id, title: penTitle(pen), swatch: penSwatch(pen), pressed: pen.id === active2 })),
       morePens: true
     };
@@ -118219,6 +119755,10 @@ function setup40(env) {
     if (changed) {
       lastRender = text2;
       view2.render(model);
+    }
+    if (layout2 === "rail") {
+      placeRail();
+      return;
     }
     if (userPlaced) {
       if (fresh2 || changed) place3(placed, false);
@@ -118246,6 +119786,14 @@ function setup40(env) {
       override = !shownNow();
       evaluate();
       return { wanted: override, shown: !!view2 };
+    },
+    toggleRail() {
+      const next = onToggleLayout();
+      if (next === "rail" && !shownNow()) {
+        override = true;
+        evaluate();
+      }
+      return { layout: next, shown: !!view2 };
     }
   });
   const offState = signal.onState((next) => {
@@ -118258,9 +119806,16 @@ function setup40(env) {
     snap = next;
     evaluate();
   });
-  const offSetting = env.onSettingChange?.(() => evaluate());
+  const offSetting = env.onSettingChange?.(() => {
+    layoutOverride = null;
+    evaluate();
+  });
   function reflow() {
     if (!view2) return;
+    if (layoutNow() === "rail") {
+      placeRail();
+      return;
+    }
     if (userPlaced) {
       if (placed) place3(placed, false);
     } else evaluate();
@@ -118310,6 +119865,27 @@ function commands60(env) {
         const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDock", next) : false;
         if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
         env.toast(next === "always" ? "Tools panel on" : "Tools panel off");
+        return void 0;
+      }
+    },
+    {
+      id: "rail",
+      label: "Tools panel: compact rail",
+      keywords: ["rail", "strip", "sidebar", "dock", "right", "edge", "compact", "pens", "tools"],
+      when: "any",
+      hint: "Switches Tools between a slim right rail and floating panel",
+      run: async () => {
+        const panel = env && typeof env === "object" ? running.get(env) : null;
+        if (panel) {
+          const { layout: layout2 } = panel.toggleRail();
+          env.toast(layout2 === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
+          return void 0;
+        }
+        const settings = env.settings?.() ?? {};
+        const next = nextDockLayout(dockLayoutOf(settings.toolsDockLayout));
+        const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDockLayout", next) : false;
+        if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
+        env.toast(next === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
         return void 0;
       }
     }
@@ -132853,6 +134429,7 @@ var FIELDS2 = [
   { section: "Canvas", id: SETTING_IDS.dynamicStyle, label: "Tint the toolbar from the canvas colour", type: "select", options: [["none", "Off"], ["colourful", "Colourful"], ["grey", "Grey"]], help: "Colours the toolbar from the canvas background." },
   { section: "Canvas", id: SETTING_IDS.selectionBar, label: "Show the selection bar", type: "checkbox", fallback: true, help: "A small bar of quick actions above a selection." },
   { section: "Canvas", id: SETTING_IDS.toolsDock, label: "Show the tools panel", type: "select", options: [["auto", "When a command is pinned"], ["always", "Always"], ["off", "Never"]], help: "Pinned commands, sections of tools and pens in a small panel on the canvas." },
+  { section: "Canvas", id: SETTING_IDS.toolsDockLayout, label: "Tools panel layout", type: "select", options: [["island", "Floating panel"], ["rail", "Compact right rail"]], help: "Floating panel you can drag, or a slim vertical rail on the right edge." },
   { section: "Canvas", id: SETTING_IDS.autoShape, label: "Turn rough shapes into clean ones", type: "checkbox", fallback: false, help: "Redraws a freehand shape as a clean one when you lift the pen." },
   { section: "Canvas", id: SETTING_IDS.animation, label: "Animation", type: "select", options: [["system", "Follow system"], ["on", "On"], ["off", "Off"]], help: "Follow system respects the reduced-motion setting." },
   { section: "Canvas", id: SETTING_IDS.minimap, label: "Minimap", type: "checkbox", fallback: true, help: "A small map in the corner of a large drawing." },
@@ -136035,7 +137612,7 @@ function adaptStarterModule(mod) {
   const id63 = mod?.STARTER_LIBRARY_ID;
   const name = mod?.STARTER_LIBRARY_NAME;
   let cachedItems2 = null;
-  let cachedIndex2 = null;
+  let cachedIndex3 = null;
   const items = () => {
     if (!cachedItems2) {
       const raw = typeof mod?.starterLibraryItems === "function" ? mod.starterLibraryItems() : [];
@@ -136048,16 +137625,16 @@ function adaptStarterModule(mod) {
     return cachedItems2;
   };
   const index = () => {
-    if (!cachedIndex2) {
+    if (!cachedIndex3) {
       const source = typeof mod?.starterLibraryIndex === "function" ? mod.starterLibraryIndex() : items();
-      cachedIndex2 = (Array.isArray(source) ? source : []).map((it) => ({
+      cachedIndex3 = (Array.isArray(source) ? source : []).map((it) => ({
         id: it.id,
         name: it.name,
         category: it?.category ?? null,
         keywords: Array.isArray(it?.keywords) ? it.keywords : []
       }));
     }
-    return cachedIndex2;
+    return cachedIndex3;
   };
   return { id: id63, name, index, items };
 }
@@ -138076,18 +139653,18 @@ var SPECS = [
   ...SCIENCE_SHAPES,
   ...SYMBOLS_SHAPES
 ];
-var cachedIndex = null;
+var cachedIndex2 = null;
 var cachedItems = null;
 function starterLibraryIndex() {
-  if (!cachedIndex) {
-    cachedIndex = SPECS.map(({ id: id63, name, category, keywords }) => ({
+  if (!cachedIndex2) {
+    cachedIndex2 = SPECS.map(({ id: id63, name, category, keywords }) => ({
       id: id63,
       name,
       category,
       keywords: [...keywords]
     }));
   }
-  return cachedIndex;
+  return cachedIndex2;
 }
 function starterLibraryItems() {
   if (!cachedItems) {
@@ -139254,7 +140831,8 @@ async function onload({ extensionAPI, extension, openCommandList: openList = ope
           const editor = mmEditor();
           if (!editor) return false;
           return mindmap.setAttrEdges(editor.app, !mindmap.mapOptions(editor.app).attrEdges);
-        }
+        },
+        pieSlice: () => commandList.find((c) => c.id === "pack.lines.pie-slice")?.run({})
       };
       const publicApi = createPublicApi({
         renderRef: createRenderRef({ host, scenes, cold, doc, api }),

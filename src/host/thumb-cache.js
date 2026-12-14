@@ -7,6 +7,8 @@ import { createLru } from "../model/resource-tools.js";
 export const THUMB_DB_NAME = "plexus-thumbs";
 export const THUMB_STORE_NAME = "svg";
 export const THUMB_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
+export const THUMB_MAX_ENTRIES = 15_000;
+const EVICT_BATCH_CAP = 500;
 
 export const pageThumbKey = (dataUid, editTime = 0) => `${String(dataUid ?? "")}@${Number(editTime) || 0}`;
 export const builtinThumbKey = (libraryId, shapeId, buildVersion = "1") => `builtin:${String(libraryId ?? "")}:${String(shapeId ?? "")}:${String(buildVersion || "1")}`;
@@ -24,8 +26,9 @@ const txPromise = (tx) => new Promise((resolve, reject) => {
 
 export function createShapeThumbCache({
   idb = globalThis.indexedDB,
-  memoryCap = 400,
+  memoryCap = 1200,
   maxAgeMs = THUMB_MAX_AGE_MS,
+  maxEntries = THUMB_MAX_ENTRIES,
   now = () => Date.now(),
 } = {}) {
   const memory = createLru(memoryCap);
@@ -37,18 +40,47 @@ export function createShapeThumbCache({
     const cutoff = now() - maxAgeMs;
     const tx = db.transaction(THUMB_STORE_NAME, "readwrite");
     const store = tx.objectStore(THUMB_STORE_NAME);
-    const source = typeof store.index === "function" ? store.index("ts") : store;
+    const hasIndex = typeof store.index === "function";
+    const source = hasIndex ? store.index("ts") : store;
+    const range = hasIndex && typeof globalThis.IDBKeyRange?.upperBound === "function"
+      ? globalThis.IDBKeyRange.upperBound(cutoff, true)
+      : undefined;
     await new Promise((resolve, reject) => {
-      const cursorReq = source.openCursor();
+      let deleted = 0;
+      let visited = 0;
+      const cursorReq = range ? source.openCursor(range) : source.openCursor();
       cursorReq.onerror = () => reject(cursorReq.error);
       cursorReq.onsuccess = () => {
         const cursor = cursorReq.result;
-        if (!cursor) { resolve(); return; }
+        if (!cursor || deleted >= EVICT_BATCH_CAP || (!range && visited >= EVICT_BATCH_CAP)) { resolve(); return; }
+        visited += 1;
         const ts = Number(cursor.value?.ts);
-        if (Number.isFinite(ts) && ts < cutoff) cursor.delete();
+        if (Number.isFinite(ts) && ts < cutoff) {
+          cursor.delete();
+          deleted += 1;
+        }
         cursor.continue();
       };
     });
+    // Also trim oldest entries if the persistent cache exceeds maxEntries (bounded per open so startup stays fast).
+    if (typeof store.count === "function" && Number.isFinite(maxEntries) && maxEntries > 0) {
+      const total = await reqPromise(store.count());
+      const excess = Math.min(EVICT_BATCH_CAP, Math.max(0, (Number(total) || 0) - maxEntries));
+      if (excess > 0) {
+        await new Promise((resolve, reject) => {
+          let trimmed = 0;
+          const cursorReq = source.openCursor();
+          cursorReq.onerror = () => reject(cursorReq.error);
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor || trimmed >= excess) { resolve(); return; }
+            cursor.delete();
+            trimmed += 1;
+            cursor.continue();
+          };
+        });
+      }
+    }
     await txPromise(tx);
   }
 

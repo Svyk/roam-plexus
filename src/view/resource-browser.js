@@ -46,15 +46,21 @@ export function createResourceTab(spec, deps) {
   let alive = false;
   let visible = [];
   let matched = [];
+  let favSet = new Set();
   let lastWindow = null;
   let scrollFrame = null;
+  let searchTimer = null;
   let resizeObs = null;
   let lastReload = 0;
   let loadToken = 0;
   let unsubscribe = null;
   let drill = null;
   let drillToken = 0;
+  let drawer = null;
+  let drawerToken = 0;
   const removers = [];
+  const DEBOUNCE_THRESHOLD = 2000;
+  const SEARCH_DEBOUNCE_MS = 60;
 
   const mk = (tag, className, text) => {
     const n = doc.createElement(tag);
@@ -70,6 +76,7 @@ export function createResourceTab(spec, deps) {
   const emptyText = () => (typeof spec.empty === "function" ? spec.empty(state) : spec.empty ?? "Nothing here yet.");
   const insertLabel = (item) => (typeof spec.insertLabel === "function" ? spec.insertLabel(item) : spec.insertLabel) ?? "Insert";
   const canDrill = (item) => !!spec.drill && !item.more && (spec.drill.can?.(item) ?? true);
+  const canDrawer = (item) => !!spec.splitDrawer && !item.more && (spec.splitDrawer.can?.(item) ?? true);
   const canDrag = (item) => (!!spec.onDrop || typeof spec.dragText === "function") && (spec.canDrop?.(item) ?? true);
 
   // ---- thumbnails
@@ -265,7 +272,7 @@ export function createResourceTab(spec, deps) {
     const star = mk("button", "plexus-rb-star", "★");
     star.type = "button";
     star.title = "Favourite";
-    const fav = store.read().favourites.includes(item.key);
+    const fav = favSet.has(item.key);
     star.setAttribute?.("aria-label", fav ? "Remove from favourites" : "Add to favourites");
     setPressed(star, fav);
     const actions = mk("span", "plexus-rb-actions");
@@ -276,6 +283,15 @@ export function createResourceTab(spec, deps) {
       add.title = `${insertLabel(item)} (Enter)`;
       add.setAttribute?.("aria-label", `${insertLabel(item)}: ${item.name}`);
       actions.append(add);
+    }
+    let splitBtn = null;
+    if (canDrawer(item)) {
+      splitBtn = mk("button", "plexus-rb-act plexus-rb-split-btn");
+      splitBtn.innerHTML = uiIconSvg("frame", { size: 13 });
+      splitBtn.type = "button";
+      splitBtn.title = spec.splitDrawer.label ?? "Preview frames in split pane";
+      splitBtn.setAttribute?.("aria-label", `${spec.splitDrawer.label ?? "Preview frames"}: ${item.name}`);
+      actions.append(splitBtn);
     }
     let into = null;
     if (canDrill(item)) {
@@ -333,7 +349,8 @@ export function createResourceTab(spec, deps) {
       if (t?.classList?.contains?.("plexus-rb-usage") || String(t?.className ?? "").split(/\s+/).includes("plexus-rb-usage")) return;
       if (t === star) { e.preventDefault?.(); store.update((s) => toggleFavourite(s, rec.item.key)); return; }
       if (t === add) { e.preventDefault?.(); insertItems(selected.has(rec.item.key) && selected.size > 1 ? byKeys([...selected]) : [rec.item]); return; }
-      if (into && t === into) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
+      if (splitBtn && (t === splitBtn || splitBtn.contains?.(t))) { e.preventDefault?.(); openDrawer(rec.item); return; }
+      if (into && (t === into || into.contains?.(t))) { e.preventDefault?.(); enterDrill(rec.item, { focus: true }); return; }
       if (t === more) {
         e.preventDefault?.();
         const keys = selected.has(rec.item.key) && selected.size > 1 ? [...selected] : [rec.item.key];
@@ -404,10 +421,17 @@ export function createResourceTab(spec, deps) {
     return { scrollTop, viewportHeight, containerWidth, listMode: sessionView === "list" };
   };
 
-  const paint = () => {
+  const paint = ({ recompute = true } = {}) => {
     if (!ui) return;
-    const all = matches();
-    matched = all;
+    if (recompute) {
+      favSet = new Set(store.read().favourites);
+      matched = matches();
+      if (drawer && !matched.some((m) => m.key === drawer.item.key)) closeDrawer();
+      if (typeof spec.onMatchCount === "function") {
+        try { spec.onMatchCount(matched.length, drill ? drill.items.length : items.length); } catch (error) { warn("onMatchCount", error); }
+      }
+    }
+    const all = matched;
     let moreCount = 0;
     if (spec.virtual && !drill && !spec.compose) {
       const m = virtualMetrics();
@@ -453,7 +477,7 @@ export function createResourceTab(spec, deps) {
         if (!item.more) syncSnippet(rec, item);
       }
       if (item.more) { frag.append(rec.node); continue; }
-      const fav = store.read().favourites.includes(item.key);
+      const fav = favSet.has(item.key);
       if (rec.fav !== fav) {
         rec.fav = fav;
         setPressed(rec.star, fav);
@@ -535,6 +559,7 @@ export function createResourceTab(spec, deps) {
   };
   function enterDrill(item, { focus = false } = {}) {
     if (!alive || !canDrill(item)) return;
+    closeDrawer();
     drill = { item, items: [], loading: true, error: "", query: state.query };
     state.query = "";
     if (ui) ui.search.value = "";
@@ -555,6 +580,103 @@ export function createResourceTab(spec, deps) {
     syncCrumb();
     paint();
     if (focus) (tileOf(from.item.key) ?? ui?.search)?.focus?.();
+  }
+
+  // ---- inline split bottom drawer (e.g. a drawing's named frames while keeping the drawings grid visible)
+  function renderDrawer() {
+    if (!ui?.drawer) return;
+    if (!drawer) {
+      ui.drawer.hidden = true;
+      ui.drawerList.replaceChildren();
+      return;
+    }
+    ui.drawer.hidden = false;
+    ui.drawerTitle.textContent = `${drawer.item.name}${drawer.loading ? "" : ` (${drawer.items.length})`}`;
+    ui.drawerTitle.title = drawer.item.name;
+    ui.drawerList.replaceChildren();
+    if (drawer.loading) {
+      ui.drawerEmpty.hidden = false;
+      ui.drawerEmpty.textContent = "Loading…";
+      return;
+    }
+    if (drawer.error || !drawer.items.length) {
+      ui.drawerEmpty.hidden = false;
+      ui.drawerEmpty.textContent = drawer.error || spec.splitDrawer?.empty || "Nothing in here.";
+      return;
+    }
+    ui.drawerEmpty.hidden = true;
+    const frag = doc.createDocumentFragment ? doc.createDocumentFragment() : ui.drawerList;
+    for (const sub of drawer.items) {
+      const row = mk("div", "plexus-rb-drawer-row");
+      row.setAttribute?.("data-key", sub.key);
+      const btn = mk("button", "plexus-rb-drawer-main");
+      btn.type = "button";
+      const thumb = mk("span", "plexus-rb-drawer-thumb");
+      const label = mk("span", "plexus-rb-drawer-name", sub.name);
+      label.title = sub.name;
+      btn.append(thumb, label);
+      if (sub.meta) btn.append(mk("span", "plexus-rb-drawer-meta", sub.meta));
+      btn.addEventListener("click", (e) => {
+        e.preventDefault?.();
+        try {
+          const out = spec.onActivate?.([sub], { multi: false, sidebar: !!e.shiftKey });
+          out?.catch?.((err) => warn("drawer open", err));
+        } catch (err) { warn("drawer open", err); }
+      });
+      if (canDrag(sub)) {
+        btn.draggable = true;
+        btn.setAttribute?.("draggable", "true");
+        btn.addEventListener("dragstart", (e) => {
+          let text = null;
+          try { text = spec.dragText?.([sub]) || null; } catch { text = null; }
+          try { if (e.dataTransfer) { e.dataTransfer.effectAllowed = "copy"; e.dataTransfer.setData?.("text/plain", text ?? sub.name); } } catch { /* read-only */ }
+          if (!text && spec.onDrop) deps.beginDrag?.((point) => spec.onDrop([sub], point));
+        });
+        btn.addEventListener("dragend", () => deps.endDrag?.());
+      }
+      row.append(btn);
+      if (spec.onInsert && (spec.canInsert?.(sub) ?? true)) {
+        const ins = mk("button", "plexus-rb-act plexus-rb-insert", "+");
+        ins.type = "button";
+        ins.title = insertLabel(sub);
+        ins.setAttribute?.("aria-label", `${insertLabel(sub)}: ${sub.name}`);
+        ins.addEventListener("click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); insertItems([sub]); });
+        row.append(ins);
+      }
+      // Load thumbnail eagerly (drawer lists only one drawing's frames/regions, typically <= 30 items).
+      Promise.resolve().then(() => spec.thumb?.(sub)).then((got) => {
+        if (!alive || !drawer || !got) return;
+        showThumb({ box: thumb, item: sub }, got);
+      }).catch(() => {});
+      frag.append(row);
+    }
+    if (frag !== ui.drawerList) ui.drawerList.replaceChildren(frag);
+  }
+
+  function closeDrawer() {
+    if (!drawer) return;
+    drawer = null;
+    drawerToken += 1;
+    renderDrawer();
+  }
+
+  function openDrawer(item) {
+    if (!alive || !canDrawer(item)) return;
+    if (drawer?.item?.key === item.key) { closeDrawer(); return; }
+    const at = { item, items: [], loading: true, error: "" };
+    drawer = at;
+    const token = ++drawerToken;
+    renderDrawer();
+    const done = (list) => {
+      if (!alive || drawer !== at || token !== drawerToken) return;
+      at.loading = false;
+      at.items = Array.isArray(list) ? list : [];
+      renderDrawer();
+    };
+    let out;
+    try { out = spec.splitDrawer.load(at.item); } catch (err) { warn("drawer", err); at.error = "Could not load frames."; out = []; }
+    if (out && typeof out.then === "function") out.then(done, (err) => { warn("drawer", err); at.error = "Could not load frames."; done([]); });
+    else done(out);
   }
   const focusables = () => visible.map((it) => nodes.get(it.key)).filter(Boolean).map((rec) => (rec.more ? rec.node : rec.node.querySelector?.(".plexus-rb-main"))).filter(Boolean);
 
@@ -594,8 +716,10 @@ export function createResourceTab(spec, deps) {
         parts = { ...parts, [kind]: Array.isArray(list) ? list : [] };
         state.pending -= 1;
         items = Object.values(parts).flat().filter((i) => !i.more);
-        const keys = new Set(items.map((i) => i.key));
-        selected = new Set([...selected].filter((k) => keys.has(k)));
+        if (selected.size) {
+          const keys = new Set(items.map((i) => i.key));
+          selected = new Set([...selected].filter((k) => keys.has(k)));
+        }
         paint();
       };
       for (const entry of entries) {
@@ -613,8 +737,10 @@ export function createResourceTab(spec, deps) {
     const apply = (list) => {
       if (!alive || token !== loadToken) return;
       items = Array.isArray(list) ? list : [];
-      const keys = new Set(items.map((i) => i.key));
-      selected = new Set([...selected].filter((k) => keys.has(k)));
+      if (selected.size) {
+        const keys = new Set(items.map((i) => i.key));
+        selected = new Set([...selected].filter((k) => keys.has(k)));
+      }
       paint();
     };
     if (out && typeof out.then === "function") {
@@ -811,20 +937,34 @@ export function createResourceTab(spec, deps) {
     const crumbName = mk("span", "plexus-rb-crumb-name");
     crumb.append(back, crumbName);
     on(back, "click", (e) => { e.stopPropagation?.(); leaveDrill({ focus: true }); });
-    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list, empty, more);
+    const drawerEl = mk("div", "plexus-rb-drawer");
+    drawerEl.hidden = true;
+    const drawerHead = mk("div", "plexus-rb-drawer-head");
+    const drawerTitle = mk("span", "plexus-rb-drawer-title");
+    const drawerClose = mk("button", "plexus-rb-act plexus-rb-drawer-close", "×");
+    drawerClose.type = "button";
+    drawerClose.title = "Close frames pane";
+    drawerClose.setAttribute?.("aria-label", "Close frames pane");
+    on(drawerClose, "click", (e) => { e.stopPropagation?.(); closeDrawer(); });
+    drawerHead.append(drawerTitle, drawerClose);
+    const drawerList = mk("div", "plexus-rb-drawer-list");
+    const drawerEmpty = mk("div", "plexus-rb-empty plexus-rb-drawer-empty");
+    drawerEmpty.hidden = true;
+    drawerEl.append(drawerHead, drawerList, drawerEmpty);
+    container.append(topSlot, bar, crumb, kindRow, chips, slot, batch, list, empty, more, drawerEl);
     syncView(sessionView);
     viewSubs.add(syncView);
     removers.push(() => viewSubs.delete(syncView));
     on(viewBtn, "click", () => setSessionViewMode(sessionView === "list" ? "grid" : "list"));
-    ui = { container, search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName, syncSearch: () => { search.placeholder = placeholderText(); if (searchMenuOpen) renderSearchMenu(); } };
+    ui = { container, search, favChip, coll, delColl, slot, batch, batchCount, removeBtn, rowBtn, list, empty, more, crumb, crumbName, drawer: drawerEl, drawerTitle, drawerList, drawerEmpty, syncSearch: () => { search.placeholder = placeholderText(); if (searchMenuOpen) renderSearchMenu(); } };
     if (spec.virtual) {
       const scheduleVirtualPaint = () => {
         if (!alive || scrollFrame != null) return;
         const raf = doc.defaultView?.requestAnimationFrame;
         if (typeof raf === "function") {
-          scrollFrame = raf(() => { scrollFrame = null; if (alive) paint(); });
+          scrollFrame = raf(() => { scrollFrame = null; if (alive) paint({ recompute: false }); });
         } else {
-          paint();
+          paint({ recompute: false });
         }
       };
       on(container, "scroll", scheduleVirtualPaint, { passive: true });
@@ -851,10 +991,22 @@ export function createResourceTab(spec, deps) {
       } catch (error) { warn("observer", error); observer = null; }
     }
 
+    const flushSearch = () => {
+      if (searchTimer != null) {
+        try { (doc.defaultView?.clearTimeout ?? clearTimeout)(searchTimer); } catch { /* gone */ }
+        searchTimer = null;
+      }
+    };
     on(search, "input", () => {
       state.query = search.value;
       state.shown = LIST_CAP;
+      flushSearch();
       if (spec.onQueryChange?.(state.query) === "reload") { reload({ force: true }); return; }
+      if (items.length > DEBOUNCE_THRESHOLD) {
+        const setT = doc.defaultView?.setTimeout ?? setTimeout;
+        searchTimer = setT(() => { searchTimer = null; if (alive) paint(); }, SEARCH_DEBOUNCE_MS);
+        return;
+      }
       paint();
     });
     on(favChip, "click", () => { state.favouritesOnly = !state.favouritesOnly; setPressed(favChip, state.favouritesOnly); state.shown = LIST_CAP; paint(); });
@@ -873,6 +1025,7 @@ export function createResourceTab(spec, deps) {
       return Math.max(1, n);
     };
     on(search, "keydown", (e) => {
+      if (e.key === "Enter" && searchTimer != null) { flushSearch(); paint(); return; }
       if (e.key !== "ArrowDown" || e.isComposing) return;
       const first = focusables()[0];
       if (!first) return;
@@ -962,13 +1115,20 @@ export function createResourceTab(spec, deps) {
       try { doc.defaultView?.cancelAnimationFrame?.(scrollFrame); } catch { /* ignore */ }
       scrollFrame = null;
     }
+    if (searchTimer != null) {
+      try { (doc.defaultView?.clearTimeout ?? clearTimeout)(searchTimer); } catch { /* ignore */ }
+      searchTimer = null;
+    }
     lastWindow = null;
     matched = [];
+    favSet = new Set();
     try { unsubscribe?.(); } catch { /* already gone */ }
     unsubscribe = null;
     nodes = new Map();
     drill = null;
     drillToken += 1;
+    drawer = null;
+    drawerToken += 1;
     items = [];
     selected = new Set();
     ui = null;
@@ -982,9 +1142,11 @@ export function createResourceTab(spec, deps) {
     onShow: () => reload(),
     refresh: () => reload({ force: true }),
     // Test and pack hooks: the current state, without touching the DOM.
-    peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null }),
+    peek: () => ({ items, visible, selected: [...selected], state: { ...state }, drilled: drill ? drill.item.key : null, drawer: drawer ? { key: drawer.item.key, count: drawer.items.length } : null }),
     drillInto: (key) => { const item = items.find((i) => i.key === key); if (item) enterDrill(item); },
     drillOut: () => leaveDrill(),
+    openDrawerFor: (key) => { const item = items.find((i) => i.key === key); if (item) openDrawer(item); },
+    closeDrawer: () => closeDrawer(),
     focusSearch: () => { try { ui?.search?.focus?.(); ui?.search?.select?.(); } catch { /* detached */ } },
     repaint: () => { if (alive && ui) paint(); },
     syncSearch: () => { if (alive && ui) ui.syncSearch?.(); },

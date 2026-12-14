@@ -21,6 +21,7 @@ import { FRAMEWORKS, GROUPS } from "../model/framework-catalog.js";
 import { buildFramework, placeFramework, translateElements } from "../model/framework-layouts.js";
 import { iconSvg } from "../model/icon-set.js";
 import { libraryPages, panelHooks } from "../host/library-pages.js";
+import { createCollectionsSync } from "../host/collections-sync.js";
 import { installLibraryTrigger } from "../host/library-trigger.js";
 import { asOwn } from "../host/library-watch.js";
 import { builtinThumbKey, createShapeThumbCache, pageThumbKey } from "../host/thumb-cache.js";
@@ -67,6 +68,7 @@ const LIBRARY_WAIT_MS = 1500;
 const MAIN_Z = 30;
 const THUMB_WIDTH = 160;
 const SCAN_CHUNK = 8;
+const MANY_LIBS_THRESHOLD = 6;
 const LAST_LIBRARY_KEY = "plexus.library.last.v1";
 const DRILLED = new Set(["dframe", "region"]);
 const controllers = new WeakMap();
@@ -107,18 +109,19 @@ function controller(env) {
   let storage = null;
   try { storage = env.win?.localStorage ?? null; } catch { storage = null; }
   const store = createStoreBinding({ storage, key: STORE_KEY });
+  const collectionsSync = createCollectionsSync(env, store);
   const queue = createLoadQueue();
   const thumbCache = createLru(400);
   const shapeThumbCache = createShapeThumbCache({ idb: env.win?.indexedDB ?? globalThis.indexedDB });
   const urls = new Set();
-  const where = { rule: "graph", tag: "", filter: "" };
+  const where = { rule: "graph", tag: "", filter: "", hasFrames: false };
   // NEW-33: the frame the next insert from the panel goes into (one insert), set by "Insert into frame…".
   let targetFrame = null;
   const unregister = [];
   let drag = null;
   let chooser = null;
   let activeCategory = null;
-  const shapeUsageCache = new Map();
+  const shapeUsageCache = createLru(2000);
   let libWatch = null;
   let offWritten = null;
   let detachTrigger = () => {};
@@ -970,11 +973,9 @@ function controller(env) {
     return list.map((i) => ({ ...i, note: usesNote(counts.get(i.id) ?? 0) }));
   };
 
-  // Drawings that have at least one frame. Each drawing is read once per edit, a few at a time so the page stays free.
-  const framedDrawings = async () => {
-    const list = listDrawings({}, "graph", "");
+  const filterHasFrames = async (list) => {
     const out = [];
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < list.length; i += 1) {
       const item = list[i];
       let hit = frameScan.get(item.id);
       if (!hit || hit.rev !== item.rev) {
@@ -988,6 +989,9 @@ function controller(env) {
     }
     return out;
   };
+
+  // Drawings that have at least one frame. Each drawing is read once per edit, a few at a time so the page stays free.
+  const framedDrawings = () => filterHasFrames(listDrawings({}, "graph", ""));
 
   const drawingThumb = (item) => blobThumb(item.id, false);
 
@@ -1164,7 +1168,7 @@ function controller(env) {
     const missing = [];
     for (const it of graphItems) {
       const uid = it.blockUid ?? it.uid;
-      if (!shapeUsageCache.has(uid)) missing.push(uid);
+      if (shapeUsageCache.get(uid) === undefined) missing.push(uid);
     }
     if (missing.length) {
       const fetched = pages().usageFor(missing);
@@ -1227,10 +1231,19 @@ function controller(env) {
       id: "drawings", title: "Drawings",
       placeholder: () => (searchInside ? "Search inside drawings, frames, text, #tags…" : "Search drawings or pages"),
       insertLabel: "Insert on this canvas", drillable: true, keepSearchOrder: true,
+      splitDrawer: { ...drillSpec, label: "Preview frames in split pane" },
+      hasFilter: () => !!where.hasFrames || !!String(where.filter ?? "").trim(),
       sorts: [{ id: "recent", label: "Recent" }, { id: "name", label: "Name" }],
-      empty: "No drawings found here. Try a wider place to look.",
+      empty: () => (where.hasFrames ? "No drawings with frames match here." : "No drawings found here. Try a wider place to look."),
       load: (state) => {
         const list = listDrawings(state, where.rule, where.tag, where.filter);
+        if (where.hasFrames) {
+          return filterHasFrames(list).then((framed) => {
+            lastDrawingsList = framed;
+            if (searchInside) scheduleDrawingIndex(framed);
+            return framed;
+          });
+        }
         lastDrawingsList = list;
         if (searchInside) scheduleDrawingIndex(list);
         return list;
@@ -1291,7 +1304,20 @@ function controller(env) {
         const commitFilter = () => { if (filter.value !== where.filter) { where.filter = filter.value; reload(); } };
         filter.addEventListener("change", commitFilter);
         filter.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault?.(); where.filter = filter.value; reload(); } });
-        wrap.append(label, tag, filter);
+        const hasFramesBtn = doc.createElement("button");
+        hasFramesBtn.type = "button";
+        hasFramesBtn.className = `plexus-rb-chip plexus-rb-has-frames${where.hasFrames ? " is-on" : ""}`;
+        hasFramesBtn.textContent = "Has frames";
+        hasFramesBtn.title = "Show only drawings that contain named frames";
+        hasFramesBtn.setAttribute?.("aria-pressed", where.hasFrames ? "true" : "false");
+        hasFramesBtn.addEventListener("click", (e) => {
+          e.stopPropagation?.();
+          where.hasFrames = !where.hasFrames;
+          hasFramesBtn.setAttribute?.("aria-pressed", where.hasFrames ? "true" : "false");
+          try { where.hasFrames ? hasFramesBtn.classList?.add("is-on") : hasFramesBtn.classList?.remove("is-on"); } catch { /* detached */ }
+          reload();
+        });
+        wrap.append(label, hasFramesBtn, tag, filter);
         slot.append(wrap);
       },
     },
@@ -1376,13 +1402,22 @@ function controller(env) {
           return rows;
         };
         if (active.kind === "all") return thenRows(loadEveryShape(), finalize);
-        if (active.kind === "graph") return finalize(pageShapeRows(active.name, pages().shapes(active.name)));
+        if (active.kind === "graph") {
+          const storePages = pages();
+          if (typeof storePages.loadShapes === "function") {
+            return storePages.loadShapes(active.name).then((rows) => finalize(pageShapeRows(active.name, rows)));
+          }
+          return finalize(pageShapeRows(active.name, storePages.shapes(active.name)));
+        }
         if (active.kind === "builtin") {
           const hit = builtins.find((b) => b.id === active.id);
           return finalize(hit ? builtinShapeRows(hit) : []);
         }
         const frameworks = frameworkRows(FRAMEWORKS, groupName);
         return thenRows(deviceRows(), (device) => finalize([...device, ...frameworks]));
+      },
+      onMatchCount(shownCount, totalCount) {
+        chooser?.setCount?.(shownCount, totalCount);
       },
       topControls(slot, { reload, repaint, on }) {
         const doc = env.doc;
@@ -1402,7 +1437,10 @@ function controller(env) {
         importBtn.title = "Import a shared .excalidrawlib file or URL";
         const sync = doc.createElement("span");
         sync.className = "plexus-rb-sync";
-        bar.append(addSelBtn, sync, importBtn);
+        const countEl = doc.createElement("span");
+        countEl.className = "plexus-rb-lib-count";
+        countEl.hidden = true;
+        bar.append(addSelBtn, sync, countEl, importBtn);
 
         const inlineBox = doc.createElement("div");
         inlineBox.className = "plexus-rb-lib-inline";
@@ -1623,6 +1661,15 @@ function controller(env) {
           }
         };
 
+        const setCount = (shownCount, totalCount) => {
+          if (!totalCount) { countEl.hidden = true; countEl.textContent = ""; return; }
+          countEl.hidden = false;
+          const fmt = (n) => Number(n).toLocaleString("en-US");
+          countEl.textContent = shownCount === totalCount
+            ? `${fmt(totalCount)} ${totalCount === 1 ? "shape" : "shapes"}`
+            : `${fmt(shownCount)} / ${fmt(totalCount)}`;
+        };
+
         const rebuild = (libs, builtins = builtinLibraries()) => {
           const entries = builtinChipEntries(libs, builtins).filter((e) => !e.chip.hidden);
           const active = resolveLibraryChoice(libs, builtins);
@@ -1638,16 +1685,42 @@ function controller(env) {
             setChipPressed(allChip, active.kind === "all");
             chipRow.append(allChip);
           }
-          for (const l of libs) {
-            const chip = doc.createElement("button");
-            chip.type = "button";
-            chip.className = "plexus-rb-chip plexus-rb-lib-chip";
-            chip.textContent = l.name;
-            chip.title = SYNCED_NOTE;
-            chip.setAttribute?.("data-lib-kind", "graph");
-            chip.setAttribute?.("data-lib-name", l.name);
-            setChipPressed(chip, active.kind === "graph" && active.name === l.name);
-            chipRow.append(chip);
+          if (libs.length > MANY_LIBS_THRESHOLD) {
+            const sel = doc.createElement("select");
+            sel.className = "plexus-rb-select plexus-rb-lib-select";
+            sel.setAttribute?.("aria-label", "Choose shape library");
+            const optNone = doc.createElement("option");
+            optNone.value = "";
+            optNone.textContent = `Libraries (${libs.length})…`;
+            sel.append(optNone);
+            for (const l of libs) {
+              const o = doc.createElement("option");
+              o.value = l.name;
+              o.textContent = l.name;
+              sel.append(o);
+            }
+            sel.value = active.kind === "graph" ? active.name : "";
+            sel.addEventListener("change", () => {
+              if (!sel.value) return;
+              setLibraryChoice({ kind: "graph", name: sel.value });
+              activeCategory = null;
+              closeInline();
+              showSync();
+              reload();
+            });
+            chipRow.append(sel);
+          } else {
+            for (const l of libs) {
+              const chip = doc.createElement("button");
+              chip.type = "button";
+              chip.className = "plexus-rb-chip plexus-rb-lib-chip";
+              chip.textContent = l.name;
+              chip.title = SYNCED_NOTE;
+              chip.setAttribute?.("data-lib-kind", "graph");
+              chip.setAttribute?.("data-lib-name", l.name);
+              setChipPressed(chip, active.kind === "graph" && active.name === l.name);
+              chipRow.append(chip);
+            }
           }
           for (const { builtin: b, chip: state } of entries) {
             const group = doc.createElement("span");
@@ -1680,7 +1753,7 @@ function controller(env) {
           showSync();
         };
 
-        chooser = { rebuild, rebuildCategories, openInline, closeInline };
+        chooser = { rebuild, rebuildCategories, setCount, openInline, closeInline };
         rebuild(pages().list(), builtinLibraries());
 
         on(addSelBtn, "click", (e) => {
@@ -1798,13 +1871,24 @@ function controller(env) {
     },
   ];
 
-  // Shapes of every library for the All tab, each tile carrying its library's name, plus built-ins and frameworks.
+  // Shapes of every library for the All tab and Library "All" view, loaded asynchronously across shards so large
+  // libraries (100,000+ shapes) stay responsive.
   const loadEveryShape = () => {
     startLibraryWatch();
     const frameworks = frameworkRows(FRAMEWORKS, groupName);
-    const named = pages().list().flatMap((l) => pageShapeRows(l.name, pages().shapes(l.name)));
     const builtins = builtinLibraries().flatMap(builtinShapeRows);
-    return thenRows(deviceRows(), (device) => [...device, ...named, ...builtins, ...frameworks].map(withLibraryLabel));
+    const storePages = pages();
+    const graphPromise = typeof storePages.loadAllShapes === "function"
+      ? storePages.loadAllShapes().then((groups) => groups.flatMap((g) => pageShapeRows(g.name, g.shapes)))
+      : Promise.resolve(storePages.list().flatMap((l) => pageShapeRows(l.name, storePages.shapes(l.name))));
+    return Promise.all([Promise.resolve(deviceRows()), graphPromise]).then(([device, named]) => {
+      const merged = [];
+      for (const r of device) merged.push(withLibraryLabel(r));
+      for (const r of named) merged.push(withLibraryLabel(r));
+      for (const r of builtins) merged.push(withLibraryLabel(r));
+      for (const r of frameworks) merged.push(withLibraryLabel(r));
+      return merged;
+    });
   };
 
   // One tab over every type: it loads each type with the loader of its own tab and, for drawings, always the whole graph.
@@ -1917,6 +2001,8 @@ function controller(env) {
   const panelClosed = () => {
     origin = null;
     stopTracking();
+    stopLibraryWatch();
+    collectionsSync.stopWatch();
     closeShapeUsagePopover();
   };
 
@@ -1962,9 +2048,11 @@ function controller(env) {
 
   const open = (tab) => {
     if (env.scripted?.()) { env.toast("The panel opens from the command list, not in a scripted run"); return null; }
+    collectionsSync.pullNow();
     ensureTabs();
     const handle = env.editor() ? openInDrawing(tab) : openAnywhere(tab);
-    if (!handle) env.toast("Could not open the panel", { kind: "error" });
+    if (handle) collectionsSync.startWatch();
+    else env.toast("Could not open the panel", { kind: "error" });
     return handle;
   };
 
@@ -2128,6 +2216,7 @@ function controller(env) {
     closeShapeUsagePopover();
     chooser = null;
     stopLibraryWatch();
+    collectionsSync.dispose();
     const handle = sidePanelHandle();
     if (handle && handle.doc === env.doc) handle.close();
     for (const off of unregister.splice(0)) off();

@@ -277,6 +277,9 @@ body.bt-theme-dark .plexus-portal.plexus-sp,
 .plexus-rb-lib-bar { display: flex; align-items: center; gap: 6px; }
 .plexus-rb-add-sel { font-weight: 600; border-color: var(--plexus-accent); color: var(--plexus-accent); }
 .plexus-rb-sync { display: inline-flex; align-items: center; opacity: 0.7; }
+.plexus-rb-lib-count { font-size: 11px; opacity: 0.7; margin-right: auto; white-space: nowrap; }
+.plexus-rb-lib-count[hidden] { display: none; }
+.plexus-rb-lib-select { max-width: 160px; font-size: 12px; padding: 2px 6px; }
 .plexus-rb-lib-inline { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--plexus-border); border-radius: 6px; background: var(--plexus-muted); }
 .plexus-rb-lib-inline[hidden],
 .plexus-rb-lib-inline-row[hidden],
@@ -325,6 +328,103 @@ body.bt-theme-dark .plexus-portal.plexus-sp,
   overflow: hidden;
 }
 .plexus-rb-tile.is-selected { border-color: var(--plexus-accent); box-shadow: 0 0 0 1px var(--plexus-accent); }
+
+/* Split bottom frame drawer inside Browse (keeps drawings grid visible while inspecting a drawing's named frames). */
+.plexus-rb-drawer {
+  position: sticky;
+  bottom: 0;
+  margin-top: 8px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 8px;
+  background: var(--plexus-bg);
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  z-index: 4;
+}
+.plexus-rb-drawer[hidden] { display: none; }
+.plexus-rb-drawer-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--plexus-border);
+  font-size: 12px;
+  font-weight: 600;
+}
+.plexus-rb-drawer-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-rb-drawer-list {
+  overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plexus-rb-drawer-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--plexus-border);
+  border-radius: 6px;
+  padding: 2px 4px;
+  background: transparent;
+}
+.plexus-rb-drawer-row:hover { background: var(--plexus-muted); }
+.plexus-rb-drawer-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px;
+}
+.plexus-rb-drawer-thumb {
+  width: 36px;
+  height: 26px;
+  flex: 0 0 36px;
+  border-radius: 3px;
+  background: var(--plexus-muted);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.plexus-rb-drawer-thumb svg,
+.plexus-rb-drawer-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+}
+.plexus-rb-drawer-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plexus-rb-drawer-meta {
+  font-size: 11px;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.plexus-rb-drawer-empty {
+  padding: 10px 8px;
+  font-size: 12px;
+}
 .plexus-rb-main {
   display: flex;
   flex-direction: column;

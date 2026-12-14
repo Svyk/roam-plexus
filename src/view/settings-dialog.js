@@ -35,6 +35,7 @@ const FIELDS = [
   { section: "Canvas", id: SETTING_IDS.dynamicStyle, label: "Tint the toolbar from the canvas colour", type: "select", options: [["none", "Off"], ["colourful", "Colourful"], ["grey", "Grey"]], help: "Colours the toolbar from the canvas background." },
   { section: "Canvas", id: SETTING_IDS.selectionBar, label: "Show the selection bar", type: "checkbox", fallback: true, help: "A small bar of quick actions above a selection." },
   { section: "Canvas", id: SETTING_IDS.toolsDock, label: "Show the tools panel", type: "select", options: [["auto", "When a command is pinned"], ["always", "Always"], ["off", "Never"]], help: "Pinned commands, sections of tools and pens in a small panel on the canvas." },
+  { section: "Canvas", id: SETTING_IDS.toolsDockLayout, label: "Tools panel layout", type: "select", options: [["island", "Floating panel"], ["rail", "Compact right rail"]], help: "Floating panel you can drag, or a slim vertical rail on the right edge." },
   { section: "Canvas", id: SETTING_IDS.autoShape, label: "Turn rough shapes into clean ones", type: "checkbox", fallback: false, help: "Redraws a freehand shape as a clean one when you lift the pen." },
   { section: "Canvas", id: SETTING_IDS.animation, label: "Animation", type: "select", options: [["system", "Follow system"], ["on", "On"], ["off", "Off"]], help: "Follow system respects the reduced-motion setting." },
   { section: "Canvas", id: SETTING_IDS.minimap, label: "Minimap", type: "checkbox", fallback: true, help: "A small map in the corner of a large drawing." },

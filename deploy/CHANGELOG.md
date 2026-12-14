@@ -4,6 +4,20 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-13
+
+### Added
+
+- **LaTeX live stroke recolour & selection-bar actions**: selecting a LaTeX formula and changing its stroke colour re-renders the SVG in place after a short debounce (with undo-safe and non-looping tracking), alongside a new **LaTeX colour…** command and **Edit LaTeX** / **Colour** buttons on the selection bar.
+- **Compact right-edge vertical rail for Tools**: new `tools-dock-layout` setting (`island` or `rail`), **Tools panel: compact rail** command, and a one-click header toggle that docks Tools as a slim vertical strip along the right edge while tracking open sidebars.
+- **One-click Convert to pie slice**: new **Convert to pie slice** command (`pack.lines.pie-slice`, exposed in commands, selection bar, and canvas right-click menu) turns any single selected ellipse (including one with a bound label) immediately into an interactive 270° pie wedge with drag handles and zero dialogs.
+- **100,000-shape synced Visual Library & Browse VRM upgrades**:
+  - Transparent Roam page sharding (`SHARD_TARGET = 2000` shapes/page, spilling overflow into `Plexus/Libraries/<Name>/__shard_<n>`), seamless across reads, counts, moves, copies, collision-checked renames, and deletes.
+  - Lightweight 2-level metadata pull-watch (`WATCH_PATTERN` + `libraryPageFingerprint`) that catches shape, category, keyword, and data-block edits without serializing multi-MB payloads.
+  - Exact 1/2/3-gram inverted search index above 5,000 shapes (complete prefix and mid-word substring matches plus instant zero-hit queries), zero-recompute virtual scrolling with `MAX_SCROLL_HEIGHT` guard, adaptive search debouncing, bounded IndexedDB thumb eviction (`THUMB_MAX_ENTRIES = 15,000`), and bounded usage LRU.
+  - Cross-device synced Browse favourites and collections on `Plexus/Collections` (`collections-sync.js`) with LWW timestamps, 90-day capped tombstones, echo suppression, and zero writes on open.
+  - Drawings **Has frames** filter chip, inline split bottom frame drawer, Library live shape count badge, and compact `<select>` library switcher when >6 graph libraries exist.
+
 ## [0.60.0] - 2026-12-13
 
 ### Added

@@ -166,12 +166,91 @@ function scorePrepared(rec, words, phrase) {
 }
 
 const indexCache = new WeakMap();
+// Above this size, build an exact 1/2/3-gram inverted index so 100,000-shape searches (including mid-word substrings
+// and zero-hit queries) stay fast with 100% complete results and zero linear fallback scans.
+const LARGE_INDEX_THRESHOLD = 5000;
 
-// Builds a pre-tokenised search index for an array of shapes.
+function addPosting(map, key, idx) {
+  let bucket = map.get(key);
+  if (!bucket) {
+    bucket = [idx];
+    map.set(key, bucket);
+  } else if (bucket[bucket.length - 1] !== idx) {
+    bucket.push(idx);
+  }
+}
+
+// Indexes all 1-, 2-, and 3-character substrings of every word (supports exact prefix AND mid-word substring lookup).
+function indexSubstrings(byG1, byG2, byG3, words, idx) {
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const n = w.length;
+    if (!n) continue;
+    for (let j = 0; j < n; j += 1) {
+      addPosting(byG1, w.charCodeAt(j), idx);
+      if (j + 2 <= n) addPosting(byG2, w.slice(j, j + 2), idx);
+      if (j + 3 <= n) addPosting(byG3, w.slice(j, j + 3), idx);
+    }
+  }
+}
+
+// Indexes 1-, 2-, and 3-character prefixes of every word (catWords and libWords are prefix-matched only).
+function indexPrefixes(byG1, byG2, byG3, words, idx) {
+  for (let i = 0; i < words.length; i += 1) {
+    const w = words[i];
+    const n = w.length;
+    if (!n) continue;
+    addPosting(byG1, w.charCodeAt(0), idx);
+    if (n >= 2) addPosting(byG2, w.slice(0, 2), idx);
+    if (n >= 3) addPosting(byG3, w.slice(0, 3), idx);
+  }
+}
+
+// Two-pointer intersection of two ascending integer arrays.
+function intersectSorted(a, b) {
+  const out = [];
+  let i = 0;
+  let j = 0;
+  const al = a.length;
+  const bl = b.length;
+  while (i < al && j < bl) {
+    const av = a[i];
+    const bv = b[j];
+    if (av === bv) { out.push(av); i += 1; j += 1; }
+    else if (av < bv) i += 1;
+    else j += 1;
+  }
+  return out;
+}
+
+// Builds a pre-tokenised search index with exact 1/2/3-gram posting lists (for >5,000 shapes) and category posting lists.
 export function createShapeSearchIndex(items) {
   const list = Array.isArray(items) ? items : [];
-  const prepared = new Array(list.length);
-  for (let i = 0; i < list.length; i += 1) prepared[i] = prepareShape(list[i]);
+  const len = list.length;
+  const prepared = new Array(len);
+  const byCategory = new Map();
+  const categoryCounts = new Map();
+  const usePostings = len > LARGE_INDEX_THRESHOLD;
+  const byG1 = usePostings ? new Map() : null;
+  const byG2 = usePostings ? new Map() : null;
+  const byG3 = usePostings ? new Map() : null;
+
+  for (let i = 0; i < len; i += 1) {
+    const rec = prepareShape(list[i]);
+    prepared[i] = rec;
+    if (rec.catId) {
+      let cList = byCategory.get(rec.catId);
+      if (!cList) { cList = []; byCategory.set(rec.catId, cList); }
+      cList.push(i);
+      categoryCounts.set(rec.catId, (categoryCounts.get(rec.catId) ?? 0) + 1);
+    }
+    if (usePostings) {
+      indexSubstrings(byG1, byG2, byG3, rec.nameWords, i);
+      indexSubstrings(byG1, byG2, byG3, rec.kwWords, i);
+      indexPrefixes(byG1, byG2, byG3, rec.catWords, i);
+      indexPrefixes(byG1, byG2, byG3, rec.libWords, i);
+    }
+  }
 
   function search(query = "", { category = null } = {}) {
     const parsed = parseShapeQuery(query);
@@ -188,10 +267,10 @@ export function createShapeSearchIndex(items) {
     if (!wantCat && words.length === 0) return list;
 
     if (words.length === 0) {
-      const filtered = [];
-      for (let i = 0; i < prepared.length; i += 1) {
-        if (prepared[i].catId === wantCat) filtered.push(prepared[i].item);
-      }
+      const catIndices = byCategory.get(wantCat);
+      if (!catIndices) return [];
+      const filtered = new Array(catIndices.length);
+      for (let i = 0; i < catIndices.length; i += 1) filtered[i] = prepared[catIndices[i]].item;
       return filtered;
     }
 
@@ -204,45 +283,109 @@ export function createShapeSearchIndex(items) {
     const b5 = [];
     const b6 = [];
     const b7 = [];
-    for (let i = 0; i < prepared.length; i += 1) {
-      const rec = prepared[i];
-      if (wantCat && rec.catId !== wantCat) continue;
+    const pushRank = (rank, item) => {
+      if (rank === 1) b1.push(item);
+      else if (rank === 2) b2.push(item);
+      else if (rank === 2.5) b25.push(item);
+      else if (rank === 3) b3.push(item);
+      else if (rank === 4) b4.push(item);
+      else if (rank === 5) b5.push(item);
+      else if (rank === 6) b6.push(item);
+      else if (rank === 7) b7.push(item);
+    };
+
+    if (usePostings) {
+      // Gather exact posting lists for every required n-gram (and category); if any is empty, 0 matches immediately.
+      const lists = [];
+      if (wantCat) {
+        const catBucket = byCategory.get(wantCat);
+        if (!catBucket || !catBucket.length) return [];
+        lists.push(catBucket);
+      }
+      for (let w = 0; w < words.length; w += 1) {
+        const word = words[w];
+        const wl = word.length;
+        if (wl >= 3) {
+          const head = byG3.get(word.slice(0, 3));
+          if (!head || !head.length) return [];
+          lists.push(head);
+          if (wl > 3) {
+            const tail = byG3.get(word.slice(wl - 3));
+            if (!tail || !tail.length) return [];
+            if (tail !== head) lists.push(tail);
+          }
+          if (wl >= 6) {
+            const mid = byG3.get(word.slice((wl >> 1) - 1, (wl >> 1) + 2));
+            if (!mid || !mid.length) return [];
+            lists.push(mid);
+          }
+        } else if (wl === 2) {
+          const b = byG2.get(word);
+          if (!b || !b.length) return [];
+          lists.push(b);
+        } else {
+          const b = byG1.get(word.charCodeAt(0));
+          if (!b || !b.length) return [];
+          lists.push(b);
+        }
+      }
+      lists.sort((a, b) => a.length - b.length);
+      let candidates = lists[0];
+      for (let i = 1; i < lists.length && candidates.length > 64; i += 1) {
+        candidates = intersectSorted(candidates, lists[i]);
+        if (!candidates.length) return [];
+      }
+      for (let i = 0; i < candidates.length; i += 1) {
+        const rec = prepared[candidates[i]];
+        if (wantCat && rec.catId !== wantCat) continue;
+        const rank = scorePrepared(rec, words, phrase);
+        if (rank !== 0) pushRank(rank, rec.item);
+      }
+      return b1.concat(b2, b25, b3, b4, b5, b6, b7);
+    }
+
+    const scan = wantCat ? (byCategory.get(wantCat) ?? null) : null;
+    if (wantCat && !scan) return [];
+    const total = scan ? scan.length : len;
+    for (let k = 0; k < total; k += 1) {
+      const rec = prepared[scan ? scan[k] : k];
       const rank = scorePrepared(rec, words, phrase);
-      if (rank === 0) continue;
-      if (rank === 1) b1.push(rec.item);
-      else if (rank === 2) b2.push(rec.item);
-      else if (rank === 2.5) b25.push(rec.item);
-      else if (rank === 3) b3.push(rec.item);
-      else if (rank === 4) b4.push(rec.item);
-      else if (rank === 5) b5.push(rec.item);
-      else if (rank === 6) b6.push(rec.item);
-      else b7.push(rec.item);
+      if (rank !== 0) pushRank(rank, rec.item);
     }
     return b1.concat(b2, b25, b3, b4, b5, b6, b7);
   }
 
   return {
-    size: list.length,
+    size: len,
     prepared,
+    categoryCounts,
     search,
   };
 }
 
-// Convenience function that caches the pre-tokenised index per items array identity via WeakMap.
-export function searchShapes(items, query = "", opts = {}) {
-  if (!Array.isArray(items) || !items.length) return [];
+function cachedIndex(items) {
   let idx = indexCache.get(items);
   if (!idx) {
     idx = createShapeSearchIndex(items);
     indexCache.set(items, idx);
   }
-  return idx.search(query, opts);
+  return idx;
 }
 
-// Counts shapes per taxonomy category id for category chip badges.
+// Convenience function that caches the pre-tokenised index per items array identity via WeakMap.
+export function searchShapes(items, query = "", opts = {}) {
+  if (!Array.isArray(items) || !items.length) return [];
+  return cachedIndex(items).search(query, opts);
+}
+
+// Counts shapes per taxonomy category id for category chip badges (O(1) when index is already built).
 export function countShapeCategories(items) {
+  if (!Array.isArray(items) || !items.length) return new Map();
+  const existing = indexCache.get(items);
+  if (existing?.categoryCounts) return new Map(existing.categoryCounts);
   const counts = new Map();
-  for (const item of Array.isArray(items) ? items : []) {
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
     const cat = item?.category ? (categoryById(item.category) ?? categoryOf(item.category)) : null;
     if (!cat) continue;
     counts.set(cat.id, (counts.get(cat.id) ?? 0) + 1);

@@ -287,6 +287,33 @@ export function commands(env) {
       },
     },
     {
+      id: "pie-slice",
+      label: "Convert to pie slice",
+      keywords: ["pie", "slice", "wedge", "sector", "pacman", "circle", "ellipse", "arc"],
+      when: { min: 1, max: 1, types: ["ellipse"] },
+      hint: "Turns the selected ellipse into an adjustable pie slice",
+      run: () => {
+        const editor = env.need();
+        if (!editor) return;
+        const sel = env.selected(editor.app, selectOpts);
+        const ellipses = sel.filter((el) => el?.type === "ellipse" && live(el));
+        const ellipse = ellipses.length === 1 && sel.every((el) => el === ellipses[0] || (el?.type === "text" && el.containerId === ellipses[0].id))
+          ? ellipses[0]
+          : null;
+        if (!ellipse) return env.toast("Select one ellipse first");
+        const start = 45;
+        const sweep = 270;
+        const made = pieWedge(ellipse, start, sweep, { newId: env.newId });
+        if (!made) return env.toast("That ellipse has no size");
+        const wedge = tagArc(made, {
+          kind: "pie", cx: ellipse.x + ellipse.width / 2, cy: ellipse.y + ellipse.height / 2, rx: ellipse.width / 2, ry: ellipse.height / 2,
+          startDeg: start, sweepDeg: sweep, rot: Number.isFinite(ellipse.angle) ? ellipse.angle : 0,
+        });
+        write(env, editor, "Convert to pie slice", { replaced: replaceMap([[ellipse, [wedge]]]), select: [wedge.id] });
+        return undefined;
+      },
+    },
+    {
       id: "fill-open-line",
       label: "Fill open line…",
       keywords: ["shadow", "hachure", "shade", "area", "arc"],

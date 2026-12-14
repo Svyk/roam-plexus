@@ -7,6 +7,8 @@ export const DEFAULT_LIST_ROW_HEIGHT = 44;
 export const DEFAULT_GRID_GAP = 8;
 export const DEFAULT_LIST_GAP = 4;
 export const MAX_WINDOW_TILES = 150;
+// Browser CSS height guard: keeps virtual spacer height safely below Chromium/Firefox/Safari scroll limits even at 500k+ rows.
+export const MAX_SCROLL_HEIGHT = 10_000_000;
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 const pos = (n, fallback) => (finite(n) && n > 0 ? n : fallback);
@@ -31,7 +33,7 @@ export function computeGridWindow({
   const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
   const rowHeight = th + g;
   const totalRows = Math.ceil(count / columns);
-  const totalHeight = totalRows > 0 ? totalRows * rowHeight - g : 0;
+  const rawTotalHeight = totalRows > 0 ? totalRows * rowHeight - g : 0;
 
   if (count === 0) {
     return {
@@ -41,7 +43,15 @@ export function computeGridWindow({
     };
   }
 
-  const clampedScroll = Math.max(0, Math.min(finite(scrollTop) ? scrollTop : 0, Math.max(0, totalHeight - vh)));
+  // When raw height stays <= MAX_SCROLL_HEIGHT (normal & up to ~200k rows), keep exact 1:1 pixel geometry.
+  // Above MAX_SCROLL_HEIGHT, compress spacer height proportionally so scrollbars stay usable without CSS clamping.
+  const compressed = rawTotalHeight > MAX_SCROLL_HEIGHT;
+  const totalHeight = compressed ? MAX_SCROLL_HEIGHT : rawTotalHeight;
+  const maxScroll = Math.max(0, totalHeight - vh);
+  const clampedScroll = Math.max(0, Math.min(finite(scrollTop) ? scrollTop : 0, maxScroll));
+  const virtualScroll = compressed && maxScroll > 0
+    ? (clampedScroll / maxScroll) * Math.max(0, rawTotalHeight - vh)
+    : clampedScroll;
   const visibleRows = Math.max(1, Math.ceil(vh / rowHeight));
   // One screen of buffer total (half above, half below), capped so rendered tiles <= maxTiles.
   const maxRows = Math.max(visibleRows, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
@@ -50,8 +60,8 @@ export function computeGridWindow({
   const above = Math.floor(allowedBufferRows / 2);
   const below = allowedBufferRows - above;
 
-  const firstVisibleRow = Math.floor(clampedScroll / rowHeight);
-  const lastVisibleRow = Math.min(totalRows - 1, Math.floor((clampedScroll + vh) / rowHeight));
+  const firstVisibleRow = Math.floor(virtualScroll / rowHeight);
+  const lastVisibleRow = Math.min(totalRows - 1, Math.floor((virtualScroll + vh) / rowHeight));
 
   let startRow = Math.max(0, firstVisibleRow - above);
   let endRow = Math.min(totalRows, lastVisibleRow + 1 + below);
@@ -66,9 +76,16 @@ export function computeGridWindow({
 
   const startIndex = startRow * columns;
   const endIndex = Math.min(count, endRow * columns);
-  const topSpacer = startRow * rowHeight;
+  let topSpacer = startRow * rowHeight;
   const remainingRows = totalRows - endRow;
-  const bottomSpacer = remainingRows > 0 ? remainingRows * rowHeight : 0;
+  let bottomSpacer = remainingRows > 0 ? remainingRows * rowHeight : 0;
+  if (compressed) {
+    const renderedHeight = Math.max(0, (endRow - startRow) * rowHeight);
+    const spare = Math.max(0, totalHeight - renderedHeight);
+    const ratio = maxScroll > 0 ? clampedScroll / maxScroll : 0;
+    topSpacer = Math.round(spare * ratio);
+    bottomSpacer = Math.max(0, spare - topSpacer);
+  }
 
   return {
     columns,

@@ -22,6 +22,8 @@ export function svgSize(svg) {
 }
 
 // A colour the renderer can paint with: a hex colour, else the default ink. "transparent" and named colours fall back.
+export const isHexColor = (value) => COLOR.test(String(value ?? "").trim());
+
 export function texColor(value) {
   const c = String(value ?? "").trim();
   return COLOR.test(c) ? c.toLowerCase() : DEFAULT_COLOR;
@@ -76,6 +78,7 @@ export function texImageElement({ id, fileId, center = { x: 0, y: 0 }, size, for
   });
   el.crop = null;
   el.index = null;
+  el.strokeColor = texColor(form.color);
   el.customData = url ? { firebaseUrl: url, plexusTex: record(form, size, renderer) } : { plexusTex: record(form, size, renderer) };
   return el;
 }
@@ -94,6 +97,7 @@ export function editTexPatch(el, { fileId, size, form, url = null, renderer = nu
     width: size.width * k,
     height: size.height * k,
     crop: null,
+    strokeColor: texColor(form.color),
     customData: { ...rest, ...(url ? { firebaseUrl: url } : {}), plexusTex: record(form, size, renderer) },
   };
 }
@@ -104,4 +108,34 @@ export function selectedFormula(elements) {
   if (live.length !== 1) return null;
   const el = live[0];
   return texOf(el) && !el.locked ? el : null;
+}
+
+// Selected, unlocked formula images whose element strokeColor is an unseen hex colour differing from their rendered colour.
+// When `seenStroke` (Map<id, hex>) is supplied: matching formulas refresh their seen colour, while mismatches whose
+// colour was already processed or failed are skipped (prevents undo-stack traps and infinite retry loops).
+export function pendingTexRecolor(elements, selectedIds, { seenStroke = null } = {}) {
+  if (!Array.isArray(elements) || !selectedIds || typeof selectedIds !== "object") return [];
+  let need = 0;
+  for (const k in selectedIds) { if (selectedIds[k]) need += 1; }
+  if (!need) return [];
+  const out = [];
+  let visited = 0;
+  for (let i = 0; i < elements.length; i += 1) {
+    const el = elements[i];
+    if (!el || !selectedIds[el.id]) continue;
+    visited += 1;
+    if (!el.isDeleted && !el.locked && el.type === "image") {
+      const tex = texOf(el);
+      if (tex && isHexColor(el.strokeColor)) {
+        const nextColor = texColor(el.strokeColor);
+        if (nextColor === tex.color) {
+          seenStroke?.set(el.id, nextColor);
+        } else if (!seenStroke || seenStroke.get(el.id) !== nextColor) {
+          out.push({ el, tex, nextColor });
+        }
+      }
+    }
+    if (visited >= need) break;
+  }
+  return out;
 }

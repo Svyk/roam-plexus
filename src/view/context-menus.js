@@ -689,6 +689,7 @@ export function plexusCanvasItems({ app, native, actions, openSettings, drawingU
     // Same path as Alt+Shift+F: a flipped shape advances to its next face or turns back, and a selection with nothing
     // to flip says so instead of doing nothing.
     { id: "flip-shape", label: "Plexus: Flip shape", enabled: can(() => selectedIds().length > 0 && (typeof actions.flip === "function" || typeof actions.flipSelection === "function")), kbd: kbd("flip"), run: call("flip-shape", () => (typeof actions.flip === "function" ? actions.flip() : actions.flipSelection())) },
+    { id: "pie-slice", label: "Plexus: Convert to pie slice", enabled: !!tools?.pieSlice && !!(single && single.type === "ellipse" && !single.locked), run: call("pie-slice", () => tools.pieSlice()) },
     { id: "flip-drawing", label: "Plexus: Flip drawing", enabled: can(() => !!drawingUid && noSelection() && typeof actions.flipDrawing === "function"), kbd: kbd("flip"), run: call("flip-drawing", () => actions.flipDrawing()) },
     { id: "edit-embed", label: "Plexus: Edit embed", enabled: can(() => actions.canEditEmbed()), run: call("edit-embed", () => actions.editEmbed()) },
     { id: "remove-embed", label: "Plexus: Remove embed (block untouched)", enabled: can(() => actions.canRemoveEmbed()), run: call("remove-embed", () => actions.removeSelectedEmbed()) },

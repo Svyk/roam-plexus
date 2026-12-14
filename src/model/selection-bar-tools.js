@@ -15,7 +15,7 @@ export const DEFAULT_ACTIONS = Object.freeze({
   image: ["pack.images.replace", "pack.images.original-size", "pack.files.annotate", "pack.links.link-page"],
   frame: ["pack.frames.rename", "pack.frames.fit", "pack.linkcopy.copy-frame", "pack.options.thumb-set"],
   line: ["pack.connectors.elbow", "pack.connectors.curved", "pack.connectors.straight", "pack.arrows.reverse", "pack.connectors.cycleHeads"],
-  shape: ["pack.connectors.nextStep", "pack.style.change-shape", "pack.cards.addNote", "pack.links.link-page"],
+  shape: ["pack.connectors.nextStep", "pack.style.change-shape", "pack.lines.pie-slice", "pack.cards.addNote", "pack.links.link-page"],
   several: ["pack.align.left", "pack.align.top", "pack.spacing.space-evenly", "pack.connectors.connect", "pack.layout.auto"],
 });
 
@@ -33,6 +33,7 @@ export const SHORT_LABELS = Object.freeze({
   "pack.cards.addNote": "Add note",
   "pack.connectors.nextStep": "Next step",
   "pack.cards.textToBlock": "Text to block",
+  "pack.lines.pie-slice": "Pie slice",
 });
 
 const GROUP_WORDS = new Set(["layout", "combine", "font", "link", "pen", "embed"]);

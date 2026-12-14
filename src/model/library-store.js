@@ -7,6 +7,9 @@ import { parseCategoryLine, parseKeywordsLine } from "./shape-payload.js";
 export const LIBRARIES_PREFIX = "Plexus/Libraries/";
 export const LIBRARY_SOFT_LIMIT = 10000;
 export const LIBRARY_CAP = LIBRARY_SOFT_LIMIT;
+// Target maximum shapes per Roam page before new shapes overflow transparently into `Plexus/Libraries/<Name>/2`, `/3`, ...
+// Keeps individual Roam pages fast and tidy even when a synced library holds 100,000+ shapes.
+export const SHARD_TARGET = 2000;
 export const LIBRARY_NAME_MAX = 40;
 export const SHAPE_NAME_MAX = 60;
 export const DEVICE = "device";
@@ -42,11 +45,35 @@ export function cleanShapeName(raw, fallback = "") {
 
 export const libraryTitle = (name) => `${LIBRARIES_PREFIX}${name}`;
 
-export function libraryNameFromTitle(title) {
+// Page title for shard `n` of a named library: shard 1 is `Plexus/Libraries/<Name>`, shard >= 2 is `Plexus/Libraries/<Name>/__shard_<n>`.
+export const SHARD_SEGMENT_PREFIX = "__shard_";
+
+export function libraryShardTitle(name, shard = 1) {
+  const n = Math.max(1, Math.floor(Number(shard) || 1));
+  return n <= 1 ? `${LIBRARIES_PREFIX}${name}` : `${LIBRARIES_PREFIX}${name}/${SHARD_SEGMENT_PREFIX}${n}`;
+}
+
+// Parses a library page title (primary or internal overflow shard) into `{ name, shard }`, or null.
+// User subpages like `Plexus/Libraries/Icons/2` or `Plexus/Libraries/Icons/Notes` are ignored.
+export function parseLibraryPageTitle(title) {
   const t = String(title ?? "");
   if (!t.startsWith(LIBRARIES_PREFIX)) return null;
-  const name = t.slice(LIBRARIES_PREFIX.length);
-  return name && !name.includes("/") ? name : null;
+  const rest = t.slice(LIBRARIES_PREFIX.length);
+  if (!rest) return null;
+  const slash = rest.indexOf("/");
+  if (slash === -1) return { name: rest, shard: 1 };
+  const name = rest.slice(0, slash);
+  const tail = rest.slice(slash + 1);
+  if (!name || !tail.startsWith(SHARD_SEGMENT_PREFIX)) return null;
+  const numPart = tail.slice(SHARD_SEGMENT_PREFIX.length);
+  if (!/^[2-9]\d*$|^1\d+$/.test(numPart)) return null;
+  const shard = Number(numPart);
+  return Number.isSafeInteger(shard) && shard >= 2 ? { name, shard } : null;
+}
+
+export function libraryNameFromTitle(title) {
+  const parsed = parseLibraryPageTitle(title);
+  return parsed && parsed.shard === 1 ? parsed.name : null;
 }
 
 const sameName = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -63,6 +90,42 @@ export function checkLibraryName(raw, names = [], { except = null } = {}) {
 // Page titles under Plexus/Libraries/, as [{ name, title, uid }] sorted by name.
 export const LIBRARIES_QUERY = `[:find ?t ?u :where [?p :node/title ?t] [?p :block/uid ?u] [(clojure.string/starts-with? ?t "${LIBRARIES_PREFIX}")]]`;
 
+// Groups LIBRARIES_QUERY rows (primary + numeric overflow shards) into
+// `[{ name, title, uid, shards: [{ shard, title, uid }] }]` sorted by name and shard number.
+export function mapLibraryShards(rows) {
+  const byKey = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const title = String(row?.[0] ?? "");
+    const uid = String(row?.[1] ?? "");
+    const parsed = parseLibraryPageTitle(title);
+    if (!parsed) continue;
+    const key = parsed.name.toLowerCase();
+    let entry = byKey.get(key);
+    if (!entry) {
+      entry = { name: parsed.name, title: libraryTitle(parsed.name), uid: "", shards: [] };
+      byKey.set(key, entry);
+    }
+    if (!entry.shards.some((s) => s.shard === parsed.shard)) {
+      entry.shards.push({ shard: parsed.shard, title, uid });
+    }
+    if (parsed.shard === 1) {
+      entry.name = parsed.name;
+      entry.title = title;
+      entry.uid = uid;
+    }
+  }
+  const out = [];
+  for (const entry of byKey.values()) {
+    entry.shards.sort((a, b) => a.shard - b.shard);
+    if (!entry.uid && entry.shards.length) {
+      entry.uid = entry.shards[0].uid;
+      entry.title = entry.shards[0].title;
+    }
+    out.push(entry);
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
+
 export function mapLibraryRows(rows) {
   const out = [];
   const seen = new Set();
@@ -74,6 +137,74 @@ export function mapLibraryRows(rows) {
     out.push({ name, title, uid: String(row?.[1] ?? "") });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+}
+
+// Plans how to distribute `incomingCount` shapes across existing shards (keeping each page <= shardTarget shapes)
+// and creates numeric overflow shards (`Plexus/Libraries/<Name>/2`, `/3`, ...) when existing shards are full.
+// Returns `[{ shard, title, uid, count, create }]`.
+export function planShardWrites(name, shards, countsByUid, incomingCount, { shardTarget = SHARD_TARGET } = {}) {
+  const total = Math.max(0, Math.floor(Number(incomingCount) || 0));
+  if (!total) return [];
+  const cap = Math.max(1, Math.floor(Number(shardTarget) || SHARD_TARGET));
+  const sorted = [...(Array.isArray(shards) ? shards : [])].sort((a, b) => a.shard - b.shard);
+  const plan = [];
+  let remaining = total;
+  let maxShard = sorted.length ? sorted[sorted.length - 1].shard : 0;
+
+  if (sorted.length) {
+    const tail = sorted[sorted.length - 1];
+    const have = Math.max(0, Math.floor(Number(countsByUid?.get?.(tail.uid) ?? countsByUid?.[tail.uid] ?? 0) || 0));
+    const room = Math.max(0, cap - have);
+    if (room > 0) {
+      const take = Math.min(remaining, room);
+      plan.push({ shard: tail.shard, title: tail.title, uid: tail.uid, count: take, create: false });
+      remaining -= take;
+    }
+  }
+  while (remaining > 0) {
+    maxShard = Math.max(1, maxShard + 1);
+    const take = Math.min(remaining, cap);
+    plan.push({ shard: maxShard, title: libraryShardTitle(name, maxShard), uid: null, count: take, create: true });
+    remaining -= take;
+  }
+  return plan;
+}
+
+// Lightweight O(blocks) structural fingerprint for a watched library page (2 levels: shapes + metadata/data blocks,
+// never pulling or stringifying `:block/string` payloads).
+export function libraryPageFingerprint(pulled) {
+  if (!pulled || typeof pulled !== "object") return "";
+  const hasKnown = ":block/uid" in pulled || ":edit/time" in pulled || ":block/children" in pulled;
+  if (!hasKnown) {
+    try { return `raw:${JSON.stringify(pulled)}`; } catch { return ""; }
+  }
+  const uid = String(pulled[":block/uid"] ?? "");
+  const pageEdit = finite(Number(pulled[":edit/time"])) ? Number(pulled[":edit/time"]) : 0;
+  const kids = Array.isArray(pulled[":block/children"]) ? pulled[":block/children"] : [];
+  let maxEdit = 0;
+  let totalGrand = 0;
+  let hash = 2166136261;
+  const mix = (s, et) => {
+    for (let j = 0; j < s.length; j += 1) hash = Math.imul(hash ^ s.charCodeAt(j), 16777619) >>> 0;
+    hash = Math.imul(hash ^ (et & 0xffffffff), 16777619) >>> 0;
+  };
+  for (let i = 0; i < kids.length; i += 1) {
+    const k = kids[i];
+    const et = finite(Number(k?.[":edit/time"])) ? Number(k[":edit/time"]) : 0;
+    if (et > maxEdit) maxEdit = et;
+    mix(String(k?.[":block/uid"] ?? ""), et);
+    const grand = Array.isArray(k?.[":block/children"]) ? k[":block/children"] : null;
+    if (grand) {
+      totalGrand += grand.length;
+      for (let g = 0; g < grand.length; g += 1) {
+        const gc = grand[g];
+        const get = finite(Number(gc?.[":edit/time"])) ? Number(gc[":edit/time"]) : 0;
+        if (get > maxEdit) maxEdit = get;
+        mix(String(gc?.[":block/uid"] ?? ""), get);
+      }
+    }
+  }
+  return `${uid}|${pageEdit}|${kids.length}|${totalGrand}|${maxEdit}|${hash}`;
 }
 
 // Light index query for one library page. Selective clause (`:node/title`) first; never returns payload strings.

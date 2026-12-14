@@ -1,8 +1,9 @@
 import { cloneElements } from "../model/library-tools.js";
 import { formatSourceLine } from "../model/library-import.js";
 import {
-  DEVICE, LIBRARIES_QUERY, LIBRARY_SOFT_LIMIT, SHAPES_QUERY, checkLibraryName, cleanShapeName, isAttributeBlock, libraryTitle, mapLibraryRows, mapShapeRows,
-  missingShapesToInstall, shapeNames,
+  DEVICE, LIBRARIES_QUERY, LIBRARY_SOFT_LIMIT, SHARD_TARGET, SHAPES_QUERY, checkLibraryName, cleanShapeName,
+  isAttributeBlock, libraryPageFingerprint, libraryShardTitle, libraryTitle, mapLibraryRows, mapLibraryShards,
+  mapShapeRows, missingShapesToInstall, planShardWrites, shapeNames,
 } from "../model/library-store.js";
 import { SHAPE_USAGE_PULL_PATTERN, mapShapeUsagePull, stripShapeStamp } from "../model/library-usage.js";
 import { createLru } from "../model/resource-tools.js";
@@ -23,7 +24,9 @@ import { createWriteLimiter, sharedWriteLimiter } from "./write-limiter.js";
 export const WRITE_CHUNK = 25;
 export const MARKDOWN_CHUNK = 20;
 const WATCH_DEBOUNCE_MS = 150;
-const WATCH_PATTERN = "[:block/uid {:block/children [:block/uid :block/string :block/order {:block/children [:block/uid :edit/time]}]}]";
+// Lightweight 2-level metadata pull watch: sees edits to shapes AND child blocks (Category/Keywords/data)
+// without pulling or serializing multi-MB `:block/string` payloads.
+const WATCH_PATTERN = "[:block/uid :edit/time {:block/children [:block/uid :edit/time {:block/children [:block/uid :edit/time]}]}]";
 const DATA_PULL_PATTERN = "[:block/string :edit/time]";
 const TREE_PULL_PATTERN = "[:block/uid :block/string :block/open :edit/time {:block/children [:block/uid :block/string :block/order :edit/time]}]";
 
@@ -40,6 +43,7 @@ export function libraryPages(env, seams = {}) {
   const sleep = seams.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   const now = seams.now ?? (() => Date.now());
   const withLockFn = seams.withLockFn ?? withLock;
+  const shardTarget = Math.max(1, Math.floor(Number(seams.shardTarget) || SHARD_TARGET));
   const limiter = seams.limiter
     ?? (seams.fresh
       ? createWriteLimiter({ now, sleep, ...(seams.limiterOpts ?? {}) })
@@ -256,6 +260,15 @@ export function libraryPages(env, seams = {}) {
   }
 
   // ---- reading
+  function listWithShards() {
+    if (typeof api()?.data?.q !== "function") return [];
+    try { return mapLibraryShards(querySync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
+  }
+
+  async function listWithShardsAsync() {
+    try { return mapLibraryShards(await queryAsync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
+  }
+
   function list() {
     if (typeof api()?.data?.q !== "function") return [];
     try { return mapLibraryRows(querySync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
@@ -265,12 +278,32 @@ export function libraryPages(env, seams = {}) {
     try { return mapLibraryRows(await queryAsync(LIBRARIES_QUERY)); } catch (error) { console.warn("[plexus] library list failed", error); return []; }
   }
 
-  // Synchronous light index read (uses cache when clean, or last good while an async reload is running).
+  function shardsOf(name) {
+    const lower = String(name ?? "").toLowerCase();
+    const hit = listWithShards().find((l) => l.name.toLowerCase() === lower);
+    if (hit?.shards?.length) return hit.shards;
+    const uid = pageUid(name);
+    return uid ? [{ shard: 1, title: libraryTitle(name), uid }] : [];
+  }
+
+  async function shardsOfAsync(name) {
+    const lower = String(name ?? "").toLowerCase();
+    const hit = (await listWithShardsAsync()).find((l) => l.name.toLowerCase() === lower);
+    if (hit?.shards?.length) return hit.shards;
+    const uid = pageUid(name);
+    return uid ? [{ shard: 1, title: libraryTitle(name), uid }] : [];
+  }
+
+  // Synchronous light index read across all shards of `name` (uses cache when clean, or last good while reloading).
   function shapes(name) {
     const rec = indexCache.get(name);
     if (rec && (!rec.dirty || rec.loading)) return rec.list;
     try {
-      const next = mapShapeRows(querySync(SHAPES_QUERY, libraryTitle(name)));
+      const shards = shardsOf(name);
+      const titles = shards.length ? shards.map((s) => s.title) : [libraryTitle(name)];
+      const next = titles.length === 1
+        ? mapShapeRows(querySync(SHAPES_QUERY, titles[0]))
+        : titles.flatMap((t) => mapShapeRows(querySync(SHAPES_QUERY, t)));
       indexCache.set(name, { list: next, dirty: false, loading: rec?.loading ?? null });
       return next;
     } catch (error) {
@@ -279,8 +312,8 @@ export function libraryPages(env, seams = {}) {
     }
   }
 
-  // Async light index read preferring roamAlphaAPI.data.async.q / data.backend.q.
-  // Keeps the last good index available via shapes(name) while the reload runs.
+  // Async light index read preferring roamAlphaAPI.data.async.q / data.backend.q, yielding between shards so even
+  // 50 shards (100,000 shapes) never stall the UI thread. Keeps last good index available via shapes(name).
   async function loadShapes(name, { force = false } = {}) {
     const rec = indexCache.get(name);
     if (rec && !rec.dirty && !force) return rec.list;
@@ -289,7 +322,19 @@ export function libraryPages(env, seams = {}) {
     indexCache.set(name, holder);
     const job = (async () => {
       try {
-        const next = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+        const shards = shardsOf(name);
+        const titles = shards.length ? shards.map((s) => s.title) : [libraryTitle(name)];
+        let next;
+        if (titles.length === 1) {
+          next = mapShapeRows(await queryAsync(SHAPES_QUERY, titles[0]));
+        } else {
+          next = [];
+          for (let i = 0; i < titles.length; i += 1) {
+            const part = mapShapeRows(await queryAsync(SHAPES_QUERY, titles[i]));
+            for (let j = 0; j < part.length; j += 1) next.push(part[j]);
+            if (i + 1 < titles.length) await sleep(0);
+          }
+        }
         holder.list = next;
         holder.dirty = false;
         return next;
@@ -302,6 +347,19 @@ export function libraryPages(env, seams = {}) {
     })();
     holder.loading = job;
     return job;
+  }
+
+  // Loads every graph library asynchronously, yielding between libraries so large graphs stay responsive.
+  async function loadAllShapes({ force = false } = {}) {
+    const libs = await listAsync();
+    const out = [];
+    for (let i = 0; i < libs.length; i += 1) {
+      const lib = libs[i];
+      const listShapes = await loadShapes(lib.name, { force });
+      out.push({ name: lib.name, shapes: listShapes });
+      if (i + 1 < libs.length) await sleep(0);
+    }
+    return out;
   }
 
   function shapeDataUid(shape) {
@@ -361,12 +419,18 @@ export function libraryPages(env, seams = {}) {
   }
 
   const pageUid = (name) => { try { return host().pageUidByTitle(libraryTitle(name)); } catch { return null; } };
-  const shapeCount = (name) => {
-    const uid = pageUid(name);
+  const pageShapeCount = (uid) => {
     if (!uid) return 0;
     const kids = host().pullBlock(uid)?.children;
     if (!Array.isArray(kids)) return 0;
     return kids.filter((c) => !isAttributeBlock(c?.string)).length;
+  };
+  const shapeCount = (name) => {
+    const shards = shardsOf(name);
+    if (!shards.length) return 0;
+    let total = 0;
+    for (const s of shards) total += pageShapeCount(s.uid);
+    return total;
   };
 
   // One batched `:block/_refs` pull for a visible window of graph-library shape block uids.
@@ -454,12 +518,17 @@ export function libraryPages(env, seams = {}) {
     const drop = (mark) => { try { api().data.removePullWatch(WATCH_PATTERN, mark.ident, mark.handler); } catch (error) { console.warn("[plexus] library unwatch failed", error); } };
     function sync() {
       if (stopped || typeof api()?.data?.addPullWatch !== "function") return;
-      const current = new Map(list().map((l) => [l.uid, l.name]));
+      const current = new Map();
+      for (const lib of listWithShards()) {
+        for (const s of lib.shards) {
+          if (s.uid) current.set(s.uid, lib.name);
+        }
+      }
       for (const [uid, mark] of [...marks]) if (!current.has(uid)) { drop(mark); marks.delete(uid); indexCache.delete(mark.name); }
       for (const [uid, name] of current.entries()) {
         if (marks.has(uid) || !uid) continue;
         const ident = `[:block/uid "${String(uid).replace(/["\\]/g, "")}"]`;
-        const handler = (before, after) => { if (JSON.stringify(before) !== JSON.stringify(after)) fire(name); };
+        const handler = (before, after) => { if (libraryPageFingerprint(before) !== libraryPageFingerprint(after)) fire(name); };
         try { api().data.addPullWatch(WATCH_PATTERN, ident, handler); marks.set(uid, { ident, handler, name }); } catch (error) { console.warn("[plexus] library watch failed", error); }
       }
     }
@@ -488,35 +557,51 @@ export function libraryPages(env, seams = {}) {
     const check = checkLibraryName(rawName, list().map((l) => l.name), { except: oldName });
     if (check.error) return { error: check.error };
     return withWriteLock(async () => {
-      const uid = pageUid(oldName);
-      if (!uid) return { error: "That library is gone" };
+      const shards = shardsOf(oldName);
+      const primaryUid = shards[0]?.uid ?? pageUid(oldName);
+      if (!primaryUid) return { error: "That library is gone" };
       if (oldName === check.name) return { name: check.name };
-      const nextTitle = libraryTitle(check.name);
-      await limiter.run(
-        () => api().data.page.update({ page: { uid, title: nextTitle } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => (pageUid(check.name) === uid ? { landed: true, value: true } : { landed: false }),
-        },
-      );
+      const onWait = makeWaitNotifier();
+      // Pre-check that no target shard title collides with an existing page before mutating anything.
+      for (const s of shards) {
+        const nextTitle = libraryShardTitle(check.name, s.shard);
+        const existingUid = host().pageUidByTitle(nextTitle);
+        if (existingUid && existingUid !== s.uid) {
+          return { error: "A library with that name exists" };
+        }
+      }
+      // Rename overflow shards first, then the primary page last so a partial failure never orphans shards silently.
+      for (const s of [...shards].reverse()) {
+        const nextTitle = libraryShardTitle(check.name, s.shard);
+        await limiter.run(
+          () => api().data.page.update({ page: { uid: s.uid, title: nextTitle } }),
+          {
+            onWait,
+            alreadyLanded: () => (host().pageUidByTitle(nextTitle) === s.uid ? { landed: true, value: true } : { landed: false }),
+          },
+        );
+      }
       indexCache.delete(oldName);
       invalidate(check.name);
-      return pageUid(check.name) === uid ? { name: check.name } : { error: "Could not rename the library" };
+      return pageUid(check.name) === primaryUid ? { name: check.name } : { error: "Could not rename the library" };
     });
   }
 
-  // Deletes the library page only; drawings that already use its shapes hold their own copies.
+  // Deletes the library page (and any overflow shard pages); drawings that already use its shapes hold their own copies.
   async function remove(name) {
     return withWriteLock(async () => {
-      const uid = pageUid(name);
-      if (!uid) return { name };
-      await limiter.run(
-        () => api().data.page.delete({ page: { uid } }),
-        {
-          onWait: makeWaitNotifier(),
-          alreadyLanded: () => (!pageUid(name) ? { landed: true, value: true } : { landed: false }),
-        },
-      );
+      const shards = shardsOf(name);
+      if (!shards.length) return { name };
+      const onWait = makeWaitNotifier();
+      for (const s of [...shards].reverse()) {
+        await limiter.run(
+          () => api().data.page.delete({ page: { uid: s.uid } }),
+          {
+            onWait,
+            alreadyLanded: () => (!host().pageUidByTitle(s.title) ? { landed: true, value: true } : { landed: false }),
+          },
+        );
+      }
       indexCache.delete(name);
       return pageUid(name) ? { error: "Could not delete the library" } : { name };
     });
@@ -765,9 +850,33 @@ export function libraryPages(env, seams = {}) {
     await createBlockDirect({ parentUid: pUid, order: 0, string: line }, { onWait });
   }
 
+  // Distributes a batch of shapes across shards of `name` so no single Roam page exceeds `shardTarget` shapes.
+  async function writeShapesSharded(name, shapesToWrite, fallbackFor, { onProgress = null } = {}) {
+    const shards = shardsOf(name);
+    const countsByUid = new Map(shards.map((s) => [s.uid, pageShapeCount(s.uid)]));
+    const plan = planShardWrites(name, shards, countsByUid, shapesToWrite.length, { shardTarget });
+    const onWait = makeWaitNotifier(onProgress);
+    const ok = [];
+    const uids = [];
+    let offset = 0;
+    for (const step of plan) {
+      const slice = shapesToWrite.slice(offset, offset + step.count);
+      const targetUid = step.create ? await ensurePageDirect(step.title, { onWait }) : step.uid;
+      if (!targetUid) {
+        for (let k = 0; k < slice.length; k += 1) { ok.push(false); uids.push(null); }
+      } else {
+        const base = offset;
+        const batch = await writeShapesBatch(targetUid, slice, (i) => fallbackFor(base + i), { onProgress });
+        for (let k = 0; k < batch.ok.length; k += 1) { ok.push(batch.ok[k]); uids.push(batch.uids[k]); }
+      }
+      offset += step.count;
+    }
+    return { ok, uids };
+  }
+
   // shapes: [{ name, elements, category?, keywords? }] (images already removed).
   // Writes via bulk fromMarkdown (20/call) when available or block.create fallback, through the shared rate limiter.
-  // Soft limit 10,000 (warns above). Returns { added, failed, error, warning, ok: [boolean per shape], uids }.
+  // Automatically overflows into shard pages above SHARD_TARGET (2,000/page) and warns above LIBRARY_SOFT_LIMIT (10,000).
   async function addShapes(name, wanted, { onProgress = null } = {}) {
     const found = (wanted ?? []).filter((s) => liveCount(s?.elements) > 0);
     if (!found.length) return { error: "Nothing to add", added: 0, failed: 0, ok: [], uids: [], warning: null };
@@ -783,7 +892,7 @@ export function libraryPages(env, seams = {}) {
 
       const names = shapeNames(found, have);
       const named = found.map((s, i) => ({ ...s, name: names[i] }));
-      const batch = await writeShapesBatch(pUid, named, (i) => names[i], { onProgress });
+      const batch = await writeShapesSharded(name, named, (i) => names[i], { onProgress });
       invalidate(name);
       const added = batch.ok.filter(Boolean).length;
       const failed = found.length - added;
@@ -800,7 +909,7 @@ export function libraryPages(env, seams = {}) {
 
   // Installs a set of shapes (e.g. built-in starter library or imported .excalidrawlib) into `Plexus/Libraries/<targetName>`.
   // Creates the page if missing, stores `Source::` as the first child when `source` is provided, skips any shape names
-  // that already exist, and writes the rest in the new format.
+  // that already exist across all shards, and writes the rest across shards cleanly.
   async function installShapes(targetName, incoming, { onProgress = null, source = null } = {}) {
     const valid = (Array.isArray(incoming) ? incoming : []).filter((s) => liveCount(s?.elements) > 0);
     if (!valid.length) return { added: 0, skipped: 0, failed: 0, uids: [], error: "Nothing to add", target: targetName };
@@ -814,7 +923,10 @@ export function libraryPages(env, seams = {}) {
         try { await ensureSourceAttribute(pUid, source, { onWait }); } catch (error) { console.warn("[plexus] library source write failed", error); }
       }
 
-      const existing = mapShapeRows(await queryAsync(SHAPES_QUERY, title));
+      const shards = shardsOf(targetName);
+      const titles = shards.length ? shards.map((s) => s.title) : [title];
+      const existing = [];
+      for (const t of titles) existing.push(...mapShapeRows(await queryAsync(SHAPES_QUERY, t)));
       const existingNames = existing.map((s) => s.name);
       const toAdd = missingShapesToInstall(existingNames, valid);
       const skipped = valid.length - toAdd.length;
@@ -829,7 +941,7 @@ export function libraryPages(env, seams = {}) {
         : null;
       if (warning) console.warn(`[plexus] ${warning}`);
 
-      const batch = await writeShapesBatch(pUid, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
+      const batch = await writeShapesSharded(targetName, toAdd, (i) => `Shape ${existing.length + i + 1}`, { onProgress });
       const added = batch.ok.filter(Boolean).length;
       const failed = toAdd.length - added;
       invalidate(targetName);
@@ -902,7 +1014,7 @@ export function libraryPages(env, seams = {}) {
       const pUid = await ensurePageDirect(title, { onWait });
       if (!pUid) return { ok: false, error: "Could not create the library page" };
 
-      const batch = await writeShapesBatch(pUid, [{ name, category, keywords, elements }], () => name);
+      const batch = await writeShapesSharded(library, [{ name, category, keywords, elements }], () => name);
       invalidate(library);
       if (!batch.ok[0] || !batch.uids[0]) {
         return { ok: false, error: "Could not write the shape to the library" };
@@ -935,9 +1047,10 @@ export function libraryPages(env, seams = {}) {
   //   3. Only then delete the old drawing child.
   async function upgradeLibrary(name, { onProgress = null } = {}) {
     return withWriteLock(async () => {
-      const pUid = pageUid(name);
-      if (!pUid) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
-      const all = mapShapeRows(await queryAsync(SHAPES_QUERY, libraryTitle(name)));
+      const shards = shardsOf(name);
+      if (!shards.length) return { upgraded: 0, failed: 0, skipped: 0, total: 0, error: "That library is gone" };
+      const all = [];
+      for (const s of shards) all.push(...mapShapeRows(await queryAsync(SHAPES_QUERY, s.title)));
       const legacy = all.filter((s) => s.format === "drawing" && s.dataUid);
       const skipped = all.length - legacy.length;
       if (!legacy.length) {
@@ -1102,7 +1215,7 @@ export function libraryPages(env, seams = {}) {
   }
 
   const made = {
-    list, listAsync, shapes, loadShapes, invalidate, elementsOf, loadElements, shapeCount, pageUid, usageFor, device,
+    list, listAsync, listWithShards, shardsOf, shapes, loadShapes, loadAllShapes, invalidate, elementsOf, loadElements, shapeCount, pageUid, usageFor, device,
     onWritten, watch, create, rename, remove, renameShape, removeShapes, removeItems, add, addShapes,
     installShapes, upgradeLibrary, transfer, createShapeRequest, listShapeRequests, addAgentShape,
     busy: () => busy,

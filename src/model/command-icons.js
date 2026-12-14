@@ -255,6 +255,7 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.browser.close": "x",
   "pack.selectionbar.toggle": "mouse-pointer-2",
   "pack.toolsdock.toggle": "panel-right",
+  "pack.toolsdock.rail": "columns-2",
   // slides
   "pack.slides.present": "presentation",
   "pack.slides.sorter": "gallery-horizontal",
@@ -311,8 +312,11 @@ export const COMMAND_ICONS = Object.freeze({
   "pack.canvasprefs.input-device": "mouse-pointer-2",
   "pack.mask.mask-image": "lasso",
   "pack.mask.remove-mask": "image",
+  "pack.lines.pie-wedge": "chart-pie",
+  "pack.lines.pie-slice": "chart-pie",
   "pack.extras.latex": "square-function",
   "pack.extras.latex-edit": "square-pen",
+  "pack.extras.latex-color": "palette",
   "pack.extras.pdf-pages": "files",
   // pages and blocks
   "pack.pages.bring-in": "file-plus",

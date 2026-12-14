@@ -8,8 +8,8 @@
 import { selectionSummary } from "../model/command-rank.js";
 import { PIN_CAP, parsePins } from "../model/selection-bar-tools.js";
 import {
-  DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, clampPosition, defaultPosition, dockModeOf, nextDockMode, panelVisible, parseStored, penClick,
-  penStrip, penSwatch, penTitle, pinState, repin, serializeStored, unpin,
+  DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, buildRailGroups, clampPosition, defaultPosition, dockLayoutOf, dockModeOf, nextDockLayout, nextDockMode, panelVisible, parseStored, penClick,
+  penStrip, penSwatch, penTitle, pinState, railPosition, repin, serializeStored, unpin,
 } from "../model/tools-dock-tools.js";
 import { commandIcon, iconTransform } from "../model/command-icons.js";
 import { BUILTIN_PENS, PENS_CHANGE_EVENT } from "../model/pen-tools.js";
@@ -39,6 +39,9 @@ export function setup(env) {
   let lastClick = null;
   let lastRender = "";
   let override = null; // true or false once the Tools button or the close button chose; kept for the session
+  let layoutOverride = null; // fallback when setSetting is unavailable (e.g. read-only test env)
+
+  const layoutNow = () => layoutOverride ?? dockLayoutOf(env.settings?.()?.toolsDockLayout);
 
   const store = () => { try { return win?.localStorage ?? null; } catch { return null; } };
   const load = () => {
@@ -141,8 +144,25 @@ export function setup(env) {
     view.place(next);
     if (persist) save();
   };
-  const onMove = (pos, final) => { userPlaced = true; place(pos, final); };
+  const placeRail = () => {
+    if (!view) return;
+    const spot = railPosition(view.size(), viewport(), rightObstacleLeft());
+    view.place(spot);
+  };
+  const onMove = (pos, final) => { if (layoutNow() === "rail") return; userPlaced = true; place(pos, final); };
   const onMinimise = () => { minimised = !minimised; save(); lastRender = ""; evaluate(); };
+  const onToggleLayout = () => {
+    const next = nextDockLayout(layoutNow());
+    if (typeof env.setSetting === "function") {
+      layoutOverride = null;
+      Promise.resolve(env.setSetting("toolsDockLayout", next)).then(() => { lastRender = ""; evaluate(); });
+    } else {
+      layoutOverride = next;
+      lastRender = "";
+      evaluate();
+    }
+    return next;
+  };
   const onClose = () => { override = false; evaluate(); };
 
   // The element the Plexus side panel narrows; its size changes when the panel opens or closes.
@@ -185,7 +205,7 @@ export function setup(env) {
   };
   const ensure = () => {
     if (view) return;
-    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onClose });
+    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onClose });
     view.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view.root);
     announce(true);
@@ -200,11 +220,17 @@ export function setup(env) {
     load();
     const pins = readPins();
     if (!shownNow()) { remove(); return; }
-    const sections = buildPanelSections({ pins, commands: env.commands?.() ?? [], selection: summary(), iconOf: commandIcon, transformOf: iconTransform });
+    const layout = layoutNow();
+    const cmds = env.commands?.() ?? [];
+    const sel = summary();
+    const sections = buildPanelSections({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform });
+    const railGroups = layout === "rail" ? buildRailGroups({ pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform }) : null;
     const active = pens.active(snap.editor);
     const model = {
+      layout,
       minimised,
       sections,
+      railGroups,
       pens: penStrip(pens.pens(), BUILTIN_PENS.map((p) => p.id), PEN_STRIP).map((pen) => ({ id: pen.id, title: penTitle(pen), swatch: penSwatch(pen), pressed: pen.id === active })),
       morePens: true,
     };
@@ -214,6 +240,10 @@ export function setup(env) {
     watchBox();
     const changed = text !== lastRender;
     if (changed) { lastRender = text; view.render(model); }
+    if (layout === "rail") {
+      placeRail();
+      return;
+    }
     if (userPlaced) {
       if (fresh || changed) place(placed, false);
       return;
@@ -237,12 +267,17 @@ export function setup(env) {
     return best;
   };
 
-  // What the toggle command calls: flips shown and hidden for the session and says whether the panel now shows.
+  // What the toggle commands call: flips shown/hidden or island/rail for the session.
   running.set(env, {
     toggle() {
       override = !shownNow();
       evaluate();
       return { wanted: override, shown: !!view };
+    },
+    toggleRail() {
+      const next = onToggleLayout();
+      if (next === "rail" && !shownNow()) { override = true; evaluate(); }
+      return { layout: next, shown: !!view };
     },
   });
 
@@ -251,9 +286,10 @@ export function setup(env) {
     snap = next;
     evaluate();
   });
-  const offSetting = env.onSettingChange?.(() => evaluate());
+  const offSetting = env.onSettingChange?.(() => { layoutOverride = null; evaluate(); });
   function reflow() {
     if (!view) return;
+    if (layoutNow() === "rail") { placeRail(); return; }
     if (userPlaced) { if (placed) place(placed, false); } else evaluate();
   }
   const offResize = env.listen?.(win, "resize", reflow);
@@ -291,6 +327,27 @@ export function commands(env) {
         const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDock", next) : false;
         if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
         env.toast(next === "always" ? "Tools panel on" : "Tools panel off");
+        return undefined;
+      },
+    },
+    {
+      id: "rail",
+      label: "Tools panel: compact rail",
+      keywords: ["rail", "strip", "sidebar", "dock", "right", "edge", "compact", "pens", "tools"],
+      when: "any",
+      hint: "Switches Tools between a slim right rail and floating panel",
+      run: async () => {
+        const panel = env && typeof env === "object" ? running.get(env) : null;
+        if (panel) {
+          const { layout } = panel.toggleRail();
+          env.toast(layout === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
+          return undefined;
+        }
+        const settings = env.settings?.() ?? {};
+        const next = nextDockLayout(dockLayoutOf(settings.toolsDockLayout));
+        const saved = typeof env.setSetting === "function" ? await env.setSetting("toolsDockLayout", next) : false;
+        if (saved === false) return env.toast("Could not change that setting", { kind: "error" });
+        env.toast(next === "rail" ? "Tools docked as right rail" : "Tools as floating panel");
         return undefined;
       },
     },

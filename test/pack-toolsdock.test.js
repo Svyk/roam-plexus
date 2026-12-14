@@ -31,7 +31,7 @@ test("pack shape: id, group, one toggle command; commands() tolerates an empty e
   const rows = pack.commands(w.env);
   assert.equal(pack.id, "toolsdock");
   assert.equal(pack.group, "Select and view");
-  assert.deepEqual(rows.map((r) => r.id), ["toggle"]);
+  assert.deepEqual(rows.map((r) => r.id), ["toggle", "rail"]);
   assert.equal(rows[0].label, "Tools panel");
   assert.equal(rows[0].when, "any");
   assert.ok(rows[0].hint.length <= 60);

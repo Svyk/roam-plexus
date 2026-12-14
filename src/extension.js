@@ -968,6 +968,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
           if (!editor) return false;
           return mindmap.setAttrEdges(editor.app, !mindmap.mapOptions(editor.app).attrEdges);
         },
+        pieSlice: () => commandList.find((c) => c.id === "pack.lines.pie-slice")?.run({}),
       };
 
       const publicApi = createPublicApi({

@@ -4,6 +4,7 @@ import { applies, whyNot } from "./command-rank.js";
 
 export const DOCK_STORAGE_KEY = "plexus-tools-dock";
 export const DOCK_MODES = Object.freeze(["auto", "always", "off"]);
+export const DOCK_LAYOUTS = Object.freeze(["island", "rail"]);
 export const DOUBLE_MS = 500;
 export const PEN_STRIP = 6;
 export const MARGIN = 8;
@@ -11,6 +12,8 @@ export const MARGIN = 8;
 const SKIP_WORDS = new Set(["the", "a", "an", "to", "of", "and"]);
 
 export const dockModeOf = (value) => (DOCK_MODES.includes(value) ? value : "auto");
+export const dockLayoutOf = (value) => (DOCK_LAYOUTS.includes(value) ? value : "island");
+export const nextDockLayout = (layout) => (dockLayoutOf(layout) === "rail" ? "island" : "rail");
 
 // Shown when the setting is "always", or "auto" and at least one command is pinned. Never in view or zen mode.
 export function dockVisible(mode, pinCount, state) {
@@ -156,6 +159,21 @@ export function defaultPosition(size, view, obstacleLeft = null) {
   return clampPosition({ x: right - w - MARGIN, y: (vh - h) / 2 }, size, view);
 }
 
+// Compact right-edge vertical rail: sits flush against the right edge of the canvas (or against the left edge of any
+// open right-side panel such as Browse or Excalidraw's sidebar), vertically centred.
+export function railPosition(size, view, obstacleLeft = null) {
+  const w = finite(size?.width) ?? 36;
+  const h = finite(size?.height) ?? 0;
+  const vw = finite(view?.width) ?? 0;
+  const vh = finite(view?.height) ?? 0;
+  const edge = finite(obstacleLeft);
+  const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
+  const x = Math.max(0, Math.round(right - w));
+  const maxY = Math.max(MARGIN, vh - h - MARGIN);
+  const y = Math.round(Math.min(Math.max((vh - h) / 2, MARGIN), maxY));
+  return { x, y };
+}
+
 // { x, y, min }: a bad or missing value gives null, so the caller uses the default place.
 export function parseStored(text) {
   let data;
@@ -218,6 +236,67 @@ export function buildPanelSections({ pins, commands, selection, iconOf, transfor
       if (row && !pinnedIds.has(id)) buttons.push(made(row, false));
     }
     if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
+  }
+  return out;
+}
+
+// Curated compact quick-tools for the right-edge vertical rail when few commands are pinned.
+// Browse sits first (like a dedicated Visual Resource Manager toggle); quick fallbacks fill up to 4 extra slots.
+export const RAIL_QUICK_IDS = Object.freeze([
+  "pack.browser.browse",
+  "stickyNote",
+  "note",
+  "embed",
+  "pack.svg.insertIcon",
+  "pack.align.left",
+  "pack.layout.auto",
+  "present",
+]);
+
+// Builds the compact groups for rail mode: [{ id: "browse" | "pinned" | "quick", buttons }].
+export function buildRailGroups({ pins, commands, selection, iconOf, transformOf, quickIds = RAIL_QUICK_IDS }) {
+  const rows = new Map((commands ?? []).map((c) => [c.id, c]));
+  const pinned = pinRows(pins, commands);
+  const used = new Set();
+  const made = (row, isPinned) => {
+    const st = pinState(row, selection);
+    const icon = iconOf?.(row.id, row.group) ?? null;
+    return {
+      id: row.id,
+      icon,
+      glyph: icon ? "" : glyphOf(row),
+      transform: transformOf?.(row.id) ?? "",
+      title: pinTitle(row, st),
+      dim: st.dim,
+      pinned: isPinned,
+    };
+  };
+  const out = [];
+  const browseRow = rows.get("pack.browser.browse");
+  if (browseRow) {
+    used.add(browseRow.id);
+    out.push({ id: "browse", buttons: [made(browseRow, pinned.some((p) => p.id === browseRow.id))] });
+  }
+  const pinnedButtons = [];
+  for (const row of pinned) {
+    if (used.has(row.id)) continue;
+    used.add(row.id);
+    pinnedButtons.push(made(row, true));
+  }
+  if (pinnedButtons.length) out.push({ id: "pinned", buttons: pinnedButtons });
+  // Fill a few essential quick buttons when the user has pinned fewer than 4 commands.
+  const quickCap = Math.max(0, 4 - pinnedButtons.length);
+  if (quickCap > 0) {
+    const quickButtons = [];
+    for (const id of quickIds) {
+      if (quickButtons.length >= quickCap) break;
+      if (used.has(id)) continue;
+      const row = rows.get(id);
+      if (!row) continue;
+      used.add(id);
+      quickButtons.push(made(row, false));
+    }
+    if (quickButtons.length) out.push({ id: "quick", buttons: quickButtons });
   }
   return out;
 }

@@ -6,7 +6,7 @@
 import { bump, replaceById } from "../model/elements.js";
 import { DEPENDENCY_HINT, EXTRAS_URL, checkExtras, extrasProblem, pdfGate, preambleInfo, texGate } from "../model/extras-compat.js";
 import { PDF_LAYOUTS, PDF_MAX_BYTES, PDF_MAX_PAGES, PDF_SCALES, parsePdfPageSpec, pdfPageElements } from "../model/extras-pdf.js";
-import { TEX_SIZE, editTexPatch, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
+import { TEX_SIZE, editTexPatch, pendingTexRecolor, readTexForm, selectedFormula, svgSize, texColor, texImageElement, texOf } from "../model/extras-tex.js";
 import { isResettable, resetSizePatches } from "../model/mm-math.js";
 import { dataURLToBytes, parseUploadResult, shortName } from "../model/file-tools.js";
 import { svgDataURLFromText } from "../model/image-tools.js";
@@ -22,6 +22,8 @@ const HINT_INSERT = "Inserts a TeX formula image, drawn with Roam's KaTeX";
 const HINT_RESET = "Puts each selected formula back to its natural size";
 const HINT_PREAMBLE = "Opens the LaTeX preamble page; needs Plexus Extras";
 const HINT_EDIT = "Opens the formula's TeX again";
+const HINT_COLOR = "Changes the colour of selected LaTeX formulas";
+const RECOLOR_DEBOUNCE_MS = 350;
 const OFF_MESSAGE = "LaTeX is off. Turn it on in Roam Settings, Plexus Extras, LaTeX formulas";
 const HINT_PDF = "Imports pages of a local PDF as images; needs Plexus Extras";
 const PDF_OFF_MESSAGE = "PDF import is off. Turn it on in Roam Settings, Plexus Extras, PDF pages";
@@ -48,7 +50,8 @@ const choiceOf = (env) => {
   try { return texChoiceOf(env.settings?.()?.texRenderer); } catch { return "roam"; }
 };
 
-export function commands(env, deps = {}) {
+// Shared LaTeX helpers for commands() and setup() (live stroke-color recoloring + selection-bar actions).
+function texController(env, deps = {}) {
   const win = () => deps.win ?? env.win;
   const openNeeded = deps.openNeeded ?? openExtrasNeededDialog;
   const openTex = deps.openTex ?? openTexDialog;
@@ -128,6 +131,92 @@ export function commands(env, deps = {}) {
     return done;
   };
 
+  // Re-renders one or more formula images in new colours as a single undo step.
+  const recolorFormulas = async (editor, engine, entries, { select = null } = {}) => {
+    const rendered = [];
+    for (const entry of entries) {
+      const form = { tex: entry.tex.tex, display: entry.tex.display, fontSize: entry.tex.fontSize, color: texColor(entry.nextColor) };
+      const file = await prepare(editor, engine, form);
+      rendered.push({ id: entry.el.id, form, file });
+    }
+    if (!rendered.length || env.editor?.()?.app !== editor.app) return 0;
+    const byId = new Map(rendered.map((r) => [r.id, r]));
+    let count = 0;
+    const opts = Array.isArray(select) ? { select } : undefined;
+    const ok = env.apply(editor, "Recolour LaTeX formula", (current) => {
+      const changed = new Map();
+      for (const el of current) {
+        const hit = byId.get(el.id);
+        if (!hit || el.isDeleted || el.locked) continue;
+        const patch = editTexPatch(el, {
+          fileId: hit.file.fileId,
+          size: hit.file.size,
+          form: hit.form,
+          url: hit.file.url,
+          renderer: hit.file.renderer,
+        });
+        if (patch) { changed.set(el.id, bump(el, patch)); count += 1; }
+      }
+      return replaceById(current, changed);
+    }, opts);
+    if (!ok) throw new Error("Could not change the drawing");
+    return count;
+  };
+
+  // Neither renderer can run: the Extras dialog when Extras is the reason, else a toast (or a coded result).
+  const noRenderer = () => {
+    const check = checkExtras(win());
+    if (!check.ok) return unavailable(check);
+    const gate = texGate(win());
+    if (gate.mode === "off") {
+      env.toast(OFF_MESSAGE);
+      return env.scripted?.() ? { ok: false, code: "FEATURE_OFF", hint: OFF_MESSAGE } : undefined;
+    }
+    const hint = "Allow LaTeX formulas in Plexus Extras settings";
+    if (env.scripted?.()) return { ok: false, code: "FEATURE_OFF", hint };
+    env.toast(hint);
+    return undefined;
+  };
+
+  const runColor = async () => {
+    const scripted = !!env.scripted?.();
+    const engine = engineNow({ ask: !scripted });
+    if (!engine.available()) return noRenderer();
+    const editor = env.need();
+    if (!editor) return scripted ? { ok: false, code: "NOT_OPEN" } : undefined;
+    const picked = (env.selected(editor.app, { groups: false, boundText: false }) ?? []).filter((el) => !el.locked && texOf(el));
+    if (!picked.length) {
+      env.toast("Select LaTeX formulas first");
+      return scripted ? { ok: false, code: "BAD_INPUT" } : undefined;
+    }
+    const current = texOf(picked[0])?.color ?? strokeColor(editor);
+    const answer = await env.form({
+      title: "LaTeX colour",
+      submitLabel: "Apply",
+      fields: [{ key: "color", type: "color", label: "Colour", value: current }],
+    });
+    if (!answer) return scripted ? { ok: false, code: "BAD_INPUT", error: "No answer" } : undefined;
+    const nextColor = texColor(answer.color);
+    try {
+      const entries = picked.map((el) => ({ el, tex: texOf(el), nextColor }));
+      const count = await recolorFormulas(editor, engine, entries);
+      return scripted ? { ok: true, count, color: nextColor } : undefined;
+    } catch (error) {
+      const message = String(error?.message || error || "Could not recolour that formula");
+      if (scripted) return { ok: false, code: "BAD_INPUT", error: message };
+      env.toast(message, { kind: "error" });
+      return undefined;
+    }
+  };
+
+  return { win, openNeeded, openTex, engineNow, strokeColor, unavailable, draw, prepare, insertFormula, editFormula, recolorFormulas, noRenderer, runColor };
+}
+
+export function commands(env, deps = {}) {
+  const ctrl = texController(env, deps);
+  const { win, engineNow, strokeColor, unavailable, draw, insertFormula, editFormula, noRenderer, runColor } = ctrl;
+  const openTex = ctrl.openTex;
+
   // Opens the preamble page in the right sidebar (creating it with one empty code block first). Returns the page uid.
   const openPreamble = async (extras, { open = true } = {}) => {
     const uid = await extras.preamble.ensure();
@@ -173,21 +262,6 @@ export function commands(env, deps = {}) {
       env.toast("Could not open the LaTeX preamble page");
       return undefined;
     }
-  };
-
-  // Neither renderer can run: the Extras dialog when Extras is the reason, else a toast (or a coded result).
-  const noRenderer = () => {
-    const check = checkExtras(win());
-    if (!check.ok) return unavailable(check);
-    const gate = texGate(win());
-    if (gate.mode === "off") {
-      env.toast(OFF_MESSAGE);
-      return env.scripted?.() ? { ok: false, code: "FEATURE_OFF", hint: OFF_MESSAGE } : undefined;
-    }
-    const hint = "Allow LaTeX formulas in Plexus Extras settings";
-    if (env.scripted?.()) return { ok: false, code: "FEATURE_OFF", hint };
-    env.toast(hint);
-    return undefined;
   };
 
   // A scripted run takes its answers through env.form; a person gets the dialog with the live preview.
@@ -462,6 +536,15 @@ export function commands(env, deps = {}) {
       run: () => run({ mode: "edit" }),
     },
     {
+      id: "latex-color",
+      label: "LaTeX colour…",
+      keywords: ["tex", "math", "equation", "formula", "color", "colour", "stroke", "recolour", "recolor"],
+      when: { min: 1, types: ["image"], match: isFormula },
+      hint: HINT_COLOR,
+      interactive: true,
+      run: () => runColor(),
+    },
+    {
       id: "latex-reset-size",
       label: "Reset LaTeX size",
       keywords: ["tex", "math", "equation", "formula", "size", "scale", "natural", "original", "katex"],
@@ -491,11 +574,111 @@ export function commands(env, deps = {}) {
 }
 
 // No dialog outlives the drawing it was opened for, or the pack. The script API follows the Formula renderer setting.
-export function setup(env) {
+// Also watches selected LaTeX formulas so changing strokeColor (via Excalidraw properties, Style, Inspect, or Remap
+// colours) re-renders the SVG in place, and registers quick Edit/Colour buttons on the selection bar.
+export function setup(env, deps = {}) {
   const offChoice = setTexChoiceSource(() => env.settings?.()?.texRenderer);
-  const offClose = env.onEditorClose?.(() => closeDialogs()) ?? (() => {});
+  const ctrl = texController(env, deps);
+  const cmds = commands(env, deps);
+  const editCmd = cmds.find((c) => c.id === "latex-edit");
+  const colorCmd = cmds.find((c) => c.id === "latex-color");
+  let activeEditor = null;
+  let offChange = null;
+  let timer = null;
+  let inFlight = false;
+  let disposed = false;
+  const seenStroke = new Map();
+
+  const stopTimer = () => {
+    if (timer != null) {
+      try { (env.win?.clearTimeout ?? clearTimeout).call(env.win ?? globalThis, timer); } catch { /* gone */ }
+      timer = null;
+    }
+  };
+  const detachChange = () => {
+    stopTimer();
+    seenStroke.clear();
+    try { offChange?.(); } catch { /* gone */ }
+    offChange = null;
+  };
+
+  const flushRecolor = async (editor) => {
+    timer = null;
+    if (disposed || inFlight || !editor?.app || env.editor?.()?.app !== editor.app) return;
+    const selectedIds = editor.app.state?.selectedElementIds;
+    if (!selectedIds) return;
+    const live = env.live ? env.live(editor.app) : [];
+    const pending = pendingTexRecolor(live, selectedIds, { seenStroke });
+    if (!pending.length) return;
+    const engine = ctrl.engineNow({ ask: false });
+    if (!engine.available()) return;
+    // Mark each target colour as seen up front so failed attempts never retry forever and Ctrl+Z isn't trapped.
+    for (const item of pending) seenStroke.set(item.el.id, item.nextColor);
+    inFlight = true;
+    try {
+      await ctrl.recolorFormulas(editor, engine, pending);
+    } catch (error) {
+      console.warn("[plexus] live LaTeX recolour failed", error);
+    } finally {
+      inFlight = false;
+      // Check once more only for a *new* colour chosen while rendering was in flight.
+      if (!disposed && activeEditor === editor) {
+        const again = pendingTexRecolor(env.live ? env.live(editor.app) : [], editor.app.state?.selectedElementIds, { seenStroke });
+        if (again.length) scheduleRecolor(editor);
+      }
+    }
+  };
+
+  const scheduleRecolor = (editor) => {
+    if (disposed || inFlight) return;
+    stopTimer();
+    const setT = env.win?.setTimeout ?? setTimeout;
+    timer = setT.call(env.win ?? globalThis, () => { flushRecolor(editor); }, deps.recolorDebounceMs ?? RECOLOR_DEBOUNCE_MS);
+  };
+
+  const onEditorChange = () => {
+    const editor = activeEditor;
+    if (!editor?.app || inFlight) return;
+    const selectedIds = editor.app.state?.selectedElementIds;
+    if (!selectedIds) return;
+    const pending = pendingTexRecolor(env.live ? env.live(editor.app) : [], selectedIds, { seenStroke });
+    if (pending.length) scheduleRecolor(editor);
+  };
+
+  const attachEditor = (ed) => {
+    detachChange();
+    activeEditor = ed ?? null;
+    if (!ed?.app?.onChangeEmitter?.on) return;
+    try { offChange = ed.app.onChangeEmitter.on(onEditorChange); } catch { offChange = null; }
+  };
+
+  const offOpen = env.onEditorOpen?.((ed) => attachEditor(ed)) ?? (() => {});
+  const offClose = env.onEditorClose?.(() => { detachChange(); activeEditor = null; closeDialogs(); }) ?? (() => {});
+  const cur = env.editor?.();
+  if (cur) attachEditor(cur);
+
+  const offActions = typeof env.selectionActions?.add === "function" ? env.selectionActions.add((ctx) => {
+    const list = (ctx?.elements ?? []).filter((el) => el && !el.isDeleted && !el.locked);
+    if (!list.length) return null;
+    const formulas = list.filter(isFormula);
+    if (!formulas.length || formulas.length !== list.length) return null;
+    const out = [];
+    if (formulas.length === 1 && editCmd) {
+      out.push({ id: "pack.extras.latex-edit", label: "Edit LaTeX", title: "Edit LaTeX formula", run: () => editCmd.run({}) });
+    }
+    if (colorCmd) {
+      out.push({ id: "pack.extras.latex-color", label: "Colour", title: HINT_COLOR, run: () => colorCmd.run({}) });
+    }
+    return out.length ? out : null;
+  }) : () => {};
+
   return () => {
-    offClose();
+    disposed = true;
+    detachChange();
+    activeEditor = null;
+    try { offOpen(); } catch { /* gone */ }
+    try { offClose(); } catch { /* gone */ }
+    try { offActions(); } catch { /* gone */ }
     offChoice();
     closeDialogs();
   };

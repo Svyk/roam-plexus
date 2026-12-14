@@ -43,11 +43,11 @@ test("the pack registers every command with a unique label", () => {
   const rows = lines.commands(env);
   assert.equal(lines.id, "lines");
   assert.equal(lines.group, "Lines");
-  assert.equal(rows.length, 12);
-  assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, 12);
+  assert.equal(rows.length, 13);
+  assert.equal(new Set(rows.map((r) => r.label.toLowerCase())).size, 13);
   const warns = [];
   const flat = packCommands(env, { warn: (...a) => warns.push(a), packs: [lines] });
-  assert.equal(flat.length, 12);
+  assert.equal(flat.length, 13);
   assert.deepEqual(warns, []);
 });
 
@@ -63,7 +63,7 @@ test("nothing suitable selected: a hint toast and no write, form never opens", a
   assert.equal(ctx.writes.length, 0);
   assert.equal(ctx.inserts.length, 0);
   assert.equal(ctx.forms.length, 0);
-  assert.equal(ctx.toasts.length, 11);
+  assert.equal(ctx.toasts.length, 12);
   for (const t of ctx.toasts) assert.ok(t.length < 60);
 });
 
