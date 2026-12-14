@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 import * as toolsdock from "../src/packs/toolsdock.js";
 import { openSidePanel } from "../src/view/side-panel.js";
+import { createToolsPopout } from "../src/view/tools-dock.js";
 import {
   GRID_SECTIONS,
   RAIL_PRIMARY_IDS,
@@ -133,6 +134,19 @@ test("rail popout: top Tools grid button opens 5-column Utility/Export/Insert po
       ["pack.files.insert-file", "embed", "pack.browser.browse"],
     );
 
+    // Right-click on rail Insert file / Embed still pins/unpins them, while unified Browse stays non-pinnable.
+    const railEmbedBtn = browseSection.all().find((c) => c.attrs["data-pin"] === "embed");
+    const railBrowseForPin = browseSection.all().find((c) => c.attrs["data-pin"] === "pack.browser.browse");
+    pointer(railBrowseForPin, "contextmenu");
+    await tick();
+    assert.deepEqual(JSON.parse(w.settingsNow.toolbarPins), ["pack.align.left"], "Browse is not pinnable on rail");
+    pointer(railEmbedBtn, "contextmenu");
+    await tick();
+    assert.deepEqual(JSON.parse(w.settingsNow.toolbarPins), ["pack.align.left", "embed"], "Embed can be pinned from rail");
+    pointer(dock.all().find((c) => c.attrs["data-pin"] === "embed"), "contextmenu");
+    await tick();
+    assert.deepEqual(JSON.parse(w.settingsNow.toolbarPins), ["pack.align.left"], "Embed can be unpinned from rail");
+
     // Click top Tools grid button -> opens 5-column Utility/Export/Insert popout anchored to the left of the rail.
     click(toggleBtn);
     const popout = popoutOf();
@@ -224,23 +238,46 @@ test("rail popout: top Tools grid button opens 5-column Utility/Export/Insert po
     assert.equal(popoutOf(), undefined, "click-outside dismissed popout");
     assert.equal(w.docks().length, 1);
 
-    // Dismiss 3: Escape dismisses popout (and yields when a modal dialog is open).
+    // Dismiss 3: Escape dismisses popout (yields while a modal dialog or flipped Drawing Notes is open,
+    // and ignores Blueprint tooltips carrying .bp3-popover.bp3-tooltip).
     click(toggleBtnOf(dock));
     assert.ok(popoutOf());
+    w.body.classList.add("plexus-flipped");
+    const escFlipped = new Event("keydown", { cancelable: true });
+    Object.defineProperty(escFlipped, "key", { value: "Escape" });
+    w.doc.dispatchEvent(escFlipped);
+    assert.equal(escFlipped.defaultPrevented, false, "Escape does not steal key while flipped to Drawing Notes");
+    assert.ok(popoutOf());
+    w.body.classList.remove("plexus-flipped");
+
+    const origQs = w.doc.querySelector;
+    w.doc.querySelector = (sel) => (sel.includes("dialog[open]") && w.doc.dialog ? w.doc.dialog : null);
     w.doc.dialog = { open: true };
     const escModal = new Event("keydown", { cancelable: true });
     Object.defineProperty(escModal, "key", { value: "Escape" });
     w.doc.dispatchEvent(escModal);
     assert.ok(popoutOf(), "Escape yields while a dialog is open");
     w.doc.dialog = null;
+    w.doc.querySelector = origQs;
+
     const esc = new Event("keydown", { cancelable: true });
     Object.defineProperty(esc, "key", { value: "Escape" });
     w.doc.dispatchEvent(esc);
     assert.equal(esc.defaultPrevented, true);
     assert.equal(popoutOf(), undefined, "Escape dismissed popout");
 
-    // Dismiss 4: close button inside popout closes only the popout.
+    // Closing/disposing while popout is open removes popout and all capture dismiss listeners cleanly.
     click(toggleBtnOf(dock));
+    assert.ok(popoutOf());
+    w.close();
+    assert.equal(popoutOf(), undefined);
+    assert.equal(w.listeners.get("pointerdown") ?? 0, 0, "close removes capture pointerdown listener");
+    assert.equal(w.listeners.get("keydown") ?? 0, 0, "close removes capture keydown listener");
+    w.open();
+    assert.equal(w.docks().length, 1);
+
+    // Dismiss 4: close button inside popout closes only the popout.
+    click(toggleBtnOf(w.docks()[0]));
     assert.ok(popoutOf());
     const popClose = popoutOf().all().find((c) => c.classes.has("plexus-dock-close"));
     click(popClose);
@@ -248,7 +285,7 @@ test("rail popout: top Tools grid button opens 5-column Utility/Export/Insert po
     assert.equal(w.docks().length, 1);
 
     // Switching layout away from rail (to standalone grid or island) closes popout and works standalone.
-    click(toggleBtnOf(dock));
+    click(toggleBtnOf(w.docks()[0]));
     assert.ok(popoutOf());
     await toolsdock.commands(w.env).find((c) => c.id === "grid").run({});
     await tick();
@@ -277,6 +314,10 @@ test("toolsdock CSS & selection bar contracts: 5-column quickgrid fits without c
   assert.ok(css.includes("body.bt-theme-dark .plexus-portal.plexus-dock-popout"), "dark theme popout styles present");
   const sbar = readFileSync(new URL("../src/view/selection-bar.js", import.meta.url), "utf8");
   assert.ok(sbar.includes(".plexus-dock-popout"), "selection bar avoids popout");
+  const w = makeWorld();
+  const pop = createToolsPopout({ doc: w.doc });
+  assert.equal("setPopoutOpen" in pop, false, "createToolsPopout exposes no stray setPopoutOpen method");
+  pop.remove();
 });
 
 test("rail reflows after onSidePanelChange including deferred sibling obstacle updates", async () => {

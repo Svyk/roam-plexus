@@ -378,7 +378,7 @@ test("Escape typed in a Notes block reaches Roam above the panel, so the block i
   assert.equal(w.flip.isFlipped(), true);
 });
 
-test("mouseup and pointerup bubble out of the Notes panel so Roam ends block drag-selection; mousedown/click stay stopped", async () => {
+test("pointerup always bubbles out of Notes and mouseup falls back to bubbling without MouseEvent; mousedown/click stay stopped", async () => {
   const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
   await w.flip.open();
   const seenBody = [];

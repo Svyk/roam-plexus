@@ -22637,11 +22637,11 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
   const grip = mk("div", "plexus-dock-grip");
   grip.append(icon2("grip-horizontal"));
   grip.setAttribute?.("title", "Drag to move. Double-click to collapse or expand.");
-  const popoutBtn2 = button("plexus-dock-popout-toggle", "Tools grid", { click: () => onTogglePopout?.() }, true, "left");
-  popoutBtn2.setAttribute?.("aria-haspopup", "dialog");
-  popoutBtn2.setAttribute?.("aria-expanded", "false");
-  popoutBtn2.setAttribute?.("aria-pressed", "false");
-  popoutBtn2.append(icon2("layout-grid"));
+  const popoutBtn = button("plexus-dock-popout-toggle", "Tools grid", { click: () => onTogglePopout?.() }, true, "left");
+  popoutBtn.setAttribute?.("aria-haspopup", "dialog");
+  popoutBtn.setAttribute?.("aria-expanded", "false");
+  popoutBtn.setAttribute?.("aria-pressed", "false");
+  popoutBtn.append(icon2("layout-grid"));
   const layoutBtn = button("plexus-dock-layout", "Dock as right rail", { click: () => onToggleLayout?.() }, true, "left");
   const fold4 = button("plexus-dock-fold", "Collapse or expand", { click: () => onMinimise?.() }, true);
   const shut = button("plexus-dock-close", "Hide the tools panel", { click: () => onClose?.() }, true, "left");
@@ -22745,7 +22745,7 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
       layoutBtn.setAttribute?.("aria-pressed", quickGrid ? "true" : "false");
       if (rail) {
         const railHead = mk("div", "plexus-dock-rail-head");
-        railHead.append(popoutBtn2);
+        railHead.append(popoutBtn);
         root.append(railHead);
         const groups = Array.isArray(view2.railGroups) ? view2.railGroups : [];
         let hasBody = false;
@@ -22755,8 +22755,7 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
           hasBody = true;
           const col = mk("div", "plexus-dock-rail-col");
           col.setAttribute?.("data-section", grp.id);
-          const pinnable = grp.id !== "browse";
-          for (const p of grp.buttons) col.append(pinButton(p, "left", { pinnable }));
+          for (const p of grp.buttons) col.append(pinButton(p, "left", { pinnable: p.id !== "pack.browser.browse" }));
           root.append(col);
         }
         if (view2.pens.length) {
@@ -22817,8 +22816,8 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     },
     setPopoutOpen(open7) {
       const on3 = !!open7;
-      popoutBtn2.setAttribute?.("aria-expanded", on3 ? "true" : "false");
-      popoutBtn2.setAttribute?.("aria-pressed", on3 ? "true" : "false");
+      popoutBtn.setAttribute?.("aria-expanded", on3 ? "true" : "false");
+      popoutBtn.setAttribute?.("aria-pressed", on3 ? "true" : "false");
     },
     contains: (node) => {
       try {
@@ -22829,7 +22828,7 @@ function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen,
     },
     isPopoutToggle: (node) => {
       try {
-        return !!node && (node === popoutBtn2 || !!popoutBtn2.contains?.(node));
+        return !!node && (node === popoutBtn || !!popoutBtn.contains?.(node));
       } catch {
         return false;
       }
@@ -23004,11 +23003,6 @@ function createToolsPopout({ doc, zIndex = 100003, onRun, onPinToggle, onMove, o
       root.style.top = `${pos3.y}px`;
     },
     size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
-    setPopoutOpen(open7) {
-      const on3 = !!open7;
-      popoutBtn.setAttribute?.("aria-expanded", on3 ? "true" : "false");
-      popoutBtn.setAttribute?.("aria-pressed", on3 ? "true" : "false");
-    },
     contains: (node) => {
       try {
         return !!node && (node === root || !!root.contains?.(node));
@@ -94631,7 +94625,7 @@ function createDrawingFlip({
     };
     const stop3 = (e) => e.stopPropagation();
     const relayMouseUp = (e) => {
-      if (!canForwardMouseUp()) return;
+      if (!flipped || !canForwardMouseUp()) return;
       e.stopPropagation();
       forwardMouseUp(e);
     };
@@ -120486,7 +120480,7 @@ function setup40(env) {
     }
     Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => {
       cached = null;
-      reflow();
+      if (layoutNow() === "rail") reflow();
       refocus2(editor);
     });
   };
@@ -120619,9 +120613,10 @@ function setup40(env) {
     };
     const onEscape = (e) => {
       if (!popoutOpen || !popout || e.key !== "Escape" || e.isComposing) return;
+      if (doc.body?.classList?.contains?.("plexus-flipped")) return;
       let modalOpen = false;
       try {
-        modalOpen = !!doc.querySelector?.("dialog[open], .plexus-picker, .plexus-form, .bp3-menu, .bp3-popover, .rm-autocomplete__results");
+        modalOpen = !!doc.querySelector?.("dialog[open], .plexus-picker, .plexus-form, .bp3-menu, .bp3-popover:not(.bp3-tooltip), .rm-autocomplete__results");
       } catch {
         modalOpen = false;
       }

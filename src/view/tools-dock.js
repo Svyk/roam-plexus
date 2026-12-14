@@ -165,8 +165,7 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
           hasBody = true;
           const col = mk("div", "plexus-dock-rail-col");
           col.setAttribute?.("data-section", grp.id);
-          const pinnable = grp.id !== "browse";
-          for (const p of grp.buttons) col.append(pinButton(p, "left", { pinnable }));
+          for (const p of grp.buttons) col.append(pinButton(p, "left", { pinnable: p.id !== "pack.browser.browse" }));
           root.append(col);
         }
         if (view.pens.length) {
@@ -358,11 +357,6 @@ export function createToolsPopout({ doc, zIndex = 100003, onRun, onPinToggle, on
       root.style.top = `${pos.y}px`;
     },
     size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
-    setPopoutOpen(open) {
-      const on = !!open;
-      popoutBtn.setAttribute?.("aria-expanded", on ? "true" : "false");
-      popoutBtn.setAttribute?.("aria-pressed", on ? "true" : "false");
-    },
     contains: (node) => { try { return !!node && (node === root || !!root.contains?.(node)); } catch { return false; } },
     remove() {
       if (dead) return;

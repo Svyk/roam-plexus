@@ -226,6 +226,8 @@ export function createDrawingFlip({
 
   // Forward mouseup past Roam's wrapper <div> above .excalidraw-outer-container (whose React onMouseUp calls
   // stopPropagation()) directly onto document.body so Roam's document bubble mouseup listener disarms drag-selection.
+  // Note: document/window capture listeners see both the original panel-targeted mouseup and this body-targeted relay;
+  // bubble listeners see only this relay (the original stops at panel/outer).
   const canForwardMouseUp = () => !!(doc.defaultView?.MouseEvent && doc.body?.dispatchEvent && !within(outer, doc.body));
   function forwardMouseUp(e) {
     const View = doc.defaultView;
@@ -253,7 +255,7 @@ export function createDrawingFlip({
     const on = (type, fn, target = panel) => { target.addEventListener(type, fn); stopOffs.push(() => target.removeEventListener(type, fn)); };
     const stop = (e) => e.stopPropagation();
     const relayMouseUp = (e) => {
-      if (!canForwardMouseUp()) return;
+      if (!flipped || !canForwardMouseUp()) return;
       e.stopPropagation();
       forwardMouseUp(e);
     };

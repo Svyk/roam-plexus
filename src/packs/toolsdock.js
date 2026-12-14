@@ -100,7 +100,11 @@ export function setup(env) {
     const editor = editorNow();
     let out;
     try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); cached = null; refocus(editor); return; }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => { cached = null; reflow(); refocus(editor); });
+    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => {
+      cached = null;
+      if (layoutNow() === "rail") reflow();
+      refocus(editor);
+    });
   };
 
   const writePins = (list) => Promise.resolve(env.setSetting?.("toolbarPins", JSON.stringify(list.slice(-PIN_CAP)))).then(() => evaluate());
@@ -214,8 +218,10 @@ export function setup(env) {
     };
     const onEscape = (e) => {
       if (!popoutOpen || !popout || e.key !== "Escape" || e.isComposing) return;
+      // While flipped to Drawing Notes, the popout is hidden via body.plexus-flipped; never steal Escape from Notes.
+      if (doc.body?.classList?.contains?.("plexus-flipped")) return;
       let modalOpen = false;
-      try { modalOpen = !!doc.querySelector?.("dialog[open], .plexus-picker, .plexus-form, .bp3-menu, .bp3-popover, .rm-autocomplete__results"); } catch { modalOpen = false; }
+      try { modalOpen = !!doc.querySelector?.("dialog[open], .plexus-picker, .plexus-form, .bp3-menu, .bp3-popover:not(.bp3-tooltip), .rm-autocomplete__results"); } catch { modalOpen = false; }
       if (modalOpen) return;
       e.preventDefault?.();
       e.stopPropagation?.();
