@@ -8,7 +8,7 @@ import { acquireFastTip } from "./fast-tip.js";
 // Fired on the document whenever the panel appears or goes away, so the toolbar's Tools button follows it.
 export const TOOLS_DOCK_EVENT = "plexus-tools-dock";
 
-export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onClose } = {}) {
+export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onTogglePopout, onClose } = {}) {
   const root = doc.createElement("div");
   root.className = "plexus-portal plexus-dock-island";
   root.setAttribute?.("role", "toolbar");
@@ -59,6 +59,11 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
   const grip = mk("div", "plexus-dock-grip");
   grip.append(icon("grip-horizontal"));
   grip.setAttribute?.("title", "Drag to move. Double-click to collapse or expand.");
+  const popoutBtn = button("plexus-dock-popout-toggle", "Tools grid", { click: () => onTogglePopout?.() }, true, "left");
+  popoutBtn.setAttribute?.("aria-haspopup", "dialog");
+  popoutBtn.setAttribute?.("aria-expanded", "false");
+  popoutBtn.setAttribute?.("aria-pressed", "false");
+  popoutBtn.append(icon("layout-grid"));
   const layoutBtn = button("plexus-dock-layout", "Dock as right rail", { click: () => onToggleLayout?.() }, true, "left");
   const fold = button("plexus-dock-fold", "Collapse or expand", { click: () => onMinimise?.() }, true);
   const shut = button("plexus-dock-close", "Hide the tools panel", { click: () => onClose?.() }, true, "left");
@@ -147,16 +152,17 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
       root.setAttribute?.("data-layout", layout);
       fold.setAttribute?.("aria-expanded", view.minimised ? "false" : "true");
       layoutBtn.setAttribute?.("aria-label", rail ? "Switch to 5-column quick grid" : quickGrid ? "Switch to floating panel" : "Dock as right rail");
-      layoutBtn.setAttribute?.("aria-pressed", layout !== "island" ? "true" : "false");
+      layoutBtn.setAttribute?.("aria-pressed", quickGrid ? "true" : "false");
       if (rail) {
         const railHead = mk("div", "plexus-dock-rail-head");
-        railHead.append(layoutBtn, shut);
+        railHead.append(popoutBtn);
         root.append(railHead);
         const groups = Array.isArray(view.railGroups) ? view.railGroups : [];
-        for (let g = 0; g < groups.length; g += 1) {
-          const grp = groups[g];
+        let hasBody = false;
+        for (const grp of groups) {
           if (!grp?.buttons?.length) continue;
-          if (g > 0) root.append(mk("div", "plexus-dock-divider"));
+          root.append(mk("div", "plexus-dock-divider"));
+          hasBody = true;
           const col = mk("div", "plexus-dock-rail-col");
           col.setAttribute?.("data-section", grp.id);
           const pinnable = grp.id !== "browse";
@@ -165,6 +171,7 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
         }
         if (view.pens.length) {
           root.append(mk("div", "plexus-dock-divider"));
+          hasBody = true;
           const col = mk("div", "plexus-dock-rail-col plexus-dock-pens");
           col.setAttribute?.("data-section", "pens");
           for (const pen of view.pens) col.append(penButton(pen, "left"));
@@ -175,6 +182,10 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
           }
           root.append(col);
         }
+        if (hasBody) root.append(mk("div", "plexus-dock-divider"));
+        const railFoot = mk("div", "plexus-dock-rail-foot");
+        railFoot.append(layoutBtn, shut);
+        root.append(railFoot);
         return;
       }
       head.replaceChildren?.(grip, layoutBtn, fold, shut);
@@ -213,6 +224,144 @@ export function createToolsDock({ doc, win, zIndex = 100002, onRun, onPinToggle,
         for (const child of Array.from(node.children ?? [])) walk(child);
       };
       walk(root);
+    },
+    setPopoutOpen(open) {
+      const on = !!open;
+      popoutBtn.setAttribute?.("aria-expanded", on ? "true" : "false");
+      popoutBtn.setAttribute?.("aria-pressed", on ? "true" : "false");
+    },
+    contains: (node) => { try { return !!node && (node === root || !!root.contains?.(node)); } catch { return false; } },
+    isPopoutToggle: (node) => { try { return !!node && (node === popoutBtn || !!popoutBtn.contains?.(node)); } catch { return false; } },
+    remove() {
+      if (dead) return;
+      dead = true;
+      dropButtonListeners();
+      for (const off of keepTipCleanups.splice(0)) { try { off(); } catch { /* gone */ } }
+      for (const [node, type, fn] of listeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
+      tipHandle.release();
+      try { root.remove?.(); } catch { /* gone */ }
+    },
+  };
+}
+
+// Repositionable 5-column Utility / Export / Insert quick-grid popout anchored beside the compact right-edge rail.
+export function createToolsPopout({ doc, zIndex = 100003, onRun, onPinToggle, onMove, onReset, onClose } = {}) {
+  const root = doc.createElement("div");
+  root.className = "plexus-portal plexus-dock-popout plexus-dock-quickgrid";
+  root.setAttribute?.("role", "dialog");
+  root.setAttribute?.("aria-label", "Tools grid");
+  root.style.zIndex = String(zIndex);
+  root.addEventListener("mousedown", (e) => e.preventDefault?.());
+
+  const tipHandle = acquireFastTip(doc);
+  const listeners = [];
+  const on = (node, type, fn) => { node.addEventListener(type, fn); listeners.push([node, type, fn]); };
+  const keepTipCleanups = [];
+  const buttonListeners = [];
+  const buttonTipCleanups = [];
+  const onButton = (node, type, fn) => { node.addEventListener(type, fn); buttonListeners.push([node, type, fn]); };
+  const dropButtonListeners = () => {
+    for (const off of buttonTipCleanups.splice(0)) { try { off(); } catch { /* gone */ } }
+    for (const [node, type, fn] of buttonListeners.splice(0)) { try { node.removeEventListener(type, fn); } catch { /* gone */ } }
+  };
+  const mk = (tag, className, text) => {
+    const n = doc.createElement(tag);
+    if (className) n.className = className;
+    if (text != null) n.textContent = String(text);
+    return n;
+  };
+  const icon = (name, className = "plexus-dock-icon") => {
+    const span = mk("span", className);
+    span.innerHTML = iconMarkup(name);
+    span.setAttribute?.("aria-hidden", "true");
+    return span;
+  };
+  const button = (className, title, handlers = {}, keep = false, tipSide = "top") => {
+    const bind = keep ? on : onButton;
+    const b = mk("button", `plexus-dock-button ${className}`);
+    b.type = "button";
+    b.setAttribute?.("tabindex", "-1");
+    b.setAttribute?.("aria-label", title);
+    const offTip = tipHandle.tip.attach(b, { name: title, side: tipSide });
+    (keep ? keepTipCleanups : buttonTipCleanups).push(offTip);
+    if (handlers.click) bind(b, "click", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.click(e); });
+    if (handlers.contextmenu) bind(b, "contextmenu", (e) => { e.preventDefault?.(); e.stopPropagation?.(); handlers.contextmenu(e); });
+    return b;
+  };
+
+  const head = mk("div", "plexus-dock-head");
+  const grip = mk("div", "plexus-dock-grip");
+  grip.append(icon("grip-horizontal"));
+  grip.setAttribute?.("title", "Drag to move. Double-click to snap beside the rail.");
+  const shut = button("plexus-dock-close", "Close tools grid", { click: () => onClose?.() }, true, "left");
+  shut.append(icon("x"));
+  head.append(grip, shut);
+
+  let drag = null;
+  on(grip, "pointerdown", (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    drag = { id: e.pointerId, dx: (e.clientX ?? 0) - (parseFloat(root.style.left) || 0), dy: (e.clientY ?? 0) - (parseFloat(root.style.top) || 0) };
+    try { grip.setPointerCapture?.(e.pointerId); } catch { /* not capturable */ }
+  });
+  on(grip, "pointermove", (e) => {
+    if (!drag) return;
+    onMove?.({ x: (e.clientX ?? 0) - drag.dx, y: (e.clientY ?? 0) - drag.dy }, false);
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    try { grip.releasePointerCapture?.(d.id); } catch { /* already released */ }
+    onMove?.({ x: (e.clientX ?? 0) - d.dx, y: (e.clientY ?? 0) - d.dy }, true);
+  };
+  on(grip, "pointerup", endDrag);
+  on(grip, "pointercancel", endDrag);
+  on(grip, "dblclick", (e) => { e.preventDefault?.(); onReset?.(); });
+
+  const pinButton = (p) => {
+    const b = button(`plexus-dock-pin${p.dim ? " plexus-dim" : ""}`, p.title, {
+      click: (e) => (e.altKey && p.pinned ? onPinToggle?.(p.id) : onRun?.(p.id)),
+      contextmenu: () => onPinToggle?.(p.id),
+    }, false, "top");
+    b.setAttribute?.("data-pin", p.id);
+    if (p.dim) b.setAttribute?.("aria-disabled", "true");
+    if (p.icon) {
+      const mark = icon(p.icon);
+      if (p.transform) mark.style.transform = p.transform;
+      b.append(mark);
+    } else b.append(mk("span", "plexus-dock-glyph", p.glyph));
+    return b;
+  };
+
+  let dead = false;
+  return {
+    root,
+    render({ sections = [] } = {}) {
+      if (dead) return;
+      dropButtonListeners();
+      for (const child of [...root.children]) { try { child.remove?.(); } catch { /* gone */ } }
+      root.append(head);
+      for (const s of sections) {
+        if (!s?.buttons?.length) continue;
+        const box = mk("div", "plexus-dock-section");
+        box.setAttribute?.("data-section", s.id);
+        box.append(mk("div", "plexus-dock-heading", s.title));
+        const grid = mk("div", "plexus-dock-grid");
+        for (const p of s.buttons) grid.append(pinButton(p));
+        box.append(grid);
+        root.append(box);
+      }
+    },
+    place(pos) {
+      if (dead) return;
+      root.style.left = `${pos.x}px`;
+      root.style.top = `${pos.y}px`;
+    },
+    size: () => ({ width: Number(root.offsetWidth) || 0, height: Number(root.offsetHeight) || 0 }),
+    setPopoutOpen(open) {
+      const on = !!open;
+      popoutBtn.setAttribute?.("aria-expanded", on ? "true" : "false");
+      popoutBtn.setAttribute?.("aria-pressed", on ? "true" : "false");
     },
     contains: (node) => { try { return !!node && (node === root || !!root.contains?.(node)); } catch { return false; } },
     remove() {

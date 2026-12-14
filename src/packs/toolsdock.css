@@ -1,4 +1,5 @@
-.plexus-portal.plexus-dock-island {
+.plexus-portal.plexus-dock-island,
+.plexus-portal.plexus-dock-popout {
   position: fixed;
   box-sizing: border-box;
   display: flex;
@@ -19,18 +20,24 @@
   user-select: none;
 }
 
+.plexus-portal.plexus-dock-popout {
+  box-shadow: 0 6px 20px rgba(16, 22, 26, 0.22);
+}
+
 .plexus-portal.plexus-dock-island.plexus-dock-min {
   padding-bottom: 4px;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-head {
+.plexus-portal.plexus-dock-island .plexus-dock-head,
+.plexus-portal.plexus-dock-popout .plexus-dock-head {
   display: flex;
   align-items: center;
   gap: 4px;
   height: 24px;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-grip {
+.plexus-portal.plexus-dock-island .plexus-dock-grip,
+.plexus-portal.plexus-dock-popout .plexus-dock-grip {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -41,11 +48,13 @@
   touch-action: none;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-grip:active {
+.plexus-portal.plexus-dock-island .plexus-dock-grip:active,
+.plexus-portal.plexus-dock-popout .plexus-dock-grip:active {
   cursor: grabbing;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-icon {
+.plexus-portal.plexus-dock-island .plexus-dock-icon,
+.plexus-portal.plexus-dock-popout .plexus-dock-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -54,7 +63,8 @@
   pointer-events: none;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-icon svg {
+.plexus-portal.plexus-dock-island .plexus-dock-icon svg,
+.plexus-portal.plexus-dock-popout .plexus-dock-icon svg {
   display: block;
   width: 16px;
   height: 16px;
@@ -62,19 +72,22 @@
 
 .plexus-portal.plexus-dock-island .plexus-dock-layout,
 .plexus-portal.plexus-dock-island .plexus-dock-fold,
-.plexus-portal.plexus-dock-island .plexus-dock-close {
+.plexus-portal.plexus-dock-island .plexus-dock-close,
+.plexus-portal.plexus-dock-popout .plexus-dock-close {
   width: 24px;
   height: 24px;
   opacity: 0.7;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-section {
+.plexus-portal.plexus-dock-island .plexus-dock-section,
+.plexus-portal.plexus-dock-popout .plexus-dock-section {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-heading {
+.plexus-portal.plexus-dock-island .plexus-dock-heading,
+.plexus-portal.plexus-dock-popout .plexus-dock-heading {
   height: 16px;
   font-size: 11px;
   font-weight: 600;
@@ -84,14 +97,16 @@
   opacity: 0.6;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-grid {
+.plexus-portal.plexus-dock-island .plexus-dock-grid,
+.plexus-portal.plexus-dock-popout .plexus-dock-grid {
   display: grid;
   grid-template-columns: repeat(4, 30px);
   justify-content: space-between;
   gap: 4px;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-button {
+.plexus-portal.plexus-dock-island .plexus-dock-button,
+.plexus-portal.plexus-dock-popout .plexus-dock-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -108,20 +123,24 @@
   cursor: pointer;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-button:hover {
+.plexus-portal.plexus-dock-island .plexus-dock-button:hover,
+.plexus-portal.plexus-dock-popout .plexus-dock-button:hover {
   background: rgba(138, 155, 168, 0.2);
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-button:focus-visible {
+.plexus-portal.plexus-dock-island .plexus-dock-button:focus-visible,
+.plexus-portal.plexus-dock-popout .plexus-dock-button:focus-visible {
   outline: 2px solid var(--plexus-accent, #2d72d2);
   outline-offset: -2px;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-button.plexus-dim {
+.plexus-portal.plexus-dock-island .plexus-dock-button.plexus-dim,
+.plexus-portal.plexus-dock-popout .plexus-dock-button.plexus-dim {
   opacity: 0.35;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-glyph {
+.plexus-portal.plexus-dock-island .plexus-dock-glyph,
+.plexus-portal.plexus-dock-popout .plexus-dock-glyph {
   font-size: 12px;
   line-height: 16px;
 }
@@ -130,7 +149,8 @@
   border-radius: 50%;
 }
 
-.plexus-portal.plexus-dock-island .plexus-dock-button[aria-pressed="true"] {
+.plexus-portal.plexus-dock-island .plexus-dock-button[aria-pressed="true"],
+.plexus-portal.plexus-dock-popout .plexus-dock-button[aria-pressed="true"] {
   background: rgba(45, 114, 210, 0.2);
   box-shadow: inset 0 0 0 1px var(--plexus-accent, #2d72d2);
 }
@@ -157,6 +177,7 @@
 }
 
 .plexus-portal.plexus-dock-island.plexus-dock-rail .plexus-dock-rail-head,
+.plexus-portal.plexus-dock-island.plexus-dock-rail .plexus-dock-rail-foot,
 .plexus-portal.plexus-dock-island.plexus-dock-rail .plexus-dock-rail-col {
   display: flex;
   flex-direction: column;
@@ -184,21 +205,25 @@
   flex: 0 0 auto;
 }
 
-/* Compact 5-column Utility / Export / Insert icon-only quick-grid mode */
-.plexus-portal.plexus-dock-island.plexus-dock-quickgrid {
+/* Compact 5-column Utility / Export / Insert icon-only quick-grid mode and rail popout */
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid,
+.plexus-portal.plexus-dock-popout.plexus-dock-quickgrid {
+  width: 186px;
   padding: 6px 8px 8px;
   border-radius: 12px;
   gap: 6px;
 }
 
-.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-grid {
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-grid,
+.plexus-portal.plexus-dock-popout.plexus-dock-quickgrid .plexus-dock-grid {
   grid-template-columns: repeat(5, 30px);
   gap: 4px;
 }
 
 .plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pin,
 .plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pen,
-.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more {
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more,
+.plexus-portal.plexus-dock-popout.plexus-dock-quickgrid .plexus-dock-pin {
   width: 30px;
   height: 30px;
   border-radius: 7px;
@@ -207,11 +232,13 @@
 
 .plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pin:hover,
 .plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-pen:hover,
-.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more:hover {
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-more:hover,
+.plexus-portal.plexus-dock-popout.plexus-dock-quickgrid .plexus-dock-pin:hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
 
-.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-heading {
+.plexus-portal.plexus-dock-island.plexus-dock-quickgrid .plexus-dock-heading,
+.plexus-portal.plexus-dock-popout.plexus-dock-quickgrid .plexus-dock-heading {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -220,7 +247,9 @@
 }
 
 :root.bp3-dark .plexus-portal.plexus-dock-island,
-body.bt-theme-dark .plexus-portal.plexus-dock-island {
+body.bt-theme-dark .plexus-portal.plexus-dock-island,
+:root.bp3-dark .plexus-portal.plexus-dock-popout,
+body.bt-theme-dark .plexus-portal.plexus-dock-popout {
   color: var(--plexus-fg, #f5f8fa);
   background: var(--plexus-bg, #30404d);
   border-color: var(--plexus-border, rgba(255, 255, 255, 0.2));

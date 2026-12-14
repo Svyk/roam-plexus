@@ -4,6 +4,20 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-14
+
+### Added
+
+- **Compact right-edge Tools rail with 5-column Utility / Export / Insert grid popout**:
+  - The slim right-edge `rail` now carries a top **Tools grid** toggle button that pops out a repositionable 5-column **Utility / Export / Insert** quick-grid popup right beside the rail (draggable by its top grip, double-click grip to snap back beside the rail, dismissible via toggle button, click-outside, Escape, or close button) while keeping the slim right-edge strip anchored with quick access to **Tools grid**, **Insert file**, **Embed**, unified **Browse**, pinned commands, and pens.
+  - Subscribed Tools layout reflow to `onSidePanelChange` (with a microtask pass after sibling edge-tab updates) so the rail and its popout follow opening/closing Browse immediately, and widened `.plexus-dock-quickgrid` to `186px` so all 5 icon columns fit cleanly without clipping. Standalone `island` and `grid` modes remain unchanged.
+
+### Fixed
+
+- **Stuck `.block-highlight-blue` drag-selection in Drawing Notes and flipped card backs**:
+  - Scoped the empty-space `mousedown` `.closest(...)` check in `src/view/flip-draw.js` and `src/view/flip-layer.js` to targets inside `panel`/`root`, fixing dead code where `.closest(".rm-block, .roam-block-container")` climbed past the Notes panel to the drawing's own ancestor `.rm-block`.
+  - Relayed `mouseup` from the flipped Drawing Notes panel (and `outer` while flipped) directly onto `document.body` so Roam's wrapper `<div>` above `.excalidraw-outer-container` (`onMouseUp: stopPropagation`) can no longer swallow `mouseup` before Roam's document bubble handler disarms block drag-selection. Added `tabindex="-1"` to `.plexus-flip-panel` and cleared active highlights when switching `Drawing <-> Notes`, switching notes scopes, or closing.
+
 ## [0.62.1] - 2026-12-13
 
 ### Fixed

@@ -9,11 +9,12 @@ import { selectionSummary } from "../model/command-rank.js";
 import { PIN_CAP, parsePins } from "../model/selection-bar-tools.js";
 import {
   DOCK_STORAGE_KEY, PEN_STRIP, buildPanelSections, buildQuickGridSections, buildRailGroups, clampPosition, defaultPosition, dockLayoutOf, dockModeOf, nextDockLayout, nextDockMode, panelVisible, parseStored, penClick,
-  penStrip, penSwatch, penTitle, pinState, railPosition, repin, serializeStored, unpin,
+  penStrip, penSwatch, penTitle, pinState, popoutPosition, railPosition, repin, serializeStored, unpin,
 } from "../model/tools-dock-tools.js";
 import { commandIcon, iconTransform } from "../model/command-icons.js";
 import { BUILTIN_PENS, PENS_CHANGE_EVENT } from "../model/pen-tools.js";
-import { TOOLS_DOCK_EVENT, createToolsDock } from "../view/tools-dock.js";
+import { TOOLS_DOCK_EVENT, createToolsDock, createToolsPopout } from "../view/tools-dock.js";
+import { onSidePanelChange } from "../view/side-panel.js";
 import { penControls } from "./pens.js";
 import { refocusCanvas, selectionSignal } from "./selectionbar.js";
 
@@ -31,13 +32,20 @@ export function setup(env) {
   const pens = penControls(env);
 
   let view = null;
+  let popout = null;
   let snap = null; // the last { editor, state, sig }
   let placed = null; // the position in use
+  let railSpot = null; // last computed rail coordinates (used to anchor the popout beside it)
   let userPlaced = false; // a stored or dragged position: never recomputed
   let minimised = false;
   let loaded = false;
   let lastClick = null;
   let lastRender = "";
+  let lastPopoutRender = "";
+  let popoutOpen = false;
+  let popoutPlaced = null;
+  let popoutUserPlaced = false;
+  let popoutDismissOffs = [];
   let override = null; // true or false once the Tools button or the close button chose; kept for the session
   let layoutOverride = null; // fallback when setSetting is unavailable (e.g. read-only test env)
 
@@ -86,13 +94,13 @@ export function setup(env) {
     return value;
   };
 
-  const refocus = (editor) => refocusCanvas(env, editor, (n) => !!view?.contains(n));
+  const refocus = (editor) => refocusCanvas(env, editor, (n) => !!view?.contains(n) || !!popout?.contains(n));
   const afterRun = (editor, out) => { Promise.resolve(out).catch((error) => console.warn("[plexus] dock action failed", error)).then(() => refocus(editor)); };
   const runRow = (row) => {
     const editor = editorNow();
     let out;
     try { out = row.run({}); } catch (error) { console.warn("[plexus] pinned command failed", error); cached = null; refocus(editor); return; }
-    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => { cached = null; refocus(editor); });
+    Promise.resolve(out).catch((error) => console.warn("[plexus] pinned command failed", error)).then(() => { cached = null; reflow(); refocus(editor); });
   };
 
   const writePins = (list) => Promise.resolve(env.setSetting?.("toolbarPins", JSON.stringify(list.slice(-PIN_CAP)))).then(() => evaluate());
@@ -144,15 +152,104 @@ export function setup(env) {
     view.place(next);
     if (persist) save();
   };
+  const placePopout = () => {
+    if (!popout || !view) return;
+    const vp = viewport();
+    if (popoutUserPlaced && popoutPlaced) {
+      popoutPlaced = clampPosition(popoutPlaced, popout.size(), vp);
+      popout.place(popoutPlaced);
+      return;
+    }
+    const spot = popoutPosition(popout.size(), railSpot, view.size(), vp);
+    popout.place(spot);
+  };
   const placeRail = () => {
     if (!view) return;
-    const spot = railPosition(view.size(), viewport(), rightObstacleLeft());
-    view.place(spot);
+    railSpot = railPosition(view.size(), viewport(), rightObstacleLeft());
+    view.place(railSpot);
+    if (popout) placePopout();
   };
   const onMove = (pos, final) => { if (layoutNow() === "rail") return; userPlaced = true; place(pos, final); };
+  const onPopoutMove = (pos) => {
+    if (!popout) return;
+    popoutUserPlaced = true;
+    popoutPlaced = clampPosition(pos, popout.size(), viewport());
+    popout.place(popoutPlaced);
+  };
+  const onPopoutReset = () => {
+    popoutUserPlaced = false;
+    popoutPlaced = null;
+    placePopout();
+  };
+  const dropPopoutDismiss = () => {
+    for (const off of popoutDismissOffs.splice(0)) { try { off(); } catch { /* gone */ } }
+  };
+  const removePopout = ({ keepOpenFlag = false } = {}) => {
+    dropPopoutDismiss();
+    if (popout) { popout.remove(); popout = null; }
+    lastPopoutRender = "";
+    if (!keepOpenFlag) {
+      popoutOpen = false;
+      view?.setPopoutOpen?.(false);
+    }
+  };
+  const setPopoutOpen = (open) => {
+    const next = !!open && layoutNow() === "rail" && !!snap?.editor && shownNow();
+    if (popoutOpen === next && (next ? !!popout : !popout)) return popoutOpen;
+    popoutOpen = next;
+    if (!next) {
+      removePopout();
+      return popoutOpen;
+    }
+    evaluate();
+    return popoutOpen;
+  };
+  const installPopoutDismiss = () => {
+    dropPopoutDismiss();
+    const onOutsideDown = (e) => {
+      if (!popoutOpen || !popout) return;
+      const t = e.target;
+      if (popout.contains(t) || view?.isPopoutToggle?.(t)) return;
+      setPopoutOpen(false);
+    };
+    const onEscape = (e) => {
+      if (!popoutOpen || !popout || e.key !== "Escape" || e.isComposing) return;
+      let modalOpen = false;
+      try { modalOpen = !!doc.querySelector?.("dialog[open], .plexus-picker, .plexus-form, .bp3-menu, .bp3-popover, .rm-autocomplete__results"); } catch { modalOpen = false; }
+      if (modalOpen) return;
+      e.preventDefault?.();
+      e.stopPropagation?.();
+      setPopoutOpen(false);
+    };
+    const addDoc = (type, fn) => {
+      if (typeof env.listen === "function") popoutDismissOffs.push(env.listen(doc, type, fn, true));
+      else if (doc.addEventListener) {
+        doc.addEventListener(type, fn, true);
+        popoutDismissOffs.push(() => doc.removeEventListener(type, fn, true));
+      }
+    };
+    addDoc("pointerdown", onOutsideDown);
+    addDoc("keydown", onEscape);
+  };
+  const ensurePopout = () => {
+    if (popout) return;
+    popout = createToolsPopout({
+      doc,
+      onRun,
+      onPinToggle,
+      onMove: onPopoutMove,
+      onReset: onPopoutReset,
+      onClose: () => setPopoutOpen(false),
+    });
+    popout.root.addEventListener("pointerenter", () => evaluate());
+    doc.body.append(popout.root);
+    installPopoutDismiss();
+  };
+  const onTogglePopout = () => setPopoutOpen(!popoutOpen);
   const onMinimise = () => { minimised = !minimised; save(); lastRender = ""; evaluate(); };
   const onToggleLayout = () => {
     const next = nextDockLayout(layoutNow());
+    if (next !== "rail") removePopout();
     if (typeof env.setSetting === "function") {
       layoutOverride = null;
       Promise.resolve(env.setSetting("toolsDockLayout", next)).then(() => { lastRender = ""; evaluate(); });
@@ -163,7 +260,7 @@ export function setup(env) {
     }
     return next;
   };
-  const onClose = () => { override = false; evaluate(); };
+  const onClose = () => { removePopout(); override = false; evaluate(); };
 
   // The element the Plexus side panel narrows; its size changes when the panel opens or closes.
   let box = null;
@@ -197,15 +294,17 @@ export function setup(env) {
   };
   const remove = () => {
     unwatchBox();
+    removePopout();
     const had = !!view;
     if (view) { view.remove(); view = null; }
+    railSpot = null;
     lastRender = "";
     cached = null;
     if (had) announce(false);
   };
   const ensure = () => {
     if (view) return;
-    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onClose });
+    view = createToolsDock({ doc, win, onRun, onPinToggle, onPen, onPenEdit, onMorePens, onMove, onMinimise, onToggleLayout, onTogglePopout, onClose });
     view.root.addEventListener("pointerenter", () => evaluate());
     doc.body.append(view.root);
     announce(true);
@@ -221,6 +320,7 @@ export function setup(env) {
     const pins = readPins();
     if (!shownNow()) { remove(); return; }
     const layout = layoutNow();
+    if (layout !== "rail") removePopout();
     const cmds = env.commands?.() ?? [];
     const sel = summary();
     const sections = layout === "grid"
@@ -242,8 +342,25 @@ export function setup(env) {
     watchBox();
     const changed = text !== lastRender;
     if (changed) { lastRender = text; view.render(model); }
+    view.setPopoutOpen(layout === "rail" && popoutOpen);
     if (layout === "rail") {
       placeRail();
+      if (popoutOpen) {
+        const popoutSections = buildQuickGridSections({
+          pins, commands: cmds, selection: sel, iconOf: commandIcon, transformOf: iconTransform, separatePinned: false,
+        });
+        const popoutModel = { sections: popoutSections };
+        const popoutText = JSON.stringify(popoutModel);
+        const freshPopout = !popout;
+        ensurePopout();
+        if (freshPopout || popoutText !== lastPopoutRender) {
+          lastPopoutRender = popoutText;
+          popout.render(popoutModel);
+        }
+        placePopout();
+      } else {
+        removePopout({ keepOpenFlag: true });
+      }
       return;
     }
     if (userPlaced) {
@@ -298,6 +415,10 @@ export function setup(env) {
       if (next !== "island" && !shownNow()) { override = true; evaluate(); }
       return { layout: next, shown: !!view };
     },
+    togglePopout() {
+      return { open: setPopoutOpen(!popoutOpen), layout: layoutNow() };
+    },
+    isPopoutOpen: () => popoutOpen,
   });
 
   const offState = signal.onState((next) => {
@@ -311,15 +432,23 @@ export function setup(env) {
     if (layoutNow() === "rail") { placeRail(); return; }
     if (userPlaced) { if (placed) place(placed, false); } else evaluate();
   }
+  let disposed = false;
   const offResize = env.listen?.(win, "resize", reflow);
   const offPens = env.listen?.(doc, PENS_CHANGE_EVENT, () => evaluate());
+  const offSidePanel = onSidePanelChange(() => {
+    reflow();
+    // Other onSidePanelChange subscribers (such as the Library edge tab) may adjust their right offset after us.
+    queueMicrotask(() => { if (!disposed) reflow(); });
+  });
 
   return () => {
+    disposed = true;
     running.delete(env);
     try { offState(); } catch { /* gone */ }
     try { offSetting?.(); } catch { /* gone */ }
     try { offResize?.(); } catch { /* gone */ }
     try { offPens?.(); } catch { /* gone */ }
+    try { offSidePanel?.(); } catch { /* gone */ }
     remove();
     snap = null;
   };

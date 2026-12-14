@@ -6,7 +6,7 @@ import { barButtonShape, commandIcon, iconTransform } from "../model/command-ico
 import { iconMarkup } from "./icon-node.js";
 
 const EDITOR_PANELS = [".App-menu__left .Island", ".App-toolbar-container", ".App-menu_top .Island", ".App-menu_top .HintViewer", ".Island.App-menu__left", ".layer-ui__wrapper__top-right"];
-const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-minimap", ".plexus-crumbs"];
+const PLEXUS_PANELS = [".plexus-drawing-name", ".plexus-toolbar", ".plexus-dock-island", ".plexus-dock-popout", ".plexus-minimap", ".plexus-crumbs"];
 
 // The boxes of the visible panels the bar must not cover. Reads layout once per call; the caller runs it on selection
 // settle, never per frame.
