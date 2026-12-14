@@ -151,7 +151,11 @@ test("reader: discoverDateAttrs lists only attributes whose values parse as date
 const rect = (id, x, y, extra = {}) => ({ id, type: "rectangle", x, y, width: 50, height: 40, angle: 0, version: 1, isDeleted: false, ...extra });
 const area = (uid, ids, caption = "") => ({ uid, string: `{{[[plexus-region]]: x}} ${caption}`, region: { kind: "area", ids, pad: 0, caption } });
 
-function fixture() {
+function fixture(base = NOW) {
+  const ymd = (n) => {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + n);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
   const elements = [
     rect("a", 100, 100),
     rect("b", 300, 300),
@@ -167,10 +171,10 @@ function fixture() {
     { uid: "I1", string: "s", region: { kind: "imgrect", el: "a", f: [0, 0, 1, 1] } },
   ];
   const g = graph({
-    ":block/uid:REGTGT001": tree("target", [kid("k1", "Due:: [[December 10th, 2026]]")]),
-    ":block/uid:R2": tree("{{[[plexus-region]]: x}} plain caption", [kid("k2", "Due:: [[December 13th, 2026]]")]),
-    ":block/uid:CARD00001": tree("{{[[DONE]]}} filed", [kid("k3", "BT_attrDue:: [[December 1st, 2026]]")]),
-    ":block/uid:CARD00002": tree("card two", [kid("k4", "Due:: 2026-12-30")]),
+    ":block/uid:REGTGT001": tree("target", [kid("k1", `Due:: ${ymd(-3)}`)]),
+    ":block/uid:R2": tree("{{[[plexus-region]]: x}} plain caption", [kid("k2", `Due:: ${ymd(0)}`)]),
+    ":block/uid:CARD00001": tree("{{[[DONE]]}} filed", [kid("k3", `BT_attrDue:: ${ymd(-12)}`)]),
+    ":block/uid:CARD00002": tree("card two", [kid("k4", `Due:: ${ymd(17)}`)]),
     ":block/uid:CARD00003": tree("no date here", []),
   });
   return { elements, regions, g };
@@ -346,7 +350,7 @@ test("layer: a scene change re-boxes items through geometry (no graph read) on t
 // ---- pack ----
 
 function packEnv({ answers = [] } = {}) {
-  const { elements, regions, g } = fixture();
+  const { elements, regions, g } = fixture(new Date());
   const e = layerEnv();
   e.app.elements = elements;
   const toasts = [];
