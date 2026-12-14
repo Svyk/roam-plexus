@@ -53,6 +53,7 @@
   padding: 88px 64px 48px;
   background: #fff;
   color: #182026;
+  outline: none;
   transform-origin: center;
 }
 
@@ -91,6 +92,7 @@ body.plexus-flipped .plexus-portal.plexus-toolbar,
 body.plexus-flipped .plexus-portal.plexus-minimap,
 body.plexus-flipped .plexus-portal.plexus-embed,
 body.plexus-flipped .plexus-portal.plexus-dock-island,
+body.plexus-flipped .plexus-portal.plexus-dock-popout,
 body.plexus-flipped .plexus-portal.plexus-lib-tab,
 body.plexus-flipped .plexus-portal.plexus-linkmarks,
 body.plexus-flipped .plexus-portal.plexus-regions-layer,

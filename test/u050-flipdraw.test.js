@@ -19,6 +19,18 @@ FakeNode.prototype.querySelectorAll = function querySelectorAll(sel) {
   return out;
 };
 
+function matchesSimple(node, sel) {
+  const parts = String(sel ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const classes = String(node.className ?? "").split(/\s+/).filter(Boolean);
+  const tag = String(node.tagName ?? "").toLowerCase();
+  return parts.some((p) => (p.startsWith(".") ? classes.includes(p.slice(1)) : tag === p.toLowerCase()));
+}
+
+function closestInTree(node, sel) {
+  for (let n = node; n; n = n.parentNode) if (matchesSimple(n, sel)) return n;
+  return null;
+}
+
 const DRAW = "drawUid01";
 const DRAW_STRING = "{{[[excalidraw]]}}";
 const noPause = () => Promise.resolve();
@@ -345,10 +357,10 @@ test("toggle: sits at the end of the crumb bar when the editor has one, and in t
   assert.equal(bare.flip.toggleEl().className.includes("plexus-flip-toggle-inbar"), false);
 });
 
-test("flipped: the canvas overlays that live on the body (minimap, embed cards, dock, library tab, link marks, regions, dog-ears) hide", async () => {
+test("flipped: the canvas overlays that live on the body (minimap, embed cards, dock, popout, library tab, link marks, regions, dog-ears) hide", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/packs/flip.css", import.meta.url), "utf8");
-  for (const cls of ["plexus-minimap", "plexus-embed", "plexus-dock-island", "plexus-lib-tab", "plexus-linkmarks", "plexus-regions-layer", "plexus-flip-badges"]) {
+  for (const cls of ["plexus-minimap", "plexus-embed", "plexus-dock-island", "plexus-dock-popout", "plexus-lib-tab", "plexus-linkmarks", "plexus-regions-layer", "plexus-flip-badges"]) {
     assert.ok(css.includes(`body.plexus-flipped .plexus-portal.${cls}`), cls);
   }
 });
@@ -366,7 +378,7 @@ test("Escape typed in a Notes block reaches Roam above the panel, so the block i
   assert.equal(w.flip.isFlipped(), true);
 });
 
-test("mouseup and pointerup bubble out of the Notes panel so Roam ends block drag-selection; mousedown/click stay stopped", async () => {
+test("pointerup always bubbles out of Notes and mouseup falls back to bubbling without MouseEvent; mousedown/click stay stopped", async () => {
   const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
   await w.flip.open();
   const seenBody = [];
@@ -383,7 +395,7 @@ test("mouseup and pointerup bubble out of the Notes panel so Roam ends block dra
   assert.deepEqual(seenOuter, ["pointerup", "mouseup"]);
 });
 
-test("clicking empty space or pressing Escape in Notes while .block-highlight-blue is active clears highlight without hitting outer or closing", async () => {
+test("clicking empty space or pressing Escape in Notes while .block-highlight-blue is active clears highlight even when outer lives inside Roam's ancestor .rm-block", async () => {
   const w = world({ children: [NOTES], notesKids: [{ uid: "kid000001", string: "text" }] });
   w.doc.defaultView = {
     MouseEvent: class FakeMouseEvent {
@@ -394,10 +406,30 @@ test("clicking empty space or pressing Escape in Notes while .block-highlight-bl
     },
   };
   w.doc.body.dispatchEvent = (ev) => { fire(w.doc.body, ev.type, ev); return true; };
+
+  // Mirror real Roam DOM: outer (.excalidraw-outer-container) sits inside the drawing's .rm-block/.roam-block-container
+  // and inside Roam's React wrapper <div> that stops mousedown/mouseup/click before they reach document.body.
+  const drawingBlock = w.doc.createElement("div");
+  drawingBlock.className = "roam-block-container rm-block";
+  const drawingMain = w.doc.createElement("div");
+  drawingMain.className = "rm-block-main";
+  const roamWrapper = w.doc.createElement("div");
+  for (const type of ["mousedown", "mouseup", "click"]) roamWrapper.addEventListener(type, (e) => e.stopPropagation());
+  w.outer.className = "excalidraw-outer-container full-screen";
+  drawingBlock.append(drawingMain);
+  drawingMain.append(roamWrapper);
+  roamWrapper.append(w.outer);
+  w.doc.body.append(drawingBlock);
+
   await w.flip.open();
+  const panel = w.flip.panel();
+  assert.equal(panel.getAttribute("tabindex"), "-1");
+  const attachClosest = (node) => { node.walk((n) => { n.closest = (sel) => closestInTree(n, sel); }); };
   const hl = w.doc.createElement("div");
   hl.className = "rm-block block-highlight-blue";
-  w.flip.panel().append(hl);
+  panel.append(hl);
+  attachClosest(w.doc.body);
+
   const bodyEvents = [];
   const outerDowns = [];
   const outerKeys = [];
@@ -406,23 +438,45 @@ test("clicking empty space or pressing Escape in Notes while .block-highlight-bl
   w.outer.addEventListener("mousedown", () => outerDowns.push("mousedown"));
   w.outer.addEventListener("keydown", (e) => outerKeys.push(e.key));
 
+  // Sanity check: e.target.closest(".rm-block") on panel itself climbs to the drawing's ancestor .rm-block.
+  assert.equal(panel.closest(".rm-block, .roam-block-container"), drawingBlock);
+
   // Escape clears the highlight through body without hitting outer, closing the panel, or leaking to Excalidraw.
-  const esc = fire(w.flip.panel(), "keydown", { key: "Escape" });
+  const esc = fire(panel, "keydown", { key: "Escape" });
   assert.equal(esc.defaultPrevented, true);
   assert.deepEqual(outerKeys, []);
   assert.equal(w.flip.isFlipped(), true);
   assert.deepEqual(outerDowns, []);
   assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
 
-  // Clicking empty panel whitespace also dispatches mousedown+mouseup on body (bypassing outer).
+  // Clicking empty panel whitespace clears highlight even though an ancestor .rm-block wraps outer.
   bodyEvents.length = 0;
-  fire(w.flip.panel(), "mousedown");
+  fire(panel, "mousedown");
   assert.deepEqual(outerDowns, []);
   assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
 
-  // Once the highlight is cleared, Escape flips back to the drawing.
-  hl.className = "rm-block";
-  const esc2 = fire(w.doc.body, "keydown", { key: "Escape" });
-  assert.equal(esc2.defaultPrevented, true);
+  // Clicking a .rm-block INSIDE panel does NOT trigger empty-space highlight clearing.
+  bodyEvents.length = 0;
+  fire(hl, "mousedown");
+  assert.deepEqual(bodyEvents, []);
+
+  // mouseup on a Notes block (and on outer/toggle while flipped) is relayed past roamWrapper directly to doc.body
+  // so Roam's document bubble mouseup listener always disarms block drag-selection.
+  bodyEvents.length = 0;
+  fire(hl, "mouseup");
+  assert.deepEqual(bodyEvents, ["mouseup"]);
+
+  bodyEvents.length = 0;
+  fire(w.flip.toggleEl(), "mouseup");
+  assert.deepEqual(bodyEvents, ["mouseup"]);
+
+  // Closing the flipped panel clears any active highlight and stops relaying outer mouseup.
+  bodyEvents.length = 0;
+  await w.flip.close();
+  assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
   assert.equal(w.flip.isFlipped(), false);
+
+  bodyEvents.length = 0;
+  fire(w.outer, "mouseup");
+  assert.deepEqual(bodyEvents, [], "once unflipped, outer mouseup is left to Excalidraw/Roam");
 });

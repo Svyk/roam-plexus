@@ -177,6 +177,18 @@ export function railPosition(size, view, obstacleLeft = null) {
   return { x, y };
 }
 
+// Anchors the 5-column Tools quick-grid popout directly to the left of the compact rail (8 px gap),
+// aligned with the rail's top edge and clamped inside the viewport.
+export function popoutPosition(popoutSize, railPos, railSize, view) {
+  const pw = finite(popoutSize?.width) ?? 186;
+  const ph = finite(popoutSize?.height) ?? 0;
+  const vw = finite(view?.width) ?? 0;
+  const rw = finite(railSize?.width) ?? 36;
+  const rx = finite(railPos?.x) ?? Math.max(0, vw - rw);
+  const ry = finite(railPos?.y) ?? MARGIN;
+  return clampPosition({ x: rx - pw - MARGIN, y: ry }, { width: pw, height: ph }, view);
+}
+
 // { x, y, min }: a bad or missing value gives null, so the caller uses the default place.
 export function parseStored(text) {
   let data;
@@ -213,7 +225,7 @@ export const PANEL_SECTIONS = Object.freeze([
 // The sections the panel draws: Pinned first (only when something is pinned), then the fixed ones. Each button is
 // { id, icon, glyph, transform, title, dim, pinned }; `icon` is null when no icon fits, and the view draws `glyph`.
 // `iconOf(id, group)` and `transformOf(id)` come from model/command-icons.js; `selection` is a command-rank summary.
-export function buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections = PANEL_SECTIONS }) {
+export function buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections = PANEL_SECTIONS, separatePinned = true }) {
   const rows = new Map((commands ?? []).map((c) => [c.id, c]));
   const pinned = pinRows(pins, commands);
   const pinnedIds = new Set(pinned.map((r) => r.id));
@@ -231,12 +243,15 @@ export function buildPanelSections({ pins, commands, selection, iconOf, transfor
     };
   };
   const out = [];
-  if (pinned.length) out.push({ id: "pinned", title: "Pinned", buttons: pinned.map((r) => made(r, true)) });
+  if (separatePinned && pinned.length) out.push({ id: "pinned", title: "Pinned", buttons: pinned.map((r) => made(r, true)) });
   for (const section of sections) {
     const buttons = [];
     for (const id of section.ids) {
       const row = rows.get(id);
-      if (row && !pinnedIds.has(id)) buttons.push(made(row, false));
+      if (!row) continue;
+      const isPinned = pinnedIds.has(id);
+      if (separatePinned && isPinned) continue;
+      buttons.push(made(row, isPinned));
     }
     if (buttons.length) out.push({ id: section.id, title: section.title, buttons });
   }
@@ -270,17 +285,25 @@ export const GRID_SECTIONS = Object.freeze([
   },
 ]);
 
-export function buildQuickGridSections({ pins, commands, selection, iconOf, transformOf }) {
-  return buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections: GRID_SECTIONS });
+export function buildQuickGridSections({ pins, commands, selection, iconOf, transformOf, separatePinned = true }) {
+  return buildPanelSections({ pins, commands, selection, iconOf, transformOf, sections: GRID_SECTIONS, separatePinned });
 }
 
+// Primary quick-access buttons always anchored near the top of the slim right-edge rail (right under the Tools grid
+// popout toggle): Insert file, Embed block/page, and unified Browse.
+export const RAIL_PRIMARY_IDS = Object.freeze([
+  "pack.files.insert-file",
+  "embed",
+  "pack.browser.browse",
+]);
+
 // Curated compact quick-tools for the right-edge vertical rail when few commands are pinned.
-// Browse sits first (like a dedicated Visual Resource Manager toggle); quick fallbacks fill up to 4 extra slots.
 export const RAIL_QUICK_IDS = Object.freeze([
   "pack.browser.browse",
+  "pack.files.insert-file",
+  "embed",
   "stickyNote",
   "note",
-  "embed",
   "pack.svg.insertIcon",
   "pack.align.left",
   "pack.layout.auto",
@@ -288,9 +311,10 @@ export const RAIL_QUICK_IDS = Object.freeze([
 ]);
 
 // Builds the compact groups for rail mode: [{ id: "browse" | "pinned" | "quick", buttons }].
-export function buildRailGroups({ pins, commands, selection, iconOf, transformOf, quickIds = RAIL_QUICK_IDS }) {
+export function buildRailGroups({ pins, commands, selection, iconOf, transformOf, quickIds = RAIL_QUICK_IDS, primaryIds = RAIL_PRIMARY_IDS }) {
   const rows = new Map((commands ?? []).map((c) => [c.id, c]));
   const pinned = pinRows(pins, commands);
+  const pinnedSet = new Set(pinned.map((p) => p.id));
   const used = new Set();
   const made = (row, isPinned) => {
     const st = pinState(row, selection);
@@ -306,11 +330,15 @@ export function buildRailGroups({ pins, commands, selection, iconOf, transformOf
     };
   };
   const out = [];
-  const browseRow = rows.get("pack.browser.browse");
-  if (browseRow) {
-    used.add(browseRow.id);
-    out.push({ id: "browse", buttons: [made(browseRow, pinned.some((p) => p.id === browseRow.id))] });
+  const primaryButtons = [];
+  for (const id of primaryIds) {
+    if (used.has(id)) continue;
+    const row = rows.get(id);
+    if (!row) continue;
+    used.add(row.id);
+    primaryButtons.push(made(row, pinnedSet.has(row.id)));
   }
+  if (primaryButtons.length) out.push({ id: "browse", buttons: primaryButtons });
   const pinnedButtons = [];
   for (const row of pinned) {
     if (used.has(row.id)) continue;

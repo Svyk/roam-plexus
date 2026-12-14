@@ -224,12 +224,41 @@ export function createDrawingFlip({
     } catch { /* fake DOM without MouseEvent */ }
   }
 
-  // Roam renders its own editor into each row; the panel only keeps the keys and the pointer from reaching Excalidraw.
-  // Never stop mouseup or pointerup here: Roam ends block drag-selection (.block-highlight-blue) on a window/document
-  // mouseup listener, so swallowing mouseup leaves hovering the mouse stuck highlighting every block in Notes.
+  // Forward mouseup past Roam's wrapper <div> above .excalidraw-outer-container (whose React onMouseUp calls
+  // stopPropagation()) directly onto document.body so Roam's document bubble mouseup listener disarms drag-selection.
+  // Note: document/window capture listeners see both the original panel-targeted mouseup and this body-targeted relay;
+  // bubble listeners see only this relay (the original stops at panel/outer).
+  const canForwardMouseUp = () => !!(doc.defaultView?.MouseEvent && doc.body?.dispatchEvent && !within(outer, doc.body));
+  function forwardMouseUp(e) {
+    const View = doc.defaultView;
+    const Ev = View?.MouseEvent;
+    if (!Ev || !doc.body?.dispatchEvent || within(outer, doc.body)) return false;
+    try {
+      doc.body.dispatchEvent(new Ev("mouseup", {
+        bubbles: true,
+        cancelable: true,
+        view: View,
+        button: e?.button ?? 0,
+        buttons: e?.buttons ?? 0,
+        clientX: e?.clientX ?? 0,
+        clientY: e?.clientY ?? 0,
+      }));
+      return true;
+    } catch { return false; }
+  }
+
+  // Roam renders its own editor into each row; the panel keeps keys and pointers from reaching Excalidraw.
+  // Roam arms block drag-selection (.block-highlight-blue) on mousedown inside renderBlock and only disarms it on a
+  // document bubble mouseup listener, but Roam's wrapper <div> above .excalidraw-outer-container stops mouseup in React.
+  // Relaying mouseup to doc.body bypasses that wrapper while letting renderBlock's own React root handle mouseup first.
   function installStoppers() {
-    const on = (type, fn) => { panel.addEventListener(type, fn); stopOffs.push(() => panel.removeEventListener(type, fn)); };
+    const on = (type, fn, target = panel) => { target.addEventListener(type, fn); stopOffs.push(() => target.removeEventListener(type, fn)); };
     const stop = (e) => e.stopPropagation();
+    const relayMouseUp = (e) => {
+      if (!flipped || !canForwardMouseUp()) return;
+      e.stopPropagation();
+      forwardMouseUp(e);
+    };
     for (const type of KEY_EVENTS) {
       on(type, type === "keydown" || type === "keyup"
         ? (e) => {
@@ -250,7 +279,8 @@ export function createDrawingFlip({
       if (type === "mousedown") {
         on(type, (e) => {
           e.stopPropagation();
-          if (!e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new, .plexus-flip-front-img")) {
+          const hit = e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new, .plexus-flip-front-img");
+          if (!hit || !within(panel, hit)) {
             clearBlockHighlight();
           }
         });
@@ -258,6 +288,8 @@ export function createDrawingFlip({
         on(type, stop);
       }
     }
+    on("mouseup", relayMouseUp);
+    on("mouseup", relayMouseUp, outer);
     on("click", stop);
   }
 
@@ -461,6 +493,7 @@ export function createDrawingFlip({
   // Each click supersedes the one before: the stale resolve finds a newer renderSeq and renders nothing.
   function switchScope(nextScope) {
     if (!flipped || disposed || scope === nextScope) return;
+    clearBlockHighlight();
     scope = nextScope;
     syncScopeButtons();
     const seq = ++renderSeq;
@@ -626,6 +659,7 @@ export function createDrawingFlip({
       panel.className = `plexus-portal plexus-flip-panel${motionOn() ? " plexus-flip-in" : ""}`;
       panel.setAttribute("role", "region");
       panel.setAttribute("aria-label", "Notes about this drawing");
+      panel.setAttribute("tabindex", "-1");
       body = doc.createElement("div");
       body.className = "plexus-flip-body";
       const mine = panel;
@@ -668,6 +702,7 @@ export function createDrawingFlip({
   async function close() {
     if (!flipped || leaving) return false;
     leaving = true;
+    clearBlockHighlight();
     flipped = false;
     renderSeq++;
     endWatch();
@@ -693,6 +728,7 @@ export function createDrawingFlip({
     if (disposed) return;
     disposed = true;
     renderSeq++;
+    clearBlockHighlight();
     if (active === api) active = null;
     keyOff?.();
     keyOff = null;
