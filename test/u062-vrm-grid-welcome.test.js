@@ -447,3 +447,53 @@ test("Empty welcome pack: mounts on blank drawing, runs actions, follows theme, 
     cleanup();
   }
 });
+
+test("Empty welcome pack: mounts automatically once Excalidraw finishes initial isLoading or becomes empty", async () => {
+  const doc = new FakeDoc();
+  const outer = doc.createElement("div");
+  outer.clientHeight = 700;
+  doc.body.append(outer);
+  let liveElements = [];
+  const listeners = new Set();
+  const app = {
+    state: { theme: "dark", isLoading: true, viewModeEnabled: false, zenModeEnabled: false },
+    onChangeEmitter: { on: (fn) => { listeners.add(fn); return () => listeners.delete(fn); } },
+  };
+  const editor = { app, outer, el: outer };
+  const env = {
+    doc,
+    win: globalThis,
+    api: { data: { async: { q: async () => 55 } } },
+    editor: () => editor,
+    live: () => liveElements,
+    settings: () => ({ emptyWelcome: true }),
+    commands: () => [],
+    listen: () => () => {},
+    onEditorOpen: () => () => {},
+    onEditorClose: () => () => {},
+    onSettingChange: () => () => {},
+  };
+
+  const cleanup = welcome.setup(env);
+  try {
+    // Hidden while isLoading = true
+    assert.equal(outer.findAll("plexus-welcome").length, 0);
+    // Flip isLoading -> false without firing onChangeEmitter (simulates Excalidraw mount completion in Roam)
+    app.state.isLoading = false;
+    await new Promise((r) => setTimeout(r, 80));
+    const overlay = outer.findAll("plexus-welcome")[0];
+    assert.ok(overlay, "welcome mounts automatically after isLoading clears");
+    assert.ok(overlay.className.includes("plexus-welcome--dark"));
+    assert.equal(overlay.findAll("plexus-welcome-title")[0].textContent, "Atlas Builder");
+
+    // Adding an element hides it; deleting the element back to empty restores it.
+    liveElements = [rect("r1")];
+    for (const fn of listeners) fn();
+    assert.equal(outer.findAll("plexus-welcome").length, 0);
+    liveElements = [];
+    for (const fn of listeners) fn();
+    assert.equal(outer.findAll("plexus-welcome").length, 1);
+  } finally {
+    cleanup();
+  }
+});

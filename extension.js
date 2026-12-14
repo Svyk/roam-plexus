@@ -1,4 +1,4 @@
-/* Plexus v0.62.0 | MIT | generated; edit src/ */
+/* Plexus v0.62.1 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -121305,7 +121305,9 @@ function createEmptyWelcome({ doc, rank, actions = [], dark = false, onAction, o
 var id63 = "welcome";
 var group63 = "View";
 var COUNT_TTL_MS = 6e4;
-var MIN_HOST_HEIGHT = 420;
+var MIN_HOST_HEIGHT = 360;
+var LOADING_POLL_MS = 50;
+var LOADING_MAX_TICKS = 40;
 function commands63() {
   return [];
 }
@@ -121320,11 +121322,22 @@ function parseCountResult(res) {
 }
 function setup42(env) {
   let dismissed = false;
+  let activeEd = null;
   let view2 = null;
   let hostEl = null;
   let undo = [];
+  let loadTimer = null;
   let mountToken = 0;
   let cachedCount = { value: null, at: 0 };
+  const stopLoadTimer = () => {
+    if (loadTimer != null) {
+      try {
+        (env.win?.clearTimeout ?? clearTimeout).call(env.win ?? globalThis, loadTimer);
+      } catch {
+      }
+      loadTimer = null;
+    }
+  };
   const loadDrawingCount = (onReady) => {
     const now = Date.now();
     if (cachedCount.value !== null && now - cachedCount.at < COUNT_TTL_MS) {
@@ -121350,14 +121363,8 @@ function setup42(env) {
     cachedCount = { value: count, at: now };
     onReady(count);
   };
-  const remove = () => {
+  const unmountView = () => {
     mountToken += 1;
-    for (const off of undo.splice(0)) {
-      try {
-        off();
-      } catch {
-      }
-    }
     if (view2) {
       view2.remove();
       view2 = null;
@@ -121370,9 +121377,20 @@ function setup42(env) {
       hostEl = null;
     }
   };
+  const detach = () => {
+    stopLoadTimer();
+    for (const off of undo.splice(0)) {
+      try {
+        off();
+      } catch {
+      }
+    }
+    unmountView();
+    activeEd = null;
+  };
   const dismiss = () => {
     dismissed = true;
-    remove();
+    unmountView();
   };
   const runAction = (act) => {
     const cmds = env.commands?.() ?? [];
@@ -121385,18 +121403,28 @@ function setup42(env) {
       console.warn("[plexus] welcome action failed", err);
     }
   };
-  const mount2 = (ed) => {
-    remove();
-    if (!ed?.app) return;
+  const hostHeightOk = (host) => {
+    const h = Number(host?.clientHeight);
+    return !Number.isFinite(h) || h <= 0 || h >= MIN_HOST_HEIGHT;
+  };
+  const sync = (ed = activeEd) => {
+    if (!ed?.app) {
+      unmountView();
+      return;
+    }
     const state = ed.app.state ?? {};
     const liveCount6 = env.live ? env.live(ed.app).length : 0;
     const enabled2 = env.settings?.()?.emptyWelcome !== false;
-    if (!shouldShowWelcome({ enabled: enabled2, dismissed, liveCount: liveCount6, state })) return;
     const host = ed.outer ?? ed.el;
-    const doc = env.doc;
-    if (!host || !doc?.createElement) return;
-    const h = Number(host.clientHeight);
-    if (Number.isFinite(h) && h > 0 && h < MIN_HOST_HEIGHT) return;
+    const show = !!host && !!env.doc?.createElement && hostHeightOk(host) && shouldShowWelcome({ enabled: enabled2, dismissed, liveCount: liveCount6, state });
+    if (!show) {
+      unmountView();
+      return;
+    }
+    if (view2) {
+      view2.setDark(state.theme === "dark");
+      return;
+    }
     let mac = false;
     try {
       mac = /mac|iphone|ipad/i.test(String(env.win?.navigator?.platform ?? ""));
@@ -121409,7 +121437,7 @@ function setup42(env) {
     const actions = welcomeShortcuts({ mac, flipKey });
     const dark = state.theme === "dark";
     const token2 = ++mountToken;
-    view2 = createEmptyWelcome({ doc, rank: initialRank, actions, dark, onAction: runAction, onDismiss: dismiss });
+    view2 = createEmptyWelcome({ doc: env.doc, rank: initialRank, actions, dark, onAction: runAction, onDismiss: dismiss });
     hostEl = host;
     try {
       host.classList?.add?.("plexus-welcome-active");
@@ -121420,40 +121448,64 @@ function setup42(env) {
       if (token2 !== mountToken || !view2) return;
       view2.setRank(plexusRank(count));
     });
-    const recheck = () => {
-      if (!view2) return;
-      const st = ed.app?.state ?? {};
-      const count = env.live ? env.live(ed.app).length : 0;
-      if (!shouldShowWelcome({ enabled: env.settings?.()?.emptyWelcome !== false, dismissed, liveCount: count, state: st })) {
-        remove();
-        return;
-      }
-      view2.setDark(st.theme === "dark");
-    };
-    if (typeof env.listen === "function") {
-      undo.push(env.listen(host, "pointerup", recheck, true));
-      undo.push(env.listen(host, "keyup", recheck, true));
+  };
+  const attach = (ed) => {
+    detach();
+    if (!ed?.app) return;
+    activeEd = ed;
+    const host = ed.outer ?? ed.el;
+    const onCheck = () => sync(ed);
+    if (host && typeof env.listen === "function") {
+      undo.push(env.listen(host, "pointerup", onCheck, true));
+      undo.push(env.listen(host, "keyup", onCheck, true));
     }
     const emitter = ed.app.onChangeEmitter;
     if (typeof emitter?.on === "function") {
       try {
-        const off = emitter.on(recheck);
+        const off = emitter.on(onCheck);
         if (typeof off === "function") undo.push(off);
       } catch {
       }
     }
+    const RO = env.win?.ResizeObserver;
+    if (host && typeof RO === "function") {
+      try {
+        const ro = new RO(onCheck);
+        ro.observe(host);
+        undo.push(() => {
+          try {
+            ro.disconnect();
+          } catch {
+          }
+        });
+      } catch {
+      }
+    }
+    sync(ed);
+    if (ed.app.state?.isLoading) {
+      let ticks = 0;
+      const setT = env.win?.setTimeout ?? setTimeout;
+      const waitLoad = () => {
+        loadTimer = null;
+        if (activeEd !== ed) return;
+        ticks += 1;
+        if (!ed.app.state?.isLoading) {
+          sync(ed);
+          return;
+        }
+        if (ticks < LOADING_MAX_TICKS) loadTimer = setT.call(env.win ?? globalThis, waitLoad, LOADING_POLL_MS);
+      };
+      loadTimer = setT.call(env.win ?? globalThis, waitLoad, LOADING_POLL_MS);
+    }
   };
-  const offOpen = env.onEditorOpen?.(mount2);
-  const offClose = env.onEditorClose?.(remove);
+  const offOpen = env.onEditorOpen?.(attach);
+  const offClose = env.onEditorClose?.(detach);
   const offSetting = env.onSettingChange?.((key) => {
     if (key && key !== "emptyWelcome") return;
-    const ed = env.editor?.();
-    if (!ed) return;
-    if (env.settings?.()?.emptyWelcome === false) remove();
-    else if (!view2) mount2(ed);
+    if (activeEd) sync(activeEd);
   });
   const cur = env.editor?.();
-  if (cur) mount2(cur);
+  if (cur) attach(cur);
   return () => {
     try {
       offOpen?.();
@@ -121467,7 +121519,7 @@ function setup42(env) {
       offSetting?.();
     } catch {
     }
-    remove();
+    detach();
   };
 }
 

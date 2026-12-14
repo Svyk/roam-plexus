@@ -4,6 +4,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.62.1] - 2026-12-13
+
+### Fixed
+
+- **Empty drawing welcome mount timing**: attach listeners, `ResizeObserver`, and a brief post-open `isLoading` check so the Plexus welcome emblem mounts reliably in Roam once Excalidraw finishes its initial `isLoading` phase, when expanding an inline drawing to fullscreen, or when clearing the last shape off a drawing.
+
 ## [0.62.0] - 2026-12-13
 
 ### Added

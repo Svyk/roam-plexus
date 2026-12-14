@@ -8822,6 +8822,10 @@ body.bt-theme-dark .plexus-portal.plexus-dock-island {
 }
 /* pack: welcome */
 /* Unique Plexus empty-drawing welcome overlay (pointer-events pass through to the canvas everywhere except action buttons). */
+.excalidraw-outer-container.plexus-welcome-active:not(.full-screen) {
+  position: relative;
+}
+
 .plexus-welcome-active .welcome-screen-center,
 .plexus-welcome-active > .plexus-framework-chip {
   opacity: 0 !important;
@@ -8846,8 +8850,11 @@ body.bt-theme-dark .plexus-portal.plexus-dock-island {
   --plexus-wel-pill-hover: rgba(99, 102, 241, 0.13);
   --plexus-wel-kbd-bg: rgba(53, 57, 84, 0.08);
   position: absolute;
-  inset: 0;
-  z-index: 4;
+  top: 64px;
+  right: 0;
+  bottom: 68px;
+  left: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;

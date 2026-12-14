@@ -9,7 +9,9 @@ export const id = "welcome";
 export const group = "View";
 
 const COUNT_TTL_MS = 60_000;
-const MIN_HOST_HEIGHT = 420;
+const MIN_HOST_HEIGHT = 360;
+const LOADING_POLL_MS = 50;
+const LOADING_MAX_TICKS = 40; // up to 2s waiting for Excalidraw's initial isLoading -> false transition
 
 export function commands() {
   return [];
@@ -27,11 +29,20 @@ function parseCountResult(res) {
 
 export function setup(env) {
   let dismissed = false;
+  let activeEd = null;
   let view = null;
   let hostEl = null;
   let undo = [];
+  let loadTimer = null;
   let mountToken = 0;
   let cachedCount = { value: null, at: 0 };
+
+  const stopLoadTimer = () => {
+    if (loadTimer != null) {
+      try { (env.win?.clearTimeout ?? clearTimeout).call(env.win ?? globalThis, loadTimer); } catch { /* gone */ }
+      loadTimer = null;
+    }
+  };
 
   const loadDrawingCount = (onReady) => {
     const now = Date.now();
@@ -54,9 +65,8 @@ export function setup(env) {
     onReady(count);
   };
 
-  const remove = () => {
+  const unmountView = () => {
     mountToken += 1;
-    for (const off of undo.splice(0)) { try { off(); } catch { /* gone */ } }
     if (view) { view.remove(); view = null; }
     if (hostEl) {
       try { hostEl.classList?.remove?.("plexus-welcome-active"); } catch { /* detached */ }
@@ -64,7 +74,14 @@ export function setup(env) {
     }
   };
 
-  const dismiss = () => { dismissed = true; remove(); };
+  const detach = () => {
+    stopLoadTimer();
+    for (const off of undo.splice(0)) { try { off(); } catch { /* gone */ } }
+    unmountView();
+    activeEd = null;
+  };
+
+  const dismiss = () => { dismissed = true; unmountView(); };
 
   const runAction = (act) => {
     const cmds = env.commands?.() ?? [];
@@ -78,18 +95,28 @@ export function setup(env) {
     }
   };
 
-  const mount = (ed) => {
-    remove();
-    if (!ed?.app) return;
+  const hostHeightOk = (host) => {
+    const h = Number(host?.clientHeight);
+    return !Number.isFinite(h) || h <= 0 || h >= MIN_HOST_HEIGHT;
+  };
+
+  const sync = (ed = activeEd) => {
+    if (!ed?.app) { unmountView(); return; }
     const state = ed.app.state ?? {};
     const liveCount = env.live ? env.live(ed.app).length : 0;
     const enabled = env.settings?.()?.emptyWelcome !== false;
-    if (!shouldShowWelcome({ enabled, dismissed, liveCount, state })) return;
     const host = ed.outer ?? ed.el;
-    const doc = env.doc;
-    if (!host || !doc?.createElement) return;
-    const h = Number(host.clientHeight);
-    if (Number.isFinite(h) && h > 0 && h < MIN_HOST_HEIGHT) return;
+    const show = !!host && !!env.doc?.createElement && hostHeightOk(host)
+      && shouldShowWelcome({ enabled, dismissed, liveCount, state });
+
+    if (!show) {
+      unmountView();
+      return;
+    }
+    if (view) {
+      view.setDark(state.theme === "dark");
+      return;
+    }
 
     let mac = false;
     try { mac = /mac|iphone|ipad/i.test(String(env.win?.navigator?.platform ?? "")); } catch { mac = false; }
@@ -100,7 +127,7 @@ export function setup(env) {
     const dark = state.theme === "dark";
 
     const token = ++mountToken;
-    view = createEmptyWelcome({ doc, rank: initialRank, actions, dark, onAction: runAction, onDismiss: dismiss });
+    view = createEmptyWelcome({ doc: env.doc, rank: initialRank, actions, dark, onAction: runAction, onDismiss: dismiss });
     hostEl = host;
     try { host.classList?.add?.("plexus-welcome-active"); } catch { /* detached */ }
     host.append(view.root);
@@ -109,44 +136,63 @@ export function setup(env) {
       if (token !== mountToken || !view) return;
       view.setRank(plexusRank(count));
     });
+  };
 
-    const recheck = () => {
-      if (!view) return;
-      const st = ed.app?.state ?? {};
-      const count = env.live ? env.live(ed.app).length : 0;
-      if (!shouldShowWelcome({ enabled: env.settings?.()?.emptyWelcome !== false, dismissed, liveCount: count, state: st })) {
-        remove();
-        return;
-      }
-      view.setDark(st.theme === "dark");
-    };
+  const attach = (ed) => {
+    detach();
+    if (!ed?.app) return;
+    activeEd = ed;
+    const host = ed.outer ?? ed.el;
+    const onCheck = () => sync(ed);
 
-    if (typeof env.listen === "function") {
-      undo.push(env.listen(host, "pointerup", recheck, true));
-      undo.push(env.listen(host, "keyup", recheck, true));
+    if (host && typeof env.listen === "function") {
+      undo.push(env.listen(host, "pointerup", onCheck, true));
+      undo.push(env.listen(host, "keyup", onCheck, true));
     }
     const emitter = ed.app.onChangeEmitter;
     if (typeof emitter?.on === "function") {
-      try { const off = emitter.on(recheck); if (typeof off === "function") undo.push(off); } catch { /* fallback listeners active */ }
+      try { const off = emitter.on(onCheck); if (typeof off === "function") undo.push(off); } catch { /* fallback listeners active */ }
+    }
+    const RO = env.win?.ResizeObserver;
+    if (host && typeof RO === "function") {
+      try {
+        const ro = new RO(onCheck);
+        ro.observe(host);
+        undo.push(() => { try { ro.disconnect(); } catch { /* gone */ } });
+      } catch { /* ignore */ }
+    }
+
+    sync(ed);
+
+    // Excalidraw frequently opens with state.isLoading = true before deserializing the scene;
+    // poll briefly until loading clears so the welcome appears reliably once the blank canvas is ready.
+    if (ed.app.state?.isLoading) {
+      let ticks = 0;
+      const setT = env.win?.setTimeout ?? setTimeout;
+      const waitLoad = () => {
+        loadTimer = null;
+        if (activeEd !== ed) return;
+        ticks += 1;
+        if (!ed.app.state?.isLoading) { sync(ed); return; }
+        if (ticks < LOADING_MAX_TICKS) loadTimer = setT.call(env.win ?? globalThis, waitLoad, LOADING_POLL_MS);
+      };
+      loadTimer = setT.call(env.win ?? globalThis, waitLoad, LOADING_POLL_MS);
     }
   };
 
-  const offOpen = env.onEditorOpen?.(mount);
-  const offClose = env.onEditorClose?.(remove);
+  const offOpen = env.onEditorOpen?.(attach);
+  const offClose = env.onEditorClose?.(detach);
   const offSetting = env.onSettingChange?.((key) => {
     if (key && key !== "emptyWelcome") return;
-    const ed = env.editor?.();
-    if (!ed) return;
-    if (env.settings?.()?.emptyWelcome === false) remove();
-    else if (!view) mount(ed);
+    if (activeEd) sync(activeEd);
   });
   const cur = env.editor?.();
-  if (cur) mount(cur);
+  if (cur) attach(cur);
 
   return () => {
     try { offOpen?.(); } catch { /* gone */ }
     try { offClose?.(); } catch { /* gone */ }
     try { offSetting?.(); } catch { /* gone */ }
-    remove();
+    detach();
   };
 }
