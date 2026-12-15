@@ -51,6 +51,7 @@ import { latexEngine } from "./model/latex-api.js";
 import { createWriteGuard } from "./host/guard.js";
 import { createPackEnv, createEditorEvents } from "./packs/env.js";
 import { exportWithOptions } from "./packs/options.js";
+import { clipFromHighlight } from "./packs/clip.js";
 import { penControls } from "./packs/pens.js";
 import { packCommands, packSetups } from "./packs/registry.js";
 import { PALETTE_LABEL } from "./model/browse-anywhere.js";
@@ -376,6 +377,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
     let runInsertGallery = () => console.warn("[plexus] unavailable outside Roam: insertGallery");
     let runInsertSketchLog = () => console.warn("[plexus] unavailable outside Roam: insertSketchLog");
     let runPresentRegions = () => console.warn("[plexus] unavailable outside Roam: presentRegions");
+    let clipHighlight = () => console.warn("[plexus] unavailable outside Roam: clipHighlight");
     const doc = globalThis.document;
     const api = globalThis.roamAlphaAPI;
     if (doc && api) {
@@ -1190,6 +1192,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         isEncrypted: () => host.isEncrypted(),
         native,
         hasEditor: () => !!native.activeEditor(doc),
+        clipHighlight: (uid) => clipHighlight(uid),
         doc,
         toast: (message) => toaster.show(message),
       }));
@@ -2439,6 +2442,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
       openCommands: () => openCommandList(),
       getFlip: () => (actions ? { flipSelection: () => actions.flipSelection(), layer: actions.flipLayer?.() ?? null } : null),
     });
+    clipHighlight = (uid) => clipFromHighlight(packEnv, uid);
     toolbarPens = penControls(packEnv);
     // A drawing that was already open got its toolbar before the pens existed; tell it to add the pen slots now.
     try { doc.dispatchEvent?.(new (doc.defaultView?.CustomEvent ?? globalThis.CustomEvent)(PENS_CHANGE_EVENT)); } catch { /* no event target */ }
@@ -2479,7 +2483,7 @@ export async function onload({ extensionAPI, extension, openCommandList: openLis
         const groupOrder = [
           "Drawing", "Regions", "Cards", "Mind map", "Present", "Select and view", "Arrange", "Layout", "Style", "Text",
           "Lines", "Arrows", "Shapes", "Frames", "Links", "Images", "Pens", "Paste", "Import", "Files", "Generate",
-          "Sketch", "Mermaid", "Slides", "Shape library", "Frameworks", "Boards", "Compass", "Canvas", "Viewer",
+          "Sketch", "Mermaid", "Slides", "Shape library", "Frameworks", "Boards", "Compass", "Canvas", "Viewer", "Clippings",
           "Browse", "Options", "Agent", "Maintenance",
         ];
         commandListHandle = openList({ doc, commands, ctx: { focusedUid }, zIndex: commandZ(), mac: isMac, selection, pinned, onPin, groupOrder });

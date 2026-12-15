@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createClipRoam, createPdfSource, fiberOf, freshSelection, pdfDocumentFromFiber, readerSelection, detectPdfjs, blockUidOfNode } from "../src/host/pdf-source.js";
+
+const FRAC = [0.1, 0.2, 0.5, 0.1];
+const HL = [{ uid: "hl0000001", color: "yellow", rects: [{ x: 0.1, y: 0.2, w: 0.25, h: 0.05 }] }];
+
+function fakeCanvasDoc() {
+  const made = [];
+  return {
+    made,
+    createElement: () => {
+      const log = [];
+      const canvas = {
+        width: 0, height: 0, log,
+        getContext: () => ({
+          fillStyle: "", globalAlpha: 1, globalCompositeOperation: "source-over",
+          save: () => {}, restore: () => {},
+          fillRect(...a) { log.push(["fillRect", this.fillStyle, this.globalCompositeOperation, ...a]); },
+          drawImage: (...a) => log.push(["drawImage", ...a.slice(1)]),
+        }),
+        toDataURL: () => "data:image/png;base64,QUJD",
+      };
+      made.push(canvas);
+      return canvas;
+    },
+  };
+}
+
+function fakePdf(log) {
+  return {
+    getPage: async (n) => ({
+      getViewport: (opts) => { log.viewports.push({ n, ...opts }); return { width: 600, height: 800, ...opts }; },
+      render: ({ viewport }) => { log.renders.push(viewport); return { promise: Promise.resolve() }; },
+    }),
+    destroy: async () => { log.destroyed += 1; },
+    numPages: 9,
+    marker: "doc",
+  };
+}
+
+// A reader the way Roam mounts one: a block input holding .PdfHighlighter whose fiber carries the pdf.js document.
+function readerDoc(pdf, uid = "pdfblock1") {
+  const reader = { "__reactFiber$x": { memoizedProps: {}, return: { memoizedProps: { pdfDocument: pdf }, return: null } } };
+  const holder = { id: `block-input-win-${uid}`, querySelector: (sel) => (sel.includes("PdfHighlighter") ? reader : null) };
+  return { ...fakeCanvasDoc(), querySelectorAll: () => [holder] };
+}
+
+test("renderClip draws only the clip's region from an open reader's document and paints the highlights on top", async () => {
+  const log = { viewports: [], renders: [], destroyed: 0 };
+  const doc = readerDoc(fakePdf(log));
+  const out = await createPdfSource({ api: {}, win: {}, doc }).renderClip({ pdfUid: "pdfblock1", url: "", page: 4, frac: FRAC, highlights: HL, targetWidth: 420 });
+  assert.equal(out.via, "reader");
+  assert.equal(out.dataURL, "data:image/png;base64,QUJD");
+  // 0.5 of a 600 pt page at twice 420 px: scale 2.8, canvas 840 x 224
+  assert.equal(out.width, 840);
+  assert.equal(out.height, 224);
+  const shifted = log.viewports[1];
+  assert.equal(Math.round(shifted.scale * 1000), 2800);
+  assert.equal(Math.round(shifted.offsetX), -168);
+  assert.equal(Math.round(shifted.offsetY), -448);
+  const canvas = doc.made[0];
+  assert.equal(canvas.width, 840);
+  const paints = canvas.log.filter((c) => c[2] === "multiply");
+  assert.equal(paints.length, 1);
+  assert.deepEqual(paints[0].slice(3).map((n) => Math.round(n)), [0, 0, 420, 112]);
+  assert.equal(log.destroyed, 0, "a reader's own document is never destroyed");
+});
+
+test("with no reader it opens the bytes with Roam's pdf.js, then destroys the document", async () => {
+  const log = { viewports: [], renders: [], destroyed: 0 };
+  const pdf = fakePdf(log);
+  let opened = null;
+  let taskDestroyed = 0;
+  const win = { pdfjsLib: { getDocument: (arg) => { opened = arg; return { promise: Promise.resolve(pdf), destroy: async () => { taskDestroyed += 1; } }; }, } };
+  const api = { file: { get: async ({ url }) => { assert.equal(url, "https://x/p.pdf.enc"); return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; } } };
+  const doc = { ...fakeCanvasDoc(), querySelectorAll: () => [] };
+  const out = await createPdfSource({ api, win, doc }).renderClip({ pdfUid: "pdfblock1", url: "https://x/p.pdf.enc", page: 2, frac: FRAC, highlights: [] });
+  assert.equal(out.via, "pdfjs");
+  assert.deepEqual([...opened.data], [1, 2, 3]);
+  assert.equal(log.destroyed, 1);
+  assert.equal(taskDestroyed, 1);
+});
+
+test("pdf.js that cannot open the file (no worker) falls through to Plexus Extras, which renders the page and the clip is cropped from it", async () => {
+  const calls = [];
+  const win = {
+    pdfjsLib: { getDocument: () => { throw new Error("No workerSrc specified"); } },
+    PlexusExtras: {
+      versions: { api: 1, extras: "0.3.0" },
+      features: { pdf: { isActive: () => true, mode: () => "always", failed: () => false } },
+      renderPdfPages: async (bytes, opts) => { calls.push({ n: bytes.length, ...opts }); return { rendered: [{ dataURL: "data:image/png;base64,QQ==", page: 2 }] }; },
+    },
+    Image: class { set src(v) { this.width = 1200; this.height = 1600; this.onload(); } },
+  };
+  const api = { file: { get: async () => ({ arrayBuffer: async () => new Uint8Array([9, 9]).buffer }) } };
+  const doc = { ...fakeCanvasDoc(), querySelectorAll: () => [] };
+  const out = await createPdfSource({ api, win, doc }).renderClip({ pdfUid: "pdfblock1", url: "https://x/p.pdf", page: 2, frac: FRAC, highlights: HL });
+  assert.equal(out.via, "extras");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].pages, "2");
+  assert.equal(out.width, 600);
+  assert.equal(out.height, 160);
+  const canvas = doc.made[0];
+  assert.deepEqual(canvas.log.find((c) => c[0] === "drawImage").slice(1), [120, 320, 600, 160, 0, 0, 600, 160]);
+  assert.equal(canvas.log.filter((c) => c[2] === "multiply").length, 1);
+});
+
+test("no reader, no ready pdf.js and no Extras gives a no-renderer error and draws nothing", async () => {
+  const doc = { ...fakeCanvasDoc(), querySelectorAll: () => [] };
+  const out = await createPdfSource({ api: {}, win: {}, doc }).renderClip({ pdfUid: "pdfblock1", url: "https://x/p.pdf", page: 1, frac: FRAC });
+  assert.deepEqual(out, { error: "no-renderer" });
+  assert.equal(doc.made.length, 0);
+});
+
+test("a render that throws gives a render-failed error", async () => {
+  const pdf = { getPage: async () => { throw new Error("boom"); } };
+  const doc = readerDoc(pdf);
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.deepEqual(await createPdfSource({ api: {}, win: {}, doc }).renderClip({ pdfUid: "pdfblock1", page: 1, frac: FRAC }), { error: "render-failed" });
+  } finally { console.warn = warn; }
+});
+
+test("pdfDocumentFromFiber walks up to a pdfDocument prop, a viewer, or a getViewer() context value", () => {
+  const doc = { getPage() {} };
+  assert.equal(pdfDocumentFromFiber({ memoizedProps: {}, return: { memoizedProps: { pdfDocument: doc } } }), doc);
+  assert.equal(pdfDocumentFromFiber({ stateNode: { viewer: { pdfDocument: doc } } }), doc);
+  const viewer = { currentScaleValue: "auto", pdfDocument: doc };
+  assert.equal(pdfDocumentFromFiber({ memoizedProps: { value: { getViewer: () => viewer } } }), doc);
+  assert.equal(pdfDocumentFromFiber({ memoizedProps: { pdfDocument: {} } }), null);
+  assert.equal(pdfDocumentFromFiber(null), null);
+  assert.equal(fiberOf({ plain: 1 }), null);
+  assert.equal(fiberOf({ "__reactFiber$q": { a: 1 } }).a, 1);
+});
+
+test("detectPdfjs finds a global with getDocument", () => {
+  assert.equal(detectPdfjs({}), null);
+  assert.equal(detectPdfjs({ pdfjsLib: { getDocument() {} } }).key, "pdfjsLib");
+  assert.equal(detectPdfjs({ pdfjsLib: {} }), null);
+});
+
+// ---- the selection inside a reader --------------------------------------------------------------------------------
+
+function selectionWin({ pageNumber = "3", uid = "pdfblock1", rects, collapsed = false, inReader = true, text = "  Water   crosses " } = {}) {
+  const block = { id: `block-input-w-${uid}`, closest: () => null };
+  const page = {
+    getAttribute: (k) => (k === "data-page-number" ? pageNumber : null),
+    getBoundingClientRect: () => ({ left: 100, top: 50, width: 600, height: 800 }),
+    closest(sel) {
+      if (sel.includes(".page")) return this;
+      if (sel.includes("rm-pdf-container")) return inReader ? {} : null;
+      if (sel.includes("block-input")) return block;
+      return null;
+    },
+  };
+  const textNode = { nodeType: 3, parentElement: page, parentNode: page };
+  const range = { startContainer: textNode, getClientRects: () => rects ?? [{ left: 160, top: 130, width: 300, height: 20 }] };
+  return { getSelection: () => ({ isCollapsed: collapsed, rangeCount: 1, getRangeAt: () => range, toString: () => text }) };
+}
+
+test("readerSelection returns the pdf block, page, fractions and tidy text of a selection inside a reader", () => {
+  const got = readerSelection(selectionWin());
+  assert.equal(got.pdfUid, "pdfblock1");
+  assert.equal(got.page, 3);
+  assert.deepEqual(got.frac, [0.096, 0.096, 0.508, 0.033]);
+  assert.equal(got.text, "Water crosses");
+});
+
+test("readerSelection is null for a collapsed selection, one outside a reader, or a missing selection", () => {
+  assert.equal(readerSelection(selectionWin({ collapsed: true })), null);
+  assert.equal(readerSelection(selectionWin({ inReader: false })), null);
+  assert.equal(readerSelection(selectionWin({ rects: [{ left: 900, top: 10, width: 5, height: 5 }] })), null);
+  assert.equal(readerSelection({ getSelection: () => null }), null);
+  assert.equal(readerSelection({}), null);
+});
+
+test("blockUidOfNode and freshSelection", () => {
+  assert.equal(blockUidOfNode({ closest: () => ({ id: "block-input-abc-xyz123456" }) }), "xyz123456");
+  assert.equal(blockUidOfNode({ closest: () => ({ id: "short" }) }), "");
+  assert.equal(blockUidOfNode(null), "");
+  const kept = { at: 1000, pdfUid: "p" };
+  assert.equal(freshSelection(kept, 1500, 1000), kept);
+  assert.equal(freshSelection(kept, 5000, 1000), null);
+  assert.equal(freshSelection(null, 1, 1), null);
+});
+
+// ---- Roam reads and writes -----------------------------------------------------------------------------------------
+
+test("createClipRoam reads pins, the PDF url and the page's highlights, and writes blocks with plain props", async () => {
+  const created = [];
+  const api = {
+    util: { generateUID: () => "gen000001" },
+    data: {
+      pull: (pattern, [, uid]) => {
+        if (pattern.includes("{:block/page")) return { ":block/page": { ":block/uid": "page00001" } };
+        if (pattern.includes(":block/children")) {
+          return { ":block/uid": uid, ":block/string": "{{[[pdf]]: https://x/p.pdf}}", ":block/children": [{ ":block/uid": "c1", ":block/string": "{{[[plexus-pins]]}}", ":block/children": [{ ":block/uid": "p1", ":block/string": "{{[[plexus-pin]]: d=pdfblock1 pg=2 f=0.1,0.2,0.3,0.4}} q" }] }] };
+        }
+        return { ":block/uid": uid, ":block/string": "{{[[pdf]]: https://x/p.pdf}}", ":block/props": null };
+      },
+      q: (query) => (query.includes(":block/props")
+        ? [["hl0000001", "text #h/pink", { ":pdf-highlight": { ":position": { ":boundingRect": { ":x1": 0, ":y1": 0, ":x2": 60, ":y2": 80, ":width": 600, ":height": 800, ":pageNumber": 2 }, ":pageNumber": 2 } } }]]
+        : [["pdfblock1", "{{[[pdf]]: https://x/p.pdf}}"], ["n1", "note"]]),
+      block: { create: async (a) => { created.push(a); } },
+    },
+  };
+  const roam = createClipRoam(api);
+  assert.equal(roam.pdfUrl("pdfblock1"), "https://x/p.pdf");
+  const { containerUid, pins } = roam.pinsOn("pdfblock1");
+  assert.equal(containerUid, "c1");
+  assert.equal(pins[0].uid, "p1");
+  assert.equal(roam.highlightsFor("pdfblock1", 2)[0].color, "pink");
+  assert.deepEqual(roam.pdfBlocksOnPageOf("hl0000001").map((b) => b.uid), ["pdfblock1"]);
+  const id = await roam.io.createBlock({ parentUid: "pdfblock1", string: "{{[[plexus-pins]]}}", open: false, props: { plexus: { type: "regions" } } });
+  assert.equal(id, "gen000001");
+  assert.deepEqual(created[0], { location: { "parent-uid": "pdfblock1", order: "last" }, block: { uid: "gen000001", string: "{{[[plexus-pins]]}}", open: false, props: { plexus: { type: "regions" } } } });
+  await assert.rejects(roam.io.createBlock({ string: "x" }), /parentUid/);
+});

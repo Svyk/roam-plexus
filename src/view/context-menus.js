@@ -8,6 +8,7 @@ import { resolveRegionTarget } from "./regionref.js";
 import { ARRANGE_OPS } from "../model/arrange.js";
 import { selectedCard } from "../model/neighbours.js";
 import { transcludeUid } from "../model/nesting.js";
+import { isHighlightProps } from "../model/clip.js";
 
 const DRAWING_START = /^\s*\{\{(?:\[\[excalidraw\]\]|excalidraw)\}\}/;
 const PLEXUS_START = /^\s*\{\{\[\[plexus-/;
@@ -32,7 +33,7 @@ const cond = (fn) => (e) => {
 
 const overrideMode = (o) => (typeof o === "string" ? o : o?.mode ?? null);
 
-export function installRoamMenus({ api, host, actions, regionref, getSettings = () => ({}), setRefOverride, setRegionGallery = async () => {}, applyGalleries = () => {}, openSettings, openUidInCompass, openPrompt, isEncrypted, native, hasEditor, doc = globalThis.document, now = () => Date.now(), toast = () => {} } = {}) {
+export function installRoamMenus({ api, host, actions, regionref, getSettings = () => ({}), setRefOverride, setRegionGallery = async () => {}, applyGalleries = () => {}, openSettings, openUidInCompass, openPrompt, isEncrypted, native, hasEditor, clipHighlight, doc = globalThis.document, now = () => Date.now(), toast = () => {} } = {}) {
   const added = [];
   const pullString = (uid) => {
     if (!uid) return null;
@@ -347,6 +348,12 @@ export function installRoamMenus({ api, host, actions, regionref, getSettings = 
   const drawingShow = (e) => !!newDrawingOk(e?.["block-uid"], e?.["block-uid"]);
   register("blockContextMenu", "Plexus: New drawing here", drawingShow, (e) => actions.newDrawing({ where: "here", uid: e?.["block-uid"] }));
   register("blockContextMenu", "Plexus: New drawing below", drawingShow, (e) => actions.newDrawing({ where: "below", uid: e?.["block-uid"] }));
+  const isHighlightBlock = (uid) => {
+    if (!uid) return false;
+    const raw = api.data.pull("[:block/props]", [":block/uid", uid]);
+    return isHighlightProps(raw?.[":block/props"]);
+  };
+  register("blockContextMenu", "Plexus: Clip to drawing", (e) => typeof clipHighlight === "function" && isHighlightBlock(e?.["block-uid"]), (e) => clipHighlight(e?.["block-uid"]));
 
   const pageUid = (title) => {
     if (!title) return null;

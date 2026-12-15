@@ -9,6 +9,7 @@ import * as browser from "./browser.js";
 import * as canvasprefs from "./canvasprefs.js";
 import * as capture from "./capture.js";
 import * as cards from "./cards.js";
+import * as clip from "./clip.js";
 import * as colourtools from "./colourtools.js";
 import * as compass from "./compass.js";
 import * as connectors from "./connectors.js";
@@ -73,6 +74,7 @@ export const PACKS = [
   canvasprefs,
   capture,
   cards,
+  clip,
   colourtools,
   compass,
   connectors,

@@ -343,6 +343,7 @@ export const GROUP_ICONS = Object.freeze({
   Browse: "library",
   Canvas: "frame",
   Cards: "sticky-note",
+  Clippings: "crop",
   Compass: "compass",
   Create: "square-plus",
   Drawing: "pen-tool",
