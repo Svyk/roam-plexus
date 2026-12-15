@@ -165,7 +165,7 @@ test("readerSelection returns the pdf block, page, fractions and tidy text of a 
   const got = readerSelection(selectionWin());
   assert.equal(got.pdfUid, "pdfblock1");
   assert.equal(got.page, 3);
-  assert.deepEqual(got.frac, [0.096, 0.0875, 0.508, 0.05]);
+  assert.deepEqual(got.frac, [0.096, 0.0913, 0.508, 0.0425]);
   assert.equal(got.text, "Water crosses");
 });
 

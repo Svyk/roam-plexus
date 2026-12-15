@@ -2,39 +2,56 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  CLIP_ALPHA, HIGHLIGHT_FILL, clipElementSpec, clipOf, clipScale, fracFromClientRects, fracFromHighlight, highlightColorName, highlightsOnPage,
+  CLIP_ALPHA, HIGHLIGHT_FILL, clipElementSpec, clipOf, clipScale, fracFromHighlight, fracFromSelection, highlightColorName, highlightsOnPage,
   isHighlightProps, paintList, paintOnto, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock,
 } from "../src/model/clip.js";
 
 const page = { left: 100, top: 50, width: 600, height: 800 };
 
-test("fracFromClientRects unions the selected line rects, pads, clamps and normalises", () => {
-  const rects = [{ left: 160, top: 130, width: 300, height: 20 }, { left: 130, top: 150, width: 240, height: 20 }];
-  // union: x 130..460, y 130..170 on a 600 x 800 page at (100, 50)
-  const f = fracFromClientRects(rects, page, 0);
-  // up and down it grows by half a line (10 px of 800), the pad only sideways
-  assert.deepEqual(f, [0.05, 0.0875, 0.55, 0.075]);
-  const padded = fracFromClientRects(rects, page, 0.01);
-  assert.deepEqual(padded, [0.04, 0.0875, 0.57, 0.075]);
-  // a rect spilling off the page is clamped to it
-  assert.deepEqual(fracFromClientRects([{ left: 90, top: 40, width: 700, height: 900 }], page, 0), [0, 0, 1, 1]);
+const rect = (top, left = 160, width = 300, height = 20) => ({ left, top, width, height });
+const sel = (rects, lineRects = [], pad = 0) => fracFromSelection({ selRects: rects, lineRects, pageRect: page, pad });
+
+test("fracFromSelection unions the selected rects, pads sideways, grows 0.35 lines where no line is near, clamps and normalises", () => {
+  const rects = [rect(130), rect(150, 130, 240)];
+  // union: x 130..460, y 130..170 on a 600 x 800 page at (100, 50); line height 20 px, 0.35 of it is 7 px
+  assert.deepEqual(sel(rects), [0.05, 0.0913, 0.55, 0.0675]);
+  assert.deepEqual(sel(rects, [], 0.01), [0.04, 0.0913, 0.57, 0.0675]);
+  assert.deepEqual(sel([{ left: 90, top: 40, width: 700, height: 900 }]), [0, 0, 1, 1]);
+  assert.deepEqual(sel([rect(52)]), [0.1, 0, 0.5, 0.0363]);
 });
 
-test("fracFromClientRects grows half a median line up and down, clamped to the page", () => {
-  const rects = [{ left: 160, top: 130, width: 300, height: 20 }, { left: 130, top: 150, width: 240, height: 20 }, { left: 130, top: 170, width: 100, height: 60 }];
-  // median height 20: half a line is 10 px of 800, whatever the tallest rect is
-  assert.deepEqual(fracFromClientRects(rects, page, 0), [0.05, 0.0875, 0.55, 0.15]);
-  // at the page edge the growth stops at 0
-  assert.deepEqual(fracFromClientRects([{ left: 160, top: 52, width: 300, height: 20 }], page, 0), [0.1, 0, 0.5, 0.04]);
+test("fracFromSelection snaps to the midpoints between the selected line and its neighbours", () => {
+  // three stacked lines, pitch 24 px, span rects 20 px tall: tops 100, 124, 148; the middle one is selected
+  const lines = [rect(100), rect(124), rect(148), rect(100, 470, 100), rect(148, 470, 100)];
+  const f = sel([rect(124)], lines);
+  // top: midpoint of 124 and the bottom of the line above (120) = 122; bottom: midpoint of 144 and the top below (148) = 146
+  assert.deepEqual(f, [0.1, 0.09, 0.5, 0.03]);
+  const topPx = 50 + f[1] * 800;
+  const botPx = 50 + (f[1] + f[3]) * 800;
+  assert.ok(topPx > 110 && botPx < 158, "stays between the neighbours' centres");
+  assert.ok(topPx > 110 && botPx < 158 && topPx <= 124 && botPx >= 144);
+  assert.equal(Math.round(topPx), 122);
+  assert.equal(Math.round(botPx), 146);
 });
 
-test("fracFromClientRects ignores rects off the page and empty ones, and gives null when none are left", () => {
-  assert.equal(fracFromClientRects([{ left: 900, top: 130, width: 50, height: 20 }], page), null);
-  assert.equal(fracFromClientRects([{ left: 160, top: 130, width: 0, height: 20 }], page), null);
-  assert.equal(fracFromClientRects([], page), null);
-  assert.equal(fracFromClientRects([{ left: 160, top: 130, width: 5, height: 5 }], { left: 0, top: 0, width: 0, height: 0 }), null);
-  const mixed = fracFromClientRects([{ left: 900, top: 130, width: 50, height: 20 }, { left: 160, top: 130, width: 60, height: 20 }], page, 0);
-  assert.deepEqual(mixed, [0.1, 0.0875, 0.1, 0.05]);
+test("fracFromSelection on the first line of a page only snaps below; a rect overlapping its neighbour never cuts the selection", () => {
+  const lines = [rect(60), rect(84), rect(108)];
+  const first = sel([rect(60)], lines);
+  // nothing above: 7 px out
+  assert.equal(first[1], 0.0038);
+  assert.equal(Math.round(50 + (first[1] + first[3]) * 800), 82);
+  // neighbour rects taller than the pitch: the bottom above reaches 126 > selection top 124, the crop top stays at 124
+  const tall = sel([rect(124)], [rect(100, 160, 300, 26), rect(124), rect(148, 160, 300, 26)]);
+  assert.equal(Math.round(50 + tall[1] * 800), 124);
+  assert.ok(Math.round(50 + (tall[1] + tall[3]) * 800) >= 144);
+});
+
+test("fracFromSelection ignores rects off the page and empty ones, and gives null when none are left", () => {
+  assert.equal(sel([rect(130, 900, 50)]), null);
+  assert.equal(sel([rect(130, 160, 0)]), null);
+  assert.equal(sel([]), null);
+  assert.equal(fracFromSelection({ selRects: [rect(130, 160, 5, 5)], lineRects: [], pageRect: { left: 0, top: 0, width: 0, height: 0 } }), null);
+  assert.deepEqual(sel([rect(130, 900, 50), rect(130, 160, 60)]), [0.1, 0.0913, 0.1, 0.0425]);
 });
 
 const props = (over = {}) => ({
@@ -54,14 +71,18 @@ const props = (over = {}) => ({
   ...over,
 });
 
-test("fracFromHighlight reads Roam's colon-keyed props and pads the bounding rect a little", () => {
+test("fracFromHighlight reads Roam's colon-keyed props and pads 0.6 heights sideways and 0.3 up and down", () => {
   const got = fracFromHighlight(props(), 0);
   assert.equal(got.page, 3);
   assert.deepEqual(got.frac, [0.1, 0.1, 0.5, 0.05]);
   assert.equal(got.text, "Water crosses the membrane.");
+  // rect height 40 px: 24 px sideways of 600, 12 px up and down of 800
   const padded = fracFromHighlight(props());
-  assert.deepEqual(padded.frac, [0.096, 0.096, 0.508, 0.058]);
-  assert.equal(fracFromHighlight({ "pdf-highlight": { position: { boundingRect: { x1: 0, y1: 0, x2: 300, y2: 400, width: 600, height: 800, pageNumber: 1 } } } }, 0).page, 1);
+  assert.deepEqual(padded.frac, [0.06, 0.085, 0.58, 0.08]);
+  assert.deepEqual(fracFromHighlight(props(), 0.5).frac, [0.08, 0.0925, 0.54, 0.065]);
+  // clamped to the page
+  const edge = fracFromHighlight({ "pdf-highlight": { position: { boundingRect: { x1: 0, y1: 0, x2: 600, y2: 40, width: 600, height: 800, pageNumber: 1 } } } });
+  assert.deepEqual(edge.frac, [0, 0, 1, 0.065]);
   assert.equal(fracFromHighlight({ ":other": 1 }), null);
   assert.equal(fracFromHighlight(null), null);
   assert.equal(fracFromHighlight({ ":pdf-highlight": { ":position": { ":boundingRect": { ":x1": 1 } } } }), null);

@@ -1,7 +1,7 @@
 // Host side of clippings: the pdf.js document behind a PDF block, the selection inside Roam's reader, the Roam reads and
 // writes a clipping needs (pins, highlights on the page), and the render of one page region to a PNG.
 // Reader fibers and pdf.js detection follow Plexus Diagram (src/model/pdf-drag.js, read-pane-model.js, view/pdf-first-page.js).
-import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromClientRects, highlightsOnPage, isHighlightProps, paintList, paintMarks, paintOnto, pdfUrlOf, plainKeys } from "../model/clip.js";
+import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromSelection, highlightsOnPage, isHighlightProps, paintList, paintMarks, paintOnto, pdfUrlOf, plainKeys } from "../model/clip.js";
 import { pdfAnnotationsOnPage } from "../model/pdf-annotations.js";
 import { checkExtras, pdfGate } from "../model/extras-compat.js";
 import { PDF_SCALES } from "../model/extras-pdf.js";
@@ -86,7 +86,9 @@ export function readerSelection(win) {
   const page = Number(pageEl.getAttribute?.("data-page-number") ?? pageEl.dataset?.pageNumber);
   const pdfUid = blockUidOfNode(pageEl);
   if (!Number.isInteger(page) || page < 1 || !pdfUid) return null;
-  const frac = fracFromClientRects(range.getClientRects?.() ?? [], pageEl.getBoundingClientRect(), CLIP_PAD);
+  const spans = pageEl.querySelectorAll?.(".textLayer span") ?? [];
+  const lineRects = Array.from(spans, (el) => el.getBoundingClientRect());
+  const frac = fracFromSelection({ selRects: range.getClientRects?.() ?? [], lineRects, pageRect: pageEl.getBoundingClientRect(), pad: CLIP_PAD });
   if (!frac) return null;
   const text = String(sel.toString?.() ?? "").replace(/\s+/g, " ").trim();
   return { pdfUid, page, frac, text };

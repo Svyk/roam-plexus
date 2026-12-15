@@ -62107,7 +62107,9 @@ function rectFractions2(rect) {
 }
 var r6 = (n) => Math.round(n * 1e6) / 1e6;
 var toXywh = (b) => ({ x: r6(b.x1), y: r6(b.y1), w: r6(b.x2 - b.x1), h: r6(b.y2 - b.y1) });
-function fracFromHighlight(props, pad3 = CLIP_PAD) {
+var HIGHLIGHT_PAD_X = 0.6;
+var HIGHLIGHT_PAD_Y = 0.3;
+function fracFromHighlight(props, pad3 = 1) {
   const rec = highlightRecord(props);
   const position = isObject2(rec?.position) ? rec.position : null;
   const rect = isObject2(position?.boundingRect) ? position.boundingRect : null;
@@ -62115,57 +62117,80 @@ function fracFromHighlight(props, pad3 = CLIP_PAD) {
   if (!box2) return null;
   const page = Number(rect.pageNumber ?? position.pageNumber);
   if (!Number.isInteger(page) || page < 1) return null;
-  const p = Math.max(0, Number(pad3) || 0);
-  const x1 = clamp015(box2.x1 - p);
-  const y1 = clamp015(box2.y1 - p);
-  const x2 = clamp015(box2.x2 + p);
-  const y2 = clamp015(box2.y2 + p);
+  const k = Math.max(0, Number(pad3) || 0);
+  const rectH = Math.abs(Number(rect.y2) - Number(rect.y1));
+  const px3 = k * HIGHLIGHT_PAD_X * rectH / Number(rect.width);
+  const py = k * HIGHLIGHT_PAD_Y * rectH / Number(rect.height);
+  const x1 = clamp015(box2.x1 - px3);
+  const y1 = clamp015(box2.y1 - py);
+  const x2 = clamp015(box2.x2 + px3);
+  const y2 = clamp015(box2.y2 + py);
   const frac = normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
   if (!frac) return null;
   const text2 = isObject2(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "";
   return { page, frac, text: text2 };
 }
 var median2 = (list2) => {
-  const sorted = [...list2].sort((a, b) => a - b);
+  const sorted = [...list2].sort((x, y) => x - y);
   const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
-function fracFromClientRects(rects, pageRect, pad3 = CLIP_PAD) {
+function pageBoxes(rects, pageRect) {
   const pw = Number(pageRect?.width);
   const ph = Number(pageRect?.height);
   const pl = Number(pageRect?.left);
   const pt2 = Number(pageRect?.top);
   if (![pw, ph, pl, pt2].every(Number.isFinite) || !(pw > 0) || !(ph > 0)) return null;
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  const lineHeights = [];
+  const out = [];
   for (const r of Array.from(rects || [])) {
     const left2 = Number(r?.left);
     const top = Number(r?.top);
     const width = Number(r?.width ?? r?.right - r?.left);
     const height = Number(r?.height ?? r?.bottom - r?.top);
     if (![left2, top, width, height].every(Number.isFinite) || !(width > 0) || !(height > 0)) continue;
-    const a = (left2 - pl) / pw;
-    const b = (top - pt2) / ph;
-    const c = (left2 + width - pl) / pw;
-    const d = (top + height - pt2) / ph;
-    if (c <= 0 || d <= 0 || a >= 1 || b >= 1) continue;
-    x1 = Math.min(x1, a);
-    y1 = Math.min(y1, b);
-    x2 = Math.max(x2, c);
-    y2 = Math.max(y2, d);
-    lineHeights.push(height);
+    const box2 = { left: (left2 - pl) / pw, top: (top - pt2) / ph, right: (left2 + width - pl) / pw, bottom: (top + height - pt2) / ph };
+    if (box2.right <= 0 || box2.bottom <= 0 || box2.left >= 1 || box2.top >= 1) continue;
+    out.push(box2);
   }
-  if (!Number.isFinite(x1)) return null;
+  return out;
+}
+function textLines2(boxes) {
+  if (!boxes.length) return [];
+  const tol = median2(boxes.map((b) => b.bottom - b.top)) * 0.5;
+  const sorted = boxes.map((b) => ({ ...b, cy: (b.top + b.bottom) / 2 })).sort((a, b) => a.cy - b.cy);
+  const lines = [];
+  for (const b of sorted) {
+    const last22 = lines[lines.length - 1];
+    if (last22 && b.cy - last22.cy <= tol) {
+      last22.top = Math.min(last22.top, b.top);
+      last22.bottom = Math.max(last22.bottom, b.bottom);
+      last22.n += 1;
+      last22.cy += (b.cy - last22.cy) / last22.n;
+    } else lines.push({ top: b.top, bottom: b.bottom, cy: b.cy, n: 1 });
+  }
+  return lines;
+}
+var EDGE_GROW = 0.35;
+function fracFromSelection({ selRects, lineRects, pageRect, pad: pad3 = CLIP_PAD } = {}) {
+  const sel = pageBoxes(selRects, pageRect);
+  if (!sel?.length) return null;
+  const others = pageBoxes(lineRects, pageRect) || [];
+  const x1 = Math.min(...sel.map((b2) => b2.left));
+  const x2 = Math.max(...sel.map((b2) => b2.right));
+  const top = Math.min(...sel.map((b2) => b2.top));
+  const bottom = Math.max(...sel.map((b2) => b2.bottom));
+  const h = median2(sel.map((b2) => b2.bottom - b2.top));
+  const lines = textLines2(others);
+  const above = lines.filter((l) => l.cy < top).sort((a, b2) => b2.cy - a.cy)[0];
+  const below = lines.filter((l) => l.cy > bottom).sort((a, b2) => a.cy - b2.cy)[0];
+  const y1 = above ? Math.min(top, (top + above.bottom) / 2) : top - EDGE_GROW * h;
+  const y2 = below ? Math.max(bottom, (bottom + below.top) / 2) : bottom + EDGE_GROW * h;
   const p = Math.max(0, Number(pad3) || 0);
-  const half2 = lineHeights.length ? median2(lineHeights) / 2 / ph : 0;
-  x1 = clamp015(x1 - p);
-  y1 = clamp015(y1 - half2);
-  x2 = clamp015(x2 + p);
-  y2 = clamp015(y2 + half2);
-  return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
+  const left2 = clamp015(x1 - p);
+  const right = clamp015(x2 + p);
+  const t = clamp015(y1);
+  const b = clamp015(y2);
+  return normalizeFrac([left2, t, right - left2, b - t]);
 }
 function highlightColorName(string) {
   const m = COLOR_TOKEN.exec(typeof string === "string" ? string : "");
@@ -62766,7 +62791,9 @@ function readerSelection(win) {
   const page = Number(pageEl.getAttribute?.("data-page-number") ?? pageEl.dataset?.pageNumber);
   const pdfUid = blockUidOfNode(pageEl);
   if (!Number.isInteger(page) || page < 1 || !pdfUid) return null;
-  const frac = fracFromClientRects(range.getClientRects?.() ?? [], pageEl.getBoundingClientRect(), CLIP_PAD);
+  const spans = pageEl.querySelectorAll?.(".textLayer span") ?? [];
+  const lineRects = Array.from(spans, (el) => el.getBoundingClientRect());
+  const frac = fracFromSelection({ selRects: range.getClientRects?.() ?? [], lineRects, pageRect: pageEl.getBoundingClientRect(), pad: CLIP_PAD });
   if (!frac) return null;
   const text2 = String(sel.toString?.() ?? "").replace(/\s+/g, " ").trim();
   return { pdfUid, page, frac, text: text2 };
@@ -66235,9 +66262,9 @@ function urlLabel(url) {
   const full = `${u.host.replace(/^www\./, "")}${path}`;
   return full.length > URL_LABEL_MAX ? `${full.slice(0, URL_LABEL_MAX - 1).trimEnd()}…` : full;
 }
-function cardGeometry(textLines2, measure3) {
-  const widest = Math.max(1, ...textLines2.map((l) => widthOf(measure3, l, FONT_SIZE)));
-  const textH = Math.max(1, Math.ceil(textLines2.length * FONT_SIZE * LINE_HEIGHT5));
+function cardGeometry(textLines3, measure3) {
+  const widest = Math.max(1, ...textLines3.map((l) => widthOf(measure3, l, FONT_SIZE)));
+  const textH = Math.max(1, Math.ceil(textLines3.length * FONT_SIZE * LINE_HEIGHT5));
   return { textW: widest, textH, width: widest + PAD_X2 * 2, height: textH + PAD_Y2 * 2 };
 }
 function cardAt({ title, link, x, y, width, height, geo, rounded: rounded2, fill, newId }) {

@@ -150,7 +150,7 @@ test("Clip to drawing on a highlight block uses its rectangle, its text as the c
   const t = fake();
   const out = await pack.clipFromHighlight(t.env, "hl0000001", t.deps);
   assert.ok(out.id);
-  assert.equal(t.log.creates[1].string, "{{[[plexus-pin]]: d=pdfblock1 pg=3 f=0.096,0.196,0.508,0.108}} Water crosses the membrane.");
+  assert.equal(t.log.creates[1].string, "{{[[plexus-pin]]: d=pdfblock1 pg=3 f=0.02,0.17,0.66,0.16}} Water crosses the membrane.");
   assert.equal(t.log.inserts[0].els[0].customData.plexus.clip.hl, "hl0000001");
   assert.equal(t.log.inserts[0].els[0].customData.plexus.clip.pg, 3);
 });

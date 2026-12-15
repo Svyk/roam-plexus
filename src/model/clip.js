@@ -59,8 +59,11 @@ function rectFractions(rect) {
 const r6 = (n) => Math.round(n * 1e6) / 1e6;
 const toXywh = (b) => ({ x: r6(b.x1), y: r6(b.y1), w: r6(b.x2 - b.x1), h: r6(b.y2 - b.y1) });
 
-// { page, frac, text } for a highlight block's props: its bounding rect as page fractions, padded a little. Null when it has none.
-export function fracFromHighlight(props, pad = CLIP_PAD) {
+// { page, frac, text } for a highlight block's props: its bounding rect as page fractions, padded 0.6 rect heights left and
+// right (so the last characters are not cut) and 0.3 rect heights up and down. pad scales both (1 = as stated, 0 = none). Null when it has no rect.
+export const HIGHLIGHT_PAD_X = 0.6;
+export const HIGHLIGHT_PAD_Y = 0.3;
+export function fracFromHighlight(props, pad = 1) {
   const rec = highlightRecord(props);
   const position = isObject(rec?.position) ? rec.position : null;
   const rect = isObject(position?.boundingRect) ? position.boundingRect : null;
@@ -68,62 +71,92 @@ export function fracFromHighlight(props, pad = CLIP_PAD) {
   if (!box) return null;
   const page = Number(rect.pageNumber ?? position.pageNumber);
   if (!Number.isInteger(page) || page < 1) return null;
-  const p = Math.max(0, Number(pad) || 0);
-  const x1 = clamp01(box.x1 - p);
-  const y1 = clamp01(box.y1 - p);
-  const x2 = clamp01(box.x2 + p);
-  const y2 = clamp01(box.y2 + p);
+  const k = Math.max(0, Number(pad) || 0);
+  const rectH = Math.abs(Number(rect.y2) - Number(rect.y1));
+  const px = (k * HIGHLIGHT_PAD_X * rectH) / Number(rect.width);
+  const py = (k * HIGHLIGHT_PAD_Y * rectH) / Number(rect.height);
+  const x1 = clamp01(box.x1 - px);
+  const y1 = clamp01(box.y1 - py);
+  const x2 = clamp01(box.x2 + px);
+  const y2 = clamp01(box.y2 + py);
   const frac = normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
   if (!frac) return null;
   const text = isObject(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "";
   return { page, frac, text };
 }
 
-// Page fractions of a reader selection. rects: DOM client rects of the selected text; pageRect: the page element's
-// client rect; pad: extra margin as a fraction of the page, applied left and right. Up and down the rectangle grows by half
-// a line (the median height of the selected rects), so the next line of text is not cut through at the edge. Rects that miss the page are ignored. Null when none fall on it.
 const median = (list) => {
-  const sorted = [...list].sort((a, b) => a - b);
+  const sorted = [...list].sort((x, y) => x - y);
   const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
 
-export function fracFromClientRects(rects, pageRect, pad = CLIP_PAD) {
+// Client rects as { left, top, right, bottom } in page fractions; empty, non-finite and off-page ones are dropped.
+function pageBoxes(rects, pageRect) {
   const pw = Number(pageRect?.width);
   const ph = Number(pageRect?.height);
   const pl = Number(pageRect?.left);
   const pt = Number(pageRect?.top);
   if (![pw, ph, pl, pt].every(Number.isFinite) || !(pw > 0) || !(ph > 0)) return null;
-  let x1 = Infinity;
-  let y1 = Infinity;
-  let x2 = -Infinity;
-  let y2 = -Infinity;
-  const lineHeights = [];
+  const out = [];
   for (const r of Array.from(rects || [])) {
     const left = Number(r?.left);
     const top = Number(r?.top);
     const width = Number(r?.width ?? (r?.right - r?.left));
     const height = Number(r?.height ?? (r?.bottom - r?.top));
     if (![left, top, width, height].every(Number.isFinite) || !(width > 0) || !(height > 0)) continue;
-    const a = (left - pl) / pw;
-    const b = (top - pt) / ph;
-    const c = (left + width - pl) / pw;
-    const d = (top + height - pt) / ph;
-    if (c <= 0 || d <= 0 || a >= 1 || b >= 1) continue;
-    x1 = Math.min(x1, a);
-    y1 = Math.min(y1, b);
-    x2 = Math.max(x2, c);
-    y2 = Math.max(y2, d);
-    lineHeights.push(height);
+    const box = { left: (left - pl) / pw, top: (top - pt) / ph, right: (left + width - pl) / pw, bottom: (top + height - pt) / ph };
+    if (box.right <= 0 || box.bottom <= 0 || box.left >= 1 || box.top >= 1) continue;
+    out.push(box);
   }
-  if (!Number.isFinite(x1)) return null;
+  return out;
+}
+
+// Text lines from span boxes: boxes whose vertical centres lie within half the median box height share a line.
+function textLines(boxes) {
+  if (!boxes.length) return [];
+  const tol = median(boxes.map((b) => b.bottom - b.top)) * 0.5;
+  const sorted = boxes.map((b) => ({ ...b, cy: (b.top + b.bottom) / 2 })).sort((a, b) => a.cy - b.cy);
+  const lines = [];
+  for (const b of sorted) {
+    const last = lines[lines.length - 1];
+    if (last && b.cy - last.cy <= tol) {
+      last.top = Math.min(last.top, b.top);
+      last.bottom = Math.max(last.bottom, b.bottom);
+      last.n += 1;
+      last.cy += (b.cy - last.cy) / last.n;
+    } else lines.push({ top: b.top, bottom: b.bottom, cy: b.cy, n: 1 });
+  }
+  return lines;
+}
+
+const EDGE_GROW = 0.35;
+
+// Page fractions of a reader selection, snapped to the text lines. selRects: client rects of the selected text;
+// lineRects: client rects of every text-layer span on the page; pageRect: the page element's client rect; pad: extra
+// margin as a fraction of the page, left and right. The crop top is the midpoint between the first selected line's top and
+// the bottom of the nearest line above it (a line whose centre is above the selection); the bottom likewise below. With no
+// line there, the edge sits 0.35 selected-line heights out. Null when no selected rect falls on the page.
+export function fracFromSelection({ selRects, lineRects, pageRect, pad = CLIP_PAD } = {}) {
+  const sel = pageBoxes(selRects, pageRect);
+  if (!sel?.length) return null;
+  const others = pageBoxes(lineRects, pageRect) || [];
+  const x1 = Math.min(...sel.map((b) => b.left));
+  const x2 = Math.max(...sel.map((b) => b.right));
+  const top = Math.min(...sel.map((b) => b.top));
+  const bottom = Math.max(...sel.map((b) => b.bottom));
+  const h = median(sel.map((b) => b.bottom - b.top));
+  const lines = textLines(others);
+  const above = lines.filter((l) => l.cy < top).sort((a, b) => b.cy - a.cy)[0];
+  const below = lines.filter((l) => l.cy > bottom).sort((a, b) => a.cy - b.cy)[0];
+  const y1 = above ? Math.min(top, (top + above.bottom) / 2) : top - EDGE_GROW * h;
+  const y2 = below ? Math.max(bottom, (bottom + below.top) / 2) : bottom + EDGE_GROW * h;
   const p = Math.max(0, Number(pad) || 0);
-  const half = lineHeights.length ? median(lineHeights) / 2 / ph : 0;
-  x1 = clamp01(x1 - p);
-  y1 = clamp01(y1 - half);
-  x2 = clamp01(x2 + p);
-  y2 = clamp01(y2 + half);
-  return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
+  const left = clamp01(x1 - p);
+  const right = clamp01(x2 + p);
+  const t = clamp01(y1);
+  const b = clamp01(y2);
+  return normalizeFrac([left, t, right - left, b - t]);
 }
 
 export function highlightColorName(string) {
