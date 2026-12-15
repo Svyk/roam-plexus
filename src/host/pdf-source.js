@@ -127,6 +127,15 @@ export function createClipRoam(api) {
     if (!raw?.[":block/uid"]) return null;
     return { uid: raw[":block/uid"], string: raw[":block/string"] ?? "", props: raw[":block/props"] ?? null };
   };
+  // The pages that hold a PDF's highlights and notes. Roam writes a highlight on the PDF's home page (the page that holds
+  // `:pdf/url`), which need not be the page of the block being read; with no home page the block's own page is used.
+  const homePagesOf = (pdfUid) => {
+    const url = pdfUrlOf(stringOf(pdfUid));
+    let homes = [];
+    if (url) { try { homes = (api.data.q("[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", url) || []).map((r) => r[0]).filter(Boolean); } catch { homes = []; } }
+    if (!homes.length) { const own = pageUidOf(pdfUid); if (own) homes = [own]; }
+    return homes;
+  };
   return {
     stringOf,
     pageUidOf,
@@ -161,13 +170,9 @@ export function createClipRoam(api) {
       const raw = one(pull("[{:block/page [:pdf/url]}]", blockUid)?.[":block/page"]);
       return String(raw?.[":pdf/url"] ?? "");
     },
-    // Every highlight on `page` of the PDF. Roam writes a highlight on the PDF's home page (the page that holds `:pdf/url`),
-    // which need not be the page of the block being read; with no home page the block's own page is used.
+    // Every highlight on `page` of the PDF (on its home pages: see homePagesOf).
     highlightsFor(pdfUid, page) {
-      const url = pdfUrlOf(stringOf(pdfUid));
-      let homes = [];
-      if (url) { try { homes = (api.data.q("[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", url) || []).map((r) => r[0]).filter(Boolean); } catch { homes = []; } }
-      if (!homes.length) { const own = pageUidOf(pdfUid); if (own) homes = [own]; }
+      const homes = homePagesOf(pdfUid);
       const seen = new Set();
       const blocks = [];
       for (const pageUid of homes) {
@@ -183,19 +188,21 @@ export function createClipRoam(api) {
     },
     // Pen notes and typed notes on `page` of the PDF: pdfAnnotationsOnPage items (children of the page's highlight blocks).
     annotationsFor(pdfUid, page) {
-      const pageUid = pageUidOf(pdfUid);
-      if (!pageUid) return [];
-      let rows = [];
-      try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
       const tree = [];
-      for (const r of rows) {
-        if (!isHighlightProps(r[2])) continue;
-        const raw = pull("[:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props]}]", r[0]);
-        if (!raw) continue;
-        tree.push({
-          uid: r[0], string: String(r[1] ?? ""), props: r[2],
-          children: many(raw[":block/children"]).map((c) => ({ uid: c[":block/uid"] ?? "", string: c[":block/string"] ?? "", props: c[":block/props"] ?? null })),
-        });
+      const seen = new Set();
+      for (const pageUid of homePagesOf(pdfUid)) {
+        let rows = [];
+        try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
+        for (const r of rows) {
+          if (seen.has(r[0]) || !isHighlightProps(r[2])) continue;
+          seen.add(r[0]);
+          const raw = pull("[:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props]}]", r[0]);
+          if (!raw) continue;
+          tree.push({
+            uid: r[0], string: String(r[1] ?? ""), props: r[2],
+            children: many(raw[":block/children"]).map((c) => ({ uid: c[":block/uid"] ?? "", string: c[":block/string"] ?? "", props: c[":block/props"] ?? null })),
+          });
+        }
       }
       return pdfAnnotationsOnPage(tree, page);
     },

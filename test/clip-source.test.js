@@ -249,6 +249,32 @@ test("highlightsFor reads the PDF's home page (found by :pdf/url), not the page 
   assert.deepEqual(api.asked[0], ["[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", "https://x/p.pdf"]);
 });
 
+test("annotationsFor reads the same home pages as highlightsFor: pen notes written on the PDF's home page are found", () => {
+  const withInk = (uid) => ({ ":block/uid": uid, ":block/string": "Pen #h/red", ":block/props": hlProps(2), ":block/children": [{ ":block/uid": "ink000001", ":block/string": "ink", ":block/props": { ":plexus-ink": { ":paths": ["M10 10L20 20"] } } }] });
+  const asked = [];
+  const make = (homes) => ({
+    data: {
+      pull: (pattern, [, uid]) => {
+        if (pattern.includes("{:block/page [:block/uid]}")) return { ":block/page": { ":block/uid": "scratch01" } };
+        if (pattern.includes(":block/children")) return withInk(uid);
+        return { ":block/uid": uid, ":block/string": "{{[[pdf]]: https://x/p.pdf}}" };
+      },
+      q: (query, arg) => {
+        asked.push(arg);
+        if (query.includes(":pdf/url")) return homes.map((u) => [u]);
+        return arg === "home00001" ? [["pen000001", "Pen #h/red", hlProps(2)]] : [];
+      },
+    },
+  });
+  const out = createClipRoam(make(["home00001"])).annotationsFor("pdfblock1", 2);
+  assert.deepEqual(out.map((a) => [a.kind, a.paths]), [["ink", ["M10 10L20 20"]]], "found on the home page, not the PDF block's own page");
+  assert.ok(asked.includes("home00001") && !asked.includes("scratch01"));
+  const twice = createClipRoam(make(["home00001", "home00001"])).annotationsFor("pdfblock1", 2);
+  assert.equal(twice.length, 1, "a block seen on two lookups counts once");
+  const own = createClipRoam(make([])).annotationsFor("pdfblock1", 2);
+  assert.deepEqual(own, [], "no home page: the PDF block's own page, which holds nothing here");
+});
+
 test("highlightsFor merges several home pages and drops a block seen twice", () => {
   const same = ["hl0000001", "a #h/pink", hlProps(2)];
   const api = homeApi({ homes: ["home00001", "home00002"], byPage: { home00001: [same], home00002: [same, ["hl0000002", "b #h/blue", hlProps(2)]] } });
