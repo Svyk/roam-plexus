@@ -80,7 +80,14 @@ export function fracFromHighlight(props, pad = CLIP_PAD) {
 }
 
 // Page fractions of a reader selection. rects: DOM client rects of the selected text; pageRect: the page element's
-// client rect; pad: extra margin as a fraction of the page. Rects that miss the page are ignored. Null when none fall on it.
+// client rect; pad: extra margin as a fraction of the page, applied left and right. Up and down the rectangle grows by half
+// a line (the median height of the selected rects), so the next line of text is not cut through at the edge. Rects that miss the page are ignored. Null when none fall on it.
+const median = (list) => {
+  const sorted = [...list].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+
 export function fracFromClientRects(rects, pageRect, pad = CLIP_PAD) {
   const pw = Number(pageRect?.width);
   const ph = Number(pageRect?.height);
@@ -91,6 +98,7 @@ export function fracFromClientRects(rects, pageRect, pad = CLIP_PAD) {
   let y1 = Infinity;
   let x2 = -Infinity;
   let y2 = -Infinity;
+  const lineHeights = [];
   for (const r of Array.from(rects || [])) {
     const left = Number(r?.left);
     const top = Number(r?.top);
@@ -106,13 +114,15 @@ export function fracFromClientRects(rects, pageRect, pad = CLIP_PAD) {
     y1 = Math.min(y1, b);
     x2 = Math.max(x2, c);
     y2 = Math.max(y2, d);
+    lineHeights.push(height);
   }
   if (!Number.isFinite(x1)) return null;
   const p = Math.max(0, Number(pad) || 0);
+  const half = lineHeights.length ? median(lineHeights) / 2 / ph : 0;
   x1 = clamp01(x1 - p);
-  y1 = clamp01(y1 - p);
+  y1 = clamp01(y1 - half);
   x2 = clamp01(x2 + p);
-  y2 = clamp01(y2 + p);
+  y2 = clamp01(y2 + half);
   return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
 }
 
@@ -369,8 +379,12 @@ export function pdfUrlOf(string) {
 
 // The PDF block on the highlight's page. blocks: [{ uid, string, props }] for the page. Several PDF blocks: the one whose
 // content hash or fingerprint matches the highlight's, else the first. highlight: { props } of the highlight block.
-export function resolvePdfBlock(blocks, highlight) {
-  const pdfs = (blocks || []).filter((b) => b && typeof b.string === "string" && PDF_BLOCK.test(b.string));
+// pageUrl: the `:pdf/url` of the highlight's page (Roam writes a highlight on the PDF's home page); the PDF blocks whose
+// URL equals it come first.
+export function resolvePdfBlock(blocks, highlight, pageUrl = "") {
+  const all = (blocks || []).filter((b) => b && typeof b.string === "string" && PDF_BLOCK.test(b.string));
+  const homed = pageUrl ? all.filter((b) => pdfUrlOf(b.string) === pageUrl) : [];
+  const pdfs = homed.length ? homed : all;
   if (!pdfs.length) return null;
   if (pdfs.length === 1) return pdfs[0];
   const want = hashOf(highlight?.props);

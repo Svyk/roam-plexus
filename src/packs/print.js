@@ -105,22 +105,28 @@ export function commands(env) {
     for (const el of live) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf.has(el.containerId)) byFrame.get(frameOf.get(el.containerId)).push(el.id);
     }
-    // Every item carries x, y: the scene top-left of the picture its export makes (see exportRect).
-    const place = (it) => {
-      const r = exportRect(live, it.ids, it.pad, stateOf(ed));
-      return { ...it, x: r?.x ?? 0, y: r?.y ?? 0 };
+    // Every item carries x, y, w, h: the scene rectangle of the picture its export makes (see exportRect). With frame names on,
+    // that picture is taller than the frame by the name label, so the plan sizes the cell from it. includeFrames: the print's
+    // answer, which decides whether the export shows the names.
+    const exportState = (includeFrames) => {
+      const state = stateOf(ed);
+      const patch = frameRenderingFor(state?.frameRendering, includeFrames);
+      return patch ? { ...state, frameRendering: patch } : state;
     };
-    const markerItems = markerPrintItems(live).map(place);
-    const markerItem = new Map(markerItems.map((it) => [it.key, it]));
+    const placeFor = (state) => (it) => {
+      const r = exportRect(live, it.ids, it.pad, state);
+      return r ? { ...it, x: r.x, y: r.y, w: r.w, h: r.h } : { ...it, x: 0, y: 0 };
+    };
+    const markerHeld = markerPrintItems(live).length > 0;
     const markerIds = new Set(live.filter(isMarker).map((el) => el.id));
     // Markers count as frames: a marker's page is what lies inside it (markerPrintItems); an empty marker has none.
-    const frameItems = (list) => list.flatMap((f, i) => {
+    const frameItems = (list, place, markerItem) => list.flatMap((f, i) => {
       const name = String(f.name ?? "").trim() || `Frame ${i + 1}`;
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
       return [place({ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...(byFrame.get(f.id) ?? [])]), pad: 0, frameId: f.id })];
     });
     // Markers never print: they and their titles are left out of the ids and of the bounds.
-    const group = (els, pad) => {
+    const group = (els, pad, place) => {
       const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
       const kept = els.filter((e) => shown.has(e.id));
       const b = commonBounds(kept);
@@ -133,12 +139,17 @@ export function commands(env) {
     const cache = new Map();
     return {
       hasFrames: frames.length > 0,
-      hasMarkers: markerItems.length > 0,
+      hasMarkers: markerHeld,
       hasSelection: withoutMarkerIds(all, picked.map((el) => el.id)).length > 0,
-      items: (what, skipped) => {
+      items: (what, skipped, includeFrames) => {
+        const place = placeFor(exportState(includeFrames));
+        const markerItems = markerPrintItems(live).map(place);
         if (what === "markers") return markerItems;
-        const key = what === "frames" ? `frames${skipped ? "-kept" : ""}` : what;
-        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems(skipped ? kept : frames) : group(what === "selection" ? picked : live, PAD));
+        const key = `${what === "frames" ? `frames${skipped ? "-kept" : ""}` : what}|${typeof includeFrames === "boolean" ? includeFrames : ""}`;
+        if (!cache.has(key)) {
+          const markerItem = new Map(markerItems.map((it) => [it.key, it]));
+          cache.set(key, what === "frames" ? frameItems(skipped ? kept : frames, place, markerItem) : group(what === "selection" ? picked : live, PAD, place));
+        }
         return cache.get(key);
       },
     };
@@ -201,7 +212,7 @@ export function commands(env) {
   // Renders what the plan needs, builds the sheet and hands it to the browser. Returns { pages, summary }.
   // labels: Map(item index -> text) printed at the foot of a page (page numbers, frame names).
   async function run(ed, ctx, choice, labels = new Map()) {
-    const items = ctx.items(choice.what, choice.skipped);
+    const items = ctx.items(choice.what, choice.skipped, choice.includeFrames);
     const plan = planPrint(items, choice, planOpts());
     if (!plan.ok) { env.toast(plan.error); return null; }
     const withLift = choice.lift === true && liftOn() && !env.scripted?.();
@@ -342,7 +353,7 @@ export function commands(env) {
     const thumbs = new Map();
     const thumb = async (item) => {
       const choice = thumbs.get("choice");
-      const list = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false);
+      const list = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false, choice?.includeFrames);
       const it = list[item];
       const api = scene(ed);
       if (!it || !api?.exportSvg) return null;
@@ -358,13 +369,13 @@ export function commands(env) {
           const read = choiceFrom(values, ctx);
           if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
           thumbs.set("choice", read.choice);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.includeFrames), read.choice, planOpts());
           return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
         },
         onSubmit: (values) => {
           const read = choiceFrom(values, ctx);
           if (read.error) throw new Error(read.error);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.includeFrames), read.choice, planOpts());
           if (!plan.ok) throw new Error(plan.error);
           if (!plan.total) throw new Error(read.choice.what === "frames" || read.choice.what === "markers" ? "No frames to print" : "Nothing to print");
           result = read.choice;

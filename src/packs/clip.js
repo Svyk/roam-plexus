@@ -94,7 +94,7 @@ export async function clipFromHighlight(env, uid, deps = {}) {
   const block = roam.block(uid);
   const spot = fracFromHighlight(block?.props);
   if (!spot) { env.toast("That highlight has no page position"); return null; }
-  const pdf = resolvePdfBlock(roam.pdfBlocksOnPageOf(uid), block);
+  const pdf = resolvePdfBlock(roam.pdfBlocksOnPageOf(uid), block, roam.pageUrlOf?.(uid) ?? "");
   if (!pdf) { env.toast("Could not find the PDF for that highlight"); return null; }
   return clipInto(env, deps, { pdfUid: pdf.uid, page: spot.page, frac: spot.frac, caption: spot.text, hl: uid });
 }

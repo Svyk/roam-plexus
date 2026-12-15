@@ -165,7 +165,7 @@ test("readerSelection returns the pdf block, page, fractions and tidy text of a 
   const got = readerSelection(selectionWin());
   assert.equal(got.pdfUid, "pdfblock1");
   assert.equal(got.page, 3);
-  assert.deepEqual(got.frac, [0.096, 0.096, 0.508, 0.033]);
+  assert.deepEqual(got.frac, [0.096, 0.0875, 0.508, 0.05]);
   assert.equal(got.text, "Water crosses");
 });
 
@@ -218,4 +218,50 @@ test("createClipRoam reads pins, the PDF url and the page's highlights, and writ
   assert.equal(id, "gen000001");
   assert.deepEqual(created[0], { location: { "parent-uid": "pdfblock1", order: "last" }, block: { uid: "gen000001", string: "{{[[plexus-pins]]}}", open: false, props: { plexus: { type: "regions" } } } });
   await assert.rejects(roam.io.createBlock({ string: "x" }), /parentUid/);
+});
+
+// ---- highlights live on the PDF's home page ------------------------------------------------------------------------
+
+const hlProps = (page) => ({ ":pdf-highlight": { ":position": { ":boundingRect": { ":x1": 0, ":y1": 0, ":x2": 60, ":y2": 80, ":width": 600, ":height": 800, ":pageNumber": page }, ":pageNumber": page } } });
+
+function homeApi({ homes, byPage }) {
+  const asked = [];
+  return {
+    asked,
+    data: {
+      pull: (pattern, [, uid]) => {
+        if (pattern.includes("{:block/page")) return { ":block/page": { ":block/uid": "scratch01", ":pdf/url": "https://x/p.pdf" } };
+        return { ":block/uid": uid, ":block/string": "{{[[pdf]]: https://x/p.pdf}}" };
+      },
+      q: (query, arg) => {
+        asked.push([query, arg]);
+        if (query.includes(":pdf/url")) return homes.map((u) => [u]);
+        return byPage[arg] ?? [];
+      },
+    },
+  };
+}
+
+test("highlightsFor reads the PDF's home page (found by :pdf/url), not the page of the block that reads it", () => {
+  const api = homeApi({ homes: ["home00001"], byPage: { home00001: [["hl0000001", "a #h/pink", hlProps(2)]], scratch01: [] } });
+  const out = createClipRoam(api).highlightsFor("pdfblock1", 2);
+  assert.deepEqual(out.map((h) => h.uid), ["hl0000001"]);
+  assert.deepEqual(api.asked[0], ["[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", "https://x/p.pdf"]);
+});
+
+test("highlightsFor merges several home pages and drops a block seen twice", () => {
+  const same = ["hl0000001", "a #h/pink", hlProps(2)];
+  const api = homeApi({ homes: ["home00001", "home00002"], byPage: { home00001: [same], home00002: [same, ["hl0000002", "b #h/blue", hlProps(2)]] } });
+  assert.deepEqual(createClipRoam(api).highlightsFor("pdfblock1", 2).map((h) => h.uid), ["hl0000001", "hl0000002"]);
+});
+
+test("highlightsFor falls back to the PDF block's own page when no page holds :pdf/url", () => {
+  const api = homeApi({ homes: [], byPage: { scratch01: [["hl0000009", "own #h/yellow", hlProps(3)]] } });
+  assert.deepEqual(createClipRoam(api).highlightsFor("pdfblock1", 3).map((h) => h.uid), ["hl0000009"]);
+});
+
+test("pageUrlOf gives the :pdf/url of the block's page, empty when it has none", () => {
+  assert.equal(createClipRoam(homeApi({ homes: [], byPage: {} })).pageUrlOf("hl0000001"), "https://x/p.pdf");
+  const bare = { data: { pull: () => ({ ":block/page": { ":block/uid": "p" } }), q: () => [] } };
+  assert.equal(createClipRoam(bare).pageUrlOf("hl0000001"), "");
 });

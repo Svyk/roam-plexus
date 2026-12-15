@@ -142,13 +142,30 @@ export function createClipRoam(api) {
         .filter((r) => PDF_BLOCK.test(String(r[1] ?? "")))
         .map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: block(r[0])?.props ?? null }));
     },
-    // Every highlight on `page` of the PDF whose block sits on the same Roam page.
+    // The `:pdf/url` of the page a block sits on ("" when the page has none).
+    pageUrlOf(blockUid) {
+      const raw = one(pull("[{:block/page [:pdf/url]}]", blockUid)?.[":block/page"]);
+      return String(raw?.[":pdf/url"] ?? "");
+    },
+    // Every highlight on `page` of the PDF. Roam writes a highlight on the PDF's home page (the page that holds `:pdf/url`),
+    // which need not be the page of the block being read; with no home page the block's own page is used.
     highlightsFor(pdfUid, page) {
-      const pageUid = pageUidOf(pdfUid);
-      if (!pageUid) return [];
-      let rows = [];
-      try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
-      return highlightsOnPage(rows.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: r[2] })), page);
+      const url = pdfUrlOf(stringOf(pdfUid));
+      let homes = [];
+      if (url) { try { homes = (api.data.q("[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", url) || []).map((r) => r[0]).filter(Boolean); } catch { homes = []; } }
+      if (!homes.length) { const own = pageUidOf(pdfUid); if (own) homes = [own]; }
+      const seen = new Set();
+      const blocks = [];
+      for (const pageUid of homes) {
+        let rows = [];
+        try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
+        for (const r of rows) {
+          if (seen.has(r[0])) continue;
+          seen.add(r[0]);
+          blocks.push({ uid: r[0], string: String(r[1] ?? ""), props: r[2] });
+        }
+      }
+      return highlightsOnPage(blocks, page);
     },
     // Pen notes and typed notes on `page` of the PDF: pdfAnnotationsOnPage items (children of the page's highlight blocks).
     annotationsFor(pdfUid, page) {

@@ -186,6 +186,23 @@ test("the print dialog opens, shows the count, and Print renders each frame once
   assert.equal(t.env.doc.body.querySelector("div.plexus-print-dialog"), null);
 });
 
+const imgBox = (html) => {
+  const m = /<img [^>]*style="[^"]*width:([\d.]+)mm;height:([\d.]+)mm/.exec(html);
+  return { w: Number(m[1]), h: Number(m[2]) };
+};
+
+test("a frame prints at the aspect of the picture the export makes: taller by the name label when names are on", async () => {
+  const on = setup({ elements: [frame("a", 0, 0, 160, 90)] });
+  await printWithDialog(on);
+  const withName = imgBox(on.written[0]);
+  assert.ok(Math.abs(withName.w / withName.h - 160 / (90 + 20.5)) < 0.01, `ratio ${withName.w / withName.h}`);
+  const off = setup({ elements: [frame("a", 0, 0, 160, 90)] });
+  off.ed.app.state.frameRendering = { enabled: true, name: false, outline: true, clip: true };
+  await printWithDialog(off);
+  const plain = imgBox(off.written[0]);
+  assert.ok(Math.abs(plain.w / plain.h - 160 / 90) < 0.01, `ratio ${plain.w / plain.h}`);
+});
+
 test("Escape closes the dialog and nothing is rendered or printed", async () => {
   const t = setup();
   const run = t.cmd("print").run({});

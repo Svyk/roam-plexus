@@ -12,11 +12,20 @@ test("fracFromClientRects unions the selected line rects, pads, clamps and norma
   const rects = [{ left: 160, top: 130, width: 300, height: 20 }, { left: 130, top: 150, width: 240, height: 20 }];
   // union: x 130..460, y 130..170 on a 600 x 800 page at (100, 50)
   const f = fracFromClientRects(rects, page, 0);
-  assert.deepEqual(f, [0.05, 0.1, 0.55, 0.05]);
+  // up and down it grows by half a line (10 px of 800), the pad only sideways
+  assert.deepEqual(f, [0.05, 0.0875, 0.55, 0.075]);
   const padded = fracFromClientRects(rects, page, 0.01);
-  assert.deepEqual(padded, [0.04, 0.09, 0.57, 0.07]);
+  assert.deepEqual(padded, [0.04, 0.0875, 0.57, 0.075]);
   // a rect spilling off the page is clamped to it
   assert.deepEqual(fracFromClientRects([{ left: 90, top: 40, width: 700, height: 900 }], page, 0), [0, 0, 1, 1]);
+});
+
+test("fracFromClientRects grows half a median line up and down, clamped to the page", () => {
+  const rects = [{ left: 160, top: 130, width: 300, height: 20 }, { left: 130, top: 150, width: 240, height: 20 }, { left: 130, top: 170, width: 100, height: 60 }];
+  // median height 20: half a line is 10 px of 800, whatever the tallest rect is
+  assert.deepEqual(fracFromClientRects(rects, page, 0), [0.05, 0.0875, 0.55, 0.15]);
+  // at the page edge the growth stops at 0
+  assert.deepEqual(fracFromClientRects([{ left: 160, top: 52, width: 300, height: 20 }], page, 0), [0.1, 0, 0.5, 0.04]);
 });
 
 test("fracFromClientRects ignores rects off the page and empty ones, and gives null when none are left", () => {
@@ -25,7 +34,7 @@ test("fracFromClientRects ignores rects off the page and empty ones, and gives n
   assert.equal(fracFromClientRects([], page), null);
   assert.equal(fracFromClientRects([{ left: 160, top: 130, width: 5, height: 5 }], { left: 0, top: 0, width: 0, height: 0 }), null);
   const mixed = fracFromClientRects([{ left: 900, top: 130, width: 50, height: 20 }, { left: 160, top: 130, width: 60, height: 20 }], page, 0);
-  assert.deepEqual(mixed, [0.1, 0.1, 0.1, 0.025]);
+  assert.deepEqual(mixed, [0.1, 0.0875, 0.1, 0.05]);
 });
 
 const props = (over = {}) => ({
@@ -184,6 +193,10 @@ test("pdfUrlOf and resolvePdfBlock pick the PDF block on the highlight's page", 
     { uid: "pdfB00001", string: "{{pdf: https://x/b.pdf}}", props: { ":pdf-content-hash": "BBB" } },
   ];
   assert.equal(resolvePdfBlock(blocks, { props: { ":pdf-content-hash": "BBB" } }).uid, "pdfB00001");
+  // the highlight's page is the PDF's home page: its `:pdf/url` picks the block first, then the hash logic runs on those
+  assert.equal(resolvePdfBlock(blocks, { props: {} }, "https://x/b.pdf").uid, "pdfB00001");
+  assert.equal(resolvePdfBlock(blocks, { props: { ":pdf-content-hash": "AAA" } }, "https://x/b.pdf").uid, "pdfB00001");
+  assert.equal(resolvePdfBlock(blocks, { props: {} }, "https://x/none.pdf").uid, "pdfA00001");
   assert.equal(resolvePdfBlock(blocks, { props: { "pdf-fingerprints": ["x"] } }).uid, "pdfA00001");
   assert.equal(resolvePdfBlock(blocks, { props: {} }).uid, "pdfA00001");
   assert.equal(resolvePdfBlock(blocks.slice(0, 2), { props: { ":pdf-content-hash": "ZZZ" } }).uid, "pdfA00001");

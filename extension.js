@@ -62125,6 +62125,11 @@ function fracFromHighlight(props, pad3 = CLIP_PAD) {
   const text2 = isObject2(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "";
   return { page, frac, text: text2 };
 }
+var median2 = (list2) => {
+  const sorted = [...list2].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
 function fracFromClientRects(rects, pageRect, pad3 = CLIP_PAD) {
   const pw = Number(pageRect?.width);
   const ph = Number(pageRect?.height);
@@ -62135,6 +62140,7 @@ function fracFromClientRects(rects, pageRect, pad3 = CLIP_PAD) {
   let y1 = Infinity;
   let x2 = -Infinity;
   let y2 = -Infinity;
+  const lineHeights = [];
   for (const r of Array.from(rects || [])) {
     const left2 = Number(r?.left);
     const top = Number(r?.top);
@@ -62150,13 +62156,15 @@ function fracFromClientRects(rects, pageRect, pad3 = CLIP_PAD) {
     y1 = Math.min(y1, b);
     x2 = Math.max(x2, c);
     y2 = Math.max(y2, d);
+    lineHeights.push(height);
   }
   if (!Number.isFinite(x1)) return null;
   const p = Math.max(0, Number(pad3) || 0);
+  const half2 = lineHeights.length ? median2(lineHeights) / 2 / ph : 0;
   x1 = clamp015(x1 - p);
-  y1 = clamp015(y1 - p);
+  y1 = clamp015(y1 - half2);
   x2 = clamp015(x2 + p);
-  y2 = clamp015(y2 + p);
+  y2 = clamp015(y2 + half2);
   return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
 }
 function highlightColorName(string) {
@@ -62394,8 +62402,10 @@ function pdfUrlOf(string) {
   const m = PDF_BLOCK.exec(typeof string === "string" ? string : "");
   return m ? m[1] : "";
 }
-function resolvePdfBlock(blocks, highlight) {
-  const pdfs = (blocks || []).filter((b) => b && typeof b.string === "string" && PDF_BLOCK.test(b.string));
+function resolvePdfBlock(blocks, highlight, pageUrl = "") {
+  const all = (blocks || []).filter((b) => b && typeof b.string === "string" && PDF_BLOCK.test(b.string));
+  const homed = pageUrl ? all.filter((b) => pdfUrlOf(b.string) === pageUrl) : [];
+  const pdfs = homed.length ? homed : all;
   if (!pdfs.length) return null;
   if (pdfs.length === 1) return pdfs[0];
   const want = hashOf(highlight?.props);
@@ -62811,17 +62821,43 @@ function createClipRoam(api) {
       }
       return rows2.filter((r) => PDF_BLOCK2.test(String(r[1] ?? ""))).map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: block(r[0])?.props ?? null }));
     },
-    // Every highlight on `page` of the PDF whose block sits on the same Roam page.
+    // The `:pdf/url` of the page a block sits on ("" when the page has none).
+    pageUrlOf(blockUid) {
+      const raw = one(pull2("[{:block/page [:pdf/url]}]", blockUid)?.[":block/page"]);
+      return String(raw?.[":pdf/url"] ?? "");
+    },
+    // Every highlight on `page` of the PDF. Roam writes a highlight on the PDF's home page (the page that holds `:pdf/url`),
+    // which need not be the page of the block being read; with no home page the block's own page is used.
     highlightsFor(pdfUid, page) {
-      const pageUid = pageUidOf2(pdfUid);
-      if (!pageUid) return [];
-      let rows2 = [];
-      try {
-        rows2 = api.data.q("[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]", pageUid) || [];
-      } catch {
-        rows2 = [];
+      const url = pdfUrlOf(stringOf(pdfUid));
+      let homes = [];
+      if (url) {
+        try {
+          homes = (api.data.q("[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]", url) || []).map((r) => r[0]).filter(Boolean);
+        } catch {
+          homes = [];
+        }
       }
-      return highlightsOnPage(rows2.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: r[2] })), page);
+      if (!homes.length) {
+        const own3 = pageUidOf2(pdfUid);
+        if (own3) homes = [own3];
+      }
+      const seen = /* @__PURE__ */ new Set();
+      const blocks = [];
+      for (const pageUid of homes) {
+        let rows2 = [];
+        try {
+          rows2 = api.data.q("[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]", pageUid) || [];
+        } catch {
+          rows2 = [];
+        }
+        for (const r of rows2) {
+          if (seen.has(r[0])) continue;
+          seen.add(r[0]);
+          blocks.push({ uid: r[0], string: String(r[1] ?? ""), props: r[2] });
+        }
+      }
+      return highlightsOnPage(blocks, page);
     },
     // Pen notes and typed notes on `page` of the PDF: pdfAnnotationsOnPage items (children of the page's highlight blocks).
     annotationsFor(pdfUid, page) {
@@ -63109,7 +63145,7 @@ async function clipFromHighlight(env, uid, deps = {}) {
     env.toast("That highlight has no page position");
     return null;
   }
-  const pdf = resolvePdfBlock(roam.pdfBlocksOnPageOf(uid), block);
+  const pdf = resolvePdfBlock(roam.pdfBlocksOnPageOf(uid), block, roam.pageUrlOf?.(uid) ?? "");
   if (!pdf) {
     env.toast("Could not find the PDF for that highlight");
     return null;
@@ -88327,7 +88363,7 @@ function insertBehind(current19, ids, added, changed = /* @__PURE__ */ new Map()
   if (lowest < 0) out.push(...added);
   return out;
 }
-var median2 = (list2) => {
+var median3 = (list2) => {
   if (!list2.length) return 0;
   const s = [...list2].sort((a, b) => a - b);
   const h = s.length >> 1;
@@ -88366,11 +88402,11 @@ function tidyHandwriting(strokes) {
     const its = line.items;
     if (its.length < 2) continue;
     const heights = its.map((i) => i.y2 - i.y1);
-    const xh = Math.max(median2(heights), 1e-6);
-    const mid = median2(its.map((i) => i.y2));
+    const xh = Math.max(median3(heights), 1e-6);
+    const mid = median3(its.map((i) => i.y2));
     let base3 = its.filter((i) => Math.abs(i.y2 - mid) <= 0.4 * xh);
     if (!base3.length) base3 = its;
-    const baseline = median2(base3.map((i) => i.y2));
+    const baseline = median3(base3.map((i) => i.y2));
     const dy = /* @__PURE__ */ new Map();
     for (const i of its) {
       if (Math.abs(i.y2 - mid) <= 0.4 * xh || base3 === its) dy.set(i.id, baseline - i.y2);
@@ -88389,8 +88425,8 @@ function tidyHandwriting(strokes) {
     }
     const small = gaps.filter((g) => g > 0.05 * xh && g <= 0.8 * xh);
     const wide = gaps.filter((g) => g > 0.8 * xh);
-    const smallTarget = median2(small);
-    const wideTarget = median2(wide);
+    const smallTarget = median3(small);
+    const wideTarget = median3(wide);
     let shift3 = 0;
     const dx = /* @__PURE__ */ new Map([[sorted[0].id, 0]]);
     for (let k = 1; k < sorted.length; k += 1) {
@@ -114831,19 +114867,23 @@ function commands51(env) {
     for (const el of live6) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf5.has(el.containerId)) byFrame.get(frameOf5.get(el.containerId)).push(el.id);
     }
-    const place3 = (it) => {
-      const r = exportRect(live6, it.ids, it.pad, stateOf4(ed));
-      return { ...it, x: r?.x ?? 0, y: r?.y ?? 0 };
+    const exportState = (includeFrames) => {
+      const state = stateOf4(ed);
+      const patch = frameRenderingFor(state?.frameRendering, includeFrames);
+      return patch ? { ...state, frameRendering: patch } : state;
     };
-    const markerItems = markerPrintItems(live6).map(place3);
-    const markerItem = new Map(markerItems.map((it) => [it.key, it]));
+    const placeFor = (state) => (it) => {
+      const r = exportRect(live6, it.ids, it.pad, state);
+      return r ? { ...it, x: r.x, y: r.y, w: r.w, h: r.h } : { ...it, x: 0, y: 0 };
+    };
+    const markerHeld = markerPrintItems(live6).length > 0;
     const markerIds = new Set(live6.filter(isMarker).map((el) => el.id));
-    const frameItems2 = (list2) => list2.flatMap((f, i) => {
+    const frameItems2 = (list2, place3, markerItem) => list2.flatMap((f, i) => {
       const name = String(f.name ?? "").trim() || `Frame ${i + 1}`;
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
       return [place3({ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...byFrame.get(f.id) ?? []]), pad: 0, frameId: f.id })];
     });
-    const group65 = (els, pad3) => {
+    const group65 = (els, pad3, place3) => {
       const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
       const kept2 = els.filter((e) => shown.has(e.id));
       const b = commonBounds(kept2);
@@ -114856,12 +114896,17 @@ function commands51(env) {
     const cache = /* @__PURE__ */ new Map();
     return {
       hasFrames: frames.length > 0,
-      hasMarkers: markerItems.length > 0,
+      hasMarkers: markerHeld,
       hasSelection: withoutMarkerIds(all, picked.map((el) => el.id)).length > 0,
-      items: (what, skipped2) => {
+      items: (what, skipped2, includeFrames) => {
+        const place3 = placeFor(exportState(includeFrames));
+        const markerItems = markerPrintItems(live6).map(place3);
         if (what === "markers") return markerItems;
-        const key = what === "frames" ? `frames${skipped2 ? "-kept" : ""}` : what;
-        if (!cache.has(key)) cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames) : group65(what === "selection" ? picked : live6, PAD6));
+        const key = `${what === "frames" ? `frames${skipped2 ? "-kept" : ""}` : what}|${typeof includeFrames === "boolean" ? includeFrames : ""}`;
+        if (!cache.has(key)) {
+          const markerItem = new Map(markerItems.map((it) => [it.key, it]));
+          cache.set(key, what === "frames" ? frameItems2(skipped2 ? kept : frames, place3, markerItem) : group65(what === "selection" ? picked : live6, PAD6, place3));
+        }
         return cache.get(key);
       }
     };
@@ -114917,7 +114962,7 @@ function commands51(env) {
     }
   }
   async function run(ed, ctx, choice, labels = /* @__PURE__ */ new Map()) {
-    const items = ctx.items(choice.what, choice.skipped);
+    const items = ctx.items(choice.what, choice.skipped, choice.includeFrames);
     const plan = planPrint(items, choice, planOpts());
     if (!plan.ok) {
       env.toast(plan.error);
@@ -115113,7 +115158,7 @@ function commands51(env) {
     const thumbs = /* @__PURE__ */ new Map();
     const thumb = async (item) => {
       const choice = thumbs.get("choice");
-      const list2 = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false);
+      const list2 = ctx.items(choice?.what ?? initial.what, choice?.skipped ?? false, choice?.includeFrames);
       const it = list2[item];
       const api = scene(ed);
       if (!it || !api?.exportSvg) return null;
@@ -115132,13 +115177,13 @@ function commands51(env) {
           const read = choiceFrom(values, ctx);
           if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
           thumbs.set("choice", read.choice);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.includeFrames), read.choice, planOpts());
           return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
         },
         onSubmit: (values) => {
           const read = choiceFrom(values, ctx);
           if (read.error) throw new Error(read.error);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped, read.choice.includeFrames), read.choice, planOpts());
           if (!plan.ok) throw new Error(plan.error);
           if (!plan.total) throw new Error(read.choice.what === "frames" || read.choice.what === "markers" ? "No frames to print" : "Nothing to print");
           result = read.choice;
