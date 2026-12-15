@@ -296,6 +296,46 @@ test("a printed sheet that could not be drawn fails the lift with its own words,
   assert.ok(t.log.toasts.includes("Could not draw the printed sheet"));
 });
 
+test("a second lift dialog finishes the first session: its photo URL is revoked and its runs stop", async () => {
+  const revoked = [];
+  const t = fake({ result: { strokes: [stroke], highlights: [] } });
+  let n = 0;
+  t.deps.photoUrl = () => `blob:${++n}`;
+  t.deps.revoke = (u) => revoked.push(u);
+  t.deps.openDialog = (opts) => {
+    const d = { opts, views: [], open: true, setView(v) { this.views.push(v); }, close() { if (!this.open) return; this.open = false; opts.onCancel(); } };
+    t.log.dialogs.at(-1)?.close();
+    t.log.dialogs.push(d);
+    return d;
+  };
+  const first = await pack.liftFile(t.env, t.deps, { name: "a.jpg" });
+  await pack.liftFile(t.env, t.deps, { name: "b.jpg" });
+  assert.deepEqual(revoked, ["blob:1"]);
+  assert.equal(first.closed, true);
+  t.log.dialogs[1].close();
+  assert.deepEqual(revoked, ["blob:1", "blob:2"]);
+});
+
+test("unloading the pack and closing the drawing finish an open lift session", async () => {
+  const revoked = [];
+  const t = fake({ result: { strokes: [stroke], highlights: [] } });
+  t.deps.revoke = (u) => revoked.push(u);
+  let onClose = null;
+  t.env.onEditorClose = (fn) => { onClose = fn; return () => { onClose = null; }; };
+  const cleanup = pack.setup(t.env, t.deps);
+  const session = await pack.liftFile(t.env, t.deps, { name: "a.jpg" });
+  assert.equal(session.closed, false);
+  onClose();
+  assert.equal(session.closed, true, "the drawing closed");
+  assert.deepEqual(revoked, ["blob:x"]);
+  assert.equal(t.log.dialogs[0].closed, true);
+  const second = await pack.liftFile(t.env, t.deps, { name: "b.jpg" });
+  cleanup();
+  assert.equal(second.closed, true, "the pack's cleanup");
+  assert.equal(onClose, null);
+  assert.deepEqual(revoked, ["blob:x", "blob:x"]);
+});
+
 // ---- the drop ----
 
 function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {

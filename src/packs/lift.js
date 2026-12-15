@@ -26,6 +26,15 @@ export class NeedSheet extends Error {
   constructor(look, info) { super(look?.message ?? "Which sheet is this?"); this.look = look; this.info = info; }
 }
 
+// The one open lift session, so unloading and closing the drawing can finish it.
+let openSession = null;
+const closeOpenSession = () => {
+  const s = openSession;
+  if (!s) return;
+  try { s.dialog?.close(); } catch (error) { console.warn("[plexus] lift dialog close failed", error); }
+  s.finish?.();
+};
+
 const later = (env, ms = 0) => new Promise((resolve) => (env.win?.setTimeout ?? setTimeout)(resolve, ms));
 
 export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
@@ -227,7 +236,10 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   const mine = pickList(records, ed.drawingUid);
   const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
-  const finish = () => { if (!session.closed) { session.closed = true; if (url) h.revoke(url); } };
+  const finish = () => {
+    if (openSession === session) openSession = null;
+    if (!session.closed) { session.closed = true; if (url) h.revoke(url); }
+  };
   const dialog = h.openDialog({
     doc: env.doc, photo: { url, width: image.width, height: image.height }, zIndex: 100003,
     onChange: (values, reason) => {
@@ -253,6 +265,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!dialog) { finish(); return null; }
   session.dialog = dialog;
   session.finish = finish;
+  openSession = session;
 
   // What Apply would add, from the same plan Apply runs; null when nothing is lifted yet.
   function pending() {
@@ -373,7 +386,7 @@ export function toggleLiftedInk(env) {
 // A dropped image: a quick look for marks on a shrunken copy, never holding the ordinary insert for more than PROBE_MS.
 export function setup(env, deps = {}) {
   const doc = env.doc;
-  if (!doc || typeof env.listen !== "function") return () => {};
+  if (!doc || typeof env.listen !== "function") return () => closeOpenSession();
   let alive = true;
   const ours = new WeakSet();
   const h = hostFor(env, deps);
@@ -436,7 +449,13 @@ export function setup(env, deps = {}) {
   };
 
   const off = env.listen(doc, "drop", onDrop, { capture: true });
-  return () => { alive = false; off(); };
+  const offClose = env.onEditorClose?.(closeOpenSession);
+  return () => {
+    alive = false;
+    off();
+    try { offClose?.(); } catch { /* already gone */ }
+    closeOpenSession();
+  };
 }
 
 export function commands(env, deps = {}) {

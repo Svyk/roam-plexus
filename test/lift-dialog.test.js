@@ -105,3 +105,31 @@ test("a Strength change waiting in the debounce is still a lift-again change whe
   assert.equal(t.log.applied.length, 0, "it lifts again first");
   t.dlg.close();
 });
+
+test("every close the owner did not ask for reports to it: a newer dialog, handle.close(); Apply and Open report nothing", async () => {
+  const dom = makeDom();
+  const mk = (log, over = {}) => openLiftDialog({ doc: dom.doc, photo: { url: "blob:x", width: 10, height: 10 }, delay: 10, onApply: () => {}, onOpen: () => {}, onCancel: () => { log.cancelled += 1; }, ...over });
+  const first = { cancelled: 0 };
+  const a = mk(first);
+  const second = { cancelled: 0 };
+  const b = mk(second);
+  assert.equal(a.isOpen(), false);
+  assert.equal(first.cancelled, 1, "replaced by a newer dialog");
+  b.close();
+  assert.equal(second.cancelled, 1, "closed from outside");
+  b.close();
+  assert.equal(second.cancelled, 1, "once");
+  const applied = { cancelled: 0 };
+  const c = mk(applied);
+  c.setView({ canApply: true });
+  c.el.dispatchEvent(key("Enter"));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(c.isOpen(), false);
+  assert.equal(applied.cancelled, 0, "Apply is not a cancel");
+  const opened = { cancelled: 0 };
+  const d = mk(opened);
+  d.setView({ open: "uid000001" });
+  find(d.el, (n) => n.tag === "button" && n.textContent === "Open").dispatchEvent({ type: "click", stopPropagation() {} });
+  assert.equal(d.isOpen(), false);
+  assert.equal(opened.cancelled, 0, "Open is not a cancel");
+});

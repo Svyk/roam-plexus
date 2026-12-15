@@ -30,7 +30,8 @@ export function overlayMarkup(overlay, size, corners = null) {
 }
 
 // photo: { url, width, height }. view (setView): { busy, message, label, warning, overlay, pick: { options, value } | null,
-// corners, notes: [{ text }], canApply, open, hasOther }. onChange(values, reason) after a Strength, sheet, corner or note edit
+// corners, notes: [{ text }], canApply, open, hasOther }. onCancel() runs on every close the owner did not ask for: Cancel, Escape, a
+// newer dialog replacing this one, handle.close(). onChange(values, reason) after a Strength, sheet, corner or note edit
 // (debounced `delay` ms) and at once after a toggle; onApply(values), onCancel(), onOpen(uid) may throw to show a message.
 export function openLiftDialog({
   doc, title = "Lift a photo", photo = null, onChange = () => {}, onApply = () => {}, onCancel = () => {}, onOpen = () => {},
@@ -180,7 +181,8 @@ export function openLiftDialog({
     paint();
   };
 
-  const close = () => {
+  // Every close reports to the owner (onCancel), unless the owner itself asked for it by applying or opening a drawing.
+  const close = ({ quiet = false } = {}) => {
     if (state.done) return;
     state.done = true;
     clearTimeout(state.timer);
@@ -188,10 +190,11 @@ export function openLiftDialog({
     try { root.remove?.(); } catch (e) { console.warn("[plexus] lift dialog remove failed", e); }
     if (currentDialog === handle) currentDialog = null;
     try { if (returnTo?.isConnected !== false) returnTo?.focus?.(); } catch { /* the canvas went away */ }
+    if (!quiet) { try { onCancel(); } catch (e) { console.warn("[plexus] lift dialog onCancel failed", e); } }
   };
-  const handle = { close, isOpen: () => !state.done, el: root, setView, values, moveCorner: null };
+  const handle = { close: () => close(), isOpen: () => !state.done, el: root, setView, values, moveCorner: null };
 
-  const cancelNow = () => { try { onCancel(); } catch (e) { console.warn("[plexus] lift dialog onCancel failed", e); } close(); };
+  const cancelNow = () => close();
   const submit = async () => {
     if (state.done || state.busy || apply.disabled) return;
     if (state.timer) {
@@ -207,7 +210,7 @@ export function openLiftDialog({
     try {
       await onApply(values());
       state.busy = false;
-      close();
+      close({ quiet: true });
     } catch (e) {
       state.busy = false;
       if (!state.done) error.textContent = String(e?.message || e);
@@ -279,7 +282,7 @@ export function openLiftDialog({
   on(pickSelect, "change", (e) => { e.stopPropagation?.(); state.sheet = String(pickSelect.value ?? ""); emit("sheet", true); });
   on(apply, "click", (e) => { e.stopPropagation?.(); submit(); });
   on(cancel, "click", (e) => { e.stopPropagation?.(); cancelNow(); });
-  on(openBtn, "click", (e) => { e.stopPropagation?.(); try { onOpen(state.model.open); } catch (err) { console.warn("[plexus] lift open failed", err); } close(); });
+  on(openBtn, "click", (e) => { e.stopPropagation?.(); try { onOpen(state.model.open); } catch (err) { console.warn("[plexus] lift open failed", err); } close({ quiet: true }); });
 
   try {
     doc.body.append(root);
@@ -287,7 +290,7 @@ export function openLiftDialog({
     apply.focus?.();
   } catch (e) {
     console.warn("[plexus] lift dialog failed", e);
-    close();
+    close({ quiet: true });
     return null;
   }
   currentDialog = handle;
