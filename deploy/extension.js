@@ -1,4 +1,4 @@
-/* Plexus v0.65.0 | MIT | generated; edit src/ */
+/* Plexus v0.65.1 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -106684,6 +106684,8 @@ function mergeBands(marks) {
   const near3 = (a, b) => {
     if (a.kind !== "h" || b.kind !== "h" || a.colour !== b.colour) return false;
     const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    const across = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    if (overlap >= -0.6 && Math.min(a.h, b.h) <= 0.5 * Math.max(a.h, b.h) && across >= 0.5 * Math.min(a.w, b.w)) return true;
     if (!(overlap >= 0.5 * Math.min(a.h, b.h))) return false;
     return Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w) <= 3 * Math.max(a.h, b.h);
   };

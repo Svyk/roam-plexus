@@ -80,6 +80,21 @@ test("one highlighter band the core split at table rules is one band; other line
   assert.equal(over.pdfHighlights.length, 1, "the merged band is one PDF highlight over a clip");
 });
 
+test("a thin sliver touching a band's top or bottom joins it; a full second line or a sliver off to the side stays apart", () => {
+  const H = 215.9;
+  const rect = (x, y, w, h, color = "yellow") => ({ color, x, y: y / H, w, h: h / H });
+  const above = plan({ result: { strokes: [], highlights: [rect(0.1, 98.8, 0.4, 5.7), rect(0.12, 97.4, 0.35, 1.2)] } });
+  assert.equal(above.elements.length, 1, "sliver right above the band is the same band");
+  const below = plan({ result: { strokes: [], highlights: [rect(0.1, 98.8, 0.4, 5.7), rect(0.1, 104.8, 0.4, 1.5)] } });
+  assert.equal(below.elements.length, 1, "sliver 0.3 mm under the band is the same band");
+  const lines = plan({ result: { strokes: [], highlights: [rect(0.1, 98.8, 0.4, 4), rect(0.1, 103.3, 0.4, 4)] } });
+  assert.equal(lines.elements.length, 2, "two full lines stay two highlights");
+  const side = plan({ result: { strokes: [], highlights: [rect(0.1, 98.8, 0.2, 5.7), rect(0.45, 97.4, 0.2, 1.2)] } });
+  assert.equal(side.elements.length, 2, "a sliver beside, not over, the band stays apart");
+  const colour = plan({ result: { strokes: [], highlights: [rect(0.1, 98.8, 0.4, 5.7), rect(0.12, 97.4, 0.35, 1.2, "blue")] } });
+  assert.equal(colour.elements.length, 2, "another colour stays apart");
+});
+
 test("highlighter away from any clipping is a translucent band of the rectangle's height in the ink group", () => {
   const p = plan({ clips: [clipEl], result: { strokes: [], highlights: [{ color: "green", x: 20 / 210, y: 200 / 297, w: 30 / 210, h: 6 / 297 }] } });
   assert.equal(p.pdfHighlights.length, 0);

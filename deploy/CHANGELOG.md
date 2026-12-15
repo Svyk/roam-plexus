@@ -4,6 +4,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.65.1] - 2026-12-15
+
+### Fixed
+
+- **Lift a photo…**: a thin sliver of highlighter that the photo reader splits off the top or bottom of a band joins that band, so one stroke of highlighter writes one PDF highlight instead of two.
+
 ## [0.65.0] - 2026-12-15
 
 ### Changed

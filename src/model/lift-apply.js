@@ -340,6 +340,10 @@ function mergeBands(marks) {
   const near = (a, b) => {
     if (a.kind !== "h" || b.kind !== "h" || a.colour !== b.colour) return false;
     const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    // A thin sliver touching the top or bottom of a band (gap up to 0.6 mm, under half the band's height, sharing half the
+    // narrower width) is the same stroke of highlighter split by the core.
+    const across = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    if (overlap >= -0.6 && Math.min(a.h, b.h) <= 0.5 * Math.max(a.h, b.h) && across >= 0.5 * Math.min(a.w, b.w)) return true;
     if (!(overlap >= 0.5 * Math.min(a.h, b.h))) return false;
     return Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w) <= 3 * Math.max(a.h, b.h);
   };
