@@ -110474,7 +110474,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
       if (!result?.ok) {
         session3.result = null;
         session3.corners = session3.corners ?? defaultCorners(image);
-        dialog2.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
+        dialog2.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
         return;
       }
       session3.result = result;
@@ -110498,7 +110498,9 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
         const options = mine.map((r) => ({ value: r.uid, label: sheetLabel(r) }));
         const asks = look.status === "pick";
         const guess = error.info?.corners;
-        if (look.reason === "no-marks" && !session3.corners) session3.corners = Array.isArray(guess) && guess.length === 4 ? guess.map((p) => ({ x: p.x, y: p.y })) : defaultCorners(image);
+        const firstLook = !session3.corners;
+        const guessed = Array.isArray(guess) && guess.length === 4;
+        if (look.reason === "no-marks" && firstLook) session3.corners = guessed ? guess.map((p) => ({ x: p.x, y: p.y })) : defaultCorners(image);
         dialog2.setView({
           busy: false,
           canApply: false,
@@ -110507,10 +110509,15 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
           warning: "",
           overlay: { strokes: [], bands: [] },
           size: image,
+          hasOther: false,
           pick: asks && options.length ? { options, value: session3.picked || options[0].value } : null,
           corners: asks && look.reason === "no-marks" ? session3.corners : null,
           open: look.open ?? null
         });
+        if (asks && look.reason === "no-marks" && firstLook && guessed && options.length) {
+          session3.picked = session3.picked || options[0].value;
+          await rerun();
+        }
         return;
       }
       console.warn("[plexus] lift failed", error);

@@ -188,20 +188,48 @@ test("an unknown sheet code asks which sheet and does not lift; a Diagram sheet 
   assert.equal(away.log.opened, "other0001");
 });
 
-test("no marks: the dialog offers corner handles and the sheet picker, and a corner move re-runs with the corners and the picked sheet", async () => {
-  const t = fake({ lookInfo: { marked: false, codeOk: false, sheetId: null, corners: [{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }] } });
-  let seen = null;
+test("no marks: the dialog offers corner handles and the sheet picker with no Other row, and a corner move re-runs with the corners and the picked sheet", async () => {
+  const guess = [{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }];
+  const t = fake({ lookInfo: { marked: false, codeOk: false, sheetId: null, corners: guess } });
+  const calls = [];
   const lift = t.deps.lift;
-  t.deps.lift = async (image, opts) => { seen = opts; return lift(image, opts); };
+  t.deps.lift = async (image, opts) => { calls.push(opts); if (!opts.corners) await opts.renderOriginal(100, 100, { marked: false, codeOk: false, sheetId: null, corners: guess }); return lift(image, opts); };
   await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
-  const first = t.log.dialogs[0].views.at(-1);
+  const first = t.log.dialogs[0].views.find((v) => v.message?.startsWith("No marks found"));
   assert.equal(first.corners.length, 4);
   assert.equal(first.pick.options[0].value, "rec000001");
+  assert.equal(first.hasOther, false, "no Other row in the no-marks view");
   t.log.dialogs[0].opts.onChange(values({ sheet: "rec000001", corners: first.corners }), "corners");
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal(seen.corners.length, 4);
-  assert.deepEqual(seen.sheetSize, [{ w: 210, h: 297 }]);
-  assert.equal(t.log.renders.length, 1, "now the picked sheet renders");
+  assert.equal(calls.at(-1).corners.length, 4);
+  assert.deepEqual(calls.at(-1).sheetSize, [{ w: 210, h: 297 }]);
+});
+
+test("no marks with the core's corner guess and one sheet preselected: the lift runs at once with those corners and that sheet", async () => {
+  const guess = [{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }];
+  const t = fake({ lookInfo: { marked: false, codeOk: false, sheetId: null, corners: guess } });
+  const calls = [];
+  const lift = t.deps.lift;
+  t.deps.lift = async (image, opts) => { calls.push(opts); return lift(image, opts); };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(calls.length, 2, "the second lift call is the automatic one");
+  assert.equal(calls[0].corners, undefined);
+  assert.deepEqual(calls[1].corners, guess);
+  assert.deepEqual(calls[1].sheetSize, [{ w: 210, h: 297 }]);
+  assert.equal(t.log.renders.length, 1, "the picked sheet renders");
+  const last = t.log.dialogs[0].views.at(-1);
+  assert.equal(last.busy, false);
+  assert.ok(last.message && !last.message.startsWith("No marks"), `the dialog got a result, got ${last.message}`);
+});
+
+test("no marks with no guess from the core: no automatic run, today's message stays", async () => {
+  const t = fake({ lookInfo: { marked: false, codeOk: false, sheetId: null, corners: null } });
+  let n = 0;
+  const lift = t.deps.lift;
+  t.deps.lift = async (image, opts) => { n += 1; return lift(image, opts); };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(n, 1);
+  assert.ok(t.log.dialogs[0].views.at(-1).message.startsWith("No marks found"));
 });
 
 test("note texts typed in the dialog go on the note marks", () => {

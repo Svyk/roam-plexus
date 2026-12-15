@@ -282,7 +282,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       if (!result?.ok) {
         session.result = null;
         session.corners = session.corners ?? defaultCorners(image);
-        dialog.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
+        dialog.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
         return;
       }
       session.result = result;
@@ -302,12 +302,19 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
         const options = mine.map((r) => ({ value: r.uid, label: sheetLabel(r) }));
         const asks = look.status === "pick";
         const guess = error.info?.corners;
-        if (look.reason === "no-marks" && !session.corners) session.corners = Array.isArray(guess) && guess.length === 4 ? guess.map((p) => ({ x: p.x, y: p.y })) : defaultCorners(image);
+        const firstLook = !session.corners;
+        const guessed = Array.isArray(guess) && guess.length === 4;
+        if (look.reason === "no-marks" && firstLook) session.corners = guessed ? guess.map((p) => ({ x: p.x, y: p.y })) : defaultCorners(image);
         dialog.setView({
-          busy: false, canApply: false, message: look.message, label: "", warning: "", overlay: { strokes: [], bands: [] }, size: image,
+          busy: false, canApply: false, message: look.message, label: "", warning: "", overlay: { strokes: [], bands: [] }, size: image, hasOther: false,
           pick: asks && options.length ? { options, value: session.picked || options[0].value } : null,
           corners: asks && look.reason === "no-marks" ? session.corners : null, open: look.open ?? null,
         });
+        // The core's own corner guess with the preselected sheet: lift once at once, as if a handle had been released.
+        if (asks && look.reason === "no-marks" && firstLook && guessed && options.length) {
+          session.picked = session.picked || options[0].value;
+          await rerun();
+        }
         return;
       }
       console.warn("[plexus] lift failed", error);
