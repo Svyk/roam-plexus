@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
+  BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, otherStrokes, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
 } from "../src/model/lift-apply.js";
 import { compactElement, restoreElement } from "../src/model/shape-payload.js";
 
@@ -254,4 +254,37 @@ test("marks: with none (or an empty list) all pen is ink and every highlight rec
   const b = plan({ result: { strokes: result.strokes, highlights: result.highlights } });
   assert.equal(a.elements.length, 2);
   assert.deepEqual(a.fingerprints, b.fingerprints);
+});
+
+test("pen width: the stroke's own mm, else its mark's width, else the result's width, else 0.5 mm", () => {
+  const letter = { ...sheet, w: 279.4, h: 215.9, paper: "letter", sceneRect: { x: 0, y: 0, w: 515.67, h: 398.5 } };
+  const bare = (y) => ({ points: [{ x: 10, y, p: 0.5 }, { x: 30, y, p: 0.5 }], color: "#202020" });
+  const widths = (result) => plan({ sheet: letter, result: { highlights: [], ...result } }).elements.map((e) => e.strokeWidth);
+  assert.deepEqual(widths({ strokes: [bare(20)] }), [0.22], "no width anywhere: 0.5 mm");
+  assert.deepEqual(widths({ strokes: [bare(20)], width: 1 }), [0.43], "the result's width, 1 mm");
+  assert.deepEqual(widths({ strokes: [line(10, 20, 30, 20, "#202020", 0.5)], width: 1 }), [0.22], "the stroke's own width wins");
+  assert.deepEqual(widths({ strokes: [bare(20)], width: 1, marks: [{ id: "m1", kind: "drawing", color: "#202020", strokes: [0], highlights: [], width: 2 }] }), [0.87], "the mark's width over the result's");
+});
+
+test("result.other regions {box, color, area} become one thick stroke along the long side; legacy strokes pass through", () => {
+  const result = { sheet: { w: 210, h: 297 }, strokes: [], highlights: [], other: [{ box: { x: 0.1, y: 0.2, w: 40 / 210, h: 10 / 297 }, color: "#101010", area: 400 }, { box: { x: 0.5, y: 0.5, w: 6 / 210, h: 30 / 297 }, color: "#101010", area: 180 }, line(10, 10, 20, 10)] };
+  const strokes = otherStrokes(result);
+  assert.equal(strokes.length, 3);
+  assert.equal(strokes[0].width, 10);
+  assert.deepEqual(strokes[0].points.map((p) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]), [[26, 64.4], [56, 64.4]], "from the box's left end to its right, half the width in");
+  assert.equal(strokes[1].width, 6);
+  assert.equal(strokes[1].points[0].x, strokes[1].points[1].x, "a tall region runs top to bottom");
+  assert.equal(strokes[2], result.other[2]);
+  const p = plan({ result });
+  assert.equal(p.elements.length, 3, "all three are lifted as ink");
+  assert.equal(plan({ result, toggles: { other: false } }).elements.length, 0);
+  assert.equal(overlayShapes({ ...result, H: [1, 0, 0, 0, 1, 0, 0, 0, 1] }).strokes.length, 3);
+  assert.equal(overlayShapes({ ...result, H: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, { pen: true, highlighter: true, other: false }).strokes.length, 0);
+});
+
+test("mergeBands still joins the split rectangles of L3 highlight marks (one band per line)", () => {
+  const r = (x, w) => ({ color: "yellow", x, y: 0.4, w, h: 0.016 });
+  const highlights = [r(0.1, 0.25), r(0.37, 0.04), r(0.43, 0.04)];
+  const marks = [{ id: "m1", kind: "highlight", color: "yellow", box: { x: 0.1, y: 0.4, w: 0.37, h: 0.016 }, strokes: [], highlights: [0, 1, 2], lines: [{ x: 0.1, y: 0.4, w: 0.37, h: 0.016 }], width: null }];
+  assert.equal(plan({ result: { sheet: { w: 210, h: 297 }, strokes: [], highlights, marks } }).elements.length, 1);
 });

@@ -15,7 +15,9 @@
 //   highlights, lines, tail, head, from, to, anchor } with every box, line, tail and head in sheet fractions; strokes and highlights are
 //   indices into result.strokes / result.highlights. A note's text is not in the result: the dialog sets mark.text. A stroke or
 //   highlight a mark other than a drawing claims is not also plain ink. With no marks (the core at cf17ee58 gives none) all pen is ink.
-//   result.other [stroke] is thick dark ink, same shape as result.strokes.
+//   result.other [{ box, color, area }] is thick dark ink as regions (box in sheet fractions, area in sheet units squared); each becomes
+//   one thick stroke along the region's long side (otherStrokes). A legacy stroke-shaped entry (points) passes through unchanged.
+//   Pen width: a stroke's own width (mm), else its mark's width, else result.width, else PEN_DEFAULT_MM.
 import { bump, newElement } from "./elements.js";
 import { mergePlexusData } from "./embeds.js";
 import { HIGHLIGHT_FILL } from "./clip.js";
@@ -181,6 +183,30 @@ export function sheetLabel(sheet) {
   return [`Sheet ${code}`, paper, when].filter(Boolean).join(", ");
 }
 
+// result.other as strokes in sheet units: a region { box, color } becomes one stroke along its long side, as wide as its short
+// side; an entry that already has points is a stroke and stays.
+export function otherStrokes(result) {
+  const sw = result?.sheet?.w;
+  const sh = result?.sheet?.h;
+  const out = [];
+  for (const o of result?.other ?? []) {
+    if (Array.isArray(o?.points)) { out.push(o); continue; }
+    const b = o?.box;
+    if (!b || ![b.x, b.y, b.w, b.h].every(finite) || !(sw > 0) || !(sh > 0)) continue;
+    const x0 = b.x * sw;
+    const y0 = b.y * sh;
+    const w = b.w * sw;
+    const h = b.h * sh;
+    if (!(w > 0) || !(h > 0)) continue;
+    const short = Math.min(w, h);
+    const color = o.color || "#1e1e1e";
+    const run = Math.max(0.2, Math.max(w, h) - short);
+    const mid = h >= w ? [x0 + w / 2, y0 + h / 2 - run / 2, x0 + w / 2, y0 + h / 2 + run / 2] : [x0 + w / 2 - run / 2, y0 + h / 2, x0 + w / 2 + run / 2, y0 + h / 2];
+    out.push({ width: short, color, points: [{ x: mid[0], y: mid[1], p: 0.5 }, { x: mid[2], y: mid[3], p: 0.5 }] });
+  }
+  return out;
+}
+
 // ---- the dialog's photo overlay ----
 
 // The lifted marks in photo pixels, for the dialog to draw over the photo: result.H maps sheet units to photo pixels.
@@ -194,7 +220,7 @@ export function overlayShapes(result, toggles = { pen: true, highlighter: true, 
     return d ? [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d] : null;
   };
   const scale = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1;
-  const strokes = [...(toggles.pen === false ? [] : result.strokes ?? []), ...(toggles.other === false ? [] : result.other ?? [])];
+  const strokes = [...(toggles.pen === false ? [] : result.strokes ?? []), ...(toggles.other === false ? [] : otherStrokes(result))];
   for (const s of strokes) {
     const pts = (s.points ?? []).map((p) => apply(p.x, p.y)).filter(Boolean);
     if (pts.length) out.strokes.push({ color: s.color || "#1e1e1e", width: Math.max(1.5, (s.width || 0.6) * scale), points: pts });
@@ -296,9 +322,12 @@ export function planLiftApply({
   const fracBox = (b) => (b && [b.x, b.y, b.w, b.h].every(finite) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null);
 
   // Pen (and other) ink: freedraw elements, one set per colour, in one group.
+  const markWidth = new Map();
+  for (const m of marksIn) if (finite(m.width) && m.width > 0) for (const i of m.strokes ?? []) markWidth.set(i, m.width);
+  const penMm = (s, i) => (finite(s.width) && s.width > 0 ? s.width : markWidth.get(i) ?? (finite(result.width) && result.width > 0 ? result.width : null));
   const inkStrokes = [
-    ...(on.pen ? (result.strokes ?? []).filter((_, i) => !claimedS.has(i)) : []).map((s) => [s, "p"]),
-    ...(on.other ? result.other ?? [] : []).map((s) => [s, "o"]),
+    ...(on.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]).filter(([, , i]) => !claimedS.has(i)) : []),
+    ...(on.other ? otherStrokes(result) : []).map((s) => [s, "o"]),
   ];
   const byColour = new Map();
   for (const [s, kind] of inkStrokes) {

@@ -445,7 +445,7 @@ function dropSetup({ marks, detect = null, slow = false, answer = null, files = 
   t.env.doc = doc;
   t.env.listen = (node, type, fn) => { node.listeners = { [type]: fn }; return () => {}; };
   t.env.pickAnswer = answer;
-  t.deps.detect = detect ?? (() => marks);
+  t.deps.probe = detect ?? (() => ({ marked: !!marks }));
   t.deps.decode = async () => { if (slow) await new Promise((r) => setTimeout(r, 40)); return { data: new Uint8ClampedArray(4), width: 10, height: 10 }; };
   t.deps.probeMs = 15;
   t.deps.reinsert = (e, file) => { t.log.reinserts.push(file.name); };
@@ -475,7 +475,7 @@ test("drop: a slow look never holds the insert past the limit", async () => {
 
 test("drop: a look that timed out is abandoned: the late decode never runs the mark detection", async () => {
   let detects = 0;
-  const d = dropSetup({ slow: true, detect: () => { detects += 1; return { score: 1 }; } });
+  const d = dropSetup({ slow: true, detect: () => { detects += 1; return { marked: true }; } });
   d.fire();
   await new Promise((r) => setTimeout(r, 30));
   assert.deepEqual(d.t.log.reinserts, ["p.jpg"]);
@@ -582,27 +582,24 @@ function scripted(t, results) {
 }
 const FIELD_CORNERS = [{ x: 5, y: 6 }, { x: 90, y: 7 }, { x: 88, y: 70 }, { x: 4, y: 68 }];
 
-test("a local field that rejects the photo falls back once to global registration and keeps the result with the not-lined-up warning", async () => {
+test("a could-not-line-up result is final: one lift call, no retry without the field, the NO_LINE_UP words and the corner handles", async () => {
   const t = fake();
-  const calls = scripted(t, [{ ok: false, reason: "could not line up", corners: FIELD_CORNERS }, { strokes: [stroke], highlights: [hl] }]);
+  const calls = scripted(t, [{ ok: false, reason: "could-not-line-up", corners: FIELD_CORNERS }, { strokes: [stroke], highlights: [hl] }]);
   await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
   const view = t.log.dialogs[0].views.at(-1);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.equal(calls[0].field, undefined);
-  assert.equal(calls[1].field, false);
-  assert.equal(view.canApply, true);
-  assert.match(view.message, /1 pen stroke, 1 highlight/);
-  const warned = t.log.dialogs[0].views.map((v) => v.warning).filter(Boolean).at(-1);
-  assert.equal(warned, "The photo did not line up with the sheet. Check the result before you apply it");
+  assert.equal(view.canApply, false);
+  assert.deepEqual(view.corners, FIELD_CORNERS);
 });
 
-test("when the fallback fails too, the first result's corners and the line-up message show, for either spelling", async () => {
+test("could-not-line-up in either spelling shows the line-up message once", async () => {
   for (const reason of ["could not line up", "could-not-line-up"]) {
     const t = fake();
-    const calls = scripted(t, [{ ok: false, reason, corners: FIELD_CORNERS }, { ok: false, reason: "no-page", corners: [] }]);
+    const calls = scripted(t, [{ ok: false, reason, corners: FIELD_CORNERS }]);
     await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
     const view = t.log.dialogs[0].views.at(-1);
-    assert.equal(calls.length, 2, reason);
+    assert.equal(calls.length, 1, reason);
     assert.equal(view.message, "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles");
     assert.deepEqual(view.corners, FIELD_CORNERS);
     assert.equal(view.canApply, false);
@@ -632,4 +629,46 @@ test("could-not-line-up shows its own words with the corner handles at the core'
   const camel = fake({ result: { ok: false, reason: "couldNotLineUp" } });
   await pack.liftFile(camel.env, camel.deps, { name: "p.jpg" });
   assert.equal(camel.log.dialogs[0].views.at(-1).message, "Could not find the page in that photo. Put the four handles on the paper corners");
+});
+
+test("the lift is given the ids of this drawing's sheet records as knownIds", async () => {
+  const t = fake({ records: [sheetRec, { ...sheetRec, uid: "rec000002", id: 101 }, { ...sheetRec, uid: "rec000003", id: 102, drawingUid: "other0001" }] });
+  const calls = scripted(t, [{ strokes: [stroke] }]);
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.deepEqual([...calls[0].knownIds].sort(), [100, 101]);
+});
+
+test("a guessed sheet code (codeGuess) finds its record and lifts; the dialog is not asked which sheet", async () => {
+  const t = fake({ lookInfo: { marked: true, codeOk: false, codeGuess: true, sheetId: 100 }, result: { codeOk: false, codeGuess: true, strokes: [stroke] } });
+  const session = await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(session.record.uid, "rec000001");
+  assert.equal(t.log.dialogs[0].views.at(-1).canApply, true);
+});
+
+test("a suspect result shows the did-not-line-up warning and the corner handles with the sheet picker, and still lifts", async () => {
+  const corners = [{ x: 5, y: 6 }, { x: 90, y: 7 }, { x: 88, y: 70 }, { x: 4, y: 68 }];
+  const t = fake({ result: { reason: "", suspect: true, printShare: 0.4, corners, strokes: [stroke] } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const views = t.log.dialogs[0].views;
+  assert.equal(views.map((v) => v.warning).filter(Boolean).at(-1), "The photo did not line up with the sheet. Check the result before you apply it");
+  const shown = views.filter((v) => "corners" in v).at(-1);
+  assert.deepEqual(shown.corners, corners);
+  assert.equal(shown.pick.options[0].value, "rec000001");
+  assert.equal(views.at(-1).canApply, true);
+  const fine = fake({ result: { strokes: [stroke], corners } });
+  await pack.liftFile(fine.env, fine.deps, { name: "p.jpg" });
+  const ok = fine.log.dialogs[0].views.filter((v) => "corners" in v).at(-1);
+  assert.equal(ok.corners, null, "a lined-up marked photo has no handles");
+});
+
+test("drop: the quick look is probeMarks with this drawing's sheet sizes and ids", async () => {
+  const seen = [];
+  const d = dropSetup({ detect: (image, opts) => { seen.push(opts); return { marked: true }; }, answer: { id: "insert" } });
+  d.t.deps.roam.records = () => [sheetRec, { ...sheetRec, uid: "rec000003", id: 102, drawingUid: "other0001", w: 100, h: 100 }];
+  d.fire();
+  await settle();
+  assert.equal(seen.length, 1);
+  assert.deepEqual(seen[0].knownIds, [100]);
+  assert.deepEqual(seen[0].sheetSize[0], { w: 210, h: 297 });
+  assert.equal(d.t.log.picks.length, 1, "marked decides the prompt");
 });

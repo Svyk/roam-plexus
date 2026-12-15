@@ -7,8 +7,7 @@ import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, liftedFinge
 import { clipOf } from "../model/clip.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
-import { detectMarks } from "../vendor/lift/marks.js";
-import { liftPhoto } from "../vendor/lift/index.js";
+import { liftPhoto, probeMarks } from "../vendor/lift/index.js";
 import { vetoed, transferFiles, transferTypes } from "../host/script-hooks.js";
 import { LiftError, createLiftRoam, decodePhoto, openPdfDocument, photoUrl, readPageText, renderPrintedSheet } from "../host/lift-photo.js";
 import { openLiftDialog } from "../view/lift-dialog.js";
@@ -70,7 +69,7 @@ function hostFor(env, deps = {}) {
     pickFile: deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*")),
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
-    detect: deps.detect ?? detectMarks,
+    probe: deps.probe ?? probeMarks,
     renderOriginal: deps.renderOriginal ?? ((ed, record, w, h, stale) => renders([ed, record, w, h], stale)),
     openDialog: deps.openDialog ?? openLiftDialog,
     photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
@@ -323,6 +322,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       const picked = session.picked ? records.find((r) => r.uid === session.picked) : null;
       const opts = {
         sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
+        knownIds: mine.map((r) => r.id),
         ...(session.corners ? { corners: session.corners } : {}),
         separate: separateOptionsFor(session.strength),
         renderOriginal: async (w, hh, info) => {
@@ -345,13 +345,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
         },
       };
       const couldNotLineUp = (r) => r === "could-not-line-up" || r === "could not line up";
-      const first = await h.lift(image, opts);
-      let result = first;
-      // The core's local shift field can reject a sparse drawing that global registration lines up; try once without it.
-      if (!first?.ok && couldNotLineUp(first?.reason) && token === session.run && !session.closed) {
-        const again = await h.lift(image, { ...opts, field: false });
-        if (again?.ok) result = { ...again, reason: "not-lined-up" };
-      }
+      const result = await h.lift(image, opts);
       if (token !== session.run || session.closed) return;
       if (!result?.ok) {
         session.result = null;
@@ -366,8 +360,8 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       session.notes = keepNoteTexts(session, noteList(result));
       dialog.setView({
         busy: false, label: session.record ? sheetLabel(session.record) : "",
-        warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
-        corners: result.marked ? null : result.corners, pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
+        warning: result.reason === "not-lined-up" || result.suspect ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
+        corners: result.marked && !result.suspect ? null : result.corners, pick: result.marked && !result.suspect ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
         notes: session.notes.map((text) => ({ text })), hasOther: (result.other?.length ?? 0) > 0, open: null,
       });
       show();
@@ -445,9 +439,11 @@ export function setup(env, deps = {}) {
     return true;
   };
 
-  const probe = async (file, cancelled) => {
+  const probe = async (file, cancelled, ed) => {
     const image = await h.decode(file, { maxSide: PROBE_SIDE });
-    return cancelled() ? false : !!h.detect(image);
+    if (cancelled()) return false;
+    const mine = pickList(h.roam.records(), ed.drawingUid);
+    return !!h.probe(image, { sheetSize: sheetSizes(mine), knownIds: mine.map((r) => r.id) })?.marked;
   };
 
   async function handle(e, ed, file) {
@@ -455,7 +451,7 @@ export function setup(env, deps = {}) {
     let timer;
     let cancelled = false;
     const marked = await Promise.race([
-      probe(file, () => cancelled || !alive).catch(() => false),
+      probe(file, () => cancelled || !alive, ed).catch(() => false),
       new Promise((resolve) => { timer = (env.win?.setTimeout ?? setTimeout)(() => resolve(timeout), deps.probeMs ?? PROBE_MS); }),
     ]);
     (env.win?.clearTimeout ?? clearTimeout)(timer);
