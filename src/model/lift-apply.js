@@ -258,7 +258,7 @@ function mergeBands(marks) {
 export function planLiftApply({
   sheet, result, toggles = {}, clips = [], elements = null, existing = [], now = Date.now(), newId, random = Math.random, measure = defaultMeasure,
 } = {}) {
-  const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), skipped: 0, boundUpdates: [], blankNotes: 0 };
+  const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), fresh: [], skipped: 0, boundUpdates: [], blankNotes: 0 };
   const rect = sheet?.sceneRect;
   if (!sheet || !result || typeof newId !== "function" || !rect || !finite(sheet.w) || !finite(sheet.h) || !(sheet.w > 0) || !(sheet.h > 0)) return empty;
   const on = { pen: toggles.pen !== false, highlighter: toggles.highlighter !== false, other: toggles.other !== false };
@@ -339,7 +339,8 @@ export function planLiftApply({
   }
   const refresh = new Set();
   for (const m of mergeBands(marks)) {
-    if (!take(m.kind, [m.x, m.y, m.w, m.h])) continue;
+    const fp = take(m.kind, [m.x, m.y, m.w, m.h]);
+    if (!fp) continue;
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box = [x0, y0, x1, y1];
@@ -347,7 +348,7 @@ export function planLiftApply({
     if (m.mark && !markFor.has(m.mark)) markFor.set(m.mark, { box, clip });
     const page = clip ? pageBox(clip, box) : null;
     if (clip && page) {
-      out.pdfHighlights.push({ pdfUid: clip.clip.pdf, page: clip.clip.pg, box: page, colour: m.colour, clipId: clip.id, kind: m.kind });
+      out.pdfHighlights.push({ pdfUid: clip.clip.pdf, page: clip.clip.pg, box: page, colour: m.colour, clipId: clip.id, kind: m.kind, fp });
       for (const c of clips) if (c.clip.pdf === clip.clip.pdf && c.clip.pg === clip.clip.pg) refresh.add(c.id);
       continue;
     }
@@ -418,6 +419,7 @@ export function planLiftApply({
   }
   out.boundUpdates = [...bound].map(([id, add]) => ({ id, add }));
   out.groupId = out.elements.some((e) => e.groupIds?.includes(groupId)) ? groupId : "";
+  out.fresh = fresh;
   out.fingerprints = [...known, ...fresh].slice(-FINGERPRINT_CAP);
   return out;
 }

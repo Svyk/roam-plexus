@@ -11,7 +11,7 @@ const clipEl = { id: "clip1", type: "image", x: 0, y: 0, width: 400, height: 200
 const stroke = { points: [{ x: 10, y: 250, p: 0.5 }, { x: 40, y: 250, p: 0.5 }], width: 0.8, color: "#202020" };
 const hl = { color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 };
 
-function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null } = {}) {
+function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null, writeFails = false } = {}) {
   const log = { toasts: [], applied: [], creates: [], updates: [], uploads: [], dialogs: [], renders: [], refreshed: [], picks: [], reinserts: [] };
   let elements = [clipEl];
   const app = { state: { width: 800, height: 600 } };
@@ -36,7 +36,7 @@ function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true,
     authorTitle: () => "Svy",
     today: () => "December 14th, 2026",
     homePage: () => ({ pageUid: "home00001", tree: [], pageAttrs: { contentHash: "H" } }),
-    writeOps: async (ops) => { log.creates.push(...ops); },
+    writeOps: async (ops) => { if (writeFails) throw new Error("offline"); log.creates.push(...ops); },
     writeLifted: async (uid, lifted) => { log.updates.push({ uid, lifted }); },
     upload: async () => { log.uploads.push(1); return "https://x/photo.jpg"; },
     addChild: async (uid, s) => { log.creates.push({ parentUid: uid, string: s, photo: true }); },
@@ -157,6 +157,20 @@ test("Apply with Keep lifted photos off keeps no photo; a second lift of the sam
   await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
   await assert.rejects(again.log.dialogs[0].opts.onApply(values()), /Nothing new to lift \(1 already lifted\)/);
   assert.equal(again.log.applied.length, 0);
+});
+
+test("a PDF highlight whose block write failed is not recorded as lifted, so the next lift offers it again", async () => {
+  const bad = fake({ result: { strokes: [stroke], highlights: [hl] }, writeFails: true });
+  await pack.liftFile(bad.env, bad.deps, { name: "p.jpg" });
+  await bad.log.dialogs[0].opts.onApply(values());
+  assert.ok(bad.log.toasts.includes("Could not write the PDF highlights"));
+  assert.deepEqual(bad.log.updates[0].lifted.map((f) => f.k), ["p"], "only the ink is recorded");
+  const again = fake({ result: { strokes: [], highlights: [hl] }, records: [{ ...sheetRec, lifted: bad.log.updates[0].lifted }] });
+  await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
+  const view = again.log.dialogs[0].views.at(-1);
+  assert.equal(view.canApply, true);
+  await again.log.dialogs[0].opts.onApply(values());
+  assert.equal(again.log.creates.filter((c) => c.props).length, 1, "the highlight is written this time");
 });
 
 test("a PDF that will not open turns its highlight into a band instead of losing it", async () => {

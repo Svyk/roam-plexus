@@ -173,15 +173,16 @@ export function notesAnchorPlan(tree, { pageUid, authorTitle, dateTitle, generat
 
 // The block creates for a lift's highlights on ONE PDF home page. highlights: [{ page: { pageNumber, width, height },
 // box: { x1, y1, x2, y2 } page fractions, text, colour }]. tree: the home page's top-level blocks with children and props.
-// Returns { ok, ops, uids, skipped } (skipped: highlights whose rect or props were not valid) or { ok: false, reason }.
+// Returns { ok, ops, uids, written: [{ index, uid }] (index into `highlights`), skipped } (skipped: highlights whose rect or props were not valid) or { ok: false, reason }.
 export function planHighlightWrites({ tree, pageUid, authorTitle, dateTitle, pageAttrs, highlights, generateUid } = {}) {
   const anchor = notesAnchorPlan(tree, { pageUid, authorTitle, dateTitle, generateUid });
   if (anchor.error) return { ok: false, reason: anchor.error };
   const hash = hashProps(tree, pageAttrs);
   const ops = [...anchor.ops];
   const uids = [];
+  const written = [];
   let skipped = 0;
-  for (const h of Array.isArray(highlights) ? highlights : []) {
+  for (const [index, h] of (Array.isArray(highlights) ? highlights : []).entries()) {
     const position = highlightPositionFor(h?.box, h?.page);
     const uid = position ? generateUid() : "";
     const text = String(h?.text ?? "").replace(/\s+/g, " ").trim() || HIGHLIGHT_LABEL;
@@ -189,7 +190,8 @@ export function planHighlightWrites({ tree, pageUid, authorTitle, dateTitle, pag
     if (!props || !validHighlightProps(props, uid)) { skipped += 1; continue; }
     ops.push({ type: "create", parentUid: anchor.dateUid, uid, string: highlightString(text, roamColour(h.colour)), order: "last", props });
     uids.push(uid);
+    written.push({ index, uid });
   }
   if (!uids.length) return { ok: false, reason: "no-highlights", skipped };
-  return { ok: true, ops, uids, skipped };
+  return { ok: true, ops, uids, written, skipped };
 }

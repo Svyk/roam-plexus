@@ -3,7 +3,7 @@
 // photo, lines it up with that picture, and separates pen and highlighter. The dialog shows the result; nothing is written
 // until Apply. Planning: model/lift-apply.js, model/lift-lookup.js, model/pdf-highlight-write.js. DOM: view/lift-dialog.js.
 // Roam and pdf.js: host/lift-photo.js.
-import { BAND_OPACITY, LIFT_KEY, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
+import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
 import { clipOf } from "../model/clip.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
@@ -125,6 +125,7 @@ export async function applyLift(env, h, session, values) {
 
   // PDF highlights, one batch per PDF home page.
   let written = 0;
+  const landed = new Set();
   const byPdf = new Map();
   for (const hl of plan.pdfHighlights) byPdf.set(hl.pdfUid, [...(byPdf.get(hl.pdfUid) ?? []), hl]);
   for (const [pdfUid, list] of byPdf) {
@@ -143,6 +144,7 @@ export async function applyLift(env, h, session, values) {
       if (!writes.ok) throw new Error(writes.reason);
       await roam.writeOps(writes.ops);
       written += writes.uids.length;
+      for (const w of writes.written) landed.add(list[w.index].fp);
     } catch (error) {
       console.warn("[plexus] lift highlight write failed", error);
       env.toast("Could not write the PDF highlights", { kind: "error" });
@@ -154,7 +156,10 @@ export async function applyLift(env, h, session, values) {
   }
 
   // The sheet record remembers what it lifted, then keeps the photo.
-  try { await roam.writeLifted(record.uid, plan.fingerprints); } catch (error) {
+  // Only what landed: a PDF highlight that was skipped or whose write failed can be offered again.
+  const unwritten = new Set(plan.pdfHighlights.map((hl) => hl.fp).filter((fp) => !landed.has(fp)));
+  const kept = [...cleanFingerprints(record.lifted), ...plan.fresh.filter((fp) => !unwritten.has(fp))].slice(-FINGERPRINT_CAP);
+  try { await roam.writeLifted(record.uid, kept); } catch (error) {
     console.warn("[plexus] lift fingerprints failed", error);
     env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
   }
@@ -175,7 +180,7 @@ export async function applyLift(env, h, session, values) {
   if (plan.skipped) parts.push(`${plan.skipped} already lifted`);
   if (unreadable) parts.push(`${unreadable} kept as bands (the PDF would not open)`);
   env.toast(`Lifted ${parts.join(", ") || "nothing"}`);
-  return { drawn, highlights: written, skipped: plan.skipped, fingerprints: plan.fingerprints.length };
+  return { drawn, highlights: written, skipped: plan.skipped, fingerprints: kept.length };
 }
 
 // The note texts the user typed in the dialog, set on the note marks (a legacy result.notes list takes them too).
