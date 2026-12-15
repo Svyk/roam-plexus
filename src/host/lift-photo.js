@@ -123,12 +123,16 @@ export async function renderPrintedSheet({ env, ed, scene, record, w, h }) {
   let restore = null;
   try {
     const print = record.print ?? { theme: "light", background: "white", includeFrames: framesShownIn(ed.app?.state?.frameRendering) };
-    const shown = (() => { try { return ed.app?.state?.frameRendering; } catch { return undefined; } })();
+    const state = (() => { try { return ed.app?.state; } catch { return undefined; } })();
+    const shown = state?.frameRendering;
     const patch = frameRenderingFor(shown, print.includeFrames);
+    let planState = state;
     if (patch && env.setAppState?.(ed, { frameRendering: patch })) {
+      // The patched state is built here, not read back: Roam may not have applied the switch yet when the bounds are measured.
+      planState = { ...state, frameRendering: patch };
       restore = () => { try { env.setAppState(ed, { frameRendering: shown ?? undefined }); } catch (error) { console.warn("[plexus] lift frame restore failed", error); } };
     }
-    const plan = planOriginal({ sheet: record, w, h, elements: env.live(ed.app), appState: ed.app?.state });
+    const plan = planOriginal({ sheet: record, w, h, elements: env.live(ed.app), appState: planState });
     if (plan?.ids.length && typeof scene?.exportPng === "function") {
       const blob = await scene.exportPng(plan.ids, { scale: plan.scale, padding: 0, background: "#ffffff", theme: print.theme === "dark" ? "dark" : "light" });
       if (!blob) throw new LiftError(SHEET_NOT_DRAWN);

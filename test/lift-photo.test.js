@@ -51,3 +51,21 @@ test("a null export is a failed lift, never a white original", async () => {
   await assert.rejects(renderPrintedSheet({ env: t.env, ed: t.ed, scene: t.scene, record: rec(3000, 4000), w: 1800, h: 2400 }), { message: SHEET_NOT_DRAWN });
   assert.equal(t.calls.draws.length, 0);
 });
+
+test("the export bounds use the frame names as printed even while the app state still shows the old setting", async () => {
+  const frame = { id: "f1", type: "frame", x: 100, y: 200, width: 300, height: 300, angle: 0, isDeleted: false };
+  const t = renderEnv({ blob: {} });
+  t.env.live = () => [frame];
+  t.env.setAppState = () => true;
+  t.ed.app.state = { frameRendering: { enabled: true, name: false, outline: true, clip: true } };
+  const record = { ...rec(400, 600), print: { theme: "light", background: "white", includeFrames: true } };
+  await renderPrintedSheet({ env: t.env, ed: t.ed, scene: t.scene, record, w: 400, h: 600 });
+  const dy = t.calls.draws[0][2];
+  assert.ok(dy < 200, `the frame label's height is in the bounds (drawn from y ${dy})`);
+  const off = renderEnv({ blob: {} });
+  off.env.live = () => [frame];
+  off.env.setAppState = () => true;
+  off.ed.app.state = { frameRendering: { enabled: true, name: true, outline: true, clip: true } };
+  await renderPrintedSheet({ env: off.env, ed: off.ed, scene: off.scene, record: { ...record, print: { ...record.print, includeFrames: false } }, w: 400, h: 600 });
+  assert.equal(off.calls.draws[0][2], 200, "names switched off: no label height");
+});
