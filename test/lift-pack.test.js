@@ -401,6 +401,20 @@ test("the dialog's count and Apply read the one sheet record by uid, not every r
   assert.ok(t.log.recordCalls.length >= 2 && t.log.recordCalls.every((u) => u === "rec000001"));
 });
 
+test("a cropped or flipped clipping keeps its highlight as a band; clipsOf carries crop and scale", async () => {
+  const flipped = { ...clipEl, scale: [-1, 1] };
+  const cropped = { ...clipEl, crop: { x: 1, y: 1, width: 5, height: 5, naturalWidth: 10, naturalHeight: 10 } };
+  assert.deepEqual(pack.clipsOf([flipped]).map((c) => c.scale), [[-1, 1]]);
+  assert.ok(pack.clipsOf([cropped])[0].crop);
+  for (const odd of [flipped, cropped]) {
+    const t = fake({ result: { strokes: [], highlights: [hl] }, scene: [odd] });
+    await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+    await t.log.dialogs[0].opts.onApply(values());
+    assert.equal(t.log.creates.filter((c) => c.props).length, 0, "no PDF highlight");
+    assert.equal(t.scene().filter((e) => e.opacity === 40).length, 1, "a band instead");
+  }
+});
+
 // ---- the drop ----
 
 function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {

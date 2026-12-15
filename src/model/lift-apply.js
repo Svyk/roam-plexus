@@ -142,12 +142,15 @@ function insideFraction(a, b) {
   return w > 0 && h > 0 && area > 0 ? (w * h) / area : 0;
 }
 
-// The clipping that holds most of a scene box (at least half of the box). Ties: the one drawn last (on top).
+// The clipping that holds most of a scene box (at least half of the box); not a turned, cropped or flipped one. Ties: the one drawn last (on top).
 export function clipFor(clips, box) {
   let best = null;
   let bestF = 0;
   for (const c of clips) {
     if (Number(c.angle) && Math.abs(Number(c.angle)) > 1e-6) continue;
+    // A cropped or flipped picture no longer shows the page the way `clip.f` says: its marks stay bands.
+    if (c.crop) continue;
+    if (Array.isArray(c.scale) && c.scale.some((k) => Number(k) < 0)) continue;
     const f = insideFraction(box, [c.x, c.y, c.x + c.width, c.y + c.height]);
     if (f >= CLIP_OVERLAP && f >= bestF) { best = c; bestF = f; }
   }

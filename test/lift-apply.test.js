@@ -101,6 +101,10 @@ test("a rectangle only partly over a clipping goes by the 50 % rule", () => {
   assert.equal(less.pdfHighlights.length, 0);
   assert.equal(less.elements.length, 1);
   assert.equal(clipFor([{ ...clipEl, angle: 0.3 }], [140, 260, 200, 272]), null, "a turned clipping is not mapped");
+  assert.equal(clipFor([{ ...clipEl, crop: { x: 0, y: 0, width: 10, height: 10, naturalWidth: 20, naturalHeight: 20 } }], [140, 260, 200, 272]), null, "a cropped one");
+  assert.equal(clipFor([{ ...clipEl, scale: [-1, 1] }], [140, 260, 200, 272]), null, "a flipped one");
+  assert.equal(clipFor([{ ...clipEl, scale: [1, -1] }], [140, 260, 200, 272]), null, "flipped the other way");
+  assert.equal(clipFor([{ ...clipEl, crop: null, scale: [1, 1] }], [140, 260, 200, 272]).id, "clip1", "an ordinary one still maps");
   assert.equal(pageBox(clipEl, [100, 200, 500, 400]).x2 - 0.6 < 1e-9, true);
 });
 

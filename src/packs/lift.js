@@ -58,7 +58,7 @@ const later = (env, ms = 0) => new Promise((resolve) => (env.win?.setTimeout ?? 
 
 export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
   const clip = clipOf(el);
-  return clip ? [{ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height, angle: el.angle, clip }] : [];
+  return clip ? [{ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height, angle: el.angle, crop: el.crop ?? null, scale: el.scale, clip }] : [];
 });
 
 function hostFor(env, deps = {}) {
