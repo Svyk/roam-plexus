@@ -415,6 +415,26 @@ test("a cropped or flipped clipping keeps its highlight as a band; clipsOf carri
   }
 });
 
+test("Apply refreshes the clippings of the highlighted page without an undo step of its own", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [hl] } });
+  const calls = [];
+  const clipDeps = { roam: { pdfUrl: () => "https://x/p.pdf", highlightsFor: () => [] }, source: { renderClip: async () => ({ dataURL: "data:image/png;base64,QUJD", width: 10, height: 10 }) } };
+  t.env.api = { file: { upload: async () => "![](https://x/c.png)" } };
+  t.env.win = { File: class { constructor(parts, name, opts) { this.name = name; this.type = opts.type; } } };
+  t.env.addFiles = () => true;
+  const apply = t.env.apply;
+  t.env.apply = (e, label, fn, opts) => { calls.push([label, opts]); return apply(e, label, fn, opts); };
+  const deps = { ...t.deps, clip: clipDeps };
+  delete deps.refresh;
+  await pack.liftFile(t.env, deps, { name: "p.jpg" });
+  await t.log.dialogs[0].opts.onApply(values());
+  const [lift, refresh] = calls;
+  assert.equal(lift[0], "Lift photo");
+  assert.equal(lift[1].undo, undefined, "the lift is the one undo step");
+  assert.equal(refresh[0], "Refresh clippings");
+  assert.equal(refresh[1].undo, false);
+});
+
 // ---- the drop ----
 
 function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {

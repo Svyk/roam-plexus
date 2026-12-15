@@ -77,7 +77,7 @@ function hostFor(env, deps = {}) {
     pdf: deps.pdf ?? { open: (pdfUid, url) => openPdfDocument({ api: env.api, win: env.win, doc: env.doc, pdfUid, url }), readPage: readPageText },
     keepPhotos: deps.keepPhotos ?? (() => env.settings?.()?.liftKeepPhotos !== false),
     now: deps.now ?? (() => env.now?.() ?? Date.now()),
-    refresh: deps.refresh ?? ((ids) => refreshClippingsById(env, deps.clip ?? {}, ids, { quiet: true })),
+    refresh: deps.refresh ?? ((ids) => refreshClippingsById(env, deps.clip ?? {}, ids, { quiet: true, undo: false })),
     reinsert: deps.reinsert,
   };
 }

@@ -188,6 +188,18 @@ test("Refresh clipping redraws each selected clipping from its record in one sce
   assert.equal(third, other);
 });
 
+test("the refresh a lift triggers leaves no undo step of its own; the Refresh clipping command keeps its own", async () => {
+  const a = clipEl("a");
+  const t = fake({ selected: [a] });
+  t.env.live = () => [a];
+  await pack.refreshClippingsById(t.env, t.deps, ["a"], { quiet: true, undo: false });
+  assert.equal(t.log.applied[0].opts.undo, false);
+  await pack.refreshClippingsById(t.env, t.deps, ["a"], { quiet: true });
+  assert.notEqual(t.log.applied[1].opts.undo, false, "the default keeps the undo step");
+  await pack.refreshClippings(t.env, t.deps);
+  assert.notEqual(t.log.applied[2].opts.undo, false, "the command keeps its own step");
+});
+
 test("Refresh with nothing selected, or a render that fails, changes nothing", async () => {
   const none = fake({ selected: [{ id: "z", type: "rectangle" }] });
   assert.equal(await pack.refreshClippings(none.env, none.deps), null);

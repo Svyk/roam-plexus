@@ -115,14 +115,15 @@ export async function refreshClippings(env, deps = {}) {
 }
 
 // Redraws the clippings with these element ids (a lift refreshes the clippings of the page it just highlighted).
-export async function refreshClippingsById(env, deps = {}, ids = [], { quiet = false } = {}) {
+// `undo: false` leaves no undo step of its own (a lift's refresh is part of the lift's one step).
+export async function refreshClippingsById(env, deps = {}, ids = [], { quiet = false, undo = true } = {}) {
   const editor = env.editor?.();
   if (!editor) return null;
   const plan = refreshPlan(env.live(editor.app), ids);
-  return plan.length ? refreshPlanned(env, deps, editor, plan, { quiet }) : null;
+  return plan.length ? refreshPlanned(env, deps, editor, plan, { quiet, undo }) : null;
 }
 
-async function refreshPlanned(env, deps, editor, plan, { quiet = false } = {}) {
+async function refreshPlanned(env, deps, editor, plan, { quiet = false, undo = true } = {}) {
   const { roam, source } = partsOf(env, deps);
   const done = [];
   let missing = "";
@@ -151,7 +152,7 @@ async function refreshPlanned(env, deps, editor, plan, { quiet = false } = {}) {
       if (next) changed.set(d.id, next);
     }
     return replaceById(current, changed);
-  });
+  }, undo ? {} : { undo: false });
   if (!ok) return null;
   if (!quiet || done.length !== plan.length) env.toast(done.length === plan.length ? `Refreshed ${done.length} clipping${done.length === 1 ? "" : "s"}` : `Refreshed ${done.length} of ${plan.length}: ${missing}`);
   return { refreshed: done.map((d) => d.id) };
