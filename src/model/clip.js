@@ -179,10 +179,23 @@ export function settleEdges(gray, w, h, { band = 0, top, bottom } = {}) {
   const reach = Math.round(Number(band));
   if (!gray || !(w > 0) || !(h > 0) || gray.length < w * h || !(reach > 0) || !(b0 - t0 > 1)) return keep;
   const gap = Math.floor(w * 0.005);
+  // Table rules run down through every row: a column inked in most rows of the strip is a rule, not text, and does not count.
+  const y0 = Math.max(0, t0 - reach);
+  const y1 = Math.min(h - 1, b0 + reach);
+  const rows = y1 - y0 + 1;
+  const rule = new Uint8Array(w);
+  let ruled = 0;
+  for (let x = 0; x < w; x += 1) {
+    let n = 0;
+    for (let y = y0; y <= y1; y += 1) if (gray[y * w + x] < SETTLE_INK) n += 1;
+    if (n >= rows * 0.7) { rule[x] = 1; ruled += 1; }
+  }
+  if (ruled > w * 0.2) rule.fill(0);
+  else for (let x = 0; x < w; x += 1) if (rule[x] === 1) { if (x > 0 && !rule[x - 1]) rule[x - 1] = 2; if (x < w - 1 && !rule[x + 1]) rule[x + 1] = 2; }
   const ink = (y) => {
     let n = 0;
     const base = y * w;
-    for (let x = 0; x < w; x += 1) if (gray[base + x] < SETTLE_INK) n += 1;
+    for (let x = 0; x < w; x += 1) if (!rule[x] && gray[base + x] < SETTLE_INK) n += 1;
     return n;
   };
   const best = (edge) => {

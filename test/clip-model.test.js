@@ -255,6 +255,12 @@ test("settleEdges takes explicit edge rows (a clip cut short by the page edge) a
   assert.deepEqual(settleEdges(gray, 50, 100, { band: 0 }), { top: 0, bottom: 100 });
 });
 
+test("settleEdges ignores table rules that run through every row", () => {
+  const gray = barImage(200, 100, [[10, 22], [36, 60], [70, 84], [93, 99]]);
+  for (let y = 0; y < 100; y += 1) for (const x of [0, 1, 60, 120, 121, 199]) gray[y * 200 + x] = 0;
+  assert.deepEqual(settleEdges(gray, 200, 100, { band: 20 }), { top: 23, bottom: 85 });
+});
+
 test("selectionLineFrac is the median selected line height as a page fraction", () => {
   assert.ok(Math.abs(selectionLineFrac({ selRects: [rect(130), rect(150), rect(170, 160, 300, 40)], pageRect: page }) - 0.025) < 1e-9);
   assert.equal(selectionLineFrac({ selRects: [], pageRect: page }), 0);

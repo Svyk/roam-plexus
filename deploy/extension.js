@@ -62204,10 +62204,28 @@ function settleEdges(gray, w, h, { band = 0, top, bottom } = {}) {
   const reach = Math.round(Number(band));
   if (!gray || !(w > 0) || !(h > 0) || gray.length < w * h || !(reach > 0) || !(b0 - t0 > 1)) return keep;
   const gap = Math.floor(w * 5e-3);
+  const y0 = Math.max(0, t0 - reach);
+  const y1 = Math.min(h - 1, b0 + reach);
+  const rows2 = y1 - y0 + 1;
+  const rule = new Uint8Array(w);
+  let ruled = 0;
+  for (let x = 0; x < w; x += 1) {
+    let n = 0;
+    for (let y = y0; y <= y1; y += 1) if (gray[y * w + x] < SETTLE_INK) n += 1;
+    if (n >= rows2 * 0.7) {
+      rule[x] = 1;
+      ruled += 1;
+    }
+  }
+  if (ruled > w * 0.2) rule.fill(0);
+  else for (let x = 0; x < w; x += 1) if (rule[x] === 1) {
+    if (x > 0 && !rule[x - 1]) rule[x - 1] = 2;
+    if (x < w - 1 && !rule[x + 1]) rule[x + 1] = 2;
+  }
   const ink = (y) => {
     let n = 0;
     const base3 = y * w;
-    for (let x = 0; x < w; x += 1) if (gray[base3 + x] < SETTLE_INK) n += 1;
+    for (let x = 0; x < w; x += 1) if (!rule[x] && gray[base3 + x] < SETTLE_INK) n += 1;
     return n;
   };
   const best = (edge) => {
