@@ -969,9 +969,9 @@ var clamp01 = (n) => Math.min(1, Math.max(0, n));
 var round4 = (n) => Math.round(n * 1e4) / 1e4;
 function normalizePoly(p) {
   if (!Array.isArray(p)) return null;
-  const flat2 = p.length && Array.isArray(p[0]) ? p.flat() : p;
-  if (flat2.length < 6 || flat2.length % 2) return null;
-  const nums = flat2.map((n) => typeof n === "string" && n.trim() === "" ? NaN : Number(n));
+  const flat3 = p.length && Array.isArray(p[0]) ? p.flat() : p;
+  if (flat3.length < 6 || flat3.length % 2) return null;
+  const nums = flat3.map((n) => typeof n === "string" && n.trim() === "" ? NaN : Number(n));
   if (nums.some((n) => !Number.isFinite(n))) return null;
   return nums.map((n) => round4(clamp01(n)));
 }
@@ -1260,9 +1260,9 @@ function polyBBox(p) {
   }
   return normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
 }
-function clipPolyToUnit(flat2) {
+function clipPolyToUnit(flat3) {
   let pts = [];
-  for (let i = 0; i + 1 < flat2.length; i += 2) pts.push([flat2[i], flat2[i + 1]]);
+  for (let i = 0; i + 1 < flat3.length; i += 2) pts.push([flat3[i], flat3[i + 1]]);
   const edges = [
     [(q) => q[0], 0, true],
     [(q) => q[0], 1, false],
@@ -18258,9 +18258,9 @@ function replaceTrigger(text2, caret, trigger, token2) {
 }
 function pageAlias(alias) {
   if (typeof alias !== "string") return "";
-  const flat2 = alias.replace(/\s+/g, " ").trim();
-  if (!flat2 || flat2.includes("[") || flat2.includes("]")) return "";
-  return flat2;
+  const flat3 = alias.replace(/\s+/g, " ").trim();
+  if (!flat3 || flat3.includes("[") || flat3.includes("]")) return "";
+  return flat3;
 }
 function pickToken(trigger, pick4, alias) {
   if (pick4.kind !== "page") return `((${pick4.uid}))`;
@@ -61999,8 +61999,8 @@ function safeInkPath(d) {
   return typeof d === "string" && d.length <= 6e4 && PATH_RE.test(d) ? d : "";
 }
 function recordOf(props) {
-  const flat2 = propsOf(props);
-  const raw = flat2?.["pdf-highlight"];
+  const flat3 = propsOf(props);
+  const raw = flat3?.["pdf-highlight"];
   return isObject(raw) ? raw : null;
 }
 function walk3(nodes, visit, depth = 0) {
@@ -62012,10 +62012,10 @@ function walk3(nodes, visit, depth = 0) {
   }
 }
 function childMarker(node) {
-  const flat2 = propsOf(node?.props);
-  if (!flat2) return null;
-  if (isObject(flat2[INK_KEY])) return { kind: "ink", data: flat2[INK_KEY] };
-  if (isObject(flat2[NOTE_KEY])) return { kind: "note", data: flat2[NOTE_KEY] };
+  const flat3 = propsOf(node?.props);
+  if (!flat3) return null;
+  if (isObject(flat3[INK_KEY])) return { kind: "ink", data: flat3[INK_KEY] };
+  if (isObject(flat3[NOTE_KEY])) return { kind: "note", data: flat3[NOTE_KEY] };
   return null;
 }
 function colorOfString(string) {
@@ -62387,8 +62387,8 @@ var hashOf = (props) => {
       value = {};
     }
   }
-  const flat2 = plainKeys(value) || {};
-  return { hash: strip2(flat2["pdf-content-hash"]), fp: Array.isArray(flat2["pdf-fingerprints"]) ? flat2["pdf-fingerprints"].filter((v) => typeof v === "string") : [] };
+  const flat3 = plainKeys(value) || {};
+  return { hash: strip2(flat3["pdf-content-hash"]), fp: Array.isArray(flat3["pdf-fingerprints"]) ? flat3["pdf-fingerprints"].filter((v) => typeof v === "string") : [] };
 };
 function pdfUrlOf(string) {
   const m = PDF_BLOCK.exec(typeof string === "string" ? string : "");
@@ -106443,11 +106443,11 @@ function layoutOf(element, measure3) {
   const hidden = wrappedToRaw(element);
   const map = hidden ? hidden.map : element.originalText != null && element.originalText !== "" ? alignWrapped(text2, element.originalText) : null;
   const nested = [];
-  const flat2 = [];
+  const flat3 = [];
   if (map) {
     const orig = hidden ? hidden.raw : String(element.originalText);
     for (const tok of findTokens(orig, { nested: true, urls: true })) nested.push({ ...tok, segs: segsIn(map, tok) });
-    for (const tok of findTokens(orig, { urls: true })) flat2.push({ ...tok });
+    for (const tok of findTokens(orig, { urls: true })) flat3.push({ ...tok });
   } else {
     boxes.forEach((b) => {
       for (const tok of findTokens(b.line, { nested: true, urls: true })) {
@@ -106459,10 +106459,10 @@ function layoutOf(element, measure3) {
         };
         nested.push({ ...tok, segs: [seg] });
       }
-      for (const tok of findTokens(b.line, { urls: true })) flat2.push({ ...tok });
+      for (const tok of findTokens(b.line, { urls: true })) flat3.push({ ...tok });
     });
   }
-  const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat: flat2 };
+  const entry = { version: element.version, text: element.text, original: element.originalText, raw: rawKey, nested, flat: flat3 };
   byId.set(element.id, entry);
   if (byId.size > LAYOUT_CAP) byId.delete(byId.keys().next().value);
   return entry;
@@ -109439,8 +109439,8 @@ function mindmapToMermaid(root) {
   const out = ["mindmap"];
   let n = 0;
   const label = (t) => {
-    const flat2 = String(t ?? "").replace(/\s*\n\s*/g, " ").trim() || "Node";
-    return /[()[\]{}"]/.test(flat2) ? `"${flat2.replace(/"/g, "'")}"` : flat2;
+    const flat3 = String(t ?? "").replace(/\s*\n\s*/g, " ").trim() || "Node";
+    return /[()[\]{}"]/.test(flat3) ? `"${flat3.replace(/"/g, "'")}"` : flat3;
   };
   const visit = (node, depth) => {
     const t = label(node.text);
@@ -113326,6 +113326,8 @@ var ALIGN_LABELS = Object.freeze({
 });
 var MAX_TILE_PAGES = 400;
 var MAX_PREVIEW = 12;
+var LIFT_LAYOUT_FALLBACK = Object.freeze({ insetMm: 8, finderMm: 7, codeHeightMm: 4 });
+var LIFT_CLEAR_MM = 2;
 var GRID2 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 var GAP9 = 4;
 var EPS9 = 0.01;
@@ -113416,6 +113418,14 @@ function cropMarks(rect, len, thick = 0.2) {
   }
   return out;
 }
+function liftMinMargin(layout2 = LIFT_LAYOUT_FALLBACK) {
+  const inset = Number(layout2?.insetMm);
+  const finder = Number(layout2?.finderMm);
+  const code = Number(layout2?.codeHeightMm);
+  const side = inset + finder + LIFT_CLEAR_MM;
+  const bottom = inset + Math.max(finder, code) + LIFT_CLEAR_MM;
+  return Math.max(side, bottom);
+}
 var place2 = (iw, ih, box2, align) => ({ x: (box2.w - iw) * ax(align), y: (box2.h - ih) * ay(align) });
 function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}) {
   const n = HANDOUT_LAYOUTS.includes(String(count)) ? String(count) : "4";
@@ -113469,13 +113479,15 @@ var defaultChoice = (over = {}) => ({
   theme: "light",
   range: "",
   backs: false,
+  lift: false,
   ...over
 });
-function planPrint(items, choiceIn) {
+function planPrint(items, choiceIn, { liftLayout = LIFT_LAYOUT_FALLBACK } = {}) {
   const c = { ...defaultChoice(), ...choiceIn };
   const list2 = Array.isArray(items) ? items : [];
   const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const margin = clamp14(num38(c.margin, 10), 0, 50);
+  const lifted = c.lift === true && !isHandout(c);
+  const margin = clamp14(Math.max(num38(c.margin, 10), lifted ? liftMinMargin(liftLayout) : 0), 0, 50);
   const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
   const pages = [];
   const handout = isHandout(c);
@@ -113591,6 +113603,8 @@ function readPrintChoice(values, base3 = {}) {
   }
   const what = oneOf4(v.what, ["frames", "markers", "selection", "drawing"], "frames");
   const range = String(v.range ?? "").trim().slice(0, 200);
+  const layout2 = what === "frames" ? oneOf4(v.layout, HANDOUT_LAYOUTS, "1") : "1";
+  const notes = what === "markers" ? "none" : oneOf4(v.notes, ["none", "beside", "under"], "none");
   if (range) {
     const r = parsePageRange(range, 1e5);
     if (!r.ok) return { error: r.error };
@@ -113598,8 +113612,8 @@ function readPrintChoice(values, base3 = {}) {
   return {
     choice: {
       what,
-      layout: what === "frames" ? oneOf4(v.layout, HANDOUT_LAYOUTS, "1") : "1",
-      notes: what === "markers" ? "none" : oneOf4(v.notes, ["none", "beside", "under"], "none"),
+      layout: layout2,
+      notes,
       skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
       paper: oneOf4(v.paper, Object.keys(PAPER_LABELS), "letter"),
       customW: Number(customW) || SLIDE_MM[0],
@@ -113614,11 +113628,12 @@ function readPrintChoice(values, base3 = {}) {
       background: oneOf4(v.background, ["drawn", "white"], "drawn"),
       theme: oneOf4(v.theme, ["light", "dark", "shown"], "light"),
       range,
-      ...v.backs === true || v.backs === "yes" ? { backs: true } : {}
+      ...v.backs === true || v.backs === "yes" ? { backs: true } : {},
+      lift: (v.lift === true || v.lift === "yes") && !isHandout({ what, layout: layout2, notes })
     }
   };
 }
-function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames = true, hasMarkers = false } = {}) {
+function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames = true, hasMarkers = false, lift = false } = {}) {
   const v = { ...defaultChoice(), ...initial };
   const opt2 = (value, label) => ({ value, label });
   const whats = [];
@@ -113654,6 +113669,14 @@ function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames =
     { key: "background", type: "select", label: "Background", value: v.background, options: [opt2("drawn", "As drawn"), opt2("white", "White")] },
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt2("light", "Light"), opt2("dark", "Dark"), opt2("shown", "As shown")] },
     { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
+    ...lift ? [{
+      key: "lift",
+      type: "checkbox",
+      label: "Add lift marks",
+      value: !!v.lift,
+      show: (x) => !handout(x),
+      hint: "Corner marks and a sheet code, so a photo of the marked-up page can be lifted back"
+    }] : [],
     { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" }
   ];
 }
@@ -113711,7 +113734,7 @@ function nextPageNumber(names, prefix = "Page") {
   }
   return top + 1;
 }
-function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map(), extra = [] } = {}) {
+function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map(), extra = [], overlays = /* @__PURE__ */ new Map() } = {}) {
   const list2 = Array.isArray(pages) ? pages : [];
   const more = Array.isArray(extra) ? extra : [];
   const rules = [];
@@ -113763,7 +113786,9 @@ function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ 
     }).join("");
     const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
     const number2 = label ? `<div class="pn">${esc5(label)}</div>` : "";
-    return `<div class="pg k${k}">${cells}${number2}</div>`;
+    const over = overlays?.get?.(p.number);
+    const marks = over ? `<svg class="lm" viewBox="0 0 ${Number(p.w.toFixed(2))} ${Number(p.h.toFixed(2))}" style="position:absolute;left:0;top:0;width:${mm(p.w)};height:${mm(p.h)}">${over}</svg>` : "";
+    return `<div class="pg k${k}">${cells}${number2}${marks}</div>`;
   }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>${esc5(title)}</title><style>
@@ -113783,6 +113808,117 @@ function renderScale(item, maxMm) {
 function maxMmByItem(pages) {
   const out = /* @__PURE__ */ new Map();
   for (const p of pages) for (const cell2 of p.cells) out.set(cell2.item, Math.max(out.get(cell2.item) ?? 0, cell2.img.w));
+  return out;
+}
+
+// src/model/lift-sheet.js
+var SHEET_PAGE = "plexus-sheet";
+var SHEET_MACRO = `{{[[${SHEET_PAGE}]]}}`;
+var SHEET_CONTAINER = "Print sheets";
+var MAX_LIFT_SHEETS = 60;
+var LIFT_CAP_TEXT = `Lift marks are for up to ${MAX_LIFT_SHEETS} pages at a time`;
+var MAX_SHEET_ID = 1048574;
+var ID_TRIES = 64;
+var liftAvailable = () => false;
+var noMarks = () => "";
+var finite32 = (v) => Number.isFinite(Number(v));
+var round27 = (n) => Math.round(Number(n) * 100) / 100;
+function sheetGeometry(page, item) {
+  const cell2 = page?.cells?.length === 1 ? page.cells[0] : null;
+  if (!cell2?.img || !cell2.box || !item) return null;
+  const sx = Number(item.w) / Number(cell2.img.w);
+  const sy = Number(item.h) / Number(cell2.img.h);
+  if (![sx, sy, item.x, item.y, page.w, page.h].every(finite32) || !(sx > 0) || !(sy > 0)) return null;
+  return {
+    x: Number(item.x) - (cell2.box.x + cell2.img.x) * sx,
+    y: Number(item.y) - (cell2.box.y + cell2.img.y) * sy,
+    w: page.w * sx,
+    h: page.h * sy
+  };
+}
+function exportRect(elements, ids, pad3, appState) {
+  const want = new Set(ids ?? []);
+  const eb = exportBounds((elements ?? []).filter((el) => want.has(el.id)), appState);
+  if (!eb) return null;
+  const p = Number(pad3) || 0;
+  return { x: eb[0] - p, y: eb[1] - p, w: eb[2] - eb[0] + 2 * p, h: eb[3] - eb[1] + 2 * p };
+}
+function newSheetId(taken, random = Math.random) {
+  const used = taken instanceof Set ? taken : new Set(taken ?? []);
+  for (let i = 0; i < ID_TRIES; i += 1) {
+    const id65 = 1 + Math.floor(Number(random()) * MAX_SHEET_ID);
+    if (id65 >= 1 && id65 <= MAX_SHEET_ID && !used.has(id65)) return id65;
+  }
+  throw new Error("Could not find a free sheet code");
+}
+function sheetRecord({ id: id65, drawingUid, sceneRect, paper, w, h, made }) {
+  const date = formatDailyTitle(new Date(Number(made)));
+  const label = PAPER_LABELS[paper] ?? String(paper ?? "");
+  const r = sceneRect ?? {};
+  return {
+    string: `${SHEET_MACRO} [[${date}]] ${label}`.trim(),
+    props: {
+      plexus: {
+        sheet: {
+          id: id65,
+          kind: "excalidraw",
+          drawingUid,
+          sceneRect: { x: round27(r.x), y: round27(r.y), w: round27(r.w), h: round27(r.h) },
+          paper,
+          w: round27(w),
+          h: round27(h),
+          made: Number(made)
+        }
+      }
+    }
+  };
+}
+function planSheetWrites({ drawingUid, containerUid = "", sheets, generateUid } = {}) {
+  const list2 = Array.isArray(sheets) ? sheets : [];
+  if (list2.length > MAX_LIFT_SHEETS) return { error: LIFT_CAP_TEXT };
+  if (!drawingUid || typeof generateUid !== "function") return { error: "No drawing to record the sheets under" };
+  const creates = [];
+  let parent = containerUid || "";
+  if (!parent) {
+    parent = generateUid();
+    creates.push({ parentUid: drawingUid, uid: parent, string: SHEET_CONTAINER, order: "last", open: false });
+  }
+  for (const sheet of list2) {
+    creates.push({ parentUid: parent, uid: generateUid(), string: sheet.record.string, order: "last", props: sheet.record.props });
+  }
+  return { ok: true, creates, containerUid: parent };
+}
+var isObject3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var flat2 = (value, depth = 0) => {
+  if (Array.isArray(value)) return value.map((v) => flat2(v, depth + 1));
+  if (!isObject3(value) || depth > 8) return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) out[k.startsWith(":") ? k.slice(1) : k] = flat2(v, depth + 1);
+  return out;
+};
+function parseSheetRecord(block) {
+  if (!block || typeof block.string !== "string" || !block.string.includes(SHEET_MACRO)) return null;
+  let props = block.props;
+  if (typeof props === "string") {
+    try {
+      props = JSON.parse(props);
+    } catch {
+      return null;
+    }
+  }
+  const sheet = isObject3(props) ? flat2(props)?.plexus?.sheet : null;
+  if (!isObject3(sheet) || !Number.isInteger(sheet.id) || sheet.id < 1 || sheet.id > MAX_SHEET_ID) return null;
+  const r = sheet.sceneRect;
+  if (!isObject3(r) || ![r.x, r.y, r.w, r.h].every((v) => typeof v === "number" && Number.isFinite(v))) return null;
+  return { uid: block.uid ?? "", ...sheet };
+}
+var sheetIdsQuery = `[:find ?u ?s ?pr :where [?pg :node/title "${SHEET_PAGE}"] [?b :block/refs ?pg] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/props ?pr]]`;
+function takenIds(rows2) {
+  const out = /* @__PURE__ */ new Set();
+  for (const row of rows2 ?? []) {
+    const sheet = parseSheetRecord({ uid: row?.[0], string: row?.[1], props: row?.[2] });
+    if (sheet) out.add(sheet.id);
+  }
   return out;
 }
 
@@ -114646,6 +114782,17 @@ function frameRenderingFor(current19, include) {
   return include ? { ...fr, enabled: true, outline: true, name: true } : { ...fr, outline: false, name: false };
 }
 function commands51(env) {
+  const lift = env.lift ?? {};
+  const liftOn = () => (lift.available ?? liftAvailable)() === true;
+  const liftLayout = () => lift.layout ?? LIFT_LAYOUT_FALLBACK;
+  const planOpts = () => ({ liftLayout: liftLayout() });
+  const stateOf4 = (ed) => {
+    try {
+      return ed.app?.state;
+    } catch {
+      return void 0;
+    }
+  };
   const settingsChoice = () => {
     const s = env.settings?.() ?? {};
     const paper = String(s.printSize ?? "letter").toLowerCase();
@@ -114684,13 +114831,17 @@ function commands51(env) {
     for (const el of live6) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf5.has(el.containerId)) byFrame.get(frameOf5.get(el.containerId)).push(el.id);
     }
-    const markerItems = markerPrintItems(live6);
+    const place3 = (it) => {
+      const r = exportRect(live6, it.ids, it.pad, stateOf4(ed));
+      return { ...it, x: r?.x ?? 0, y: r?.y ?? 0 };
+    };
+    const markerItems = markerPrintItems(live6).map(place3);
     const markerItem = new Map(markerItems.map((it) => [it.key, it]));
     const markerIds = new Set(live6.filter(isMarker).map((el) => el.id));
     const frameItems2 = (list2) => list2.flatMap((f, i) => {
       const name = String(f.name ?? "").trim() || `Frame ${i + 1}`;
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
-      return [{ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...byFrame.get(f.id) ?? []]), pad: 0, frameId: f.id }];
+      return [place3({ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...byFrame.get(f.id) ?? []]), pad: 0, frameId: f.id })];
     });
     const group65 = (els, pad3) => {
       const shown = new Set(withoutMarkerIds(all, els.map((e) => e.id)));
@@ -114699,7 +114850,7 @@ function commands51(env) {
       if (!b) return [];
       const ids = new Set(kept2.map((e) => e.id));
       for (const f of kept2) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
-      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad3, h: b[3] - b[1] + 2 * pad3, ids: withoutMarkerIds(all, [...ids]), pad: pad3 }];
+      return [place3({ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad3, h: b[3] - b[1] + 2 * pad3, ids: withoutMarkerIds(all, [...ids]), pad: pad3 })];
     };
     const picked = env.selected(ed.app, { groups: true }).filter((el) => !el.isDeleted);
     const cache = /* @__PURE__ */ new Map();
@@ -114741,14 +114892,40 @@ function commands51(env) {
     if (read.choice.what === "markers" && !ctx.hasMarkers) return { error: "No marker frames hold anything" };
     if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
     if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
+    if (!liftOn()) read.choice.lift = false;
     return read;
   };
   const resolveTheme = (choice, ed) => choice.theme === "shown" ? ed.app?.state?.theme === "dark" ? "dark" : "light" : choice.theme;
+  async function writeSheets(ed, sheets) {
+    try {
+      const create = env.api?.data?.block?.create;
+      if (typeof create !== "function") throw new Error("block create is not available");
+      const kids2 = env.host?.pullBlock?.(ed.drawingUid)?.children ?? [];
+      const containerUid = kids2.find((c) => String(c?.string ?? "").trim() === SHEET_CONTAINER)?.uid ?? "";
+      const plan = planSheetWrites({ drawingUid: ed.drawingUid, containerUid, sheets, generateUid: () => env.api.util.generateUID() });
+      if (plan.error) throw new Error(plan.error);
+      const limiter = sharedWriteLimiter(env.api ?? env);
+      for (const c of plan.creates) {
+        await limiter.run(() => create.call(env.api.data.block, {
+          location: { "parent-uid": c.parentUid, order: c.order },
+          block: { uid: c.uid, string: c.string, ...c.open === void 0 ? {} : { open: c.open }, ...c.props ? { props: c.props } : {} }
+        }));
+      }
+    } catch (error) {
+      console.warn("[plexus] sheet records failed", error);
+      env.toast("Printed, but the sheet records could not be saved", { kind: "error" });
+    }
+  }
   async function run(ed, ctx, choice, labels = /* @__PURE__ */ new Map()) {
     const items = ctx.items(choice.what, choice.skipped);
-    const plan = planPrint(items, choice);
+    const plan = planPrint(items, choice, planOpts());
     if (!plan.ok) {
       env.toast(plan.error);
+      return null;
+    }
+    const withLift = choice.lift === true && liftOn() && !env.scripted?.();
+    if (withLift && plan.count > MAX_LIFT_SHEETS) {
+      env.toast(LIFT_CAP_TEXT);
       return null;
     }
     if (!plan.total) {
@@ -114815,10 +114992,16 @@ function commands51(env) {
       }
       const sizes = maxMmByItem(shown);
       const theme = resolveTheme(choice, ed);
+      const rects = /* @__PURE__ */ new Map();
+      const liveNow = withLift ? env.live(ed.app) : [];
       let failed = 0;
       for (const i of [...allowed].filter((n) => sizes.has(n))) {
         if (job !== mine) return null;
         const item = items[i];
+        if (withLift) {
+          const r = exportRect(liveNow, item.ids, item.pad, stateOf4(ed));
+          if (r) rects.set(i, r);
+        }
         const opts = { scale: renderScale(item, sizes.get(i)), theme, padding: item.pad };
         if (choice.background === "white") opts.background = "#ffffff";
         try {
@@ -114843,10 +115026,36 @@ function commands51(env) {
       const texts = choice.what === "frames" && choice.notes !== "none" ? notesFor(ed, items.map((it) => it.frameId)) : /* @__PURE__ */ new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
       const extra = choice.backs ? backPages(ed, items, order, printable[0], Math.min(20, Math.max(8, choice.margin))) : [];
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra });
+      let sheets = [];
+      const overlays = /* @__PURE__ */ new Map();
+      if (withLift) {
+        let taken;
+        try {
+          taken = takenIds(env.api?.data?.q?.(sheetIdsQuery) ?? []);
+        } catch (error) {
+          console.warn("[plexus] sheet codes read failed", error);
+          env.toast("Could not read the sheet codes", { kind: "error" });
+          return null;
+        }
+        const made = env.now?.() ?? Date.now();
+        const render = lift.renderMarks ?? noMarks;
+        for (const page of printable) {
+          const rect = rects.get(page.cells[0]?.item);
+          const sceneRect = rect ? sheetGeometry(page, rect) : null;
+          if (!sceneRect) continue;
+          const id65 = newSheetId(taken, env.random);
+          const marks = String(render({ id: id65, w: page.w, h: page.h, layout: liftLayout() }) ?? "");
+          if (!marks) continue;
+          taken.add(id65);
+          overlays.set(page.number, marks);
+          sheets.push({ id: id65, record: sheetRecord({ id: id65, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made }) });
+        }
+      }
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra, overlays });
       active2 = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
-      await active2.done;
-      return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
+      const outcome = await active2.done;
+      if (sheets.length && outcome?.printed !== false) await writeSheets(ed, sheets);
+      return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length, ...withLift ? { sheets: sheets.length } : {} };
     } catch (error) {
       console.warn("[plexus] print failed", error);
       env.toast("Could not print", { kind: "error" });
@@ -114870,7 +115079,7 @@ function commands51(env) {
     if (preset?.what) initial.what = preset.what;
     initial.backs = env.settings?.()?.exportBacks === true;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
-    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
+    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers, lift: liftOn() });
     if (ctx.hasFrames) {
       const stored = env.settings?.()?.[PRINT_FRAMES_KEY];
       let include = typeof prev.includeFrames === "boolean" ? prev.includeFrames : typeof stored === "boolean" ? stored : null;
@@ -114923,13 +115132,13 @@ function commands51(env) {
           const read = choiceFrom(values, ctx);
           if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
           thumbs.set("choice", read.choice);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
           return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
         },
         onSubmit: (values) => {
           const read = choiceFrom(values, ctx);
           if (read.error) throw new Error(read.error);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
           if (!plan.ok) throw new Error(plan.error);
           if (!plan.total) throw new Error(read.choice.what === "frames" || read.choice.what === "markers" ? "No frames to print" : "Nothing to print");
           result = read.choice;
@@ -115048,15 +115257,12 @@ function commands51(env) {
     if (!sum3.pages.length) return env.toast("No pages yet");
     if (!sum3.printable.length) return env.toast("Every page is empty. Turn on Print empty pages to print them");
     const order = orderPages(sum3.printable, view2.numbering);
-    const items = order.pages.map((p, i) => ({
-      key: p.id,
-      name: String(p.name ?? "").trim() || `Page ${i + 1}`,
-      w: p.width,
-      h: p.height,
-      ids: withoutMarkerIds(all, sum3.contents.get(p.id) ?? [p.id]),
-      pad: 0,
-      frameId: p.id
-    }));
+    const live6 = env.live(ed.app);
+    const items = order.pages.map((p, i) => {
+      const ids = withoutMarkerIds(all, sum3.contents.get(p.id) ?? [p.id]);
+      const r = exportRect(live6, ids, 0, stateOf4(ed));
+      return { key: p.id, name: String(p.name ?? "").trim() || `Page ${i + 1}`, w: p.width, h: p.height, x: r?.x ?? 0, y: r?.y ?? 0, ids, pad: 0, frameId: p.id };
+    });
     const labels = new Map(order.pages.flatMap((p, i) => order.labels.has(p.id) ? [[i, order.labels.get(p.id)]] : []));
     const choice = defaultChoice({ what: "frames", paper: "frame", margin: 0, fit: "fit", orientation: "auto", background: "white", theme: "light" });
     return run(ed, { items: () => items }, choice, labels);
@@ -115321,7 +115527,7 @@ __export(shapes_exports, {
 
 // src/model/callout-tools.js
 var LINE_HEIGHT11 = 1.25;
-var finite32 = (n) => Number.isFinite(n);
+var finite33 = (n) => Number.isFinite(n);
 var clamp15 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
   let a = seed >>> 0 || 1;
@@ -115453,7 +115659,7 @@ function buildBubble(params) {
   const { kind, x, y, w, h, seed = 1 } = params;
   const body = bodyRing(kind, x, y, w, h, seed);
   const c = [x + w / 2, y + h / 2];
-  const tip = params.tip && finite32(params.tip[0]) && finite32(params.tip[1]) ? params.tip : null;
+  const tip = params.tip && finite33(params.tip[0]) && finite33(params.tip[1]) ? params.tip : null;
   let tail = null;
   if (tip) {
     const dx = tip[0] - c[0];
@@ -117696,8 +117902,8 @@ var NOTE_LINES = 60;
 var NOTE_CHARS = 2e3;
 function notesText(children) {
   const list2 = Array.isArray(children) ? children : [];
-  const flat2 = list2.every((c) => !(Array.isArray(c?.children) && c.children.length) && !c?.hasChildren);
-  return { text: list2.map((c) => String(c?.string ?? "")).join("\n"), flat: flat2, count: list2.length };
+  const flat3 = list2.every((c) => !(Array.isArray(c?.children) && c.children.length) && !c?.hasChildren);
+  return { text: list2.map((c) => String(c?.string ?? "")).join("\n"), flat: flat3, count: list2.length };
 }
 function planNotes(children, text2) {
   const list2 = Array.isArray(children) ? children : [];
@@ -121086,33 +121292,33 @@ function penTitle(pen) {
   const bits = [Number.isFinite(w) ? `width ${w}` : "", Number.isFinite(o) && o < 100 ? `${Math.round(o)}% opacity` : ""].filter(Boolean);
   return `${pen?.label ?? "Pen"}${bits.length ? ` (${bits.join(", ")})` : ""}`;
 }
-var finite33 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var finite34 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function clampPosition(pos3, size, view2) {
-  const vw = finite33(view2?.width) ?? 0;
-  const vh = finite33(view2?.height) ?? 0;
-  const w = finite33(size?.width) ?? 0;
-  const h = finite33(size?.height) ?? 0;
+  const vw = finite34(view2?.width) ?? 0;
+  const vh = finite34(view2?.height) ?? 0;
+  const w = finite34(size?.width) ?? 0;
+  const h = finite34(size?.height) ?? 0;
   const maxX = Math.max(MARGIN2, vw - w - MARGIN2);
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
-  const x = finite33(pos3?.x) ?? MARGIN2;
-  const y = finite33(pos3?.y) ?? MARGIN2;
+  const x = finite34(pos3?.x) ?? MARGIN2;
+  const y = finite34(pos3?.y) ?? MARGIN2;
   return { x: Math.round(Math.min(Math.max(x, MARGIN2), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN2), maxY)) };
 }
 function defaultPosition(size, view2, obstacleLeft = null) {
-  const w = finite33(size?.width) ?? 0;
-  const h = finite33(size?.height) ?? 0;
-  const vw = finite33(view2?.width) ?? 0;
-  const vh = finite33(view2?.height) ?? 0;
-  const edge = finite33(obstacleLeft);
+  const w = finite34(size?.width) ?? 0;
+  const h = finite34(size?.height) ?? 0;
+  const vw = finite34(view2?.width) ?? 0;
+  const vh = finite34(view2?.height) ?? 0;
+  const edge = finite34(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   return clampPosition({ x: right - w - MARGIN2, y: (vh - h) / 2 }, size, view2);
 }
 function railPosition(size, view2, obstacleLeft = null) {
-  const w = finite33(size?.width) ?? 36;
-  const h = finite33(size?.height) ?? 0;
-  const vw = finite33(view2?.width) ?? 0;
-  const vh = finite33(view2?.height) ?? 0;
-  const edge = finite33(obstacleLeft);
+  const w = finite34(size?.width) ?? 36;
+  const h = finite34(size?.height) ?? 0;
+  const vw = finite34(view2?.width) ?? 0;
+  const vh = finite34(view2?.height) ?? 0;
+  const edge = finite34(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   const x = Math.max(0, Math.round(right - w));
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
@@ -121127,14 +121333,14 @@ function parseStored2(text2) {
     return null;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const x = finite33(data.x);
-  const y = finite33(data.y);
+  const x = finite34(data.x);
+  const y = finite34(data.y);
   const min = data.min === true;
   if (x === null && y === null) return min ? { x: null, y: null, min } : null;
   if (x === null || y === null) return null;
   return { x, y, min };
 }
-var serializeStored = (value) => JSON.stringify({ x: finite33(value?.x), y: finite33(value?.y), min: value?.min === true });
+var serializeStored = (value) => JSON.stringify({ x: finite34(value?.x), y: finite34(value?.y), min: value?.min === true });
 function panelVisible({ mode, pinCount, state, override = null }) {
   if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
   if (override === true) return true;
@@ -129062,7 +129268,7 @@ var encoder2 = new TextEncoder();
 var LEGACY_QUERY = '[:find ?u ?s ?t :where [?b :block/string ?s] [(clojure.string/includes? ?s "((ExcalDATA))")] [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?t]]';
 var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite34 = (v) => typeof v === "number" && Number.isFinite(v);
+var finite35 = (v) => typeof v === "number" && Number.isFinite(v);
 function rowsFromQuery(results) {
   const out = [];
   for (const r of Array.isArray(results) ? results : []) {
@@ -129112,7 +129318,7 @@ function coercePoints(points) {
   if (!Array.isArray(points)) return null;
   const out = [];
   for (const p of points) {
-    if (!Array.isArray(p) || p.length < 2 || !finite34(p[0]) || !finite34(p[1])) return null;
+    if (!Array.isArray(p) || p.length < 2 || !finite35(p[0]) || !finite35(p[1])) return null;
     out.push([p[0], p[1]]);
   }
   return out;
@@ -129123,7 +129329,7 @@ function legacyToElements(ednElements, { migratedFrom } = {}) {
   let invisible2 = 0;
   for (const src of Array.isArray(ednElements) ? ednElements : []) {
     if (isObj(src) && src.isDeleted === true) continue;
-    if (!isObj(src) || typeof src.type !== "string" || !finite34(src.x) || !finite34(src.y) || !finite34(src.width) || !finite34(src.height) || src.angle !== void 0 && src.angle !== null && !finite34(src.angle)) {
+    if (!isObj(src) || typeof src.type !== "string" || !finite35(src.x) || !finite35(src.y) || !finite35(src.width) || !finite35(src.height) || src.angle !== void 0 && src.angle !== null && !finite35(src.angle)) {
       invalid++;
       continue;
     }

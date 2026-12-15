@@ -450,3 +450,40 @@ test("frame paper survives the choice reader and still works with the older pape
   assert.equal(readPrintChoice({ what: "frames", paper: "tabloid" }).choice.paper, "tabloid");
   assert.equal(readPrintChoice({ what: "frames", paper: "nonsense" }).choice.paper, "letter");
 });
+
+// ---- lift marks ----
+
+test("printFields offers 'Add lift marks' only when the mark renderer is wired, and hides it on a handout", () => {
+  assert.equal(printFields({}).some((f) => f.key === "lift"), false);
+  assert.equal(printFields({}, { lift: false }).some((f) => f.key === "lift"), false);
+  const f = printFields({}, { lift: true }).find((x) => x.key === "lift");
+  assert.equal(f.type, "checkbox");
+  assert.equal(f.label, "Add lift marks");
+  assert.equal(f.hint, "Corner marks and a sheet code, so a photo of the marked-up page can be lifted back");
+  assert.equal(f.value, false);
+  assert.equal(f.show({ what: "frames", layout: "1", notes: "none" }), true);
+  assert.equal(f.show({ what: "drawing" }), true);
+  assert.equal(f.show({ what: "frames", layout: "4", notes: "none" }), false);
+  assert.equal(f.show({ what: "frames", layout: "1", notes: "beside" }), false);
+  assert.equal(printFields({ lift: true }, { lift: true }).find((x) => x.key === "lift").value, true);
+});
+
+test("readPrintChoice keeps lift when asked for, off by default, and drops it for a handout", () => {
+  assert.equal(readPrintChoice({}).choice.lift, false);
+  assert.equal(readPrintChoice({ lift: true }).choice.lift, true);
+  assert.equal(readPrintChoice({ lift: "yes", what: "drawing" }).choice.lift, true);
+  assert.equal(readPrintChoice({ lift: true, layout: "4" }).choice.lift, false);
+  assert.equal(readPrintChoice({ lift: true, notes: "under" }).choice.lift, false);
+  assert.equal(defaultChoice().lift, false);
+});
+
+test("buildSheetsHtml lays each page's overlay over it as an svg in the paper's millimetres", () => {
+  const pages = planPrint(slides(2), choice({ paper: "a4", margin: 17, lift: true })).shown;
+  const html = buildSheetsHtml(pages, new Map([[0, "blob:a"], [1, "blob:b"]]), { overlays: new Map([[2, '<rect id="m2"/>']]) });
+  assert.equal((html.match(/<svg class="lm"/g) || []).length, 1);
+  assert.match(html, /<svg class="lm" viewBox="0 0 297 210" style="position:absolute;left:0;top:0;width:297mm;height:210mm"><rect id="m2"\/><\/svg>/);
+  const page2 = html.split('<div class="pg k0">')[2];
+  assert.match(page2, /<svg class="lm"/);
+  assert.equal(html.split('<div class="pg k0">')[1].includes("<svg"), false);
+  assert.equal(buildSheetsHtml(pages, new Map()).includes("<svg"), false);
+});

@@ -21,6 +21,10 @@ export const ALIGN_LABELS = Object.freeze({
 });
 export const MAX_TILE_PAGES = 400;
 export const MAX_PREVIEW = 12;
+// Millimetres, as in the spec (P1.1): marks inset from the paper edge, the finder square, the height of the code strip.
+// Stands in for the shared MARK_LAYOUT of Plexus Diagram's marks.js until that core is wired in.
+export const LIFT_LAYOUT_FALLBACK = Object.freeze({ insetMm: 8, finderMm: 7, codeHeightMm: 4 });
+const LIFT_CLEAR_MM = 2;
 const GRID = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
 const GAP = 4;
 const EPS = 0.01;
@@ -124,6 +128,18 @@ export function cropMarks(rect, len, thick = 0.2) {
   return out;
 }
 
+// The margin (mm) a sheet with lift marks needs so content stays clear of them: top, left and right clear the inset plus
+// the finder square; the bottom clears the inset plus the larger of the finder and the code strip. One number, as planPrint
+// takes one margin for all four sides.
+export function liftMinMargin(layout = LIFT_LAYOUT_FALLBACK) {
+  const inset = Number(layout?.insetMm);
+  const finder = Number(layout?.finderMm);
+  const code = Number(layout?.codeHeightMm);
+  const side = inset + finder + LIFT_CLEAR_MM;
+  const bottom = inset + Math.max(finder, code) + LIFT_CLEAR_MM;
+  return Math.max(side, bottom);
+}
+
 const place = (iw, ih, box, align) => ({ x: (box.w - iw) * ax(align), y: (box.h - ih) * ay(align) });
 
 // Handout cells on one page: slide box, optional notes box. Slides fit their box, top left, so notes line up.
@@ -166,16 +182,18 @@ export const isHandout = (c) => c.what === "frames" && ((HANDOUT_LAYOUTS.include
 export const defaultChoice = (over = {}) => ({
   what: "frames", layout: "1", notes: "none", skipped: false, paper: "letter", customW: SLIDE_MM[0], customH: SLIDE_MM[1],
   orientation: "auto", margin: 10, fit: "fit", scale: 100, overlap: 0, marks: false, align: "mc", background: "drawn",
-  theme: "light", range: "", backs: false, ...over,
+  theme: "light", range: "", backs: false, lift: false, ...over,
 });
 
 // items: [{ w, h, ... }] in scene pixels. choice: the validated answers. Returns
 // { ok, error?, pages (all), shown (after the range), total, count, grid, used: Set of item indexes in shown }.
-export function planPrint(items, choiceIn) {
+// opts.liftLayout: the mark layout a lift sheet clears (default LIFT_LAYOUT_FALLBACK).
+export function planPrint(items, choiceIn, { liftLayout = LIFT_LAYOUT_FALLBACK } = {}) {
   const c = { ...defaultChoice(), ...choiceIn };
   const list = Array.isArray(items) ? items : [];
   const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const margin = clamp(num(c.margin, 10), 0, 50);
+  const lifted = c.lift === true && !isHandout(c);
+  const margin = clamp(Math.max(num(c.margin, 10), lifted ? liftMinMargin(liftLayout) : 0), 0, 50);
   const dims = (o) => (o === "l" ? { w: long, h: short } : { w: short, h: long });
   const pages = [];
   const handout = isHandout(c);
@@ -297,6 +315,8 @@ export function readPrintChoice(values, base = {}) {
   // "markers" prints one page per marker frame that holds something; it takes no handout layout and no notes.
   const what = oneOf(v.what, ["frames", "markers", "selection", "drawing"], "frames");
   const range = String(v.range ?? "").trim().slice(0, 200);
+  const layout = what === "frames" ? oneOf(v.layout, HANDOUT_LAYOUTS, "1") : "1";
+  const notes = what === "markers" ? "none" : oneOf(v.notes, ["none", "beside", "under"], "none");
   if (range) {
     const r = parsePageRange(range, 100000);
     if (!r.ok) return { error: r.error };
@@ -304,8 +324,8 @@ export function readPrintChoice(values, base = {}) {
   return {
     choice: {
       what,
-      layout: what === "frames" ? oneOf(v.layout, HANDOUT_LAYOUTS, "1") : "1",
-      notes: what === "markers" ? "none" : oneOf(v.notes, ["none", "beside", "under"], "none"),
+      layout,
+      notes,
       skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
       paper: oneOf(v.paper, Object.keys(PAPER_LABELS), "letter"),
       customW: Number(customW) || SLIDE_MM[0],
@@ -321,12 +341,14 @@ export function readPrintChoice(values, base = {}) {
       theme: oneOf(v.theme, ["light", "dark", "shown"], "light"),
       range,
       ...(v.backs === true || v.backs === "yes" ? { backs: true } : {}),
+      lift: (v.lift === true || v.lift === "yes") && !isHandout({ what, layout, notes }),
     },
   };
 }
 
 // The dialog and the scripted form share this list. `show(values)` hides a row that does not apply.
-export function printFields(initial, { hasSelection = false, hasFrames = true, hasMarkers = false } = {}) {
+// lift: the mark renderer is wired, so "Add lift marks" is offered (not on a handout page).
+export function printFields(initial, { hasSelection = false, hasFrames = true, hasMarkers = false, lift = false } = {}) {
   const v = { ...defaultChoice(), ...initial };
   const opt = (value, label) => ({ value, label });
   const whats = [];
@@ -358,6 +380,10 @@ export function printFields(initial, { hasSelection = false, hasFrames = true, h
     { key: "background", type: "select", label: "Background", value: v.background, options: [opt("drawn", "As drawn"), opt("white", "White")] },
     { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt("light", "Light"), opt("dark", "Dark"), opt("shown", "As shown")] },
     { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
+    ...(lift ? [{
+      key: "lift", type: "checkbox", label: "Add lift marks", value: !!v.lift, show: (x) => !handout(x),
+      hint: "Corner marks and a sheet code, so a photo of the marked-up page can be lifted back",
+    }] : []),
     { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" },
   ];
 }
@@ -445,7 +471,8 @@ export function nextPageNumber(names, prefix = "Page") {
 // plan.shown pages and urls: Map(itemIndex -> image url). texts: Map(itemIndex -> [{ depth, text }]) for notes.
 // labels: Map(itemIndex -> text) printed small at the foot of a page that holds one item (page numbers, frame names).
 // extra: [{ orient, w, h, html }] pages of ready markup after the drawing pages (the backs of an "Include backs" print).
-export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map(), labels = new Map(), extra = [] } = {}) {
+// overlays: Map(pageNumber -> svg markup in mm of the paper) laid over that page (the lift marks and sheet code).
+export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Map(), names = new Map(), labels = new Map(), extra = [], overlays = new Map() } = {}) {
   const list = Array.isArray(pages) ? pages : [];
   const more = Array.isArray(extra) ? extra : [];
   const rules = [];
@@ -496,7 +523,9 @@ export function buildSheetsHtml(pages, urls, { title = "Drawing", texts = new Ma
     }).join("");
     const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
     const number = label ? `<div class="pn">${esc(label)}</div>` : "";
-    return `<div class="pg k${k}">${cells}${number}</div>`;
+    const over = overlays?.get?.(p.number);
+    const marks = over ? `<svg class="lm" viewBox="0 0 ${Number(p.w.toFixed(2))} ${Number(p.h.toFixed(2))}" style="position:absolute;left:0;top:0;width:${mm(p.w)};height:${mm(p.h)}">${over}</svg>` : "";
+    return `<div class="pg k${k}">${cells}${number}${marks}</div>`;
   }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
   return `<!DOCTYPE html>\n<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>\n${css}\n</style></head><body>\n${body}\n</body></html>`;
 }

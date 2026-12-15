@@ -10,7 +10,7 @@ const frame = (id, x, y, w = 160, h = 90, extra = {}) => ({ ...baseElement(id, "
 const rect = (id, x, y, extra = {}) => ({ ...baseElement(id, "rectangle", x, y, 40, 30), ...extra });
 const deck = () => [frame("a", 0, 0), frame("b", 300, 0), frame("c", 600, 0), rect("r1", 10, 10, { frameId: "a" }), rect("r2", 310, 10, { frameId: "b" })];
 
-function setup({ elements = deck(), selection = [], editor = true, answers = [], scripted = false, host, exportFails = false, settings = {} } = {}) {
+function setup({ elements = deck(), selection = [], editor = true, answers = [], scripted = false, host, exportFails = false, settings = {}, api, lift, now } = {}) {
   print.forgetAnswers();
   const state = { elements: [...elements], selection: [...selection], toasts: [], writes: [], inserts: [], png: [], svg: [], printed: [], urls: [], revoked: [], forms: [] };
   const { doc, win } = makeDom();
@@ -27,7 +27,7 @@ function setup({ elements = deck(), selection = [], editor = true, answers = [],
   const queue = [...answers];
   let ids = 0;
   const env = {
-    doc, win, host, settings: () => settings,
+    doc, win, host, settings: () => settings, api, lift, now,
     editor: () => (editor ? ed : null),
     need: () => (editor ? ed : null),
     all: () => state.elements,
@@ -413,4 +413,155 @@ test("strip: Cover content opens the old grid form, and its pages join the build
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(t.state.forms.length, 1);
   assert.ok(t.state.inserts[0].els.every(isPageFrame));
+});
+
+// ---- lift marks ----
+
+function liftSetup(over = {}) {
+  const writes = [];
+  let n = 0;
+  const api = {
+    util: { generateUID: () => `gen00000${++n}` },
+    data: { q: () => over.rows ?? [], block: { create: async (a) => { writes.push(a); if (over.createFails) throw new Error("no"); } } },
+  };
+  const lift = { available: () => true, renderMarks: (sheet) => `<g data-sheet="${sheet.id}"/>`, layout: { insetMm: 8, finderMm: 7, codeHeightMm: 4 } };
+  const t = setup({
+    api, lift: over.lift === undefined ? lift : over.lift, scripted: true, now: () => new Date(2026, 11, 14, 9, 30).getTime(),
+    host: { pullBlock: () => ({ children: over.children ?? [] }) }, ...over.setup,
+  });
+  t.env.random = (() => { const seq = [0.1, 0.2, 0.3, 0.4]; let i = 0; return () => seq[i++ % seq.length]; })();
+  t.ed.app.state.frameRendering = { enabled: true, name: false, outline: true, clip: true };
+  return { t, writes };
+}
+
+async function printWithDialog(t) {
+  const run = t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = t.env.doc.body.querySelector("div.plexus-print-dialog");
+  for (const fn of dialogNode.querySelector("button.plexus-toolbar-button").listeners.click) fn({ stopPropagation() {} });
+  return run;
+}
+
+test("the lift checkbox is hidden while the mark renderer is not wired, and a stored lift answer is ignored", async () => {
+  const off = setup({ scripted: true, answers: [{ lift: true, paper: "a4" }] });
+  await off.cmd("print").run({});
+  assert.equal(off.state.forms[0].fields.some((f) => f.key === "lift"), false);
+  const w = liftSetup({ lift: { available: () => false, renderMarks: () => "<g/>" } });
+  w.t.state.forms.length = 0;
+  await w.t.cmd("print").run({});
+  assert.equal(w.t.state.forms[0].fields.some((f) => f.key === "lift"), false);
+  const on = liftSetup();
+  await on.t.cmd("print").run({});
+  assert.equal(on.t.state.forms[0].fields.some((f) => f.key === "lift"), true);
+});
+
+test("a scripted print with lift marks writes nothing and renders nothing", async () => {
+  const w = liftSetup({ setup: { answers: [{ lift: true, paper: "a4" }] } });
+  const out = await w.t.cmd("print").run({});
+  assert.equal(out.pages, 3);
+  assert.equal(w.t.state.png.length, 0);
+  assert.equal(w.t.state.printed.length, 0);
+  assert.equal(w.writes.length, 0);
+});
+
+test("a cancelled dialog writes nothing", async () => {
+  const w = liftSetup({ setup: { answers: [{ lift: true, paper: "a4" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  const run = w.t.cmd("print").run({});
+  await new Promise((r) => setTimeout(r, 0));
+  const dialogNode = w.t.env.doc.body.querySelector("div.plexus-print-dialog");
+  for (const fn of dialogNode.listeners.keydown) fn({ key: "Escape", target: dialogNode, stopPropagation() {}, preventDefault() {} });
+  assert.equal(await run, undefined);
+  assert.equal(w.t.state.printed.length, 0);
+  assert.equal(w.writes.length, 0);
+});
+
+test("with lift off nothing about the print changes: no overlay, no record, no read of the sheet codes", async () => {
+  let reads = 0;
+  const w = liftSetup({ setup: { answers: [{ paper: "a4" }] } });
+  w.t.env.api.data.q = () => { reads += 1; return []; };
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  await printWithDialog(w.t);
+  assert.equal(w.t.state.printed.length, 1);
+  assert.equal(w.t.written[0].includes('class="lm"'), false);
+  assert.equal(w.writes.length, 0);
+  assert.equal(reads, 0);
+});
+
+test("a lift print overlays the marks on each page, raises the margin, then writes the container and one record per page", async () => {
+  const w = liftSetup({ setup: { answers: [{ lift: true, paper: "a4", margin: 5, orientation: "portrait" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  const out = await printWithDialog(w.t);
+  assert.equal(out.pages, 3);
+  assert.equal(out.sheets, 3);
+  const html = w.t.written[0];
+  assert.equal((html.match(/<svg class="lm"/g) || []).length, 3);
+  assert.match(html, /<g data-sheet="\d+"\/>/);
+  assert.match(html, /left:17mm/, "the margin was raised from 5 to 17");
+  assert.equal(w.writes.length, 4);
+  assert.deepEqual(w.writes[0], { location: { "parent-uid": "uid000001", order: "last" }, block: { uid: "gen000001", string: "Print sheets", open: false } });
+  const sheets = w.writes.slice(1);
+  assert.ok(sheets.every((c) => c.location["parent-uid"] === "gen000001"));
+  assert.deepEqual(sheets[0].block.string, "{{[[plexus-sheet]]}} [[December 14th, 2026]] A4");
+  const ids = sheets.map((c) => c.block.props.plexus.sheet.id);
+  assert.equal(new Set(ids).size, 3);
+  assert.ok(ids.every((id) => id >= 1 && id <= 0xFFFFE));
+  for (const id of ids) assert.ok(html.includes(`data-sheet="${id}"`), "the id on the page is the id in the record");
+  const first = sheets[0].block.props.plexus.sheet;
+  assert.equal(first.kind, "excalidraw");
+  assert.equal(first.drawingUid, "uid000001");
+  assert.equal(first.paper, "a4");
+  assert.deepEqual([first.w, first.h], [210, 297]);
+  // frame "a" is 160 x 90 at (0, 0), shown 176 mm wide on a 17 mm margin; 1 mm = 160/176 px
+  const s = 160 / 176;
+  assert.ok(Math.abs(first.sceneRect.x - (0 - 17 * s)) < 0.01);
+  assert.ok(Math.abs(first.sceneRect.w - 210 * s) < 0.01);
+  assert.ok(Math.abs(first.sceneRect.h - 297 * s) < 0.01);
+  const second = sheets[1].block.props.plexus.sheet;
+  assert.ok(Math.abs(second.sceneRect.x - (300 - 17 * s)) < 0.01, "frame b starts at x = 300");
+});
+
+test("an existing Print sheets block is reused, and ids already in use are not handed out again", async () => {
+  const taken = { plexus: { sheet: { id: 104857, sceneRect: { x: 0, y: 0, w: 1, h: 1 } } } };
+  const w = liftSetup({ children: [{ uid: "box000001", string: "Print sheets" }], rows: [["old000001", "{{[[plexus-sheet]]}} [[May 1st, 2026]] A4", taken]], setup: { answers: [{ lift: true, paper: "a4" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  await printWithDialog(w.t);
+  assert.equal(w.writes.length, 3, "no container create");
+  assert.ok(w.writes.every((c) => c.location["parent-uid"] === "box000001"));
+  assert.ok(w.writes.every((c) => c.block.props.plexus.sheet.id !== 104857));
+});
+
+test("a failed record write says so and does not undo the print", async () => {
+  const w = liftSetup({ createFails: true, setup: { answers: [{ lift: true, paper: "a4" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  const out = await printWithDialog(w.t);
+  assert.equal(out.pages, 3);
+  assert.equal(w.t.state.printed.length, 1);
+  assert.ok(w.t.state.toasts.includes("Printed, but the sheet records could not be saved"));
+});
+
+test("more than 60 lift pages is refused before anything is rendered", async () => {
+  const frames = Array.from({ length: 61 }, (_, i) => frame(`f${i}`, i * 200, 0));
+  const w = liftSetup({ setup: { elements: frames, answers: [{ lift: true, paper: "a4" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  assert.equal(await printWithDialog(w.t), null);
+  assert.ok(w.t.state.toasts.includes("Lift marks are for up to 60 pages at a time"));
+  assert.equal(w.t.state.png.length, 0);
+  assert.equal(w.writes.length, 0);
+});
+
+test("a renderer that draws nothing leaves the page unmarked and unrecorded", async () => {
+  const w = liftSetup({ lift: { available: () => true, renderMarks: () => "", layout: { insetMm: 8, finderMm: 7, codeHeightMm: 4 } }, setup: { answers: [{ lift: true, paper: "a4" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  const out = await printWithDialog(w.t);
+  assert.equal(out.sheets, 0);
+  assert.equal(w.writes.length, 0);
+  assert.equal(w.t.written[0].includes('class="lm"'), false);
 });

@@ -15,6 +15,11 @@ import {
 } from "../model/print-tools.js";
 import { bump, replaceById } from "../model/elements.js";
 import {
+  exportRect, liftAvailable, LIFT_CAP_TEXT, LIFT_LAYOUT_FALLBACK, MAX_LIFT_SHEETS, newSheetId, noMarks, planSheetWrites, sheetGeometry, sheetIdsQuery, sheetRecord,
+  SHEET_CONTAINER, takenIds,
+} from "../model/lift-sheet.js";
+import { sharedWriteLimiter } from "../host/write-limiter.js";
+import {
   firstPageBox, makePage, nextSlot, orderPages, pageCountText, pageData, pageFrames, PAGE_PAPERS, rotatePage, summarize,
 } from "../model/print-pages.js";
 import { printPages } from "../view/print.js";
@@ -50,6 +55,13 @@ export function frameRenderingFor(current, include) {
 }
 
 export function commands(env) {
+  // Lift marks (print for markup): the mark renderer and its layout come from Plexus Diagram's shared marks core. Until that
+  // is wired in (env.lift = { available, renderMarks, layout }) the checkbox is hidden and nothing about a print changes.
+  const lift = env.lift ?? {};
+  const liftOn = () => (lift.available ?? liftAvailable)() === true;
+  const liftLayout = () => lift.layout ?? LIFT_LAYOUT_FALLBACK;
+  const planOpts = () => ({ liftLayout: liftLayout() });
+  const stateOf = (ed) => { try { return ed.app?.state; } catch { return undefined; } };
   const settingsChoice = () => {
     const s = env.settings?.() ?? {};
     const paper = String(s.printSize ?? "letter").toLowerCase();
@@ -93,14 +105,19 @@ export function commands(env) {
     for (const el of live) {
       if (el.type === "text" && el.containerId && !el.frameId && frameOf.has(el.containerId)) byFrame.get(frameOf.get(el.containerId)).push(el.id);
     }
-    const markerItems = markerPrintItems(live);
+    // Every item carries x, y: the scene top-left of the picture its export makes (see exportRect).
+    const place = (it) => {
+      const r = exportRect(live, it.ids, it.pad, stateOf(ed));
+      return { ...it, x: r?.x ?? 0, y: r?.y ?? 0 };
+    };
+    const markerItems = markerPrintItems(live).map(place);
     const markerItem = new Map(markerItems.map((it) => [it.key, it]));
     const markerIds = new Set(live.filter(isMarker).map((el) => el.id));
     // Markers count as frames: a marker's page is what lies inside it (markerPrintItems); an empty marker has none.
     const frameItems = (list) => list.flatMap((f, i) => {
       const name = String(f.name ?? "").trim() || `Frame ${i + 1}`;
       if (markerIds.has(f.id)) return markerItem.has(f.id) ? [{ ...markerItem.get(f.id), name }] : [];
-      return [{ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...(byFrame.get(f.id) ?? [])]), pad: 0, frameId: f.id }];
+      return [place({ key: f.id, name, w: f.width, h: f.height, ids: withoutMarkerIds(all, [f.id, ...(byFrame.get(f.id) ?? [])]), pad: 0, frameId: f.id })];
     });
     // Markers never print: they and their titles are left out of the ids and of the bounds.
     const group = (els, pad) => {
@@ -110,7 +127,7 @@ export function commands(env) {
       if (!b) return [];
       const ids = new Set(kept.map((e) => e.id));
       for (const f of kept) if (f.type === "frame" || f.type === "magicframe") for (const c of unitIds(all, f)) ids.add(c);
-      return [{ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: withoutMarkerIds(all, [...ids]), pad }];
+      return [place({ key: "all", name: "Drawing", w: b[2] - b[0] + 2 * pad, h: b[3] - b[1] + 2 * pad, ids: withoutMarkerIds(all, [...ids]), pad })];
     };
     const picked = env.selected(ed.app, { groups: true }).filter((el) => !el.isDeleted);
     const cache = new Map();
@@ -152,17 +169,43 @@ export function commands(env) {
     if (read.choice.what === "markers" && !ctx.hasMarkers) return { error: "No marker frames hold anything" };
     if (read.choice.what === "selection" && !ctx.hasSelection) return { error: "Select something first" };
     if (read.choice.what === "frames" && !ctx.hasFrames) return { error: "No frames in this drawing" };
+    if (!liftOn()) read.choice.lift = false;
     return read;
   };
 
   const resolveTheme = (choice, ed) => (choice.theme === "shown" ? (ed.app?.state?.theme === "dark" ? "dark" : "light") : choice.theme);
 
+  // The sheet records of a lift print: one batch of block creates through the shared write limiter, after the sheet was handed
+  // to the browser. Failing here never undoes the print.
+  async function writeSheets(ed, sheets) {
+    try {
+      const create = env.api?.data?.block?.create;
+      if (typeof create !== "function") throw new Error("block create is not available");
+      const kids = env.host?.pullBlock?.(ed.drawingUid)?.children ?? [];
+      const containerUid = kids.find((c) => String(c?.string ?? "").trim() === SHEET_CONTAINER)?.uid ?? "";
+      const plan = planSheetWrites({ drawingUid: ed.drawingUid, containerUid, sheets, generateUid: () => env.api.util.generateUID() });
+      if (plan.error) throw new Error(plan.error);
+      const limiter = sharedWriteLimiter(env.api ?? env);
+      for (const c of plan.creates) {
+        await limiter.run(() => create.call(env.api.data.block, {
+          location: { "parent-uid": c.parentUid, order: c.order },
+          block: { uid: c.uid, string: c.string, ...(c.open === undefined ? {} : { open: c.open }), ...(c.props ? { props: c.props } : {}) },
+        }));
+      }
+    } catch (error) {
+      console.warn("[plexus] sheet records failed", error);
+      env.toast("Printed, but the sheet records could not be saved", { kind: "error" });
+    }
+  }
+
   // Renders what the plan needs, builds the sheet and hands it to the browser. Returns { pages, summary }.
   // labels: Map(item index -> text) printed at the foot of a page (page numbers, frame names).
   async function run(ed, ctx, choice, labels = new Map()) {
     const items = ctx.items(choice.what, choice.skipped);
-    const plan = planPrint(items, choice);
+    const plan = planPrint(items, choice, planOpts());
     if (!plan.ok) { env.toast(plan.error); return null; }
+    const withLift = choice.lift === true && liftOn() && !env.scripted?.();
+    if (withLift && plan.count > MAX_LIFT_SHEETS) { env.toast(LIFT_CAP_TEXT); return null; }
     if (!plan.total) { env.toast(choice.what === "frames" || choice.what === "markers" ? "No frames to print" : "Nothing to print"); return null; }
     const summary = describePlan(plan);
     if (env.scripted?.()) {
@@ -201,10 +244,16 @@ export function commands(env) {
       }
       const sizes = maxMmByItem(shown);
       const theme = resolveTheme(choice, ed);
+      const rects = new Map();
+      const liveNow = withLift ? env.live(ed.app) : [];
       let failed = 0;
       for (const i of [...allowed].filter((n) => sizes.has(n))) {
         if (job !== mine) return null;
         const item = items[i];
+        if (withLift) {
+          const r = exportRect(liveNow, item.ids, item.pad, stateOf(ed));
+          if (r) rects.set(i, r);
+        }
         const opts = { scale: renderScale(item, sizes.get(i)), theme, padding: item.pad };
         if (choice.background === "white") opts.background = "#ffffff";
         try {
@@ -222,10 +271,34 @@ export function commands(env) {
       const texts = choice.what === "frames" && (choice.notes !== "none") ? notesFor(ed, items.map((it) => it.frameId)) : new Map();
       const names = new Map(items.map((it, i) => [i, it.name]));
       const extra = choice.backs ? backPages(ed, items, order, printable[0], Math.min(20, Math.max(8, choice.margin))) : [];
-      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra });
+      let sheets = [];
+      const overlays = new Map();
+      if (withLift) {
+        let taken;
+        try { taken = takenIds(env.api?.data?.q?.(sheetIdsQuery) ?? []); } catch (error) {
+          console.warn("[plexus] sheet codes read failed", error);
+          env.toast("Could not read the sheet codes", { kind: "error" });
+          return null;
+        }
+        const made = env.now?.() ?? Date.now();
+        const render = lift.renderMarks ?? noMarks;
+        for (const page of printable) {
+          const rect = rects.get(page.cells[0]?.item);
+          const sceneRect = rect ? sheetGeometry(page, rect) : null;
+          if (!sceneRect) continue;
+          const id = newSheetId(taken, env.random);
+          const marks = String(render({ id, w: page.w, h: page.h, layout: liftLayout() }) ?? "");
+          if (!marks) continue;
+          taken.add(id);
+          overlays.set(page.number, marks);
+          sheets.push({ id, record: sheetRecord({ id, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made }) });
+        }
+      }
+      const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra, overlays });
       active = printPages({ doc: env.doc, html, print: (w) => w?.print?.() });
-      await active.done;
-      return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length };
+      const outcome = await active.done;
+      if (sheets.length && outcome?.printed !== false) await writeSheets(ed, sheets);
+      return { pages: printable.length, total: plan.total, summary, grid: plan.grid, items: items.length, ...(withLift ? { sheets: sheets.length } : {}) };
     } catch (error) {
       console.warn("[plexus] print failed", error);
       env.toast("Could not print", { kind: "error" });
@@ -247,7 +320,7 @@ export function commands(env) {
     if (preset?.what) initial.what = preset.what;
     initial.backs = env.settings?.()?.exportBacks === true;
     if (initial.what !== "frames" && !preset?.layout) initial.layout = "1";
-    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers });
+    const fields = printFields(initial, { hasSelection: ctx.hasSelection, hasFrames: ctx.hasFrames, hasMarkers: ctx.hasMarkers, lift: liftOn() });
     if (ctx.hasFrames) {
       const stored = env.settings?.()?.[PRINT_FRAMES_KEY];
       let include = typeof prev.includeFrames === "boolean" ? prev.includeFrames : typeof stored === "boolean" ? stored : null;
@@ -285,13 +358,13 @@ export function commands(env) {
           const read = choiceFrom(values, ctx);
           if (read.error) return { summary: "", error: read.error, preview: { pages: [], more: 0 } };
           thumbs.set("choice", read.choice);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
           return { summary: describePlan(plan), error: plan.ok ? "" : plan.error, preview: previewPages(plan) };
         },
         onSubmit: (values) => {
           const read = choiceFrom(values, ctx);
           if (read.error) throw new Error(read.error);
-          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice);
+          const plan = planPrint(ctx.items(read.choice.what, read.choice.skipped), read.choice, planOpts());
           if (!plan.ok) throw new Error(plan.error);
           if (!plan.total) throw new Error(read.choice.what === "frames" || read.choice.what === "markers" ? "No frames to print" : "Nothing to print");
           result = read.choice;
@@ -412,10 +485,12 @@ export function commands(env) {
     if (!sum.pages.length) return env.toast("No pages yet");
     if (!sum.printable.length) return env.toast("Every page is empty. Turn on Print empty pages to print them");
     const order = orderPages(sum.printable, view.numbering);
-    const items = order.pages.map((p, i) => ({
-      key: p.id, name: String(p.name ?? "").trim() || `Page ${i + 1}`, w: p.width, h: p.height,
-      ids: withoutMarkerIds(all, sum.contents.get(p.id) ?? [p.id]), pad: 0, frameId: p.id,
-    }));
+    const live = env.live(ed.app);
+    const items = order.pages.map((p, i) => {
+      const ids = withoutMarkerIds(all, sum.contents.get(p.id) ?? [p.id]);
+      const r = exportRect(live, ids, 0, stateOf(ed));
+      return { key: p.id, name: String(p.name ?? "").trim() || `Page ${i + 1}`, w: p.width, h: p.height, x: r?.x ?? 0, y: r?.y ?? 0, ids, pad: 0, frameId: p.id };
+    });
     const labels = new Map(order.pages.flatMap((p, i) => (order.labels.has(p.id) ? [[i, order.labels.get(p.id)]] : [])));
     const choice = defaultChoice({ what: "frames", paper: "frame", margin: 0, fit: "fit", orientation: "auto", background: "white", theme: "light" });
     return run(ed, { items: () => items }, choice, labels);
