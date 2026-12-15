@@ -11,9 +11,9 @@ const clipEl = { id: "clip1", type: "image", x: 0, y: 0, width: 400, height: 200
 const stroke = { points: [{ x: 10, y: 250, p: 0.5 }, { x: 40, y: 250, p: 0.5 }], width: 0.8, color: "#202020" };
 const hl = { color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 };
 
-function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null, writeFails = false } = {}) {
+function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null, writeFails = false, scene = null, blocks = null } = {}) {
   const log = { toasts: [], applied: [], creates: [], updates: [], uploads: [], dialogs: [], renders: [], refreshed: [], picks: [], reinserts: [] };
-  let elements = [clipEl];
+  let elements = scene ?? [clipEl];
   const app = { state: { width: 800, height: 600 } };
   const ed = { app, drawingUid: "drawing01" };
   let n = 0;
@@ -37,6 +37,7 @@ function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true,
     today: () => "December 14th, 2026",
     homePage: () => ({ pageUid: "home00001", tree: [], pageAttrs: { contentHash: "H" } }),
     writeOps: async (ops) => { if (writeFails) throw new Error("offline"); log.creates.push(...ops); },
+    blockExists: (uid) => !blocks || blocks.has(uid),
     writeLifted: async (uid, lifted) => { log.updates.push({ uid, lifted }); },
     upload: async () => { log.uploads.push(1); return "https://x/photo.jpg"; },
     addChild: async (uid, s) => { log.creates.push({ parentUid: uid, string: s, photo: true }); },
@@ -140,7 +141,7 @@ test("Apply: one scene update, the PDF highlight blocks with the page text, a re
   assert.deepEqual(t.log.refreshed, [["clip1"]]);
   assert.equal(t.log.updates.length, 1);
   assert.equal(t.log.updates[0].uid, "rec000001");
-  assert.equal(t.log.updates[0].lifted.length, 2);
+  assert.deepEqual(t.log.updates[0].lifted.map((f) => [f.k, typeof f.uid]), [["h", "string"]], "the record keeps the PDF highlight with its block uid");
   assert.equal(t.log.uploads.length, 1);
   const kept = t.log.creates.find((c) => c.photo);
   assert.equal(kept.parentUid, "rec000001");
@@ -153,7 +154,7 @@ test("Apply with Keep lifted photos off keeps no photo; a second lift of the sam
   await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
   await t.log.dialogs[0].opts.onApply(values());
   assert.equal(t.log.uploads.length, 0);
-  const again = fake({ result: { strokes: [stroke], highlights: [] }, records: [{ ...sheetRec, lifted: t.log.updates[0].lifted }] });
+  const again = fake({ result: { strokes: [stroke], highlights: [] }, scene: t.scene() });
   await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
   await assert.rejects(again.log.dialogs[0].opts.onApply(values()), /Nothing new to lift \(1 already lifted\)/);
   assert.equal(again.log.applied.length, 0);
@@ -164,8 +165,8 @@ test("a PDF highlight whose block write failed is not recorded as lifted, so the
   await pack.liftFile(bad.env, bad.deps, { name: "p.jpg" });
   await bad.log.dialogs[0].opts.onApply(values());
   assert.ok(bad.log.toasts.includes("Could not write the PDF highlights"));
-  assert.deepEqual(bad.log.updates[0].lifted.map((f) => f.k), ["p"], "only the ink is recorded");
-  const again = fake({ result: { strokes: [], highlights: [hl] }, records: [{ ...sheetRec, lifted: bad.log.updates[0].lifted }] });
+  assert.equal(bad.log.updates.length, 0, "no highlight landed, so nothing is recorded");
+  const again = fake({ result: { strokes: [], highlights: [hl] } });
   await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
   const view = again.log.dialogs[0].views.at(-1);
   assert.equal(view.canApply, true);
@@ -332,7 +333,7 @@ test("a re-lift whose fingerprints cover every mark says Already lifted, disable
   const first = fake({ result: { strokes: [stroke], highlights: [hl] } });
   await pack.liftFile(first.env, first.deps, { name: "p.jpg" });
   await first.log.dialogs[0].opts.onApply(values());
-  const again = fake({ result: { strokes: [stroke], highlights: [hl] }, records: [{ ...sheetRec, lifted: first.log.updates[0].lifted }] });
+  const again = fake({ result: { strokes: [stroke], highlights: [hl] }, scene: first.scene(), records: [{ ...sheetRec, lifted: first.log.updates[0].lifted }] });
   await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
   const view = again.log.dialogs[0].views.at(-1);
   assert.equal(view.message, "Already lifted: nothing new on this photo");
@@ -342,4 +343,36 @@ test("a re-lift whose fingerprints cover every mark says Already lifted, disable
   assert.equal(again.log.creates.length, 0);
   assert.equal(again.log.updates.length, 0);
   assert.equal(again.log.applied.length, 0);
+});
+
+test("undo makes a re-lift possible: the lifted elements are the memory, so removing them plans everything again", async () => {
+  const first = fake({ result: { strokes: [stroke], highlights: [] } });
+  await pack.liftFile(first.env, first.deps, { name: "p.jpg" });
+  await first.log.dialogs[0].opts.onApply(values());
+  const lifted = first.scene().filter((e) => e.type === "freedraw");
+  assert.equal(lifted.length, 1);
+  assert.equal(lifted[0].customData.plexus.lift.fp.k, "p");
+  const same = fake({ result: { strokes: [stroke], highlights: [] }, scene: first.scene() });
+  await pack.liftFile(same.env, same.deps, { name: "p.jpg" });
+  assert.equal(same.log.dialogs[0].views.at(-1).canApply, false, "still on the drawing: nothing new");
+  const undone = fake({ result: { strokes: [stroke], highlights: [] }, scene: first.scene().filter((e) => e.type !== "freedraw") });
+  await pack.liftFile(undone.env, undone.deps, { name: "p.jpg" });
+  assert.equal(undone.log.dialogs[0].views.at(-1).canApply, true);
+  const deleted = fake({ result: { strokes: [stroke], highlights: [] }, scene: first.scene().map((e) => (e.type === "freedraw" ? { ...e, isDeleted: true } : e)) });
+  await pack.liftFile(deleted.env, deleted.deps, { name: "p.jpg" });
+  assert.equal(deleted.log.dialogs[0].views.at(-1).canApply, true, "a deleted element does not count");
+  await undone.log.dialogs[0].opts.onApply(values());
+  assert.equal(undone.scene().filter((e) => e.type === "freedraw").length, 1);
+});
+
+test("a PDF highlight fingerprint blocks only while its block exists; entries without a block uid are ignored", async () => {
+  const entry = { k: "h", b: [20, 30, 30, 6] };
+  const view = async (lifted, blocks) => {
+    const t = fake({ result: { strokes: [], highlights: [hl] }, records: [{ ...sheetRec, lifted }], blocks });
+    await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+    return t.log.dialogs[0].views.at(-1);
+  };
+  assert.equal((await view([{ ...entry, uid: "blk000001" }], new Set(["blk000001"]))).canApply, false, "the block is there");
+  assert.equal((await view([{ ...entry, uid: "blk000001" }], new Set())).canApply, true, "the block was deleted");
+  assert.equal((await view([entry], null)).canApply, true, "an old entry without a uid does not block");
 });

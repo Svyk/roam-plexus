@@ -3,7 +3,7 @@
 // photo, lines it up with that picture, and separates pen and highlighter. The dialog shows the result; nothing is written
 // until Apply. Planning: model/lift-apply.js, model/lift-lookup.js, model/pdf-highlight-write.js. DOM: view/lift-dialog.js.
 // Roam and pdf.js: host/lift-photo.js.
-import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
+import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, liftedFingerprints, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
 import { clipOf } from "../model/clip.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
@@ -78,7 +78,10 @@ export function planArgs(env, h, session, toggles, notes) {
   const record = h.roam.records().find((r) => r.uid === session.record.uid) ?? session.record;
   const live = env.live(session.ed.app);
   const result = withNoteTexts(session.result, notes);
-  return { record, live, args: { sheet: record, result, toggles, elements: live, existing: record.lifted, now: h.now(), newId: env.newId } };
+  // Ink, bands, notes and arrows are known by the lifted elements on the drawing; only a PDF highlight whose block still exists is
+  // known by the record (an entry without a block uid is an old one and counts for nothing).
+  const highlights = cleanFingerprints(record.lifted).filter((f) => f.uid && (h.roam.blockExists?.(f.uid) ?? true));
+  return { record, live, args: { sheet: record, result, toggles, elements: live, existing: [...liftedFingerprints(live), ...highlights], now: h.now(), newId: env.newId } };
 }
 
 // What Apply would add, counted from its plan: new pen strokes, highlights (PDF highlights and merged bands), notes, arrows.
@@ -125,7 +128,7 @@ export async function applyLift(env, h, session, values) {
 
   // PDF highlights, one batch per PDF home page.
   let written = 0;
-  const landed = new Set();
+  const newHighlights = [];
   const byPdf = new Map();
   for (const hl of plan.pdfHighlights) byPdf.set(hl.pdfUid, [...(byPdf.get(hl.pdfUid) ?? []), hl]);
   for (const [pdfUid, list] of byPdf) {
@@ -144,7 +147,7 @@ export async function applyLift(env, h, session, values) {
       if (!writes.ok) throw new Error(writes.reason);
       await roam.writeOps(writes.ops);
       written += writes.uids.length;
-      for (const w of writes.written) landed.add(list[w.index].fp);
+      for (const w of writes.written) newHighlights.push({ ...list[w.index].fp, uid: w.uid });
     } catch (error) {
       console.warn("[plexus] lift highlight write failed", error);
       env.toast("Could not write the PDF highlights", { kind: "error" });
@@ -155,13 +158,15 @@ export async function applyLift(env, h, session, values) {
     try { await h.refresh(plan.refreshClips); } catch (error) { console.warn("[plexus] lift refresh failed", error); }
   }
 
-  // The sheet record remembers what it lifted, then keeps the photo.
-  // Only what landed: a PDF highlight that was skipped or whose write failed can be offered again.
-  const unwritten = new Set(plan.pdfHighlights.map((hl) => hl.fp).filter((fp) => !landed.has(fp)));
-  const kept = [...cleanFingerprints(record.lifted), ...plan.fresh.filter((fp) => !unwritten.has(fp))].slice(-FINGERPRINT_CAP);
-  try { await roam.writeLifted(record.uid, kept); } catch (error) {
-    console.warn("[plexus] lift fingerprints failed", error);
-    env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
+  // The sheet record remembers the PDF highlights it lifted, then keeps the photo.
+  // The record keeps only PDF highlights that landed, each with its block uid: a skipped or failed one is offered again, and one
+  // whose block was deleted is lifted again. The marks drawn on the scene are known by their elements.
+  const kept = [...cleanFingerprints(record.lifted).filter((f) => f.uid), ...newHighlights].slice(-FINGERPRINT_CAP);
+  if (newHighlights.length) {
+    try { await roam.writeLifted(record.uid, kept); } catch (error) {
+      console.warn("[plexus] lift fingerprints failed", error);
+      env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
+    }
   }
   if (h.keepPhotos() && session.file) {
     try {

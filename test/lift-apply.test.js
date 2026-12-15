@@ -35,7 +35,9 @@ test("pen strokes become freedraw elements in scene coordinates, in one group, t
   for (const el of p.elements) {
     assert.equal(el.type, "freedraw");
     assert.deepEqual(el.groupIds, [p.groupId]);
-    assert.deepEqual(el.customData.plexus.lift, { sheet: sheet.id, layer: "ink", at: 1000, op: 100 });
+    const { fp, ...rest } = el.customData.plexus.lift;
+    assert.deepEqual(rest, { sheet: sheet.id, layer: "ink", at: 1000, op: 100 });
+    assert.equal(fp.k, "p");
   }
   const [a, b] = p.elements;
   assert.equal(a.x, 120);

@@ -85,6 +85,7 @@ export function createLiftRoam(api) {
     async addChild(parentUid, string) {
       await sharedWriteLimiter(api).run(() => create(parentUid, string));
     },
+    blockExists: (uid) => !!pull("[:block/uid]", uid)?.[":block/uid"],
     // Merges `lifted` into the sheet record's props and keeps every other prop.
     async writeLifted(uid, lifted) {
       const raw = pull("[:block/props]", uid);

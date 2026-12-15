@@ -4,10 +4,13 @@
 // (rect.x + x / sheet.w * rect.w, rect.y + y / sheet.h * rect.h).
 //
 // planLiftApply({ sheet, result, toggles, clips, elements, existing, now, newId }) -> { elements, groupId, pdfHighlights,
-//   refreshClips, fingerprints, skipped, boundUpdates, blankNotes }
+//   refreshClips, fingerprints, fresh, skipped, boundUpdates, blankNotes }
+//   Every element it makes carries its fingerprint in customData.plexus.lift.fp (see liftedFingerprints); each pdfHighlights entry
+//   carries its own `fp`, for the caller to record once the highlight's block was written.
 //   sheet: { id, w, h, sceneRect } the sheet record. result: liftPhoto's result. toggles: { pen, highlighter, other }.
 //   clips: [{ id, x, y, width, height, clip: { pin, pdf, pg, f } }] the clipping images on the drawing.
-//   elements: the live elements an arrow may bind to (default: the clips). existing: the record's `lifted` fingerprints.
+//   elements: the live elements an arrow may bind to (default: the clips). existing: fingerprints already lifted (the live lifted
+//   elements' and the sheet record's PDF highlights').
 // Marks (spec P6): result.marks from the core, each { id, kind: highlight|underline|sidebar|note|arrow|drawing, color, box, strokes,
 //   highlights, lines, tail, head, from, to, anchor } with every box, line, tail and head in sheet fractions; strokes and highlights are
 //   indices into result.strokes / result.highlights. A note's text is not in the result: the dialog sets mark.text. A stroke or
@@ -124,7 +127,7 @@ export const fingerprintOf = (kind, box) => ({ k: kind, b: box.map(half) });
 export function cleanFingerprints(list) {
   const out = [];
   for (const f of Array.isArray(list) ? list : []) {
-    if (typeof f?.k === "string" && Array.isArray(f.b) && f.b.length === 4 && f.b.every(finite)) out.push({ k: f.k, b: f.b.map(half) });
+    if (typeof f?.k === "string" && Array.isArray(f.b) && f.b.length === 4 && f.b.every(finite)) out.push({ k: f.k, b: f.b.map(half), ...(typeof f.uid === "string" && f.uid ? { uid: f.uid } : {}) });
   }
   return out;
 }
@@ -267,8 +270,8 @@ export function planLiftApply({
   const out = { ...empty, fingerprints: known };
   const groupId = newId();
   const pxPerMm = rect.w / sheet.w;
-  const lift = (layer, op) => ({ sheet: sheet.id, layer, at: now, ...(op === undefined ? {} : { op }) });
-  const stamp = (el, layer, op) => { el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op) }); return el; };
+  const lift = (layer, op, fp) => ({ sheet: sheet.id, layer, at: now, ...(op === undefined ? {} : { op }), ...(fp ? { fp: { k: fp.k, b: fp.b } } : {}) });
+  const stamp = (el, layer, op, fp) => { el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op, fp) }); return el; };
   const take = (kind, box) => {
     const fp = fingerprintOf(kind, box);
     if (seen(known, fp)) { out.skipped += 1; return null; }
@@ -298,10 +301,12 @@ export function planLiftApply({
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite(p?.x) && finite(p?.y)) : [];
     if (!pts.length) continue;
     const box = bboxOf(pts);
-    if (!take(kind, box)) continue;
+    const fp = take(kind, box);
+    if (!fp) continue;
     const name = snapPenColour(s.color);
     const list = byColour.get(name) ?? [];
     list.push({
+      fp,
       mm: finite(s.width) && s.width > 0 ? s.width : PEN_DEFAULT_MM,
       width: Math.max(0.5, (finite(s.width) ? s.width : 0.6) * pxPerMm * 2),
       points: pts.map((p) => { const [X, Y] = sheetToScene(rect, sheet, p.x, p.y); return { x: X, y: Y, p: p.p }; }),
@@ -313,7 +318,7 @@ export function planLiftApply({
       el.strokeWidth = inkStrokeWidth((list[i]?.mm ?? PEN_DEFAULT_MM) * pxPerMm);
       el.groupIds = [groupId];
       if (el.index === undefined) el.index = null;
-      out.elements.push(stamp(el, "ink", 100));
+      out.elements.push(stamp(el, "ink", 100, list[i]?.fp));
     });
   }
 
@@ -362,7 +367,7 @@ export function planLiftApply({
     band.opacity = BAND_OPACITY;
     band.groupIds = [groupId];
     if (band.index === undefined) band.index = null;
-    out.elements.push(stamp(band, "ink", BAND_OPACITY));
+    out.elements.push(stamp(band, "ink", BAND_OPACITY, fp));
   }
   out.refreshClips = [...refresh];
 
@@ -378,7 +383,8 @@ export function planLiftApply({
     const text = String(n.text ?? "").trim();
     if (!text) { out.blankNotes += 1; continue; }
     if (!n.mm || !n.mm.every(finite)) continue;
-    if (!take("n", n.mm)) continue;
+    const noteFp = take("n", n.mm);
+    if (!noteFp) continue;
     const [X, Y] = sheetToScene(rect, sheet, n.mm[0], n.mm[1]);
     const fontSize = Math.max(12, Math.min(28, Math.round(n.mm[3] * pxPerMm * 0.5)));
     const size = measure(text, fontSize);
@@ -389,7 +395,7 @@ export function planLiftApply({
       x: r1(X), y: r1(Y), width: Math.ceil(size.width), height: Math.ceil(size.height), text, originalText: text, fontSize,
       ...(pin ? { link: `((${pin}))` } : {}),
     }, { newId });
-    noteEls.set(n.id || el.id, stamp(el, "note"));
+    noteEls.set(n.id || el.id, stamp(el, "note", undefined, noteFp));
   }
   out.elements.push(...noteEls.values());
   const pool = [...(elements ?? clips.map((c) => ({ ...c, type: "image" }))), ...noteEls.values()];
@@ -406,7 +412,8 @@ export function planLiftApply({
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite)) continue;
     const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    if (!take("a", bb)) continue;
+    const arrowFp = take("a", bb);
+    if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
     const start = ends(a.from, tx, ty);
@@ -415,7 +422,7 @@ export function planLiftApply({
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };
     for (const t of [start, end]) if (t) bound.set(t.id, [...(bound.get(t.id) ?? []), { id: el.id, type: "arrow" }]);
-    out.elements.push(stamp(el, "arrow"));
+    out.elements.push(stamp(el, "arrow", undefined, arrowFp));
   }
   out.boundUpdates = [...bound].map(([id, add]) => ({ id, add }));
   out.groupId = out.elements.some((e) => e.groupIds?.includes(groupId)) ? groupId : "";
@@ -438,6 +445,10 @@ export function applyBoundUpdates(current, updates) {
 // ---- show or hide lifted ink ----
 
 export const liftOf = (el) => el?.customData?.plexus?.[LIFT_KEY] ?? null;
+
+// The fingerprints of the lifted elements still on the drawing (not deleted): what a re-lift of the same photo must not draw twice.
+// Removing the elements (undo, delete) makes the same marks liftable again.
+export const liftedFingerprints = (elements) => cleanFingerprints((elements ?? []).filter((el) => el && !el.isDeleted).map((el) => liftOf(el)?.fp));
 const isInk = (el) => !el?.isDeleted && liftOf(el)?.layer === "ink";
 
 // One scene update: hide every lifted ink element (opacity 0), or, when all are hidden, give each back its stored opacity.
