@@ -191,7 +191,7 @@ const marksResult = () => ({
   ],
 });
 
-test("marks: a note becomes a text element linked to its anchor's clipping, claimed strokes are not also ink, a drawing is ink", () => {
+test("marks: a note becomes a text element linked to its anchor's clipping, every pen stroke is also ink, a drawing is ink", () => {
   const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
   const text = p.elements.find((e) => e.type === "text");
   assert.equal(text.text, "check this");
@@ -199,9 +199,37 @@ test("marks: a note becomes a text element linked to its anchor's clipping, clai
   assert.equal(text.customData.plexus.lift.layer, "note");
   assert.equal(text.x, 100 + 120, "sheet 60 mm is 120 px from the paper's left edge");
   const ink = p.elements.filter((e) => e.type === "freedraw");
-  assert.deepEqual(ink.map((e) => [e.x, e.y]).sort((a, b) => a[1] - b[1]), [[120, 240], [120, 600]], "stroke 0 (unclaimed) and the drawing; the note's and the arrow's strokes are claimed");
+  assert.deepEqual(ink.map((e) => [e.x, e.y]).sort((a, b) => a[1] - b[1]), [[120, 240], [220, 400], [300, 480], [120, 600]], "all four pen strokes, claimed or not, are in the ink group");
+  assert.equal(ink.every((e) => e.groupIds[0] === p.groupId), true);
   assert.equal(p.pdfHighlights.length, 1, "the highlight mark goes through the PDF highlight route once, not as a band");
   assert.equal(p.elements.some((e) => e.opacity === BAND_OPACITY), false);
+});
+
+test("marks: a blank note keeps its handwriting as ink and adds no text; a typed note adds both", () => {
+  const mk = (text) => ({ strokes: [line(10, 20, 30, 20), line(10, 30, 30, 30)], highlights: [], marks: [{ id: "m1", kind: "note", color: "#202020", box: { x: 10 / 210, y: 20 / 297, w: 20 / 210, h: 10 / 297 }, strokes: [0, 1], highlights: [], lines: [], tail: null, head: null, from: null, to: null, anchor: null, score: 0.8, text }] });
+  const blank = plan({ result: mk("") });
+  assert.equal(blank.elements.filter((e) => e.type === "freedraw").length, 2);
+  assert.equal(blank.elements.some((e) => e.type === "text"), false);
+  assert.equal(blank.blankNotes, 1);
+  const typed = plan({ result: mk("abc") });
+  assert.equal(typed.elements.filter((e) => e.type === "freedraw").length, 2);
+  assert.equal(typed.elements.filter((e) => e.type === "text").length, 1);
+  assert.equal(typed.blankNotes, 0);
+});
+
+test("marks: an arrow's own stroke is ink next to the bound arrow", () => {
+  const r = marksResult();
+  r.marks = r.marks.filter((m) => m.kind === "arrow" || m.kind === "note");
+  const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: r });
+  assert.ok(p.elements.some((e) => e.type === "freedraw" && e.x === 100 + 200 && e.y === 200 + 280), "stroke 2 is drawn");
+  assert.equal(p.elements.filter((e) => e.type === "arrow").length, 1);
+});
+
+test("marks: lifting the same photo again after applying finds nothing new, claimed strokes included", () => {
+  const first = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
+  const again = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult(), existing: first.fingerprints.concat(first.fresh) });
+  assert.equal(again.elements.length, 0);
+  assert.equal(again.pdfHighlights.length, 0);
 });
 
 test("marks: an arrow binds its ends to the note it leaves and the clipping it points at, and those list it as bound", () => {

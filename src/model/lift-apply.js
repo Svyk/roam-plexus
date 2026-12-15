@@ -309,14 +309,12 @@ export function planLiftApply({
     return fp;
   };
 
-  // P6 marks (result.marks, fields fixed by the core): a stroke or highlight a note, arrow, highlight, underline or sidebar claims
-  // does not also go out as plain ink; a drawing's strokes are ink. No marks: all pen is ink, every highlight rect a highlight.
+  // P6 marks (result.marks, fields fixed by the core): raw pen ink always goes out in the hideable ink group, whatever mark claims it;
+  // notes, arrows and underline/sidebar are added on top. A highlight mark claims its highlighter rects so they are not drawn twice.
   const marksIn = Array.isArray(result.marks) ? result.marks.filter((m) => m && typeof m.kind === "string") : [];
-  const claimedS = new Set();
   const claimedH = new Set();
   for (const m of marksIn) {
     if (m.kind === "drawing") continue;
-    for (const i of m.strokes ?? []) claimedS.add(i);
     for (const i of m.highlights ?? []) claimedH.add(i);
   }
   const fracBox = (b) => (b && [b.x, b.y, b.w, b.h].every(finite) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null);
@@ -326,7 +324,7 @@ export function planLiftApply({
   for (const m of marksIn) if (finite(m.width) && m.width > 0) for (const i of m.strokes ?? []) markWidth.set(i, m.width);
   const penMm = (s, i) => (finite(s.width) && s.width > 0 ? s.width : markWidth.get(i) ?? (finite(result.width) && result.width > 0 ? result.width : null));
   const inkStrokes = [
-    ...(on.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]).filter(([, , i]) => !claimedS.has(i)) : []),
+    ...(on.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]) : []),
     ...(on.other ? otherStrokes(result) : []).map((s) => [s, "o"]),
   ];
   const byColour = new Map();
