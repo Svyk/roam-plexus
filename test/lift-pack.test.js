@@ -5,6 +5,7 @@ import { COMMAND_ICONS, groupIcon } from "../src/model/command-icons.js";
 import { planLiftApply } from "../src/model/lift-apply.js";
 import { packCommands } from "../src/packs/registry.js";
 import * as pack from "../src/packs/lift.js";
+import { LiftError, SHEET_NOT_DRAWN } from "../src/host/lift-photo.js";
 
 const sheetRec = { uid: "rec000001", id: 100, kind: "excalidraw", usable: true, drawingUid: "drawing01", sceneRect: { x: 0, y: 0, w: 420, h: 594 }, w: 210, h: 297, paper: "a4", made: Date.UTC(2026, 11, 14, 18), print: { theme: "light", background: "white", includeFrames: false }, lifted: [] };
 const clipEl = { id: "clip1", type: "image", x: 0, y: 0, width: 400, height: 200, angle: 0, opacity: 100, isDeleted: false, customData: { plexus: { clip: { pin: "pin000001", pdf: "pdfblock1", pg: 3, f: [0.1, 0.2, 0.5, 0.25] } } } };
@@ -283,6 +284,16 @@ test("note texts survive a re-lift by id; with a different note set they are not
   t.log.dialogs[0].opts.onChange(values({ notes: ["two", "one"], strength: 65 }), "strength");
   await tick();
   assert.deepEqual(lastNotes(t), ["", ""], "a new note set starts empty");
+});
+
+test("a printed sheet that could not be drawn fails the lift with its own words, not a blank original", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [] } });
+  t.deps.renderOriginal = async () => { throw new LiftError(SHEET_NOT_DRAWN); };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "Could not draw the printed sheet");
+  assert.equal(view.canApply, false);
+  assert.ok(t.log.toasts.includes("Could not draw the printed sheet"));
 });
 
 // ---- the drop ----

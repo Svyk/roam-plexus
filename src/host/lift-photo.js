@@ -11,6 +11,10 @@ import { createClipRoam, createPdfSource, detectPdfjs } from "./pdf-source.js";
 import { sharedWriteLimiter } from "./write-limiter.js";
 
 export const DECODE_SIDE = 4800;
+export const SHEET_NOT_DRAWN = "Could not draw the printed sheet";
+
+// A failure with words for the dialog.
+export class LiftError extends Error {}
 const AUTHOR_QUERY = "[:find ?title :in $ ?uid :where [?u :user/uid ?uid] [?u :user/display-page ?p] [?p :node/title ?title]]";
 const HOME_QUERY = "[:find ?pg :in $ ?url :where [?p :pdf/url ?url] [?p :block/uid ?pg]]";
 const TREE = "[:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props]}]}]}]";
@@ -127,11 +131,10 @@ export async function renderPrintedSheet({ env, ed, scene, record, w, h }) {
     const plan = planOriginal({ sheet: record, w, h, elements: env.live(ed.app), appState: ed.app?.state });
     if (plan?.ids.length && typeof scene?.exportPng === "function") {
       const blob = await scene.exportPng(plan.ids, { scale: plan.scale, padding: 0, background: "#ffffff", theme: print.theme === "dark" ? "dark" : "light" });
-      if (blob) {
-        const make = env.win?.createImageBitmap ?? globalThis.createImageBitmap;
-        const bitmap = await make.call(env.win ?? globalThis, blob);
-        try { ctx.drawImage(bitmap, plan.draw.x, plan.draw.y, plan.draw.w, plan.draw.h); } finally { try { bitmap.close?.(); } catch { /* closed */ } }
-      }
+      if (!blob) throw new LiftError(SHEET_NOT_DRAWN);
+      const make = env.win?.createImageBitmap ?? globalThis.createImageBitmap;
+      const bitmap = await make.call(env.win ?? globalThis, blob);
+      try { ctx.drawImage(bitmap, plan.draw.x, plan.draw.y, plan.draw.w, plan.draw.h); } finally { try { bitmap.close?.(); } catch { /* closed */ } }
     }
   } finally {
     restore?.();

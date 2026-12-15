@@ -10,7 +10,7 @@ import { planHighlightWrites } from "../model/pdf-highlight-write.js";
 import { detectMarks } from "../vendor/lift/marks.js";
 import { liftPhoto } from "../vendor/lift/index.js";
 import { vetoed, transferFiles, transferTypes } from "../host/script-hooks.js";
-import { createLiftRoam, decodePhoto, openPdfDocument, photoUrl, readPageText, renderPrintedSheet } from "../host/lift-photo.js";
+import { LiftError, createLiftRoam, decodePhoto, openPdfDocument, photoUrl, readPageText, renderPrintedSheet } from "../host/lift-photo.js";
 import { openLiftDialog } from "../view/lift-dialog.js";
 import { refreshClippingsById } from "./clip.js";
 import { pickImageFileIn } from "./images.js";
@@ -339,8 +339,9 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
         return;
       }
       console.warn("[plexus] lift failed", error);
-      dialog.setView({ busy: false, canApply: false, message: "Could not lift that photo" });
-      env.toast("Could not lift that photo", { kind: "error" });
+      const words = error instanceof LiftError ? error.message : "Could not lift that photo";
+      dialog.setView({ busy: false, canApply: false, message: words });
+      env.toast(words, { kind: "error" });
     }
   }
 

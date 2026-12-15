@@ -91,6 +91,9 @@ export function lookupSheet({ info, records, drawingUid, picked = "" } = {}) {
 // with sceneRect; elements: the drawing's live elements; appState: with frameRendering set the way the sheet was printed.
 // Elements a lift added (customData.plexus.lift, any layer) are left out, so a second lift of the same photo sees the sheet as printed.
 // Roam's PNG covers exportBounds of the exported elements (no padding), so it sits at those bounds in the scene.
+// The most pixels either side of the export may have, so one tile of a poster does not export the whole poster at full scale.
+export const EXPORT_MAX_SIDE = 4096;
+
 export function planOriginal({ sheet, w, h, elements, appState } = {}) {
   const rect = sheet?.sceneRect;
   if (!rect || !(w > 0) || !(h > 0)) return null;
@@ -105,11 +108,15 @@ export function planOriginal({ sheet, w, h, elements, appState } = {}) {
   if (!hit.length) return base;
   const eb = exportBounds(hit, appState);
   if (!eb) return base;
+  // The export scale is what Roam's PNG export takes (1 to 4); drawImage shrinks the picture into `draw`. A large export is lowered
+  // to stay within EXPORT_MAX_SIDE a side, but not below 1.
+  const side = Math.max(eb[2] - eb[0], eb[3] - eb[1]);
+  const wanted = Math.min(4, Math.max(1, Math.max(kx, ky)));
   return {
     ids: hit.map((el) => el.id),
     bounds: eb,
     draw: { x: (eb[0] - rect.x) * kx, y: (eb[1] - rect.y) * ky, w: (eb[2] - eb[0]) * kx, h: (eb[3] - eb[1]) * ky },
-    scale: Math.min(4, Math.max(0.25, Math.max(kx, ky))),
+    scale: side > 0 ? Math.max(1, Math.min(wanted, EXPORT_MAX_SIDE / side)) : wanted,
   };
 }
 
