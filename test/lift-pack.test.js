@@ -437,7 +437,7 @@ test("Apply refreshes the clippings of the highlighted page without an undo step
 
 // ---- the drop ----
 
-function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {
+function dropSetup({ marks, detect = null, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {
   const t = fake({ result: {} });
   const target = {};
   t.ed.el = { contains: (n) => inside && n === target };
@@ -445,7 +445,7 @@ function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg
   t.env.doc = doc;
   t.env.listen = (node, type, fn) => { node.listeners = { [type]: fn }; return () => {}; };
   t.env.pickAnswer = answer;
-  t.deps.detect = () => marks;
+  t.deps.detect = detect ?? (() => marks);
   t.deps.decode = async () => { if (slow) await new Promise((r) => setTimeout(r, 40)); return { data: new Uint8ClampedArray(4), width: 10, height: 10 }; };
   t.deps.probeMs = 15;
   t.deps.reinsert = (e, file) => { t.log.reinserts.push(file.name); };
@@ -471,6 +471,16 @@ test("drop: a slow look never holds the insert past the limit", async () => {
   assert.deepEqual(d.t.log.reinserts, ["p.jpg"], "inserted at the limit, before the look finished");
   await settle();
   assert.equal(d.t.log.picks.length, 0);
+});
+
+test("drop: a look that timed out is abandoned: the late decode never runs the mark detection", async () => {
+  let detects = 0;
+  const d = dropSetup({ slow: true, detect: () => { detects += 1; return { score: 1 }; } });
+  d.fire();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(d.t.log.reinserts, ["p.jpg"]);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(detects, 0, "decode finished after the limit; detection skipped");
 });
 
 test("drop: marks found prompt Lift onto drawing or Insert as picture", async () => {

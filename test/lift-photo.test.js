@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SHEET_NOT_DRAWN, renderPrintedSheet } from "../src/host/lift-photo.js";
+import { SHEET_NOT_DRAWN, decodePhoto, renderPrintedSheet } from "../src/host/lift-photo.js";
 import { EXPORT_MAX_SIDE, planOriginal } from "../src/model/lift-lookup.js";
 
 const rec = (w, h) => ({ uid: "rec1", sceneRect: { x: 0, y: 0, w, h }, w: 210, h: 297, print: { theme: "light", background: "white", includeFrames: false } });
@@ -68,4 +68,14 @@ test("the export bounds use the frame names as printed even while the app state 
   off.ed.app.state = { frameRendering: { enabled: true, name: true, outline: true, clip: true } };
   await renderPrintedSheet({ env: off.env, ed: off.ed, scene: off.scene, record: { ...record, print: { ...record.print, includeFrames: false } }, w: 400, h: 600 });
   assert.equal(off.calls.draws[0][2], 200, "names switched off: no label height");
+});
+
+test("decodePhoto for the quick look asks the decoder for a small copy (resizeWidth, low quality); a full decode asks for nothing", async () => {
+  const seen = [];
+  const win = { createImageBitmap: async (file, opts) => { seen.push(opts); return { width: 100, height: 50, close() {} }; } };
+  const doc = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }) }) };
+  await decodePhoto(win, doc, {}, { maxSide: 1200 });
+  await decodePhoto(win, doc, {});
+  assert.deepEqual(seen[0], { resizeWidth: 1200, resizeQuality: "low" });
+  assert.equal(seen[1], undefined);
 });

@@ -434,19 +434,21 @@ export function setup(env, deps = {}) {
     return true;
   };
 
-  const probe = async (file) => {
+  const probe = async (file, cancelled) => {
     const image = await h.decode(file, { maxSide: PROBE_SIDE });
-    return !!h.detect(image);
+    return cancelled() ? false : !!h.detect(image);
   };
 
   async function handle(e, ed, file) {
     const timeout = Symbol("timeout");
     let timer;
+    let cancelled = false;
     const marked = await Promise.race([
-      probe(file).catch(() => false),
+      probe(file, () => cancelled || !alive).catch(() => false),
       new Promise((resolve) => { timer = (env.win?.setTimeout ?? setTimeout)(() => resolve(timeout), deps.probeMs ?? PROBE_MS); }),
     ]);
     (env.win?.clearTimeout ?? clearTimeout)(timer);
+    if (marked === timeout) cancelled = true;
     if (!alive) return;
     const choice = dropChoice({ marked: marked === true, timedOut: marked === timeout });
     if (choice === "insert") { reinsert(e, file); return; }

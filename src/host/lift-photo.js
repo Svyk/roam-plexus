@@ -27,11 +27,15 @@ const nodeOf = (raw) => ({
   children: many(raw?.[":block/children"]).map(nodeOf),
 });
 
-// The photo as { data, width, height } (RGBA). maxSide shrinks the long side; 0 keeps the size up to DECODE_SIDE.
+// The photo as { data, width, height } (RGBA). maxSide shrinks the long side; 0 keeps the size up to DECODE_SIDE. With maxSide the
+// decoder itself scales the photo down (resizeWidth, low quality; the height follows the aspect ratio), so a 48 MP photo is never
+// held at full size for a quick look; the canvas then brings the long side to maxSide.
 export async function decodePhoto(win, doc, file, { maxSide = 0 } = {}) {
   const make = win?.createImageBitmap ?? globalThis.createImageBitmap;
   if (typeof make !== "function") throw new Error("No image decoder");
-  const bitmap = await make.call(win ?? globalThis, file);
+  const bitmap = await (maxSide > 0
+    ? make.call(win ?? globalThis, file, { resizeWidth: maxSide, resizeQuality: "low" })
+    : make.call(win ?? globalThis, file));
   try {
     const size = probeSize(bitmap.width, bitmap.height, maxSide > 0 ? maxSide : DECODE_SIDE);
     const canvas = doc.createElement("canvas");
