@@ -3,6 +3,8 @@
 // written from here: the pack writes only on Apply. Keys never reach Roam or Excalidraw; Enter applies, Escape cancels.
 const ISOLATED = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 let currentDialog = null;
+// The change reasons that lift the photo again; a notes or toggles change only re-plans what is already lifted.
+const RERUN = new Set(["strength", "sheet", "corners", "pending"]);
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const colourOf = (c, fallback = "#1e1e1e") => (typeof c === "string" && COLOUR.test(c) ? c : fallback);
 const n1 = (v) => Math.round(Number(v) * 10) / 10;
@@ -36,7 +38,7 @@ export function openLiftDialog({
 } = {}) {
   if (currentDialog) currentDialog.close();
   const view = doc.defaultView;
-  const state = { done: false, busy: false, strength, toggles: { ...toggles }, sheet: "", corners: null, notes: [], photo, model: {}, timer: null };
+  const state = { done: false, busy: false, strength, toggles: { ...toggles }, sheet: "", corners: null, notes: [], photo, model: {}, timer: null, reason: null };
   const listeners = [];
   const returnTo = doc.activeElement ?? null;
   const mk = (tag, className, text) => {
@@ -118,8 +120,16 @@ export function openLiftDialog({
     svgHolder.innerHTML = overlayMarkup(state.model.overlay, state.photo ?? state.model.size, state.model.corners ? state.corners : null);
   };
   const emit = (reason, now = false) => {
+    const lifting = !!state.timer && RERUN.has(state.reason);
     clearTimeout(state.timer);
-    const fire = () => { state.timer = null; if (!state.done) { try { onChange(values(), reason); } catch (e) { console.warn("[plexus] lift dialog onChange failed", e); } } };
+    state.timer = null;
+    state.reason = lifting && !RERUN.has(reason) ? state.reason : reason;
+    const fire = () => {
+      state.timer = null;
+      const why = state.reason;
+      state.reason = null;
+      if (!state.done) { try { onChange(values(), why); } catch (e) { console.warn("[plexus] lift dialog onChange failed", e); } }
+    };
     if (now || !(delay > 0)) fire();
     else state.timer = (view?.setTimeout ?? setTimeout)(fire, delay);
   };
@@ -184,7 +194,14 @@ export function openLiftDialog({
   const cancelNow = () => { try { onCancel(); } catch (e) { console.warn("[plexus] lift dialog onCancel failed", e); } close(); };
   const submit = async () => {
     if (state.done || state.busy || apply.disabled) return;
-    if (state.timer) { emit("pending", true); error.textContent = "Lifting again, then Apply"; return; }
+    if (state.timer) {
+      // The change that was waiting goes out with its own reason: a note edit only re-plans and Apply goes on, a Strength, sheet or
+      // corner change lifts again first.
+      const why = state.reason ?? "pending";
+      emit(why, true);
+      if (RERUN.has(why)) { error.textContent = "Lifting again, then Apply"; return; }
+      if (state.done || apply.disabled) return;
+    }
     state.busy = true;
     error.textContent = "";
     try {

@@ -74,3 +74,34 @@ test("a corner drag moves the corner in photo pixels and lifts again only on rel
   assert.deepEqual(t.log.changes[0][1].corners[2], { x: 510, y: 410 });
   t.dlg.close();
 });
+
+test("Enter within the debounce after typing a note keeps the text and applies it; the flushed change only re-plans", async () => {
+  const t = open({ delay: 200 });
+  t.dlg.setView({ canApply: true, notes: [{ text: "" }] });
+  const input = find(t.dlg.el, (n) => n.attrs?.["data-note"] === "0");
+  input.value = "hello";
+  input.dispatchEvent({ type: "input", stopPropagation() {} });
+  t.dlg.el.dispatchEvent(key("Enter"));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(t.log.changes.map((c) => c[0]), ["notes"], "the real reason, not a lift-again one");
+  assert.equal(t.log.applied.length, 1, "Apply goes on at once");
+  assert.deepEqual(t.log.applied[0].notes, ["hello"]);
+});
+
+test("a Strength change waiting in the debounce is still a lift-again change when Enter flushes it", async () => {
+  const t = open({ delay: 200 });
+  t.dlg.setView({ canApply: true, notes: [{ text: "" }] });
+  const slider = find(t.dlg.el, (n) => n.type === "range");
+  slider.value = "70";
+  slider.dispatchEvent({ type: "input", stopPropagation() {} });
+  const input = find(t.dlg.el, (n) => n.attrs?.["data-note"] === "0");
+  input.value = "kept";
+  input.dispatchEvent({ type: "input", stopPropagation() {} });
+  t.dlg.el.dispatchEvent(key("Enter"));
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(t.log.changes.map((c) => c[0]), ["strength"]);
+  assert.equal(t.log.changes[0][1].strength, 70);
+  assert.deepEqual(t.log.changes[0][1].notes, ["kept"]);
+  assert.equal(t.log.applied.length, 0, "it lifts again first");
+  t.dlg.close();
+});

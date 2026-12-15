@@ -252,6 +252,39 @@ test("note texts typed in the dialog go on the note marks", () => {
   assert.deepEqual(out.marks.map((m) => m.text), ["one", undefined, "old"]);
 });
 
+const noteMark = (id) => ({ id, kind: "note", color: "blue", box: { x: 0.1, y: 0.5, w: 0.3, h: 0.04 }, strokes: [], highlights: [] });
+const lastNotes = (t) => t.log.dialogs[0].views.filter((v) => v.notes !== undefined).at(-1).notes.map((n) => n.text);
+const tick = () => new Promise((r) => setTimeout(r, 15));
+
+test("typed note texts reach the plan on Apply, and a Strength re-lift keeps them by note id", async () => {
+  const t = fake({ result: { marks: [noteMark("nA")] } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const { onChange, onApply } = t.log.dialogs[0].opts;
+  assert.deepEqual(lastNotes(t), [""]);
+  onChange(values({ notes: ["typed"] }), "notes");
+  onChange(values({ notes: ["typed"], strength: 70 }), "strength");
+  await tick();
+  assert.deepEqual(lastNotes(t), ["typed"], "the Strength change does not erase the text");
+  await onApply(values({ notes: ["typed"], strength: 70 }));
+  const text = t.scene().find((e) => e.type === "text");
+  assert.equal(text.text, "typed");
+});
+
+test("note texts survive a re-lift by id; with a different note set they are not carried over by position", async () => {
+  const result = { marks: [noteMark("nA"), noteMark("nB")] };
+  const t = fake({ result });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  t.log.dialogs[0].opts.onChange(values({ notes: ["one", "two"] }), "notes");
+  result.marks = [noteMark("nB"), noteMark("nA")];
+  t.log.dialogs[0].opts.onChange(values({ notes: ["one", "two"], strength: 60 }), "strength");
+  await tick();
+  assert.deepEqual(lastNotes(t), ["two", "one"], "keyed by id, not by position");
+  result.marks = [noteMark("nX"), noteMark("nY")];
+  t.log.dialogs[0].opts.onChange(values({ notes: ["two", "one"], strength: 65 }), "strength");
+  await tick();
+  assert.deepEqual(lastNotes(t), ["", ""], "a new note set starts empty");
+});
+
 // ---- the drop ----
 
 function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {

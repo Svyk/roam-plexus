@@ -195,6 +195,15 @@ export function withNoteTexts(result, texts = []) {
   const notes = Array.isArray(result.notes) ? result.notes.map((m, i) => ({ ...m, text: texts[i] ?? m.text ?? "" })) : result.notes;
   return { ...result, ...(marks ? { marks } : {}), ...(notes ? { notes } : {}) };
 }
+// The texts for the notes of a new result: what was typed, by note mark id (a note the core reports again keeps its text over a
+// re-lift), else by position when the note set is the same as before; otherwise the core's own text. Sets session.noteIds.
+export function keepNoteTexts(session, list) {
+  const ids = list.map((n) => (typeof n?.id === "string" ? n.id : ""));
+  const before = session.noteIds;
+  const unchanged = Array.isArray(before) && before.length === ids.length && ids.every((id, i) => id === before[i]);
+  session.noteIds = ids;
+  return list.map((n, i) => (ids[i] && session.typed.has(ids[i]) ? session.typed.get(ids[i]) : unchanged ? session.notes[i] : undefined) ?? n.text ?? "");
+}
 export const noteList = (result) => (Array.isArray(result?.marks) && result.marks.length ? result.marks.filter((m) => m?.kind === "note") : result?.notes ?? []);
 
 const defaultCorners = (image) => {
@@ -216,7 +225,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], result: null, record: null, run: 0, closed: false };
+  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish = () => { if (!session.closed) { session.closed = true; if (url) h.revoke(url); } };
   const dialog = h.openDialog({
@@ -224,6 +233,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
     onChange: (values, reason) => {
       session.toggles = values.toggles;
       session.notes = values.notes ?? session.notes;
+      (session.noteIds ?? []).forEach((id, i) => { if (id) session.typed.set(id, session.notes[i] ?? ""); });
       if (reason === "toggles" || reason === "notes") { show(); return; }
       session.strength = values.strength;
       session.picked = values.sheet || session.picked;
@@ -297,11 +307,12 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       }
       session.result = result;
       session.record = looked?.record ?? null;
+      session.notes = keepNoteTexts(session, noteList(result));
       dialog.setView({
         busy: false, label: session.record ? sheetLabel(session.record) : "",
         warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
         corners: result.marked ? null : result.corners, pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
-        notes: noteList(result).map((n) => ({ text: n.text ?? "" })), hasOther: (result.other?.length ?? 0) > 0, open: null,
+        notes: session.notes.map((text) => ({ text })), hasOther: (result.other?.length ?? 0) > 0, open: null,
       });
       show();
     } catch (error) {
