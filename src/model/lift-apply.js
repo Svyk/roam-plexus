@@ -32,6 +32,8 @@ export const COVER_PEN_MM = 1.5;
 export const COVER_PEN_SHARE = 0.8;
 export const COVER_ARROW_MM = 3;
 export const COVER_IOU = 0.5;
+// A highlight, underline, sidebar or note box this much inside a box the sheet already lifted is that box again (a repainted clipping leaves edge slivers around a lifted highlight).
+export const COVER_INSIDE = 0.6;
 // An underline or sidebar becomes a highlight or band only when its line is thin (mm) and at least three times as long as it is thick.
 export const FLAT_MAX_MM = 3;
 export const FLAT_RATIO = 3;
@@ -143,6 +145,19 @@ export function cleanFingerprints(list) {
 }
 
 const seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+
+// The share of box a that lies inside box b (both [x, y, w, h]; a zero-size box is padded like boxIou does).
+function boxInside(a, b) {
+  const pad = (v) => [v[0], v[1], Math.max(0.5, v[2]), Math.max(0.5, v[3])];
+  const [A, B] = [pad(a), pad(b)];
+  const w = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]);
+  const h = Math.min(A[1] + A[3], B[1] + B[3]) - Math.max(A[1], B[1]);
+  return w > 0 && h > 0 ? (w * h) / (A[2] * A[3]) : 0;
+}
+
+// A candidate box mostly inside one already lifted: of its own kind, and for a highlight of any highlight-like kind (h, u, s).
+const HIGHLIGHT_KINDS = new Set(["h", "u", "s"]);
+const seenInside = (existing, fp) => existing.some((e) => (e.k === fp.k || (fp.k === "h" && HIGHLIGHT_KINDS.has(e.k))) && boxInside(fp.b, e.b) >= COVER_INSIDE);
 
 // A line (mm box) is flat when it is thin and long enough; a sidebar is the same test turned a quarter.
 const isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
@@ -365,7 +380,7 @@ export function planLiftApply({
   const boxKinds = new Set(["h", "u", "s", "n"]);
   const take = (kind, box, covered) => {
     const fp = fingerprintOf(kind, box);
-    if (seen(known, fp) || (boxKinds.has(kind) && seen(known, fp, COVER_IOU)) || covered?.()) { out.skipped += 1; return null; }
+    if (seen(known, fp) || (boxKinds.has(kind) && (seen(known, fp, COVER_IOU) || seenInside(known, fp))) || covered?.()) { out.skipped += 1; return null; }
     fresh.push(fp);
     return fp;
   };
@@ -425,6 +440,7 @@ export function planLiftApply({
       for (const u of result.underlines ?? []) if ([u?.x, u?.y, u?.w, u?.h].every(finite)) marks.push({ kind: "u", colour: u.color || "yellow", x: u.x, y: u.y, w: u.w, h: u.h });
     } else {
       for (const m of marksIn) {
+        if (m.closed === true) continue;
         if (m.kind === "highlight") {
           for (const i of m.highlights ?? []) { const b = fracBox(hl[i]); if (b) marks.push({ kind: "h", colour: hl[i].color || m.color, x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id }); }
         } else if (m.kind === "underline" || m.kind === "sidebar") {
@@ -502,8 +518,10 @@ export function planLiftApply({
     : (result.arrows ?? []);
   const bound = new Map();
   const newNotes = new Set(noteEls.values());
+  const noteIds = new Set(noteMarks.map((m) => m.id));
   const ends = (id, x, y) => {
     if (id && noteEls.has(id)) return noteEls.get(id);
+    if (id && noteIds.has(id)) return null; // a note left blank is not made: that end stays unbound, it does not fall back to whatever lies under it
     const viaClip = id ? markFor.get(id)?.clip : null;
     if (viaClip) return pool.find((e) => e.id === viaClip.id) ?? null;
     return hitElement(pool, x, y);
@@ -515,8 +533,10 @@ export function planLiftApply({
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
-    const start = ends(a.from, tx, ty);
-    const end = ends(a.to, hx, hy);
+    let start = ends(a.from, tx, ty);
+    let end = ends(a.to, hx, hy);
+    // Both ends on one element (a page-size clipping): Excalidraw would pull both onto its edge, so the arrow stays where it was drawn.
+    if (start && end && start.id === end.id) { start = null; end = null; }
     const el = newElement("arrow", { x: r1(tx), y: r1(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r1(hx - tx), r1(hy - ty)]] }, { newId });
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };

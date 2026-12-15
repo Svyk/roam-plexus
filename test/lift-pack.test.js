@@ -437,8 +437,9 @@ test("Apply refreshes the clippings of the highlighted page without an undo step
 
 // ---- the drop ----
 
-function dropSetup({ marks, detect = null, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {
+function dropSetup({ marks, detect = null, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true, sizes = null } = {}) {
   const t = fake({ result: {} });
+  if (sizes) t.deps.sheetSizes = sizes;
   const target = {};
   t.ed.el = { contains: (n) => inside && n === target };
   const doc = {};
@@ -671,4 +672,71 @@ test("drop: the quick look is probeMarks with this drawing's sheet sizes and ids
   assert.deepEqual(seen[0].knownIds, [100]);
   assert.deepEqual(seen[0].sheetSize[0], { w: 210, h: 297 });
   assert.equal(d.t.log.picks.length, 1, "marked decides the prompt");
+});
+
+// ---- RP-E5: the L6 core ----
+
+const PAGE_CORNERS = [{ x: 20, y: 30 }, { x: 960, y: 40 }, { x: 950, y: 760 }, { x: 10, y: 750 }];
+const LETTER = { w: 279.4, h: 215.9 };
+const FAILED_LINE_UP = { ok: false, reason: "could-not-line-up", corners: FIELD_CORNERS, pageCorners: PAGE_CORNERS, sheet: LETTER };
+
+test("could-not-line-up: the handles start at the paper corners (pageCorners), not the finder centres, and a retry feeds them back with the result's sheet size", async () => {
+  const t = fake();
+  const calls = scripted(t, [FAILED_LINE_UP, { strokes: [stroke] }]);
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.deepEqual(view.corners, PAGE_CORNERS);
+  t.log.dialogs[0].opts.onChange(values({ sheet: "rec000001", corners: view.corners }), "corners");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].corners, PAGE_CORNERS);
+  assert.deepEqual(calls[1].sheetSize, [LETTER]);
+});
+
+test("could-not-line-up without pageCorners keeps the old corners field", async () => {
+  const t = fake();
+  scripted(t, [{ ok: false, reason: "could-not-line-up", corners: FIELD_CORNERS }]);
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.deepEqual(t.log.dialogs[0].views.at(-1).corners, FIELD_CORNERS);
+});
+
+test("a suspect result offers handles at pageCorners when it has them", async () => {
+  const t = fake({ result: { suspect: true, corners: FIELD_CORNERS, pageCorners: PAGE_CORNERS, strokes: [stroke] } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.deepEqual(t.log.dialogs[0].views.filter((v) => "corners" in v).at(-1).corners, PAGE_CORNERS);
+});
+
+test("too-much-ink: its own words, Apply off and no handles", async () => {
+  const t = fake({ result: { ok: false, reason: "too-much-ink", inkShare: 0.4, strokeCount: 900, corners: FIELD_CORNERS, pageCorners: PAGE_CORNERS } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "This photo has too much ink or texture to lift. Take a photo of the printed sheet on a plain surface.");
+  assert.equal(view.canApply, false);
+  assert.equal(view.corners, null);
+});
+
+test("no-sheet-size from the core: its own words with Apply off", async () => {
+  const t = fake({ result: { ok: false, reason: "no-sheet-size" } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "No printed sheet on this drawing to lift against. Print it with lift marks first.");
+  assert.equal(view.canApply, false);
+});
+
+test("an empty sheet-size list never reaches liftPhoto or probeMarks: the dialog says so and a drop just inserts the picture", async () => {
+  const t = fake({ records: [] });
+  t.deps.sheetSizes = () => [];
+  let lifted = 0;
+  t.deps.lift = async () => { lifted += 1; return { ok: true }; };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(lifted, 0);
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "No printed sheet on this drawing to lift against. Print it with lift marks first.");
+  assert.equal(view.canApply, false);
+  let probed = 0;
+  const d = dropSetup({ detect: () => { probed += 1; return { marked: true }; }, sizes: () => [] });
+  d.fire();
+  await settle();
+  assert.equal(probed, 0);
+  assert.deepEqual(d.t.log.reinserts, ["p.jpg"]);
 });
