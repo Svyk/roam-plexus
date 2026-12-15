@@ -4,6 +4,18 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-14
+
+### Added
+
+- **Clippings**: "Clip PDF selection" puts the selected passage of a Roam PDF reader on the open drawing as a picture of the real page region, with the page's highlights, pen notes and typed notes painted over it. Highlights are read from the PDF's home page, and the clip edges settle on white space between lines. It writes the same source pin as Plexus Diagram (an existing pin that overlaps by 90% is reused). Block menu "Plexus: Clip to drawing" on a PDF highlight clips that highlight. "Refresh clipping" redraws selected clippings after highlights or notes change.
+- **Print for markup**: "Add lift marks" in the print dialog prints corner marks and a sheet code on each page (20.5 mm margin) and records each sheet, with its print settings, under the drawing block's "Print sheets".
+- **Lift a photo…**: reads a photo of a printed sheet, matches the sheet record and shows a preview before anything changes. Apply is one undo step: pen becomes ink, highlighter over a clipping becomes a real PDF highlight on the PDF's page, other highlighter becomes a translucent band, and notes and arrows are linked to what they touch. Lifting the same photo again adds only new marks. A photo of a marked sheet dropped on the drawing offers "Lift onto drawing" or "Insert as picture". "Show or hide lifted ink" toggles the lifted ink; setting "Keep lifted photos" keeps the photo under the sheet record. The lift core is shared with Plexus Diagram.
+
+### Fixed
+
+- Print: frames with names on keep their picture aspect (no vertical squeeze).
+
 ## [0.63.0] - 2026-12-14
 
 ### Added

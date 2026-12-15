@@ -250,6 +250,12 @@ Both are optional. The Compass and Boards groups use them when they are loaded; 
 - "Step order…" starts a step on click, with the previous one or after it (with a delay), can move a shape along a line or arrow ("Move along path"), and can move the slide on by itself after some seconds.
 - "Export drawing…" exports the whole drawing, the selection, a frame or a box you draw, shows the output size, and remembers your choices. Setting "Keep export image as a light and dark pair" keeps a light and a dark picture under the drawing.
 
+## Clippings, print for markup and lift a photo
+
+- "Clip PDF selection": select text in a Roam PDF reader and run it (or right-click a PDF highlight block and pick "Plexus: Clip to drawing") to place that passage on the open drawing as a picture of the real page region, with the page's highlights and notes painted over it. The clipping links to a source pin on the PDF block, the same pin Plexus Diagram writes. "Refresh clipping" redraws it after you add or change highlights. Rendering uses the open reader, Roam's own pdf.js or Plexus Extras; if none is available, open the PDF once in Roam.
+- Print for markup: tick "Add lift marks" in "Print or save as PDF…". Each page gets corner marks and a sheet code, and a sheet record is kept under the drawing block's "Print sheets".
+- "Lift a photo…" reads a photo of a marked sheet, finds its sheet record and shows a preview. Apply puts the marks on the drawing in one undo step: pen as ink, highlighter over a clipping as a real PDF highlight, other highlighter as a band, notes and arrows linked to what they touch. A second lift of the same sheet adds only new marks. Dropping a photo of a marked sheet on the drawing offers the same. "Show or hide lifted ink" toggles the ink; "Keep lifted photos" (setting) keeps the photo under the sheet record.
+
 ## Bound shapes
 
 "Bind shape to block…" ties a rectangle, ellipse, diamond or sticky note to a Roam block. The label follows the block's words and the colour follows `Status::`, `BT_attrStatus::` or TODO/DONE ("Status colours…" sets the colours). Typing in the shape writes back to the block and keeps its TODO, links and children. "Make block from shape" creates the block under `Notes`; "Unbind shape" removes the tie.
