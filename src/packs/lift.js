@@ -3,7 +3,7 @@
 // photo, lines it up with that picture, and separates pen and highlighter. The dialog shows the result; nothing is written
 // until Apply. Planning: model/lift-apply.js, model/lift-lookup.js, model/pdf-highlight-write.js. DOM: view/lift-dialog.js.
 // Roam and pdf.js: host/lift-photo.js.
-import { LIFT_KEY, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
+import { BAND_OPACITY, LIFT_KEY, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
 import { clipOf } from "../model/clip.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
@@ -73,17 +73,33 @@ async function readPdfPages(h, plan, roam) {
 
 const closeAll = async (open) => { for (const e of open.values()) { try { await e.doc?.close?.(); } catch { /* gone */ } } };
 
+// The inputs of planLiftApply, shared by the dialog's count and Apply so both plan the same way.
+export function planArgs(env, h, session, toggles, notes) {
+  const record = h.roam.records().find((r) => r.uid === session.record.uid) ?? session.record;
+  const live = env.live(session.ed.app);
+  const result = withNoteTexts(session.result, notes);
+  return { record, live, args: { sheet: record, result, toggles, elements: live, existing: record.lifted, now: h.now(), newId: env.newId } };
+}
+
+// What Apply would add, counted from its plan: new pen strokes, highlights (PDF highlights and merged bands), notes, arrows.
+export function planCounts(plan) {
+  const bands = (el) => el.customData?.plexus?.[LIFT_KEY]?.op === BAND_OPACITY;
+  const layer = (el) => el.customData?.plexus?.[LIFT_KEY]?.layer;
+  const strokes = plan.elements.filter((el) => el.type === "freedraw" && !bands(el)).length;
+  const highlights = plan.pdfHighlights.length + plan.elements.filter((el) => el.type === "freedraw" && bands(el)).length;
+  const notes = plan.elements.filter((el) => layer(el) === "note").length;
+  const arrows = plan.elements.filter((el) => layer(el) === "arrow").length;
+  return { strokes, highlights, notes, arrows, total: strokes + highlights + notes + arrows };
+}
+
 // Everything Apply does, in order: one scene update, the PDF highlights (then a refresh of their clippings), the sheet record's
 // fingerprints, and the kept photo. A failed block write toasts and does not undo what was drawn.
 export async function applyLift(env, h, session, values) {
   const ed = env.editor?.();
   if (!ed || ed.app !== session.ed.app) { env.toast(NO_DRAWING); return null; }
   const roam = h.roam;
-  const record = roam.records().find((r) => r.uid === session.record.uid) ?? session.record;
-  const now = h.now();
-  const live = env.live(ed.app);
-  const result = withNoteTexts(session.result, values.notes);
-  const args = { sheet: record, result, toggles: values.toggles, elements: live, existing: record.lifted, now, newId: env.newId };
+  const { record, live, args } = planArgs(env, h, session, values.toggles, values.notes);
+  const now = args.now;
   let plan = planLiftApply({ ...args, clips: clipsOf(live) });
   let pages = new Map();
   let unreadable = 0;
@@ -176,10 +192,6 @@ const defaultCorners = (image) => {
   return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
 };
 
-const countOf = (result, toggles) => (toggles.pen ? result.strokes?.length ?? 0 : 0) + (toggles.other ? result.other?.length ?? 0 : 0)
-  + (toggles.highlighter ? (result.highlights?.length ?? 0) + (result.underlines?.length ?? 0) : 0)
-  + noteList(result).length + (result.arrows?.length ?? 0) + (result.marks?.filter((m) => m?.kind === "arrow").length ?? 0);
-
 // Lifts one photo file into the open drawing: decode, look up the sheet, run the core, show the dialog. Returns the session.
 export async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!ed) { env.toast(NO_DRAWING); return null; }
@@ -194,13 +206,14 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, result: null, record: null, run: 0, closed: false };
+  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish = () => { if (!session.closed) { session.closed = true; if (url) h.revoke(url); } };
   const dialog = h.openDialog({
     doc: env.doc, photo: { url, width: image.width, height: image.height }, zIndex: 100003,
     onChange: (values, reason) => {
       session.toggles = values.toggles;
+      session.notes = values.notes ?? session.notes;
       if (reason === "toggles" || reason === "notes") { show(); return; }
       session.strength = values.strength;
       session.picked = values.sheet || session.picked;
@@ -221,13 +234,29 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   session.dialog = dialog;
   session.finish = finish;
 
+  // What Apply would add, from the same plan Apply runs; null when nothing is lifted yet.
+  function pending() {
+    if (!session.result || !session.record) return null;
+    const { live, args } = planArgs(env, h, session, session.toggles, session.notes);
+    const plan = planLiftApply({ ...args, clips: clipsOf(live) });
+    return { plan, counts: planCounts(plan) };
+  }
+
   function show() {
     const r = session.result;
     if (!r) return;
-    const can = countOf(r, session.toggles) > 0;
+    const p = pending();
+    const counts = p?.counts ?? { strokes: 0, highlights: 0, notes: 0, arrows: 0, total: 0 };
+    const typing = (p?.plan.blankNotes ?? 0) > 0;
+    const can = counts.total > 0 || typing;
+    const hasMarks = (r.strokes?.length ?? 0) + (r.other?.length ?? 0) + (r.highlights?.length ?? 0) + (r.underlines?.length ?? 0) + (r.marks?.length ?? 0) + (r.notes?.length ?? 0) + (r.arrows?.length ?? 0) > 0;
+    const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const parts = [plural(counts.strokes, "pen stroke"), plural(counts.highlights, "highlight")];
+    if (counts.notes) parts.push(plural(counts.notes, "note"));
+    if (counts.arrows) parts.push(plural(counts.arrows, "arrow"));
     dialog.setView({
-      busy: false, overlay: overlayShapes(r, session.toggles), size: image, canApply: can,
-      message: can ? `${r.strokes?.length ?? 0} pen stroke${(r.strokes?.length ?? 0) === 1 ? "" : "s"}, ${r.highlights?.length ?? 0} highlight${(r.highlights?.length ?? 0) === 1 ? "" : "s"}` : "Nothing lifted: no pen or highlighter found",
+      busy: false, overlay: overlayShapes(r, session.toggles), size: image, canApply: can && !!session.record,
+      message: can ? parts.join(", ") : hasMarks && (p?.plan.skipped ?? 0) > 0 ? "Already lifted: nothing new on this photo" : "Nothing lifted: no pen or highlighter found",
     });
   }
 
@@ -258,9 +287,8 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       }
       session.result = result;
       session.record = looked?.record ?? null;
-      const can = countOf(result, session.toggles) > 0;
       dialog.setView({
-        busy: false, canApply: can && !!session.record, label: session.record ? sheetLabel(session.record) : "",
+        busy: false, label: session.record ? sheetLabel(session.record) : "",
         warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
         corners: result.marked ? null : result.corners, pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
         notes: noteList(result).map((n) => ({ text: n.text ?? "" })), hasOther: (result.other?.length ?? 0) > 0, open: null,

@@ -101859,13 +101859,13 @@ function runHubs(env) {
   const summary = [`${plural15(graph.nodes.size, "shape")} · ${plural15(graph.edges.length, "arrow")}`];
   if (!hubs.betweennessComputed) summary.push(`Betweenness skipped above ${BETWEENNESS_CAP} shapes`);
   if (hubs.ranked.length > OVERLAY_CAP) summary.push(`Showing the top ${OVERLAY_CAP}`);
-  const countOf2 = { hub: hubs.counts.hubs, source: hubs.counts.sources, sink: hubs.counts.sinks, node: hubs.counts.nodes, orphan: hubs.counts.orphans };
+  const countOf = { hub: hubs.counts.hubs, source: hubs.counts.sources, sink: hubs.counts.sinks, node: hubs.counts.nodes, orphan: hubs.counts.orphans };
   controller6(env).show(ed, {
     title: "Hubs and degree",
     summary,
     nodes,
     edges: [],
-    legend: Object.keys(ROLE_LOOK).filter((r) => countOf2[r] > 0).map((r) => ({ colour: ROLE_LOOK[r].colour, label: ROLE_LOOK[r].label, count: countOf2[r] })),
+    legend: Object.keys(ROLE_LOOK).filter((r) => countOf[r] > 0).map((r) => ({ colour: ROLE_LOOK[r].colour, label: ROLE_LOOK[r].label, count: countOf[r] })),
     selectIds: hubs.ranked.filter((m) => m.role === "hub").map((m) => m.id),
     dimOthers: false
   });
@@ -105842,6 +105842,8 @@ __export(lift_exports, {
   liftFile: () => liftFile,
   liftPhotoCommand: () => liftPhotoCommand,
   noteList: () => noteList,
+  planArgs: () => planArgs,
+  planCounts: () => planCounts,
   setup: () => setup31,
   toggleLiftedInk: () => toggleLiftedInk,
   withNoteTexts: () => withNoteTexts
@@ -110232,6 +110234,21 @@ var closeAll = async (open7) => {
     }
   }
 };
+function planArgs(env, h, session3, toggles, notes) {
+  const record2 = h.roam.records().find((r) => r.uid === session3.record.uid) ?? session3.record;
+  const live6 = env.live(session3.ed.app);
+  const result = withNoteTexts(session3.result, notes);
+  return { record: record2, live: live6, args: { sheet: record2, result, toggles, elements: live6, existing: record2.lifted, now: h.now(), newId: env.newId } };
+}
+function planCounts(plan) {
+  const bands = (el) => el.customData?.plexus?.[LIFT_KEY]?.op === BAND_OPACITY;
+  const layer = (el) => el.customData?.plexus?.[LIFT_KEY]?.layer;
+  const strokes = plan.elements.filter((el) => el.type === "freedraw" && !bands(el)).length;
+  const highlights = plan.pdfHighlights.length + plan.elements.filter((el) => el.type === "freedraw" && bands(el)).length;
+  const notes = plan.elements.filter((el) => layer(el) === "note").length;
+  const arrows = plan.elements.filter((el) => layer(el) === "arrow").length;
+  return { strokes, highlights, notes, arrows, total: strokes + highlights + notes + arrows };
+}
 async function applyLift(env, h, session3, values) {
   const ed = env.editor?.();
   if (!ed || ed.app !== session3.ed.app) {
@@ -110239,11 +110256,8 @@ async function applyLift(env, h, session3, values) {
     return null;
   }
   const roam = h.roam;
-  const record2 = roam.records().find((r) => r.uid === session3.record.uid) ?? session3.record;
-  const now2 = h.now();
-  const live6 = env.live(ed.app);
-  const result = withNoteTexts(session3.result, values.notes);
-  const args = { sheet: record2, result, toggles: values.toggles, elements: live6, existing: record2.lifted, now: now2, newId: env.newId };
+  const { record: record2, live: live6, args } = planArgs(env, h, session3, values.toggles, values.notes);
+  const now2 = args.now;
   let plan = planLiftApply({ ...args, clips: clipsOf(live6) });
   let pages = /* @__PURE__ */ new Map();
   let unreadable = 0;
@@ -110342,7 +110356,6 @@ var defaultCorners = (image) => {
   const { width: w, height: h } = image;
   return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
 };
-var countOf = (result, toggles) => (toggles.pen ? result.strokes?.length ?? 0 : 0) + (toggles.other ? result.other?.length ?? 0 : 0) + (toggles.highlighter ? (result.highlights?.length ?? 0) + (result.underlines?.length ?? 0) : 0) + noteList(result).length + (result.arrows?.length ?? 0) + (result.marks?.filter((m) => m?.kind === "arrow").length ?? 0);
 async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!ed) {
     env.toast(NO_DRAWING2);
@@ -110361,7 +110374,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session3 = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, result: null, record: null, run: 0, closed: false };
+  const session3 = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish3 = () => {
     if (!session3.closed) {
@@ -110375,6 +110388,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
     zIndex: 100003,
     onChange: (values, reason) => {
       session3.toggles = values.toggles;
+      session3.notes = values.notes ?? session3.notes;
       if (reason === "toggles" || reason === "notes") {
         show();
         return;
@@ -110407,16 +110421,30 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   session3.dialog = dialog2;
   session3.finish = finish3;
+  function pending2() {
+    if (!session3.result || !session3.record) return null;
+    const { live: live6, args } = planArgs(env, h, session3, session3.toggles, session3.notes);
+    const plan = planLiftApply({ ...args, clips: clipsOf(live6) });
+    return { plan, counts: planCounts(plan) };
+  }
   function show() {
     const r = session3.result;
     if (!r) return;
-    const can = countOf(r, session3.toggles) > 0;
+    const p = pending2();
+    const counts = p?.counts ?? { strokes: 0, highlights: 0, notes: 0, arrows: 0, total: 0 };
+    const typing = (p?.plan.blankNotes ?? 0) > 0;
+    const can = counts.total > 0 || typing;
+    const hasMarks = (r.strokes?.length ?? 0) + (r.other?.length ?? 0) + (r.highlights?.length ?? 0) + (r.underlines?.length ?? 0) + (r.marks?.length ?? 0) + (r.notes?.length ?? 0) + (r.arrows?.length ?? 0) > 0;
+    const plural22 = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    const parts = [plural22(counts.strokes, "pen stroke"), plural22(counts.highlights, "highlight")];
+    if (counts.notes) parts.push(plural22(counts.notes, "note"));
+    if (counts.arrows) parts.push(plural22(counts.arrows, "arrow"));
     dialog2.setView({
       busy: false,
       overlay: overlayShapes(r, session3.toggles),
       size: image,
-      canApply: can,
-      message: can ? `${r.strokes?.length ?? 0} pen stroke${(r.strokes?.length ?? 0) === 1 ? "" : "s"}, ${r.highlights?.length ?? 0} highlight${(r.highlights?.length ?? 0) === 1 ? "" : "s"}` : "Nothing lifted: no pen or highlighter found"
+      canApply: can && !!session3.record,
+      message: can ? parts.join(", ") : hasMarks && (p?.plan.skipped ?? 0) > 0 ? "Already lifted: nothing new on this photo" : "Nothing lifted: no pen or highlighter found"
     });
   }
   async function rerun() {
@@ -110446,10 +110474,8 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
       }
       session3.result = result;
       session3.record = looked?.record ?? null;
-      const can = countOf(result, session3.toggles) > 0;
       dialog2.setView({
         busy: false,
-        canApply: can && !!session3.record,
         label: session3.record ? sheetLabel(session3.record) : "",
         warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
         corners: result.marked ? null : result.corners,

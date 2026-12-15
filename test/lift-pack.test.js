@@ -273,3 +273,31 @@ test("drop: other drops are left alone and cost nothing (several files, a small 
   s.fire();
   assert.equal(s.ev.prevented, false);
 });
+
+// ---- the dialog counts what Apply will add ----
+
+test("the dialog counts merged bands once: two split pieces of one band are one highlight", async () => {
+  const a = { color: "yellow", x: 20 / 210, y: 30 / 297, w: 15 / 210, h: 6 / 297 };
+  const b = { color: "yellow", x: 36 / 210, y: 30 / 297, w: 15 / 210, h: 6 / 297 };
+  const t = fake({ result: { strokes: [stroke], highlights: [a, b] } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "1 pen stroke, 1 highlight");
+  assert.equal(view.canApply, true);
+});
+
+test("a re-lift whose fingerprints cover every mark says Already lifted, disables Apply, and uploads and writes nothing", async () => {
+  const first = fake({ result: { strokes: [stroke], highlights: [hl] } });
+  await pack.liftFile(first.env, first.deps, { name: "p.jpg" });
+  await first.log.dialogs[0].opts.onApply(values());
+  const again = fake({ result: { strokes: [stroke], highlights: [hl] }, records: [{ ...sheetRec, lifted: first.log.updates[0].lifted }] });
+  await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
+  const view = again.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "Already lifted: nothing new on this photo");
+  assert.equal(view.canApply, false);
+  await assert.rejects(again.log.dialogs[0].opts.onApply(values()), /Nothing new to lift/);
+  assert.equal(again.log.uploads.length, 0);
+  assert.equal(again.log.creates.length, 0);
+  assert.equal(again.log.updates.length, 0);
+  assert.equal(again.log.applied.length, 0);
+});
