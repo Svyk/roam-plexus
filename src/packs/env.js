@@ -5,6 +5,7 @@ import { healRefs } from "../model/ref-heal.js";
 import { followBound } from "../model/arrow-follow.js";
 import { viewportToScene } from "../model/scene.js";
 import { SETTING_IDS } from "../settings.js";
+import { LIFT_CORE } from "../model/lift-sheet.js";
 import { defaultSelectionActions } from "../model/selection-actions.js";
 
 // A tiny hub the extension fires from its mount and unmount work; the env turns it into onEditorOpen and onEditorClose.
@@ -34,7 +35,7 @@ export function createPackEnv({
   doc, native, guard, toaster, measure, host, api, getSettings, getPublicApi,
   openForm = openFormPrompt, openList, editorEvents, zIndex = () => 100003, rnd = Math.random,
   setSetting, getCommands, openCommands, selectionActions = defaultSelectionActions, getFlip, saveVersion: saveVersionTo,
-  choiceStore = null,
+  choiceStore = null, lift = LIFT_CORE,
 } = {}) {
   // Core commands toast through the same toaster, so an error shown during a scripted run is caught here, whoever shows it.
   if (toaster && typeof toaster.show === "function" && !toaster.show.plexusScriptCapture) {
@@ -331,7 +332,7 @@ export function createPackEnv({
     plexus,
     settings: () => getSettings?.() ?? {},
     editor, need, flip, all, live, selectedIds, selected, needSelection, apply, remember, saveVersion, insert, toast, form, pick,
-    forgetChoice, rememberedChoices,
+    forgetChoice, rememberedChoices, lift,
     runScripted, scripted, select, setAppState, addFiles, listen, onEditorOpen, onEditorClose, onEditorClosing,
     setSetting: writeSetting, onSettingChange, commands, selectionActions,
     ...(typeof openCommands === "function" ? { openCommands: () => { try { openCommands(); } catch (error) { console.warn("[plexus] open commands failed", error); } } } : {}),

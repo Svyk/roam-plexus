@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { baseElement } from "../src/model/embeds.js";
 import * as print from "../src/packs/print.js";
+import { codeCells, decodeSheetCode } from "../src/vendor/lift/marks.js";
 import { makeDom } from "./viewer-dom.js";
 
 const frame = (id, x, y, w = 160, h = 90, extra = {}) => ({ ...baseElement(id, "frame", x, y, w, h), name: id, ...extra });
@@ -443,7 +444,7 @@ function liftSetup(over = {}) {
   };
   const lift = { available: () => true, renderMarks: (sheet) => `<g data-sheet="${sheet.id}"/>`, layout: { insetMm: 8, finderMm: 7, codeHeightMm: 4 } };
   const t = setup({
-    api, lift: over.lift === undefined ? lift : over.lift, scripted: true, now: () => new Date(2026, 11, 14, 9, 30).getTime(),
+    api, lift: over.lift === undefined ? lift : over.lift === null ? undefined : over.lift, scripted: true, now: () => new Date(2026, 11, 14, 9, 30).getTime(),
     host: { pullBlock: () => ({ children: over.children ?? [] }) }, ...over.setup,
   });
   t.env.random = (() => { const seq = [0.1, 0.2, 0.3, 0.4]; let i = 0; return () => seq[i++ % seq.length]; })();
@@ -459,10 +460,10 @@ async function printWithDialog(t) {
   return run;
 }
 
-test("the lift checkbox is hidden while the mark renderer is not wired, and a stored lift answer is ignored", async () => {
-  const off = setup({ scripted: true, answers: [{ lift: true, paper: "a4" }] });
-  await off.cmd("print").run({});
-  assert.equal(off.state.forms[0].fields.some((f) => f.key === "lift"), false);
+test("the lift checkbox is offered with the bundled core, hidden when a host turns it off, and a stored lift answer is ignored then", async () => {
+  const bundled = setup({ scripted: true, answers: [{ lift: true, paper: "a4" }] });
+  await bundled.cmd("print").run({});
+  assert.equal(bundled.state.forms[0].fields.some((f) => f.key === "lift"), true);
   const w = liftSetup({ lift: { available: () => false, renderMarks: () => "<g/>" } });
   w.t.state.forms.length = 0;
   await w.t.cmd("print").run({});
@@ -470,6 +471,27 @@ test("the lift checkbox is hidden while the mark renderer is not wired, and a st
   const on = liftSetup();
   await on.t.cmd("print").run({});
   assert.equal(on.t.state.forms[0].fields.some((f) => f.key === "lift"), true);
+});
+
+test("the bundled core: the page's marks decode back to the recorded id, the margin is the real 20.5 mm, the record keeps how it was printed", async () => {
+  const w = liftSetup({ lift: null, setup: { answers: [{ lift: true, paper: "a4", margin: 5, orientation: "portrait", background: "white", theme: "dark" }] } });
+  await w.t.cmd("print").run({});
+  w.t.env.scripted = () => false;
+  const out = await printWithDialog(w.t);
+  assert.equal(out.sheets, 3);
+  const html = w.t.written[0];
+  assert.match(html, /left:20\.5mm/, "the margin was raised from 5 to 20.5");
+  const sheets = w.writes.slice(1).map((c) => c.block.props.plexus.sheet);
+  const svgs = [...html.matchAll(/<svg class="lm"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+  assert.equal(svgs.length, 3);
+  for (const [i, sheet] of sheets.entries()) {
+    const cells = codeCells({ w: sheet.w, h: sheet.h });
+    const rects = [...svgs[i].matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+    const bits = cells.map((c) => (rects.some((r) => Math.abs(r.x - c.x) < 0.001 && Math.abs(r.y - c.y) < 0.001) ? 1 : 0));
+    assert.deepEqual(decodeSheetCode(bits), { id: sheet.id, ok: true });
+    assert.deepEqual(sheet.print, { theme: "dark", background: "white", includeFrames: sheet.print.includeFrames });
+    assert.equal(typeof sheet.print.includeFrames, "boolean");
+  }
 });
 
 test("a scripted print with lift marks writes nothing and renders nothing", async () => {

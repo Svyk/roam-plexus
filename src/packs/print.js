@@ -15,7 +15,7 @@ import {
 } from "../model/print-tools.js";
 import { bump, replaceById } from "../model/elements.js";
 import {
-  exportRect, liftAvailable, LIFT_CAP_TEXT, LIFT_LAYOUT_FALLBACK, MAX_LIFT_SHEETS, newSheetId, noMarks, planSheetWrites, sheetGeometry, sheetIdsQuery, sheetRecord,
+  exportRect, LIFT_CAP_TEXT, LIFT_CORE, MAX_LIFT_SHEETS, newSheetId, planSheetWrites, sheetGeometry, sheetIdsQuery, sheetRecord,
   SHEET_CONTAINER, takenIds,
 } from "../model/lift-sheet.js";
 import { sharedWriteLimiter } from "../host/write-limiter.js";
@@ -55,11 +55,11 @@ export function frameRenderingFor(current, include) {
 }
 
 export function commands(env) {
-  // Lift marks (print for markup): the mark renderer and its layout come from Plexus Diagram's shared marks core. Until that
-  // is wired in (env.lift = { available, renderMarks, layout }) the checkbox is hidden and nothing about a print changes.
-  const lift = env.lift ?? {};
-  const liftOn = () => (lift.available ?? liftAvailable)() === true;
-  const liftLayout = () => lift.layout ?? LIFT_LAYOUT_FALLBACK;
+  // Lift marks (print for markup): the mark renderer and its layout come from the lift core shared with Plexus Diagram
+  // (env.lift = { available, renderMarks, layout }); a host that injects { available: () => false } hides the checkbox.
+  const lift = env.lift ?? LIFT_CORE;
+  const liftOn = () => (lift.available ?? LIFT_CORE.available)() === true;
+  const liftLayout = () => lift.layout ?? LIFT_CORE.layout;
   const planOpts = () => ({ liftLayout: liftLayout() });
   const stateOf = (ed) => { try { return ed.app?.state; } catch { return undefined; } };
   const settingsChoice = () => {
@@ -292,7 +292,7 @@ export function commands(env) {
           return null;
         }
         const made = env.now?.() ?? Date.now();
-        const render = lift.renderMarks ?? noMarks;
+        const render = lift.renderMarks ?? LIFT_CORE.renderMarks;
         for (const page of printable) {
           const rect = rects.get(page.cells[0]?.item);
           const sceneRect = rect ? sheetGeometry(page, rect) : null;
@@ -302,7 +302,7 @@ export function commands(env) {
           if (!marks) continue;
           taken.add(id);
           overlays.set(page.number, marks);
-          sheets.push({ id, record: sheetRecord({ id, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made }) });
+          sheets.push({ id, record: sheetRecord({ id, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made, print: { theme, background: choice.background, includeFrames: choice.includeFrames } }) });
         }
       }
       const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra, overlays });

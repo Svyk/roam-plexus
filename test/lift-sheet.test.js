@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { MAX_SHEET_ID as CORE_MAX_SHEET_ID } from "../src/vendor/lift/marks.js";
 import { baseElement } from "../src/model/embeds.js";
 import {
-  LIFT_CAP_TEXT, LIFT_LAYOUT_FALLBACK, MAX_LIFT_SHEETS, MAX_SHEET_ID, exportRect, liftAvailable, liftMinMargin, newSheetId, noMarks, parseSheetRecord,
+  LIFT_CAP_TEXT, LIFT_CORE, LIFT_LAYOUT, LIFT_LAYOUT_FALLBACK, MAX_LIFT_SHEETS, MAX_SHEET_ID, exportRect, liftAvailable, liftMinMargin, newSheetId, noMarks, parseSheetRecord,
   planSheetWrites, sheetGeometry, sheetIdsQuery, sheetRecord, takenIds,
 } from "../src/model/lift-sheet.js";
 import { defaultChoice, planPrint } from "../src/model/print-tools.js";
@@ -12,10 +13,28 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.005, `${msg ?? ""} ${a
 // The inverse of the map: a paper point in mm back to scene pixels.
 const toScene = (rect, page, mmX, mmY) => [rect.x + (mmX / page.w) * rect.w, rect.y + (mmY / page.h) * rect.h];
 
-test("the fallback layout, the availability gate and the default renderer", () => {
+test("the fallback layout, the real layout from the vendored core, the availability gate and the blank renderer", () => {
   assert.deepEqual({ ...LIFT_LAYOUT_FALLBACK }, { insetMm: 8, finderMm: 7, codeHeightMm: 4 });
-  assert.equal(liftAvailable(), false);
+  assert.deepEqual({ ...LIFT_LAYOUT }, { insetMm: 8, finderMm: 10.5, codeHeightMm: 2.5 });
+  assert.equal(liftMinMargin(LIFT_LAYOUT), 20.5, "inset 8 + finder 10.5 + 2");
+  assert.equal(liftAvailable(), true);
+  assert.equal(LIFT_CORE.available(), true);
+  assert.equal(LIFT_CORE.layout, LIFT_LAYOUT);
   assert.equal(noMarks({ id: 1 }), "");
+  assert.match(LIFT_CORE.renderMarks({ id: 5, w: 210, h: 297 }), /^<g class="pxd-lift-marks"/);
+});
+
+test("sheet ids stay inside the core's range and never 0", () => {
+  assert.ok(MAX_SHEET_ID <= CORE_MAX_SHEET_ID);
+  for (const r of [0, 0.5, 0.999999999]) { const id = newSheetId(new Set(), () => r); assert.ok(id >= 1 && id <= CORE_MAX_SHEET_ID); }
+});
+
+test("sheetRecord carries how the sheet was printed, so a lift can render it the same way", () => {
+  const rect = { x: 0, y: 0, w: 100, h: 100 };
+  const rec = sheetRecord({ id: 7, drawingUid: "d", sceneRect: rect, paper: "a4", w: 210, h: 297, made: 0, print: { theme: "dark", background: "white", includeFrames: true } });
+  assert.deepEqual(rec.props.plexus.sheet.print, { theme: "dark", background: "white", includeFrames: true });
+  const none = sheetRecord({ id: 7, drawingUid: "d", sceneRect: rect, paper: "a4", w: 210, h: 297, made: 0 });
+  assert.equal("print" in none.props.plexus.sheet, false);
 });
 
 test("liftMinMargin: top, left and right clear inset + finder + 2; the bottom clears inset + the larger of finder and code + 2", () => {

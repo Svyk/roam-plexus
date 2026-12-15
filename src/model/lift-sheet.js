@@ -1,6 +1,7 @@
 // Print for markup, dialog side: what a marked sheet needs so a photo of it can be lifted back onto the drawing.
-// Pure: no DOM, no Roam calls. The mark renderer and its layout come from a shared core written in Plexus Diagram
-// (src/model/marks.js: renderMarks(sheet) and MARK_LAYOUT); until that lands they are passed in, see liftAvailable().
+// Pure: no DOM, no Roam calls. The mark renderer and its layout come from the lift core shared with Plexus Diagram
+// (src/vendor/lift/marks.js: renderMarks(sheet) and MARK_LAYOUT).
+import { MARK_LAYOUT, MAX_SHEET_ID as CORE_MAX_SHEET_ID, renderMarks } from "../vendor/lift/marks.js";
 import { exportBounds } from "./scene.js";
 import { LIFT_LAYOUT_FALLBACK, liftMinMargin, PAPER_LABELS } from "./print-tools.js";
 import { formatDailyTitle } from "./sketch-log.js";
@@ -11,13 +12,23 @@ export const SHEET_MACRO = `{{[[${SHEET_PAGE}]]}}`;
 export const SHEET_CONTAINER = "Print sheets";
 export const MAX_LIFT_SHEETS = 60;
 export const LIFT_CAP_TEXT = `Lift marks are for up to ${MAX_LIFT_SHEETS} pages at a time`;
-export const MAX_SHEET_ID = 0xFFFFE;
+// One below the core's largest code, so an id never reads as a blank strip; always inside 1..CORE_MAX_SHEET_ID.
+export const MAX_SHEET_ID = Math.min(0xFFFFE, CORE_MAX_SHEET_ID);
 const ID_TRIES = 64;
 
-// False until the shared mark renderer is wired in: the dialog hides "Add lift marks" while this is false.
-export const liftAvailable = () => false;
-// The renderer used until then: no marks.
+// The core's layout in the names the print planner uses: the inset from the paper edge, the finder square (7 modules) and
+// the code cell height, all in mm. The minimum margin works out at 20.5 mm.
+export const LIFT_LAYOUT = Object.freeze({
+  insetMm: MARK_LAYOUT.inset,
+  finderMm: MARK_LAYOUT.finder * MARK_LAYOUT.module,
+  codeHeightMm: MARK_LAYOUT.cellHeight,
+});
+// The shared core is bundled, so marks are always on offer: the dialog shows "Add lift marks" while this is true.
+export const liftAvailable = () => true;
+// A renderer that draws no marks (a page whose renderer gives "" is neither marked nor recorded).
 export const noMarks = () => "";
+// What a pack env hands print: env.lift.
+export const LIFT_CORE = Object.freeze({ available: liftAvailable, renderMarks, layout: LIFT_LAYOUT });
 
 const finite = (v) => Number.isFinite(Number(v));
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -60,8 +71,15 @@ export function newSheetId(taken, random = Math.random) {
   throw new Error("Could not find a free sheet code");
 }
 
+const printProps = (p) => ({
+  theme: p.theme === "dark" ? "dark" : "light",
+  background: p.background === "white" ? "white" : "drawn",
+  includeFrames: p.includeFrames === true,
+});
+
 // One sheet record: { string, props } for the block under "Print sheets".
-export function sheetRecord({ id, drawingUid, sceneRect, paper, w, h, made }) {
+// print: how the sheet was printed, { theme, background, includeFrames }, so a lift can render it the same way.
+export function sheetRecord({ id, drawingUid, sceneRect, paper, w, h, made, print }) {
   const date = formatDailyTitle(new Date(Number(made)));
   const label = PAPER_LABELS[paper] ?? String(paper ?? "");
   const r = sceneRect ?? {};
@@ -73,6 +91,7 @@ export function sheetRecord({ id, drawingUid, sceneRect, paper, w, h, made }) {
           id, kind: "excalidraw", drawingUid,
           sceneRect: { x: round2(r.x), y: round2(r.y), w: round2(r.w), h: round2(r.h) },
           paper, w: round2(w), h: round2(h), made: Number(made),
+          ...(print ? { print: printProps(print) } : {}),
         },
       },
     },

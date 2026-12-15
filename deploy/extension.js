@@ -13644,7 +13644,7 @@ function parsePathData(d) {
     SEP.exec(s);
     i = SEP.lastIndex;
   };
-  const num40 = () => {
+  const num41 = () => {
     skip();
     NUMBER.lastIndex = i;
     const m = NUMBER.exec(s);
@@ -13701,7 +13701,7 @@ function parsePathData(d) {
     }
     const vals = [];
     for (let k = 0; k < ARGS[up]; k++) {
-      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num40();
+      const v = up === "A" && (k === 3 || k === 4) ? flag3() : num41();
       if (v == null || !Number.isFinite(v)) {
         error = `Bad ${cmd} arguments`;
         break;
@@ -13984,9 +13984,9 @@ function arcToCubics(x0, y0, rx, ry, rotDeg, large, sweep, x, y) {
     rx *= k2;
     ry *= k2;
   }
-  const num40 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const num41 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
   const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num40 / den));
+  let coef = den === 0 ? 0 : Math.sqrt(Math.max(0, num41 / den));
   if (!!large === !!sweep) coef = -coef;
   const cxp = coef * rx * y1p / ry, cyp = -coef * ry * x1p / rx;
   const cx = cos * cxp - sin * cyp + (x0 + x) / 2;
@@ -14153,30 +14153,30 @@ function collect(root) {
   const using = /* @__PURE__ */ new Set();
   const shape = (node, m, style) => {
     const a = node.attrs;
-    const num40 = (k, d = 0) => parseLength(a[k], d);
+    const num41 = (k, d = 0) => parseLength(a[k], d);
     const name = localName(node.name);
     if (name === "path") {
       const parsed = parsePathData(a.d);
       if (parsed.error) stats.skipped += parsed.subpaths.length ? 0 : 1;
       if (parsed.subpaths.length) items.push({ kind: "path", subpaths: normalise(parsed.subpaths), m, style });
     } else if (name === "line") {
-      items.push({ kind: "path", subpaths: [{ start: [num40("x1"), num40("y1")], segs: [["L", num40("x2"), num40("y2")]], closed: false }], m, style, open: true });
+      items.push({ kind: "path", subpaths: [{ start: [num41("x1"), num41("y1")], segs: [["L", num41("x2"), num41("y2")]], closed: false }], m, style, open: true });
     } else if (name === "polyline" || name === "polygon") {
       const pts = parsePoints(a.points);
       if (pts.length >= 2) items.push({ kind: "path", subpaths: [{ start: pts[0], segs: pts.slice(1).map((p) => ["L", p[0], p[1]]), closed: name === "polygon" }], m, style });
     } else if (name === "rect") {
-      const w = num40("width"), h = num40("height");
+      const w = num41("width"), h = num41("height");
       if (!(w > 0 && h > 0)) return;
       let rx = parseLength(a.rx, null), ry = parseLength(a.ry, null);
       if (rx == null) rx = ry ?? 0;
       if (ry == null) ry = rx;
-      items.push({ kind: "rect", x: num40("x"), y: num40("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
+      items.push({ kind: "rect", x: num41("x"), y: num41("y"), w, h, rx: Math.max(0, rx), ry: Math.max(0, ry), m, style });
     } else if (name === "circle") {
-      const r = num40("r");
-      if (r > 0) items.push({ kind: "ellipse", cx: num40("cx"), cy: num40("cy"), rx: r, ry: r, m, style });
+      const r = num41("r");
+      if (r > 0) items.push({ kind: "ellipse", cx: num41("cx"), cy: num41("cy"), rx: r, ry: r, m, style });
     } else if (name === "ellipse") {
-      const rx = num40("rx"), ry = num40("ry");
-      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num40("cx"), cy: num40("cy"), rx, ry, m, style });
+      const rx = num41("rx"), ry = num41("ry");
+      if (rx > 0 && ry > 0) items.push({ kind: "ellipse", cx: num41("cx"), cy: num41("cy"), rx, ry, m, style });
     }
   };
   let visits = 0;
@@ -30611,10 +30611,10 @@ function regionContext(elements, region) {
       members = [];
     }
     if (!box2 && members.length) {
-      const num40 = (n) => Number.isFinite(Number(n)) ? Number(n) : 0;
+      const num41 = (n) => Number.isFinite(Number(n)) ? Number(n) : 0;
       box2 = [Infinity, Infinity, -Infinity, -Infinity];
       for (const e of members) {
-        const x = num40(e.x), y = num40(e.y), w = Math.abs(num40(e.width)), h = Math.abs(num40(e.height));
+        const x = num41(e.x), y = num41(e.y), w = Math.abs(num41(e.width)), h = Math.abs(num41(e.height));
         box2 = [Math.min(box2[0], x), Math.min(box2[1], y), Math.max(box2[2], x + w), Math.max(box2[3], y + h)];
       }
     }
@@ -42845,7 +42845,7 @@ function parsePathData2(d) {
   let sy = 0;
   let lastC = null;
   let lastQ = null;
-  const num40 = () => Number(tokens2[i++]);
+  const num41 = () => Number(tokens2[i++]);
   const more = () => i < tokens2.length && !/^[A-Za-z]$/.test(tokens2[i]);
   while (i < tokens2.length) {
     if (/^[A-Za-z]$/.test(tokens2[i])) cmd = tokens2[i++];
@@ -42866,8 +42866,8 @@ function parsePathData2(d) {
       continue;
     }
     if (C2 === "M") {
-      let x = num40();
-      let y = num40();
+      let x = num41();
+      let y = num41();
       if (rel) {
         x += cx;
         y += cy;
@@ -42878,8 +42878,8 @@ function parsePathData2(d) {
       cmd = rel ? "l" : "L";
       lastC = lastQ = null;
     } else if (C2 === "L") {
-      let x = num40();
-      let y = num40();
+      let x = num41();
+      let y = num41();
       if (rel) {
         x += cx;
         y += cy;
@@ -42889,13 +42889,13 @@ function parsePathData2(d) {
       cy = y;
       lastC = lastQ = null;
     } else if (C2 === "H") {
-      let x = num40();
+      let x = num41();
       if (rel) x += cx;
       out.push(["L", x, cy]);
       cx = x;
       lastC = lastQ = null;
     } else if (C2 === "V") {
-      let y = num40();
+      let y = num41();
       if (rel) y += cy;
       out.push(["L", cx, y]);
       cy = y;
@@ -42904,8 +42904,8 @@ function parsePathData2(d) {
       let x1;
       let y1;
       if (C2 === "C") {
-        x1 = num40();
-        y1 = num40();
+        x1 = num41();
+        y1 = num41();
         if (rel) {
           x1 += cx;
           y1 += cy;
@@ -42914,10 +42914,10 @@ function parsePathData2(d) {
         x1 = lastC ? 2 * cx - lastC[0] : cx;
         y1 = lastC ? 2 * cy - lastC[1] : cy;
       }
-      let x2 = num40();
-      let y2 = num40();
-      let x = num40();
-      let y = num40();
+      let x2 = num41();
+      let y2 = num41();
+      let x = num41();
+      let y = num41();
       if (rel) {
         x2 += cx;
         y2 += cy;
@@ -42933,8 +42933,8 @@ function parsePathData2(d) {
       let qx;
       let qy;
       if (C2 === "Q") {
-        qx = num40();
-        qy = num40();
+        qx = num41();
+        qy = num41();
         if (rel) {
           qx += cx;
           qy += cy;
@@ -42943,8 +42943,8 @@ function parsePathData2(d) {
         qx = lastQ ? 2 * cx - lastQ[0] : cx;
         qy = lastQ ? 2 * cy - lastQ[1] : cy;
       }
-      let x = num40();
-      let y = num40();
+      let x = num41();
+      let y = num41();
       if (rel) {
         x += cx;
         y += cy;
@@ -42955,13 +42955,13 @@ function parsePathData2(d) {
       cx = x;
       cy = y;
     } else if (C2 === "A") {
-      const rx = num40();
-      const ry = num40();
-      const rot = num40();
-      const large = num40();
-      const sweep = num40();
-      let x = num40();
-      let y = num40();
+      const rx = num41();
+      const ry = num41();
+      const rot = num41();
+      const large = num41();
+      const sweep = num41();
+      let x = num41();
+      let y = num41();
       if (rel) {
         x += cx;
         y += cy;
@@ -45007,12 +45007,12 @@ function svgNaturalLongSide(text2) {
     const h2 = Number(vb[4]);
     if (isNum4(w2) && isNum4(h2) && Math.max(w2, h2) > 0) return Math.max(w2, h2);
   }
-  const num40 = (name) => {
+  const num41 = (name) => {
     const m = new RegExp(`\\b${name}\\s*=\\s*["']\\s*([\\d.]+)\\s*(?:px)?\\s*["']`, "i").exec(open7);
     return m ? Number(m[1]) : null;
   };
-  const w = num40("width");
-  const h = num40("height");
+  const w = num41("width");
+  const h = num41("height");
   const side = Math.max(isNum4(w) ? w : 0, isNum4(h) ? h : 0);
   return side > 0 ? side : null;
 }
@@ -47568,10 +47568,10 @@ function exportFields(initial, { hasSelection: hasSelection2 = false, frames = [
 }
 function readChoice(values, { hasSelection: hasSelection2 = false, frames = [], box: box2 = null, dpr = 1 } = {}) {
   const raw = values ?? {};
-  const num40 = (v) => v === "" || v == null ? NaN : Number(v);
-  const pad3 = num40(raw.padding);
+  const num41 = (v) => v === "" || v == null ? NaN : Number(v);
+  const pad3 = num41(raw.padding);
   const scaleIsScreen = raw.scale === "screen" || raw.scale === "match";
-  const scale = scaleIsScreen ? displayScale(dpr) : num40(raw.scale);
+  const scale = scaleIsScreen ? displayScale(dpr) : num41(raw.scale);
   if (!Number.isFinite(pad3)) return { error: "Padding must be a number" };
   if (!Number.isFinite(scale)) return { error: "Scale must be a number" };
   const pick4 = (value, list2, fallback) => list2.includes(String(value)) ? String(value) : fallback;
@@ -47753,12 +47753,12 @@ function exportPairNames(base3 = "drawing", ext = "png") {
 function svgSize3(svg) {
   const tag = /<svg\b[^>]*>/.exec(String(svg ?? ""))?.[0];
   if (!tag) return null;
-  const num40 = (name) => {
+  const num41 = (name) => {
     const m = new RegExp(`\\s${name}\\s*=\\s*["']\\s*([\\d.]+)(?:px)?\\s*["']`).exec(tag);
     return m ? Number(m[1]) : NaN;
   };
-  let w = num40("width");
-  let h = num40("height");
+  let w = num41("width");
+  let h = num41("height");
   if (!(w > 0) || !(h > 0)) {
     const vb = /\sviewBox\s*=\s*["']\s*-?[\d.eE+-]+[\s,]+-?[\d.eE+-]+[\s,]+([\d.eE+-]+)[\s,]+([\d.eE+-]+)\s*["']/.exec(tag);
     if (!vb) return null;
@@ -59874,6 +59874,733 @@ function inRightSidebar(target) {
   }
 }
 
+// src/vendor/lift/marks.js
+var MARK_LAYOUT = Object.freeze({
+  inset: 8,
+  finder: 7,
+  module: 1.5,
+  codeCells: 24,
+  dataBits: 20,
+  checkBits: 4,
+  crcPoly: 3,
+  crcXor: 5,
+  cellMax: 4,
+  cellHeight: 2.5,
+  codeGap: 3
+});
+var SIZE = MARK_LAYOUT.finder * MARK_LAYOUT.module;
+var HALF = SIZE / 2;
+var MAX_SHEET_ID = (1 << MARK_LAYOUT.dataBits) - 1;
+var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
+function markCenters(sheet) {
+  const c = MARK_LAYOUT.inset + HALF;
+  return [
+    { x: c, y: c },
+    { x: sheet.w - c, y: c },
+    { x: sheet.w - c, y: sheet.h - c },
+    { x: c, y: sheet.h - c }
+  ];
+}
+function codeCells(sheet) {
+  const { inset, codeCells: n, cellMax, cellHeight, codeGap } = MARK_LAYOUT;
+  const avail = sheet.w - 2 * (inset + SIZE + codeGap);
+  const cw = Math.max(0.5, Math.min(cellMax, avail / n));
+  const ch = Math.min(cellHeight, cw * 0.75);
+  const x0 = sheet.w / 2 - n * cw / 2;
+  const cy = sheet.h - inset - HALF;
+  const out = [];
+  for (let i = 0; i < n; i += 1) out.push({ x: x0 + i * cw, y: cy - ch / 2, w: cw, h: ch });
+  return out;
+}
+function crc4(bits) {
+  let reg = 0;
+  for (const bit of bits) {
+    const fb = reg >> 3 & 1 ^ bit & 1;
+    reg = reg << 1 & 15;
+    if (fb) reg ^= MARK_LAYOUT.crcPoly;
+  }
+  return reg ^ MARK_LAYOUT.crcXor;
+}
+function encodeSheetCode(id65) {
+  if (!Number.isInteger(id65) || id65 < 1 || id65 > MAX_SHEET_ID) return null;
+  const bits = [];
+  for (let i = MARK_LAYOUT.dataBits - 1; i >= 0; i -= 1) bits.push(id65 >> i & 1);
+  const check = crc4(bits);
+  for (let i = MARK_LAYOUT.checkBits - 1; i >= 0; i -= 1) bits.push(check >> i & 1);
+  return bits;
+}
+var num23 = (n) => String(Math.round(n * 1e3) / 1e3);
+function renderMarks(sheet) {
+  if (!sheet || !finite20(sheet.w) || !finite20(sheet.h)) return "";
+  const m = MARK_LAYOUT.module;
+  const parts = [];
+  for (const c of markCenters(sheet)) {
+    const sq = (half2) => `M${num23(c.x - half2)} ${num23(c.y - half2)}h${num23(2 * half2)}v${num23(2 * half2)}h${num23(-2 * half2)}Z`;
+    parts.push(`<path fill-rule="evenodd" d="${sq(HALF)}${sq(HALF - m)}${sq(HALF - 2 * m)}"/>`);
+  }
+  const bits = finite20(sheet.id) ? encodeSheetCode(sheet.id) : null;
+  if (bits) {
+    codeCells(sheet).forEach((cell2, i) => {
+      if (bits[i]) parts.push(`<rect x="${num23(cell2.x)}" y="${num23(cell2.y)}" width="${num23(cell2.w)}" height="${num23(cell2.h)}"/>`);
+    });
+  }
+  return `<g class="pxd-lift-marks" fill="#000" stroke="none">${parts.join("")}</g>`;
+}
+
+// src/model/print-tools.js
+var MM_PER_PX = 25.4 / 96;
+var PAPERS = Object.freeze({
+  a0: [841, 1189],
+  a1: [594, 841],
+  a2: [420, 594],
+  a3: [297, 420],
+  a4: [210, 297],
+  a5: [148, 210],
+  a6: [105, 148],
+  letter: [215.9, 279.4],
+  legal: [215.9, 355.6],
+  tabloid: [279.4, 431.8],
+  hd: [285.75, 508]
+});
+var PAPER_LABELS = Object.freeze({
+  a4: "A4",
+  a3: "A3",
+  a5: "A5",
+  letter: "Letter",
+  legal: "Legal",
+  tabloid: "Tabloid / Ledger",
+  a2: "A2",
+  a1: "A1",
+  a0: "A0",
+  a6: "A6",
+  hd: "HD screen",
+  frame: "Each frame's own size",
+  custom: "Custom size"
+});
+var FRAME_PAPER = "frame";
+var SLIDE_MM = Object.freeze([254, 142.875]);
+var HANDOUT_LAYOUTS = Object.freeze(["1", "2", "3", "4", "6"]);
+var ALIGNS2 = Object.freeze(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"]);
+var ALIGN_LABELS = Object.freeze({
+  tl: "Top left",
+  tc: "Top centre",
+  tr: "Top right",
+  ml: "Middle left",
+  mc: "Centre",
+  mr: "Middle right",
+  bl: "Bottom left",
+  bc: "Bottom centre",
+  br: "Bottom right"
+});
+var MAX_TILE_PAGES = 400;
+var MAX_PREVIEW = 12;
+var LIFT_LAYOUT_FALLBACK = Object.freeze({ insetMm: 8, finderMm: 7, codeHeightMm: 4 });
+var LIFT_CLEAR_MM = 2;
+var GRID = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
+var GAP7 = 4;
+var EPS5 = 0.01;
+var num24 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
+var clamp8 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var pos = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
+var oneOf3 = (v, list2, d) => list2.includes(String(v)) ? String(v) : d;
+var esc4 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+var mm = (n) => `${Number((Number.isFinite(n) ? n : 0).toFixed(2))}mm`;
+function paperDims(paper, customW, customH) {
+  if (paper === "custom") {
+    const w = clamp8(num24(customW, SLIDE_MM[0]), 50, 2e3);
+    const h = clamp8(num24(customH, SLIDE_MM[1]), 50, 2e3);
+    return [Math.min(w, h), Math.max(w, h)];
+  }
+  return [...PAPERS[paper] ?? PAPERS.letter];
+}
+function orientFor(orientation, w, h) {
+  if (orientation === "portrait") return "p";
+  if (orientation === "landscape") return "l";
+  return num24(w) > num24(h) ? "l" : "p";
+}
+function parsePageRange(text2, total) {
+  const n = Math.max(0, Math.floor(num24(total)));
+  const raw = String(text2 ?? "").trim();
+  if (!raw) return { ok: true, all: true, pages: Array.from({ length: n }, (_, i) => i) };
+  const set = /* @__PURE__ */ new Set();
+  for (const tok of raw.split(/[,;]/)) {
+    const t = tok.trim();
+    if (!t) continue;
+    let a;
+    let b;
+    let m = /^(\d+)$/.exec(t);
+    if (m) {
+      a = Number(m[1]);
+      b = a;
+    } else {
+      m = /^(\d*)\s*-\s*(\d*)$/.exec(t);
+      if (!m || !m[1] && !m[2]) return { ok: false, error: `"${t.slice(0, 20)}" is not a page or a range` };
+      a = m[1] ? Number(m[1]) : 1;
+      b = m[2] ? Number(m[2]) : Math.max(n, a);
+    }
+    if (a < 1 || b < 1) return { ok: false, error: "Pages start at 1" };
+    if (a > b) return { ok: false, error: `"${t.slice(0, 20)}" runs backwards` };
+    for (let i = a; i <= Math.min(b, n); i++) set.add(i - 1);
+  }
+  if (n > 0 && !set.size) return { ok: false, error: `No pages in that range (there ${n === 1 ? "is 1 page" : `are ${n} pages`})` };
+  return { ok: true, all: false, pages: [...set].sort((x, y) => x - y) };
+}
+var ax = (align) => ({ l: 0, c: 0.5, r: 1 })[String(align)[1]] ?? 0.5;
+var ay = (align) => ({ t: 0, m: 0.5, b: 1 })[String(align)[0]] ?? 0.5;
+function fitSize2(cw, ch, bw, bh, fit3 = "fit", scale = 100) {
+  const w = pos(cw);
+  const h = pos(ch);
+  if (fit3 === "actual") {
+    const k2 = MM_PER_PX * clamp8(num24(scale, 100), 1, 1e4) / 100;
+    return { w: w * k2, h: h * k2 };
+  }
+  const k = fit3 === "fill" ? Math.max(bw / w, bh / h) : Math.min(bw / w, bh / h);
+  return { w: w * k, h: h * k };
+}
+function tileGrid(W, H, bw, bh, overlap = 0, cap = Infinity) {
+  const ov = clamp8(num24(overlap), 0, Math.min(bw, bh) / 2);
+  const stepX = bw - ov;
+  const stepY = bh - ov;
+  const cols = W <= bw + EPS5 ? 1 : Math.ceil((W - ov) / stepX - 1e-9);
+  const rows2 = H <= bh + EPS5 ? 1 : Math.ceil((H - ov) / stepY - 1e-9);
+  const tiles = [];
+  if (cols * rows2 > cap) return { cols, rows: rows2, tiles, overlap: ov, tooMany: true };
+  for (let row = 0; row < rows2; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = col * stepX;
+      const y = row * stepY;
+      tiles.push({ col, row, x, y, w: Math.min(bw, W - x), h: Math.min(bh, H - y) });
+    }
+  }
+  return { cols, rows: rows2, tiles, overlap: ov };
+}
+function cropMarks(rect, len, thick = 0.2) {
+  const L = Math.max(0, len);
+  if (L < 0.5) return [];
+  const { x, y, w, h } = rect;
+  const t = thick;
+  const out = [];
+  for (const [cx, cy, sx, sy] of [[x, y, -1, -1], [x + w, y, 1, -1], [x, y + h, -1, 1], [x + w, y + h, 1, 1]]) {
+    out.push({ x: sx < 0 ? cx - L : cx, y: cy - t / 2, w: L, h: t });
+    out.push({ x: cx - t / 2, y: sy < 0 ? cy - L : cy, w: t, h: L });
+  }
+  return out;
+}
+function liftMinMargin(layout2 = LIFT_LAYOUT_FALLBACK) {
+  const inset = Number(layout2?.insetMm);
+  const finder = Number(layout2?.finderMm);
+  const code = Number(layout2?.codeHeightMm);
+  const side = inset + finder + LIFT_CLEAR_MM;
+  const bottom = inset + Math.max(finder, code) + LIFT_CLEAR_MM;
+  return Math.max(side, bottom);
+}
+var place2 = (iw, ih, box2, align) => ({ x: (box2.w - iw) * ax(align), y: (box2.h - ih) * ay(align) });
+function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}) {
+  const n = HANDOUT_LAYOUTS.includes(String(count)) ? String(count) : "4";
+  let [cols, rows2] = GRID[n];
+  if (orient === "l" && n !== "1" && n !== "4") [cols, rows2] = [rows2, cols];
+  const bx = margin;
+  const by = margin;
+  const bw = Math.max(10, w - 2 * margin);
+  const bh = Math.max(10, h - 2 * margin);
+  const cw = (bw - GAP7 * (cols - 1)) / cols;
+  const ch = (bh - GAP7 * (rows2 - 1)) / rows2;
+  const mode = notes === "none" && n === "3" ? "lines" : notes;
+  const out = [];
+  for (let r = 0; r < rows2; r++) {
+    for (let c = 0; c < cols; c++) {
+      const x = bx + c * (cw + GAP7);
+      const y = by + r * (ch + GAP7);
+      let slide = { x, y, w: cw, h: ch };
+      let note = null;
+      if (mode === "beside" || mode === "lines") {
+        const sw = cw * 0.55;
+        slide = { x, y, w: sw - GAP7 / 2, h: ch };
+        note = { x: x + sw + GAP7 / 2, y, w: cw - sw - GAP7 / 2, h: ch, mode: mode === "lines" ? "lines" : "text" };
+      } else if (mode === "under") {
+        const sh = ch * 0.62;
+        slide = { x, y, w: cw, h: sh - GAP7 / 2 };
+        note = { x, y: y + sh + GAP7 / 2, w: cw, h: ch - sh - GAP7 / 2, mode: "text" };
+      }
+      out.push({ slide, note });
+    }
+  }
+  return out;
+}
+var isHandout = (c) => c.what === "frames" && (HANDOUT_LAYOUTS.includes(String(c.layout)) && String(c.layout) !== "1" || c.notes === "beside" || c.notes === "under");
+var defaultChoice = (over = {}) => ({
+  what: "frames",
+  layout: "1",
+  notes: "none",
+  skipped: false,
+  paper: "letter",
+  customW: SLIDE_MM[0],
+  customH: SLIDE_MM[1],
+  orientation: "auto",
+  margin: 10,
+  fit: "fit",
+  scale: 100,
+  overlap: 0,
+  marks: false,
+  align: "mc",
+  background: "drawn",
+  theme: "light",
+  range: "",
+  backs: false,
+  lift: false,
+  ...over
+});
+function planPrint(items, choiceIn, { liftLayout = LIFT_LAYOUT_FALLBACK } = {}) {
+  const c = { ...defaultChoice(), ...choiceIn };
+  const list2 = Array.isArray(items) ? items : [];
+  const [short, long] = paperDims(c.paper, c.customW, c.customH);
+  const lifted = c.lift === true && !isHandout(c);
+  const margin = clamp8(Math.max(num24(c.margin, 10), lifted ? liftMinMargin(liftLayout) : 0), 0, 50);
+  const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
+  const pages = [];
+  const handout = isHandout(c);
+  const sheet = (orient) => {
+    const d = dims(orient);
+    if (d.w - 2 * margin < 10 || d.h - 2 * margin < 10) return null;
+    return d;
+  };
+  const tooBig = { ok: false, error: "The margin leaves no room on the page", pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
+  let grid = null;
+  if (handout) {
+    const n = Number(c.layout);
+    const orient = c.orientation === "landscape" ? "l" : "p";
+    const d = sheet(orient);
+    if (!d) return tooBig;
+    for (let i = 0; i < list2.length; i += n) {
+      const cells = handoutCells(n, { ...d, margin, notes: c.notes, orient });
+      pages.push({
+        number: pages.length + 1,
+        orient,
+        w: d.w,
+        h: d.h,
+        cells: cells.slice(0, Math.min(n, list2.length - i)).map((cell2, k) => {
+          const item = list2[i + k];
+          const size = fitSize2(item.w, item.h, cell2.slide.w, cell2.slide.h, "fit");
+          return { kind: "slide", item: i + k, box: { x: cell2.slide.x, y: cell2.slide.y, w: size.w, h: size.h }, img: { x: 0, y: 0, w: size.w, h: size.h }, note: cell2.note, border: true };
+        })
+      });
+    }
+  } else {
+    for (let i = 0; i < list2.length; i++) {
+      const item = list2[i];
+      const own3 = c.paper === FRAME_PAPER;
+      const orient = own3 ? num24(item.w) > num24(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
+      const d = own3 ? (() => {
+        const w = clamp8(Math.round(pos(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
+        const h = clamp8(Math.round(pos(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
+        return w - 2 * margin < 10 || h - 2 * margin < 10 ? null : { w, h };
+      })() : sheet(orient);
+      if (!d) return tooBig;
+      const fitMode = own3 ? "fit" : c.fit;
+      const box2 = { x: margin, y: margin, w: d.w - 2 * margin, h: d.h - 2 * margin };
+      const size = fitSize2(item.w, item.h, box2.w, box2.h, fitMode, c.scale);
+      const tiled = fitMode === "actual" && (size.w > box2.w + EPS5 || size.h > box2.h + EPS5);
+      if (tiled) {
+        const g = tileGrid(size.w, size.h, box2.w, box2.h, num24(c.overlap), MAX_TILE_PAGES);
+        if (g.tooMany) {
+          return { ok: false, error: `That would take ${g.cols * g.rows} pages. Lower the scale or pick a larger paper.`, pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
+        }
+        if (list2.length === 1) grid = { cols: g.cols, rows: g.rows };
+        const marks = !!c.marks && margin >= 2;
+        for (const t of g.tiles) {
+          pages.push({
+            number: pages.length + 1,
+            orient,
+            w: d.w,
+            h: d.h,
+            cells: [{ kind: "tile", item: i, box: { x: margin, y: margin, w: t.w, h: t.h }, img: { x: -t.x, y: -t.y, w: size.w, h: size.h }, marks, markLen: Math.min(margin - 0.5, 6) }]
+          });
+        }
+        continue;
+      }
+      const at = place2(size.w, size.h, box2, c.align);
+      const cell2 = fitMode === "fill" ? { kind: "image", item: i, box: { ...box2 }, img: { x: at.x, y: at.y, w: size.w, h: size.h } } : { kind: "image", item: i, box: { x: box2.x + at.x, y: box2.y + at.y, w: size.w, h: size.h }, img: { x: 0, y: 0, w: size.w, h: size.h } };
+      pages.push({ number: pages.length + 1, orient, w: d.w, h: d.h, cells: [cell2] });
+    }
+  }
+  const range = parsePageRange(c.range, pages.length);
+  if (!range.ok) return { ok: false, error: range.error, pages, shown: [], total: pages.length, count: 0, grid, used: /* @__PURE__ */ new Set() };
+  const shown = range.pages.map((i) => pages[i]);
+  const used = /* @__PURE__ */ new Set();
+  for (const p of shown) for (const cell2 of p.cells) used.add(cell2.item);
+  return { ok: true, pages, shown, total: pages.length, count: shown.length, grid, used };
+}
+function describePlan(plan) {
+  if (!plan?.ok) return plan?.error ?? "";
+  if (!plan.total) return "Nothing to print";
+  const word = (n) => `${n} page${n === 1 ? "" : "s"}`;
+  if (plan.count < plan.total) return `${plan.count} of ${word(plan.total)}`;
+  if (plan.grid && plan.grid.cols * plan.grid.rows > 1) return `${plan.grid.cols} × ${plan.grid.rows} pages`;
+  return word(plan.total);
+}
+function previewPages(plan, max = MAX_PREVIEW) {
+  const shown = plan?.ok ? plan.shown : [];
+  return {
+    pages: shown.slice(0, max).map((p) => ({ number: p.number, orient: p.orient, w: p.w, h: p.h, item: p.cells[0]?.item ?? 0, cells: p.cells.length })),
+    more: Math.max(0, shown.length - max)
+  };
+}
+function readPrintChoice(values, base3 = {}) {
+  const v = { ...defaultChoice(), ...base3, ...values ?? {} };
+  const number2 = (raw, what2, lo, hi) => {
+    const s = String(raw ?? "").trim();
+    const n = s === "" ? NaN : Number(s);
+    if (!Number.isFinite(n) || n < lo || n > hi) return { error: `${what2} must be a number from ${lo} to ${hi}` };
+    return { n };
+  };
+  const margin = number2(v.margin, "Margin", 0, 50);
+  if (margin.error) return margin;
+  const scale = number2(v.scale, "Scale", 10, 1e3);
+  if (scale.error) return scale;
+  const overlap = number2(v.overlap, "Overlap", 0, 50);
+  if (overlap.error) return overlap;
+  let customW = v.customW;
+  let customH = v.customH;
+  if (v.paper === "custom") {
+    const w = number2(v.customW, "Paper width", 50, 2e3);
+    if (w.error) return w;
+    const h = number2(v.customH, "Paper height", 50, 2e3);
+    if (h.error) return h;
+    customW = w.n;
+    customH = h.n;
+  }
+  const what = oneOf3(v.what, ["frames", "markers", "selection", "drawing"], "frames");
+  const range = String(v.range ?? "").trim().slice(0, 200);
+  const layout2 = what === "frames" ? oneOf3(v.layout, HANDOUT_LAYOUTS, "1") : "1";
+  const notes = what === "markers" ? "none" : oneOf3(v.notes, ["none", "beside", "under"], "none");
+  if (range) {
+    const r = parsePageRange(range, 1e5);
+    if (!r.ok) return { error: r.error };
+  }
+  return {
+    choice: {
+      what,
+      layout: layout2,
+      notes,
+      skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
+      paper: oneOf3(v.paper, Object.keys(PAPER_LABELS), "letter"),
+      customW: Number(customW) || SLIDE_MM[0],
+      customH: Number(customH) || SLIDE_MM[1],
+      orientation: oneOf3(v.orientation, ["auto", "portrait", "landscape"], "auto"),
+      margin: margin.n,
+      fit: oneOf3(v.fit, ["fit", "actual", "fill"], "fit"),
+      scale: scale.n,
+      overlap: overlap.n,
+      marks: v.marks === true || v.marks === "yes",
+      align: oneOf3(v.align, ALIGNS2, "mc"),
+      background: oneOf3(v.background, ["drawn", "white"], "drawn"),
+      theme: oneOf3(v.theme, ["light", "dark", "shown"], "light"),
+      range,
+      ...v.backs === true || v.backs === "yes" ? { backs: true } : {},
+      lift: (v.lift === true || v.lift === "yes") && !isHandout({ what, layout: layout2, notes })
+    }
+  };
+}
+function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames = true, hasMarkers = false, lift = false } = {}) {
+  const v = { ...defaultChoice(), ...initial };
+  const opt2 = (value, label) => ({ value, label });
+  const whats = [];
+  if (hasFrames) whats.push(opt2("frames", "Frames, in slide order"));
+  if (hasMarkers) whats.push(opt2("markers", "Marker frames only"));
+  if (hasSelection2) whats.push(opt2("selection", "The selection"));
+  whats.push(opt2("drawing", "The whole drawing"));
+  const isFrames = (x) => x.what === "frames";
+  const handout = (x) => isHandout(x);
+  const actual = (x) => x.fit === "actual";
+  const what = whats.some((w) => w.value === v.what) ? v.what : whats[0].value;
+  return [
+    { key: "what", type: "select", label: "Print", value: what, options: whats },
+    { key: "layout", type: "select", label: "Layout", value: v.layout, show: isFrames, options: [
+      opt2("1", "One per page"),
+      opt2("2", "2 slides per page"),
+      opt2("3", "3 slides per page, ruled notes"),
+      opt2("4", "4 slides per page"),
+      opt2("6", "6 slides per page")
+    ] },
+    { key: "notes", type: "select", label: "Slide notes", value: v.notes, show: isFrames, options: [opt2("none", "Leave out"), opt2("beside", "Beside the slide"), opt2("under", "Under the slide")] },
+    { key: "skipped", type: "checkbox", label: "Leave out skipped slides", value: v.skipped, show: isFrames },
+    { key: "paper", type: "select", label: "Paper", value: v.paper, options: Object.keys(PAPER_LABELS).map((k) => opt2(k, PAPER_LABELS[k])) },
+    { key: "customW", type: "number", label: "Width (mm)", value: v.customW, min: 50, max: 2e3, step: 1, show: (x) => x.paper === "custom" },
+    { key: "customH", type: "number", label: "Height (mm)", value: v.customH, min: 50, max: 2e3, step: 1, show: (x) => x.paper === "custom" },
+    { key: "orientation", type: "select", label: "Orientation", value: v.orientation, options: [opt2("auto", "Automatic"), opt2("portrait", "Portrait"), opt2("landscape", "Landscape")] },
+    { key: "margin", type: "number", label: "Margin (mm)", value: v.margin, min: 0, max: 50, step: 1 },
+    { key: "fit", type: "select", label: "Size", value: v.fit, show: (x) => !handout(x), options: [opt2("fit", "Fit to the page"), opt2("actual", "Actual size, across pages if needed"), opt2("fill", "Fill the page")] },
+    { key: "scale", type: "number", label: "Scale (%)", value: v.scale, min: 10, max: 1e3, step: 5, show: (x) => actual(x) && !handout(x) },
+    { key: "overlap", type: "number", label: "Overlap between pages (mm)", value: v.overlap, min: 0, max: 50, step: 1, show: (x) => actual(x) && !handout(x) },
+    { key: "marks", type: "checkbox", label: "Crop marks", value: v.marks, show: (x) => actual(x) && !handout(x), hint: "Needs a margin of at least 2 mm" },
+    { key: "align", type: "select", label: "Place on the page", value: v.align, show: (x) => !handout(x), options: ALIGNS2.map((k) => opt2(k, ALIGN_LABELS[k])) },
+    { key: "background", type: "select", label: "Background", value: v.background, options: [opt2("drawn", "As drawn"), opt2("white", "White")] },
+    { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt2("light", "Light"), opt2("dark", "Dark"), opt2("shown", "As shown")] },
+    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
+    ...lift ? [{
+      key: "lift",
+      type: "checkbox",
+      label: "Add lift marks",
+      value: !!v.lift,
+      show: (x) => !handout(x),
+      hint: "Corner marks and a sheet code, so a photo of the marked-up page can be lifted back"
+    }] : [],
+    { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" }
+  ];
+}
+function cleanRoam(s) {
+  return String(s ?? "").replace(/\{\{[^}]*\}\}/g, "").replace(/\(\([^)]*\)\)/g, "").replace(/\[([^\]]*)\]\((?:[^)]*)\)/g, "$1").replace(/#?\[\[([^\]]*)\]\]/g, "$1").replace(/(\*\*|__|\^\^|~~)/g, "").replace(/\s+/g, " ").trim();
+}
+function notesLines(children, { max = 60 } = {}) {
+  const out = [];
+  const walk4 = (rows2, depth) => {
+    for (const row of Array.isArray(rows2) ? rows2 : []) {
+      if (out.length >= max) return;
+      const text2 = cleanRoam(row?.string);
+      if (text2) out.push({ depth, text: text2 });
+      walk4(row?.children, depth + 1);
+    }
+  };
+  walk4(children, 0);
+  return out;
+}
+function notesRegionFor(regions, frameId2, kids2 = () => 0) {
+  const rank = { cframe: 0, frame: 1 };
+  const cands = (Array.isArray(regions) ? regions : []).filter((r) => r?.region?.supported && (r.region.kind === "cframe" || r.region.kind === "frame") && r.region.frameId === frameId2).sort((a, b) => rank[a.region.kind] - rank[b.region.kind]);
+  return cands.find((r) => kids2(r) > 0) ?? cands[0] ?? null;
+}
+function layoutFrames2(content, { paper = "a4", customW, customH, orientation = "portrait", overlap = 0, cap = MAX_TILE_PAGES } = {}) {
+  if (!Array.isArray(content) || content.length < 4 || !content.every(Number.isFinite)) return { error: "Nothing to cover" };
+  const [short, long] = paperDims(paper, customW, customH);
+  const landscape = orientation === "landscape";
+  const pw = (landscape ? long : short) / MM_PER_PX;
+  const ph = (landscape ? short : long) / MM_PER_PX;
+  const ov = clamp8(num24(overlap), 0, 50) / MM_PER_PX;
+  const W = Math.max(1, content[2] - content[0]);
+  const H = Math.max(1, content[3] - content[1]);
+  const stepX = pw - Math.min(ov, pw / 2);
+  const stepY = ph - Math.min(ov, ph / 2);
+  const cols = W <= pw ? 1 : Math.ceil((W - (pw - stepX)) / stepX - 1e-9);
+  const rows2 = H <= ph ? 1 : Math.ceil((H - (ph - stepY)) / stepY - 1e-9);
+  if (cols * rows2 > cap) return { error: `That needs ${cols * rows2} pages. Pick a larger paper.` };
+  const x0 = content[0] - (cols * stepX + (pw - stepX) - W) / 2;
+  const y0 = content[1] - (rows2 * stepY + (ph - stepY) - H) / 2;
+  const frames = [];
+  for (let row = 0; row < rows2; row++) {
+    for (let col = 0; col < cols; col++) {
+      frames.push({ x: Math.round(x0 + col * stepX), y: Math.round(y0 + row * stepY), width: Math.round(pw), height: Math.round(ph), col, row });
+    }
+  }
+  return { cols, rows: rows2, frames };
+}
+function nextPageNumber(names, prefix = "Page") {
+  const re = new RegExp(`^${String(prefix).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d+)$`, "i");
+  let top = 0;
+  for (const n of names ?? []) {
+    const m = re.exec(String(n ?? "").trim());
+    if (m) top = Math.max(top, Number(m[1]));
+  }
+  return top + 1;
+}
+function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map(), extra = [], overlays = /* @__PURE__ */ new Map() } = {}) {
+  const list2 = Array.isArray(pages) ? pages : [];
+  const more = Array.isArray(extra) ? extra : [];
+  const rules = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const p of [...list2, ...more]) {
+    const key = `${p.orient}${p.w}x${p.h}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rules.push({ key, p });
+  }
+  const css = [
+    "html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+    ...rules.map(({ key, p }, i) => `@page plx${i}{size:${mm(p.w)} ${mm(p.h)};margin:0}
+.pg.k${i}{page:plx${i};width:${mm(p.w)};height:${mm(p.h - 0.5)}}`),
+    ".pg{position:relative;overflow:hidden;box-sizing:border-box;background:#fff}",
+    ".pg:not(:last-child){break-after:page}",
+    ".c{position:absolute;overflow:hidden}",
+    ".c img{position:absolute;display:block;max-width:none;max-height:none}",
+    ".b{outline:0.2mm solid #adb5bd;outline-offset:-0.1mm}",
+    ".m{position:absolute;background:#000}",
+    ".pn{position:absolute;left:0;right:0;bottom:2mm;text-align:center;font:8pt Arial,Helvetica,sans-serif;color:#495057}",
+    ".n{position:absolute;overflow:hidden;font:8.5pt/1.35 Arial,Helvetica,sans-serif;color:#1e1e1e}",
+    ".n p{margin:0 0 0.8mm}",
+    ".n .d1{padding-left:3mm}.n .d2{padding-left:6mm}",
+    ".bk{position:absolute;overflow:hidden;font:9.5pt/1.4 Arial,Helvetica,sans-serif;color:#1e1e1e}",
+    ".bk h2{margin:2mm 0 0.8mm;font-size:11pt}.bk h2:first-child{margin-top:0}.bk p{margin:0 0 0.8mm}.bk .mo{color:#868e96}",
+    ".bk .d1{padding-left:4mm}.bk .d2{padding-left:8mm}.bk .d3{padding-left:12mm}",
+    ".ln{position:absolute;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 7.3mm,#868e96 7.3mm,#868e96 7.5mm)}"
+  ].join("\n");
+  const body = list2.map((p) => {
+    const k = rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`);
+    const cells = p.cells.map((cell2) => {
+      const url = urls.get(cell2.item);
+      const b = cell2.box;
+      const style = `left:${mm(b.x)};top:${mm(b.y)};width:${mm(b.w)};height:${mm(b.h)}`;
+      const img = url ? `<img src="${esc4(url)}" alt="${esc4(names.get(cell2.item) ?? "")}" style="left:${mm(cell2.img.x)};top:${mm(cell2.img.y)};width:${mm(cell2.img.w)};height:${mm(cell2.img.h)}">` : "";
+      let html = `<div class="c${cell2.border ? " b" : ""}" style="${style}">${img}</div>`;
+      if (cell2.marks) {
+        html += cropMarks(b, cell2.markLen).map((s) => `<div class="m" style="left:${mm(s.x)};top:${mm(s.y)};width:${mm(s.w)};height:${mm(s.h)}"></div>`).join("");
+      }
+      const n = cell2.note;
+      if (n?.mode === "lines") html += `<div class="ln" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}"></div>`;
+      else if (n) {
+        const lines = texts.get(cell2.item) ?? [];
+        const text2 = lines.map((l) => `<p class="d${Math.min(2, l.depth)}">${esc4(`${l.depth ? "– " : "• "}${l.text}`)}</p>`).join("");
+        html += `<div class="n" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}">${text2}</div>`;
+      }
+      return html;
+    }).join("");
+    const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
+    const number2 = label ? `<div class="pn">${esc4(label)}</div>` : "";
+    const over = overlays?.get?.(p.number);
+    const marks = over ? `<svg class="lm" viewBox="0 0 ${Number(p.w.toFixed(2))} ${Number(p.h.toFixed(2))}" style="position:absolute;left:0;top:0;width:${mm(p.w)};height:${mm(p.h)}">${over}</svg>` : "";
+    return `<div class="pg k${k}">${cells}${number2}${marks}</div>`;
+  }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${esc4(title)}</title><style>
+${css}
+</style></head><body>
+${body}
+</body></html>`;
+}
+function renderScale(item, maxMm) {
+  const w = pos(item.w);
+  const h = pos(item.h);
+  const want = Math.max(1, num24(maxMm, 100)) / 25.4 * 200 / w;
+  let k = clamp8(Math.round(want * 2) / 2, 1, 4);
+  while (k > 1 && w * k * h * k > 6e7) k -= 0.5;
+  return Math.max(1, k);
+}
+function maxMmByItem(pages) {
+  const out = /* @__PURE__ */ new Map();
+  for (const p of pages) for (const cell2 of p.cells) out.set(cell2.item, Math.max(out.get(cell2.item) ?? 0, cell2.img.w));
+  return out;
+}
+
+// src/model/lift-sheet.js
+var SHEET_PAGE = "plexus-sheet";
+var SHEET_MACRO = `{{[[${SHEET_PAGE}]]}}`;
+var SHEET_CONTAINER = "Print sheets";
+var MAX_LIFT_SHEETS = 60;
+var LIFT_CAP_TEXT = `Lift marks are for up to ${MAX_LIFT_SHEETS} pages at a time`;
+var MAX_SHEET_ID2 = Math.min(1048574, MAX_SHEET_ID);
+var ID_TRIES = 64;
+var LIFT_LAYOUT = Object.freeze({
+  insetMm: MARK_LAYOUT.inset,
+  finderMm: MARK_LAYOUT.finder * MARK_LAYOUT.module,
+  codeHeightMm: MARK_LAYOUT.cellHeight
+});
+var liftAvailable = () => true;
+var LIFT_CORE = Object.freeze({ available: liftAvailable, renderMarks, layout: LIFT_LAYOUT });
+var finite21 = (v) => Number.isFinite(Number(v));
+var round24 = (n) => Math.round(Number(n) * 100) / 100;
+function sheetGeometry(page, item) {
+  const cell2 = page?.cells?.length === 1 ? page.cells[0] : null;
+  if (!cell2?.img || !cell2.box || !item) return null;
+  const sx = Number(item.w) / Number(cell2.img.w);
+  const sy = Number(item.h) / Number(cell2.img.h);
+  if (![sx, sy, item.x, item.y, page.w, page.h].every(finite21) || !(sx > 0) || !(sy > 0)) return null;
+  return {
+    x: Number(item.x) - (cell2.box.x + cell2.img.x) * sx,
+    y: Number(item.y) - (cell2.box.y + cell2.img.y) * sy,
+    w: page.w * sx,
+    h: page.h * sy
+  };
+}
+function exportRect(elements, ids, pad3, appState) {
+  const want = new Set(ids ?? []);
+  const eb = exportBounds((elements ?? []).filter((el) => want.has(el.id)), appState);
+  if (!eb) return null;
+  const p = Number(pad3) || 0;
+  return { x: eb[0] - p, y: eb[1] - p, w: eb[2] - eb[0] + 2 * p, h: eb[3] - eb[1] + 2 * p };
+}
+function newSheetId(taken, random = Math.random) {
+  const used = taken instanceof Set ? taken : new Set(taken ?? []);
+  for (let i = 0; i < ID_TRIES; i += 1) {
+    const id65 = 1 + Math.floor(Number(random()) * MAX_SHEET_ID2);
+    if (id65 >= 1 && id65 <= MAX_SHEET_ID2 && !used.has(id65)) return id65;
+  }
+  throw new Error("Could not find a free sheet code");
+}
+var printProps = (p) => ({
+  theme: p.theme === "dark" ? "dark" : "light",
+  background: p.background === "white" ? "white" : "drawn",
+  includeFrames: p.includeFrames === true
+});
+function sheetRecord({ id: id65, drawingUid, sceneRect, paper, w, h, made, print }) {
+  const date = formatDailyTitle(new Date(Number(made)));
+  const label = PAPER_LABELS[paper] ?? String(paper ?? "");
+  const r = sceneRect ?? {};
+  return {
+    string: `${SHEET_MACRO} [[${date}]] ${label}`.trim(),
+    props: {
+      plexus: {
+        sheet: {
+          id: id65,
+          kind: "excalidraw",
+          drawingUid,
+          sceneRect: { x: round24(r.x), y: round24(r.y), w: round24(r.w), h: round24(r.h) },
+          paper,
+          w: round24(w),
+          h: round24(h),
+          made: Number(made),
+          ...print ? { print: printProps(print) } : {}
+        }
+      }
+    }
+  };
+}
+function planSheetWrites({ drawingUid, containerUid = "", sheets, generateUid } = {}) {
+  const list2 = Array.isArray(sheets) ? sheets : [];
+  if (list2.length > MAX_LIFT_SHEETS) return { error: LIFT_CAP_TEXT };
+  if (!drawingUid || typeof generateUid !== "function") return { error: "No drawing to record the sheets under" };
+  const creates = [];
+  let parent = containerUid || "";
+  if (!parent) {
+    parent = generateUid();
+    creates.push({ parentUid: drawingUid, uid: parent, string: SHEET_CONTAINER, order: "last", open: false });
+  }
+  for (const sheet of list2) {
+    creates.push({ parentUid: parent, uid: generateUid(), string: sheet.record.string, order: "last", props: sheet.record.props });
+  }
+  return { ok: true, creates, containerUid: parent };
+}
+var isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var flat = (value, depth = 0) => {
+  if (Array.isArray(value)) return value.map((v) => flat(v, depth + 1));
+  if (!isObject(value) || depth > 8) return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) out[k.startsWith(":") ? k.slice(1) : k] = flat(v, depth + 1);
+  return out;
+};
+function parseSheetRecord(block) {
+  if (!block || typeof block.string !== "string" || !block.string.includes(SHEET_MACRO)) return null;
+  let props = block.props;
+  if (typeof props === "string") {
+    try {
+      props = JSON.parse(props);
+    } catch {
+      return null;
+    }
+  }
+  const sheet = isObject(props) ? flat(props)?.plexus?.sheet : null;
+  if (!isObject(sheet) || !Number.isInteger(sheet.id) || sheet.id < 1 || sheet.id > MAX_SHEET_ID2) return null;
+  const r = sheet.sceneRect;
+  if (!isObject(r) || ![r.x, r.y, r.w, r.h].every((v) => typeof v === "number" && Number.isFinite(v))) return null;
+  return { uid: block.uid ?? "", ...sheet };
+}
+var sheetIdsQuery = `[:find ?u ?s ?pr :where [?pg :node/title "${SHEET_PAGE}"] [?b :block/refs ?pg] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/props ?pr]]`;
+function takenIds(rows2) {
+  const out = /* @__PURE__ */ new Set();
+  for (const row of rows2 ?? []) {
+    const sheet = parseSheetRecord({ uid: row?.[0], string: row?.[1], props: row?.[2] });
+    if (sheet) out.add(sheet.id);
+  }
+  return out;
+}
+
 // src/packs/env.js
 function createEditorEvents() {
   const opens = /* @__PURE__ */ new Set();
@@ -59925,7 +60652,8 @@ function createPackEnv({
   selectionActions = defaultSelectionActions,
   getFlip,
   saveVersion: saveVersionTo,
-  choiceStore = null
+  choiceStore = null,
+  lift = LIFT_CORE
 } = {}) {
   if (toaster2 && typeof toaster2.show === "function" && !toaster2.show.plexusScriptCapture) {
     const show = toaster2.show.bind(toaster2);
@@ -60340,6 +61068,7 @@ function createPackEnv({
     pick: pick4,
     forgetChoice,
     rememberedChoices,
+    lift,
     runScripted,
     scripted,
     select,
@@ -60461,8 +61190,8 @@ __export(options_exports, {
 
 // src/model/import-scene.js
 var IMPORT_LIMIT = 5e3;
-var finite20 = (n) => typeof n === "number" && Number.isFinite(n);
-var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite20(el.x) && finite20(el.y) && (el.width === void 0 || finite20(el.width)) && (el.height === void 0 || finite20(el.height));
+var finite22 = (n) => typeof n === "number" && Number.isFinite(n);
+var validElement2 = (el) => !!el && typeof el === "object" && typeof el.type === "string" && finite22(el.x) && finite22(el.y) && (el.width === void 0 || finite22(el.width)) && (el.height === void 0 || finite22(el.height));
 var SAFE_LINK4 = /* @__PURE__ */ new Set(["page", "block", "url"]);
 var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
 function sanitizeElement2(el) {
@@ -60510,7 +61239,7 @@ function importElements(json, { newId, center = { x: 0, y: 0 }, now = Date.now()
 }
 
 // src/model/back-export.js
-var esc4 = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+var esc5 = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var f2 = (n) => String(Math.round(n * 100) / 100);
 var FONT3 = "Helvetica, Arial, sans-serif";
 var PANEL = Object.freeze({
@@ -60575,7 +61304,7 @@ function notesPanel(backs, { x = 0, y = 0, width, dark = false, wrap = null } = 
       cy += size * lead;
       const fill = row.kind === "more" ? c.dim : c.ink;
       const weight = row.kind === "head" ? ' font-weight="bold"' : "";
-      parts.push(`<text x="${f2(x + pad3 + indent)}" y="${f2(cy - size * 0.28)}" font-family="${FONT3}" font-size="${f2(size)}" fill="${fill}"${weight}>${esc4(line)}</text>`);
+      parts.push(`<text x="${f2(x + pad3 + indent)}" y="${f2(cy - size * 0.28)}" font-family="${FONT3}" font-size="${f2(size)}" fill="${fill}"${weight}>${esc5(line)}</text>`);
     }
   });
   cy += pad3;
@@ -60647,15 +61376,15 @@ function paginateBacks(backs, { w, h, margin = 10, pt: pt2 = 9.5 } = {}) {
 }
 function backsPageHtml(rows2, { margin = 10 } = {}) {
   const body = rows2.map((r) => {
-    if (r.kind === "head") return `<h2>${esc4(r.text)}</h2>`;
-    if (r.kind === "more") return `<p class="mo">${esc4(r.text)}</p>`;
-    return `<p class="d${Math.min(3, Math.round(r.depth))}">${esc4(r.text)}</p>`;
+    if (r.kind === "head") return `<h2>${esc5(r.text)}</h2>`;
+    if (r.kind === "more") return `<p class="mo">${esc5(r.text)}</p>`;
+    return `<p class="d${Math.min(3, Math.round(r.depth))}">${esc5(r.text)}</p>`;
   }).join("");
   return `<div class="bk" style="left:${f2(margin)}mm;top:${f2(margin)}mm;right:${f2(margin)}mm;bottom:${f2(margin)}mm">${body}</div>`;
 }
 
 // src/view/export-dialog.js
-var num23 = (value, fallback, min, max) => {
+var num25 = (value, fallback, min, max) => {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
@@ -60954,8 +61683,8 @@ function createExportDialog({ doc } = {}) {
       theme.value = initial?.theme === "dark" ? "dark" : "light";
       const read = (output) => ({
         scope: scope.value === "selection" && hasSelection2 ? "selection" : "all",
-        scale: num23(scale.value, 2, 1, 4),
-        padding: num23(padding.value, 10, 0, 80),
+        scale: num25(scale.value, 2, 1, 4),
+        padding: num25(padding.value, 10, 0, 80),
         theme: theme.value === "dark" ? "dark" : "light",
         output
       });
@@ -61964,12 +62693,12 @@ var ANNOT_HEX = { yellow: "#e0a800", red: "#d9363e", green: "#29a35a", blue: "#2
 var INK_KEY = "plexus-ink";
 var NOTE_KEY = "plexus-note";
 var INK_SPACE = 1e3;
-var isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite21 = (v) => typeof v === "number" && Number.isFinite(v);
+var isObject2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var finite23 = (v) => typeof v === "number" && Number.isFinite(v);
 var clamp014 = (v) => Math.min(1, Math.max(0, v));
 function flatKeys(value, depth = 0) {
   if (Array.isArray(value)) return value.map((v) => flatKeys(v, depth + 1));
-  if (!isObject(value) || depth > 12) return value;
+  if (!isObject2(value) || depth > 12) return value;
   const out = {};
   for (const [k, v] of Object.entries(value)) out[k.startsWith(":") ? k.slice(1) : k] = flatKeys(v, depth + 1);
   return out;
@@ -61983,10 +62712,10 @@ function propsOf(props) {
       return null;
     }
   }
-  return isObject(value) ? flatKeys(value) : null;
+  return isObject2(value) ? flatKeys(value) : null;
 }
 function rectFractions(rect) {
-  if (!isObject(rect)) return null;
+  if (!isObject2(rect)) return null;
   const r = flatKeys(rect);
   const w = Number(r.width);
   const h = Number(r.height);
@@ -62001,12 +62730,12 @@ function safeInkPath(d) {
 function recordOf(props) {
   const flat3 = propsOf(props);
   const raw = flat3?.["pdf-highlight"];
-  return isObject(raw) ? raw : null;
+  return isObject2(raw) ? raw : null;
 }
 function walk3(nodes, visit, depth = 0) {
   if (!Array.isArray(nodes) || depth > 6) return;
   for (const node of nodes) {
-    if (!isObject(node)) continue;
+    if (!isObject2(node)) continue;
     if (visit(node) === false) continue;
     walk3(node.children, visit, depth + 1);
   }
@@ -62014,8 +62743,8 @@ function walk3(nodes, visit, depth = 0) {
 function childMarker(node) {
   const flat3 = propsOf(node?.props);
   if (!flat3) return null;
-  if (isObject(flat3[INK_KEY])) return { kind: "ink", data: flat3[INK_KEY] };
-  if (isObject(flat3[NOTE_KEY])) return { kind: "note", data: flat3[NOTE_KEY] };
+  if (isObject2(flat3[INK_KEY])) return { kind: "ink", data: flat3[INK_KEY] };
+  if (isObject2(flat3[NOTE_KEY])) return { kind: "note", data: flat3[NOTE_KEY] };
   return null;
 }
 function colorOfString(string) {
@@ -62030,8 +62759,8 @@ function pdfAnnotationsOnPage(tree, pageNumber) {
   walk3(tree, (node) => {
     const rec = recordOf(node.props);
     if (!rec) return true;
-    const pos3 = isObject(rec.position) ? rec.position : null;
-    const rect = isObject(pos3?.boundingRect) ? pos3.boundingRect : null;
+    const pos3 = isObject2(rec.position) ? rec.position : null;
+    const rect = isObject2(pos3?.boundingRect) ? pos3.boundingRect : null;
     if (!rect || Number(rect.pageNumber) !== want) return false;
     const box2 = rectFractions(rect);
     if (!box2) return false;
@@ -62043,8 +62772,8 @@ function pdfAnnotationsOnPage(tree, pageNumber) {
         const paths = (Array.isArray(mark.data.paths) ? mark.data.paths : []).map(safeInkPath).filter(Boolean);
         if (paths.length) out.push({ kind: "ink", uid: node.uid || "", childUid: child.uid || "", color, paths, box: box2 });
       } else {
-        const x = finite21(mark.data.x) ? clamp014(mark.data.x) : (box2.x1 + box2.x2) / 2;
-        const y = finite21(mark.data.y) ? clamp014(mark.data.y) : (box2.y1 + box2.y2) / 2;
+        const x = finite23(mark.data.x) ? clamp014(mark.data.x) : (box2.x1 + box2.x2) / 2;
+        const y = finite23(mark.data.y) ? clamp014(mark.data.y) : (box2.y1 + box2.y2) / 2;
         out.push({ kind: "note", uid: node.uid || "", childUid: child.uid || "", color, text: String(child.string ?? ""), x, y, box: box2 });
       }
       break;
@@ -62070,13 +62799,13 @@ var HIGHLIGHT_FILL = Object.freeze({
   red: "#ff5252",
   gray: "#9aa0a6"
 });
-var isObject2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var isObject3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 var clamp015 = (n) => Math.min(1, Math.max(0, n));
 var COLOR_TOKEN = /#h\/([A-Za-z]+)/;
 var PDF_BLOCK = /^\s*\{\{(?:\[\[pdf\]\]|pdf):\s*(\S+?)\s*\}\}/i;
 function plainKeys(value, depth = 0) {
   if (Array.isArray(value)) return value.map((v) => plainKeys(v, depth + 1));
-  if (!isObject2(value) || depth > 12) return value;
+  if (!isObject3(value) || depth > 12) return value;
   const out = {};
   for (const [k, v] of Object.entries(value)) out[k.startsWith(":") ? k.slice(1) : k] = plainKeys(v, depth + 1);
   return out;
@@ -62089,15 +62818,15 @@ function highlightRecord(props) {
       return null;
     }
   }
-  if (!isObject2(props)) return null;
+  if (!isObject3(props)) return null;
   const raw = plainKeys(props)["pdf-highlight"];
-  return isObject2(raw) ? raw : null;
+  return isObject3(raw) ? raw : null;
 }
 function isHighlightProps(props) {
   return !!highlightRecord(props);
 }
 function rectFractions2(rect) {
-  if (!isObject2(rect)) return null;
+  if (!isObject3(rect)) return null;
   const w = Number(rect.width);
   const h = Number(rect.height);
   const v = [rect.x1, rect.y1, rect.x2, rect.y2].map(Number);
@@ -62111,8 +62840,8 @@ var HIGHLIGHT_PAD_X = 0.6;
 var HIGHLIGHT_PAD_Y = 0.3;
 function fracFromHighlight(props, pad3 = 1) {
   const rec = highlightRecord(props);
-  const position = isObject2(rec?.position) ? rec.position : null;
-  const rect = isObject2(position?.boundingRect) ? position.boundingRect : null;
+  const position = isObject3(rec?.position) ? rec.position : null;
+  const rect = isObject3(position?.boundingRect) ? position.boundingRect : null;
   const box2 = rectFractions2(rect);
   if (!box2) return null;
   const page = Number(rect.pageNumber ?? position.pageNumber);
@@ -62127,7 +62856,7 @@ function fracFromHighlight(props, pad3 = 1) {
   const y2 = clamp015(box2.y2 + py);
   const frac = normalizeFrac([x1, y1, x2 - x1, y2 - y1]);
   if (!frac) return null;
-  const text2 = isObject2(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "";
+  const text2 = isObject3(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "";
   return { page, frac, text: text2 };
 }
 var median2 = (list2) => {
@@ -62255,7 +62984,7 @@ function highlightsOnPage(blocks, page) {
   if (!Number.isInteger(want) || want < 1) return out;
   for (const block of blocks || []) {
     const rec = highlightRecord(block?.props);
-    const position = isObject2(rec?.position) ? rec.position : null;
+    const position = isObject3(rec?.position) ? rec.position : null;
     if (!position) continue;
     const n = Number(position.boundingRect?.pageNumber ?? position.pageNumber);
     if (n !== want) continue;
@@ -62265,7 +62994,7 @@ function highlightsOnPage(blocks, page) {
     out.push({
       uid: block.uid || "",
       color: highlightColorName(block.string),
-      text: isObject2(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "",
+      text: isObject3(rec.content) && typeof rec.content.text === "string" ? rec.content.text : "",
       rects
     });
   }
@@ -62442,7 +63171,7 @@ function clipElementSpec({
 }
 function clipOf(el) {
   const clip6 = el?.customData?.plexus?.[CLIP_KEY];
-  if (!el || el.type !== "image" || el.isDeleted || !isObject2(clip6)) return null;
+  if (!el || el.type !== "image" || el.isDeleted || !isObject3(clip6)) return null;
   if (!clip6.pin || !clip6.pdf || !Number.isInteger(clip6.pg) || !normalizeFrac(clip6.f)) return null;
   return clip6;
 }
@@ -64516,7 +65245,7 @@ __export(align_exports, {
 });
 
 // src/model/spacing-tools.js
-var EPS5 = 1e-6;
+var EPS6 = 1e-6;
 var fin10 = (v) => typeof v === "number" && Number.isFinite(v);
 var turned = (el) => Math.abs(Number(el.angle) || 0) > 1e-9;
 var isBoundText2 = (el) => el.type === "text" && !!el.containerId;
@@ -64585,7 +65314,7 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
   const out = /* @__PURE__ */ new Map();
   for (const u of units) {
     const slack = target - size(u.bounds);
-    if (!(slack > EPS5)) continue;
+    if (!(slack > EPS6)) continue;
     const boxes = u.elements.filter((el) => isContainer(el) && !turned(el) && fin10(el.x) && fin10(el.y) && fin10(el.width) && fin10(el.height));
     if (!boxes.length) continue;
     const start = (el) => vertical ? el.y : el.x;
@@ -64593,7 +65322,7 @@ function stretchUnits(elements, ids, { dimension = "height", keepText = true } =
     const bands = [];
     for (const el of [...boxes].sort((a, b) => start(a) - start(b))) {
       const last22 = bands[bands.length - 1];
-      if (last22 && start(el) < last22.end - EPS5) {
+      if (last22 && start(el) < last22.end - EPS6) {
         last22.items.push(el);
         last22.end = Math.max(last22.end, end(el));
       } else bands.push({ items: [el], end: end(el) });
@@ -64643,12 +65372,12 @@ function sameSize(elements, ids, { type, anchor = "topleft" } = {}) {
   }
   return finiteOnly(out);
 }
-var round24 = (v) => Math.round(v * 100) / 100;
+var round25 = (v) => Math.round(v * 100) / 100;
 function selectionBox(elements, ids) {
   const units = movableUnits(elements, ids);
   const b = commonBounds(units.flatMap((u) => u.elements));
   if (!b) return null;
-  return { x: round24(b[0]), y: round24(b[1]), width: round24(b[2] - b[0]), height: round24(b[3] - b[1]), units: units.length };
+  return { x: round25(b[0]), y: round25(b[1]), width: round25(b[2] - b[0]), height: round25(b[3] - b[1]), units: units.length };
 }
 function placeElement(el, b, m) {
   const mapX = (v) => m.x + (v - b.minX) * m.sx;
@@ -64679,8 +65408,8 @@ function setBox(elements, ids, want = {}) {
     const m = {
       x: want.x ?? b.minX,
       y: want.y ?? b.minY,
-      sx: resizable && want.width !== void 0 && b.width > EPS5 ? want.width / b.width : 1,
-      sy: resizable && want.height !== void 0 && b.height > EPS5 ? want.height / b.height : 1
+      sx: resizable && want.width !== void 0 && b.width > EPS6 ? want.width / b.width : 1,
+      sy: resizable && want.height !== void 0 && b.height > EPS6 ? want.height / b.height : 1
     };
     const moved = /* @__PURE__ */ new Map();
     for (const el of u.elements) {
@@ -64766,7 +65495,7 @@ function withBoxes(current19, plan) {
 }
 
 // src/model/align-tools.js
-var EPS6 = 1e-9;
+var EPS7 = 1e-9;
 var fin11 = (v) => typeof v === "number" && Number.isFinite(v);
 var ALIGN_EDGES = Object.freeze(["left", "centre", "right", "top", "middle", "bottom"]);
 var bounds2 = (units) => ({
@@ -64776,7 +65505,7 @@ var bounds2 = (units) => ({
   maxY: Math.max(...units.map((u) => u.bounds.maxY))
 });
 function shift(out, unit3, dx, dy) {
-  if (!fin11(dx) || !fin11(dy) || Math.abs(dx) < EPS6 && Math.abs(dy) < EPS6) return;
+  if (!fin11(dx) || !fin11(dy) || Math.abs(dx) < EPS7 && Math.abs(dy) < EPS7) return;
   for (const el of unit3.elements) out.set(el.id, translate(el, dx, dy));
 }
 var alignableCount = (elements, ids) => spacingUnits(elements, ids).length;
@@ -65002,7 +65731,7 @@ var GenError = class extends Error {
     this.name = "GenError";
   }
 };
-var clamp8 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp9 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var isNum8 = Number.isFinite;
 function checkCount(n) {
   if (n > MAX_ELEMENTS2) throw new GenError(`That would create ${n} elements; the limit is ${MAX_ELEMENTS2}`);
@@ -65125,7 +65854,7 @@ function weekdayOf(y, m, d) {
 function calendarArgs({ year, weekStart, cell: cell2 }) {
   const y = Math.trunc(Number(year));
   if (!isNum8(y) || y < 1 || y > 9999) throw new GenError("Year must be between 1 and 9999");
-  const c = clamp8(isNum8(Number(cell2)) ? Number(cell2) : 36, 16, 120);
+  const c = clamp9(isNum8(Number(cell2)) ? Number(cell2) : 36, 16, 120);
   return { year: y, weekStart: Number(weekStart) === 0 ? 0 : 1, cell: c };
 }
 function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], newId, measure: measure3 } = {}) {
@@ -65369,7 +66098,7 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
   };
 }
 function goldenElements({ cx, cy, width, height, angle = 0, steps = 8, orientation = "br", output = "both", outline = true, newId, measure: measure3 }) {
-  const n = clamp8(Math.trunc(Number(steps)) || 8, 2, 16);
+  const n = clamp9(Math.trunc(Number(steps)) || 8, 2, 16);
   if (!(width > 1 && height > 1) || ![cx, cy, width, height, angle].every(isNum8)) throw new GenError("The rectangle is too small");
   const g = goldenGeometry({ width, height, steps: n, orientation });
   const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1 } });
@@ -65475,10 +66204,10 @@ function tokenize(src) {
       i++;
       continue;
     }
-    const num40 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
-    if (num40) {
-      toks.push({ t: "num", v: Number(num40[0]), pos: i + 1 });
-      i += num40[0].length;
+    const num41 = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(src.slice(i));
+    if (num41) {
+      toks.push({ t: "num", v: Number(num41[0]), pos: i + 1 });
+      i += num41[0].length;
       continue;
     }
     const id65 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(src.slice(i));
@@ -65633,9 +66362,9 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   if (![xFrom, xTo, xScale, yScale, samples].every(isNum8)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
   if (Math.abs(xFrom) > 1e9 || Math.abs(xTo) > 1e9) throw new GenError("x values must be between -1,000,000,000 and 1,000,000,000");
-  const xs = clamp8(xScale, 1, 1e3);
-  const ys = clamp8(yScale, 1, 1e3);
-  const n = clamp8(Math.trunc(samples), 20, 1e3);
+  const xs = clamp9(xScale, 1, 1e3);
+  const ys = clamp9(yScale, 1, 1e3);
+  const n = clamp9(Math.trunc(samples), 20, 1e3);
   if ((xTo - xFrom) * xs > 2e4) throw new GenError("That plot is too wide; lower the scale or the range");
   const vals = [];
   for (let k = 0; k <= n; k++) {
@@ -65674,7 +66403,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   if (!segments.length) throw new GenError("Nothing to plot in that range");
   if (segments.length > 800) throw new GenError("The curve breaks into too many pieces; try fewer samples");
   const mk = createMaker({ newId, measure: measure3 });
-  const axisX = clamp8(0, xFrom, xTo) * xs;
+  const axisX = clamp9(0, xFrom, xTo) * xs;
   const els = [];
   const x0 = xFrom * xs;
   const x1 = xTo * xs;
@@ -65798,19 +66527,19 @@ function parseTable(text2, { header: headerMode = "auto" } = {}) {
   }
   if (!rows2.length) throw new GenError("No data rows");
   const width = Math.max(...rows2.map((r) => r.length));
-  const num40 = (cell2) => toNumber(cell2);
+  const num41 = (cell2) => toNumber(cell2);
   let header = false;
   if (headerMode === "yes" || headerMode === true) header = rows2.length > 1;
   else if (headerMode === "auto" && pipeHeader) header = rows2.length > 1;
   else if (headerMode === "auto" && rows2.length > 1) {
     const first = rows2[0];
     if (width > 1) {
-      const firstText2 = (first[0] ?? "").trim() !== "" && num40(first[0]) === null;
-      const laterText = first.slice(1).some((c) => c.trim() !== "" && num40(c) === null);
-      const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num40(c) !== null));
+      const firstText2 = (first[0] ?? "").trim() !== "" && num41(first[0]) === null;
+      const laterText = first.slice(1).some((c) => c.trim() !== "" && num41(c) === null);
+      const laterNums = rows2.slice(1).some((r) => r.slice(1).some((c) => num41(c) !== null));
       header = laterNums && firstText2 && (laterText || HEADER_WORDS.has(first[0].trim().toLowerCase()));
     } else {
-      header = num40(first[0]) === null && rows2.slice(1).some((r) => num40(r[0]) !== null);
+      header = num41(first[0]) === null && rows2.slice(1).some((r) => num41(r[0]) !== null);
     }
   }
   const body = header ? rows2.slice(1) : rows2;
@@ -65819,11 +66548,11 @@ function parseTable(text2, { header: headerMode = "auto" } = {}) {
   const series = [];
   if (width === 1) {
     labels = body.map((_, i) => String(i + 1));
-    series.push({ name: header ? rows2[0][0] || "Values" : "Values", values: body.map((r) => num40(r[0])) });
+    series.push({ name: header ? rows2[0][0] || "Values" : "Values", values: body.map((r) => num41(r[0])) });
   } else {
     labels = body.map((r, i) => r[0] || String(i + 1));
     for (let c = 1; c < width; c++) {
-      const values = body.map((r) => num40(r[c]));
+      const values = body.map((r) => num41(r[c]));
       if (values.some((v) => v !== null)) series.push({ name: header && rows2[0][c] || `Series ${series.length + 1}`, values });
     }
   }
@@ -66021,9 +66750,9 @@ function cartesian(mk, { labels, series, plotW, plotH, title, kind, showValues, 
 function hbars(mk, { labels, series, title, showValues, th }) {
   const fs = 14;
   const n = series.length;
-  const labelW = clamp8(Math.max(...labels.map((l) => mk.width(String(l), fs))) + 4, 40, 260);
+  const labelW = clamp9(Math.max(...labels.map((l) => mk.width(String(l), fs))) + 4, 40, 260);
   const plotW = 480;
-  const plotH = clamp8(labels.length * (n * 18 + 14), 160, 1100);
+  const plotH = clamp9(labels.length * (n * 18 + 14), 160, 1100);
   const all = series.flatMap((s) => s.values).filter((v) => v !== null);
   const sc = niceScale(Math.min(0, ...all), Math.max(0, ...all));
   const xOf = (v) => (v - sc.min) / (sc.max - sc.min) * plotW;
@@ -66164,7 +66893,7 @@ function radar(mk, { labels, series, title, th }) {
     els.push(mk.text(lx, ly, labels[i], { fontSize: fs, anchor: c > 0.25 ? "left" : c < -0.25 ? "right" : "center", valign: s < -0.5 ? "bottom" : s > 0.5 ? "top" : "middle", color: th.muted }));
   }
   series.forEach((s, j) => {
-    const pts = s.values.map((v, i) => at(i, clamp8(v ?? 0, 0, sc.max) / sc.max * R));
+    const pts = s.values.map((v, i) => at(i, clamp9(v ?? 0, 0, sc.max) / sc.max * R));
     els.push(mk.line([...pts, pts[0]], { strokeColor: colorOf(j), strokeWidth: 2 }));
   });
   if (title) els.push(mk.text(R, -52, title, { fontSize: 24, anchor: "center", valign: "bottom", color: th.ink }));
@@ -66195,7 +66924,7 @@ function chartElements({ text: text2, type = "bars", title = "", header = "auto"
   else if (type === "scatter") els = scatter(mk, { labels, series, labelName, title: t, showValues: sv, th });
   else {
     const per = type === "bars" ? series.length * 20 + 16 : type === "stacked-bars" ? 40 : 48;
-    els = cartesian(mk, { labels, series, plotW: clamp8(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type, showValues: sv, th });
+    els = cartesian(mk, { labels, series, plotW: clamp9(labels.length * per, 320, 1100), plotH: 300, title: t, kind: type, showValues: sv, th });
   }
   return finish2(els, center);
 }
@@ -66219,7 +66948,7 @@ var CODE_FILL = "#f1f3f5";
 var CODE_STROKE = "#868e96";
 var CELL_MIN_W = 40;
 var isNum10 = Number.isFinite;
-var num24 = (v, d = 0) => isNum10(v) ? v : d;
+var num26 = (v, d = 0) => isNum10(v) ? v : d;
 var PasteError = class extends Error {
   constructor(message) {
     super(message);
@@ -66295,8 +67024,8 @@ function codeBlockElements({ text: text2, center = { x: 0, y: 0 }, newId } = {})
   const width = textW + CODE_PAD * 2;
   const height = textH + CODE_PAD * 2;
   const { rect, text: t } = boundBox({
-    x: num24(center.x) - width / 2,
-    y: num24(center.y) - height / 2,
+    x: num26(center.x) - width / 2,
+    y: num26(center.y) - height / 2,
     width,
     height,
     newId,
@@ -66324,7 +67053,7 @@ function codeImageSvg(text2) {
 }
 function codeImageElement({ id: id65, fileId, center = { x: 0, y: 0 }, width, height, source } = {}) {
   if (!id65 || !fileId || !isNum10(width) || !isNum10(height)) return null;
-  const el = placedImage({ elementId: id65, fileId, url: "x", x: num24(center.x) - width / 2, y: num24(center.y) - height / 2, width, height });
+  const el = placedImage({ elementId: id65, fileId, url: "x", x: num26(center.x) - width / 2, y: num26(center.y) - height / 2, width, height });
   el.crop = null;
   el.index = null;
   el.customData = { [CODE_IMAGE_KEY]: { source: String(source ?? "") } };
@@ -66386,8 +67115,8 @@ function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure: me
   const elements = cardAt({
     title: shown,
     link: href,
-    x: num24(center.x) - geo.width / 2,
-    y: num24(center.y) - geo.height / 2,
+    x: num26(center.x) - geo.width / 2,
+    y: num26(center.y) - geo.height / 2,
     width: geo.width,
     height: geo.height,
     geo,
@@ -66424,7 +67153,7 @@ function swapCardForElement(current19, ids, build2) {
     if (!el.containerId) box2 = el;
   }
   if (!box2 || gone.size !== want.size) return null;
-  const replacement = build2({ x: num24(box2.x) + num24(box2.width) / 2, y: num24(box2.y) + num24(box2.height) / 2 });
+  const replacement = build2({ x: num26(box2.x) + num26(box2.width) / 2, y: num26(box2.y) + num26(box2.height) / 2 });
   if (!replacement) return null;
   return { next: replaceById(list2, gone, [replacement]), select: [replacement.id] };
 }
@@ -66461,7 +67190,7 @@ function cardRows(text2, blockText2 = null) {
   const cut5 = rows2.length > CARDS_MAX;
   return { rows: cut5 ? rows2.slice(0, CARDS_MAX) : rows2, cut: cut5 };
 }
-var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num24(Number(v), 1)) || 1));
+var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num26(Number(v), 1)) || 1));
 function cardsGrid({ text: text2, columns = 1, center = { x: 0, y: 0 }, measure: measure3, newId, blockText: blockText2 = null } = {}) {
   const { rows: rows2, cut: cut5 } = cardRows(text2, blockText2);
   if (!rows2.length) throw new PasteError("Nothing to paste");
@@ -66478,8 +67207,8 @@ function cardsGrid({ text: text2, columns = 1, center = { x: 0, y: 0 }, measure:
   const sum3 = (a, n) => a.slice(0, n).reduce((s, v) => s + v, 0);
   const totalW = sum3(colW, cols) + CARD_GAP2 * (cols - 1);
   const totalH = sum3(rowH, rowH.length) + CARD_GAP2 * (rowH.length - 1);
-  const x0 = num24(center.x) - totalW / 2;
-  const y0 = num24(center.y) - totalH / 2;
+  const x0 = num26(center.x) - totalW / 2;
+  const y0 = num26(center.y) - totalH / 2;
   const elements = [];
   items.forEach((it, i) => {
     const c = i % cols;
@@ -66570,10 +67299,10 @@ function tableElements({ text: text2, header = "auto", center = { x: 0, y: 0 }, 
   const rowH = cells.map((r) => Math.max(FONT_SIZE * LINE_HEIGHT5 + PAD_Y2 * 2, ...r.map((cell2) => cell2.empty ? 0 : cell2.geo.height)));
   const totalW = colW.reduce((a, b) => a + b, 0);
   const totalH = rowH.reduce((a, b) => a + b, 0);
-  const x0 = num24(center.x) - totalW / 2;
+  const x0 = num26(center.x) - totalW / 2;
   const group65 = String(newId());
   const elements = [];
-  let y = num24(center.y) - totalH / 2;
+  let y = num26(center.y) - totalH / 2;
   cells.forEach((r, ri) => {
     let x = x0;
     r.forEach((cell2, ci) => {
@@ -69783,8 +70512,8 @@ function edgesForCards(elements, cardOfElement) {
   }
   return out;
 }
-var finite22 = (n) => typeof n === "number" && Number.isFinite(n);
-var validRect = (r) => r && finite22(r.x) && finite22(r.y) && finite22(r.w) && finite22(r.h) && r.w >= 0 && r.h >= 0;
+var finite24 = (n) => typeof n === "number" && Number.isFinite(n);
+var validRect = (r) => r && finite24(r.x) && finite24(r.y) && finite24(r.w) && finite24(r.h) && r.w >= 0 && r.h >= 0;
 function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, minW = 60, minH = 32 } = {}) {
   const usable5 = (Array.isArray(cards) ? cards : []).filter((c) => c && c.uid && validRect(c.rect));
   const picked = usable5.slice(0, Math.max(0, cap));
@@ -69797,7 +70526,7 @@ function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, min
     y2 = Math.max(y2, c.rect.y + c.rect.h);
   }
   const span = Math.max(1, x2 - x1);
-  const scale = finite22(width) && width > 0 ? Math.min(1, width / span) : 1;
+  const scale = finite24(width) && width > 0 ? Math.min(1, width / span) : 1;
   const items = picked.map((c) => ({
     uid: c.uid,
     title: c.title ?? "",
@@ -69846,8 +70575,8 @@ function wrapMeasured(text2, maxWidth, fontSize, measure3, maxLines = 6) {
 }
 function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure3, fontSize = 16, lineHeight = 1.25 } = {}) {
   const out = [];
-  const ox = finite22(origin?.x) ? origin.x : 0;
-  const oy = finite22(origin?.y) ? origin.y : 0;
+  const ox = finite24(origin?.x) ? origin.x : 0;
+  const oy = finite24(origin?.y) ? origin.y : 0;
   for (const item of items) {
     const x = ox + item.x;
     const y = oy + item.y;
@@ -70770,7 +71499,7 @@ var REGION_MACRO_PREFIX = /^\s*\{\{\s*(?:\[\[plexus-region\]\]|plexus-region)\s*
 var TEXT_HEADER_RE = /\{\{-:\s*Text elements in drawing:\s*/gi;
 var str4 = (v) => v == null ? "" : String(v);
 var foldSpace = (s) => str4(s).replace(/\s+/g, " ").trim();
-var num25 = (v, d = 0) => {
+var num27 = (v, d = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : d;
 };
@@ -70810,20 +71539,20 @@ function extractStoredDrawingText(blockString) {
   }
   return out;
 }
-var byOrder5 = (a, b) => num25(a?.[":block/order"] ?? a?.order) - num25(b?.[":block/order"] ?? b?.order);
+var byOrder5 = (a, b) => num27(a?.[":block/order"] ?? a?.order) - num27(b?.[":block/order"] ?? b?.order);
 function normalizeChildren(rawChildren) {
   if (!Array.isArray(rawChildren)) return [];
   return [...rawChildren].sort(byOrder5).map((c) => ({
     uid: str4(c?.[":block/uid"] ?? c?.uid),
     string: str4(c?.[":block/string"] ?? c?.string),
-    order: num25(c?.[":block/order"] ?? c?.order),
+    order: num27(c?.[":block/order"] ?? c?.order),
     children: normalizeChildren(c?.[":block/children"] ?? c?.children)
   }));
 }
 function extractPulledDrawing(pulled, fallback = {}) {
   const p = pulled && typeof pulled === "object" && !Array.isArray(pulled) ? pulled : null;
   const uid = str4(p?.[":block/uid"] ?? fallback.uid ?? fallback.id);
-  const editTime = num25(p?.[":edit/time"] ?? fallback.editTime);
+  const editTime = num27(p?.[":edit/time"] ?? fallback.editTime);
   const page = p?.[":block/page"];
   const pageObj = Array.isArray(page) ? page[0] : page;
   const pageTitle = foldSpace(pageObj?.[":node/title"] ?? fallback.pageTitle ?? fallback.meta);
@@ -70901,7 +71630,7 @@ function addPageTokensFromText(text2, addRef) {
 }
 function buildDrawingEntry(raw) {
   const uid = str4(raw?.uid ?? raw?.id);
-  const editTime = num25(raw?.editTime);
+  const editTime = num27(raw?.editTime);
   const pageTitle = foldSpace(raw?.pageTitle ?? raw?.meta);
   const blockString = str4(raw?.string);
   const deep = raw?.deep !== false;
@@ -71180,7 +71909,7 @@ function extractSnippet(text2, terms = [], { maxLen = 80 } = {}) {
   const ranges2 = findMatchRanges(clean3, list2);
   let sliceStart = 0;
   let sliceEnd = clean3.length;
-  const budget = Math.max(16, num25(maxLen, 80));
+  const budget = Math.max(16, num27(maxLen, 80));
   if (clean3.length > budget) {
     if (ranges2.length) {
       const first = ranges2[0];
@@ -71439,7 +72168,7 @@ function createDrawingSearchIndex() {
   const cache = /* @__PURE__ */ new Map();
   function has2(uid, editTime) {
     const rec = cache.get(str4(uid));
-    return !!rec && rec.deep && rec.editTime === num25(editTime);
+    return !!rec && rec.deep && rec.editTime === num27(editTime);
   }
   function get(uid) {
     return cache.get(str4(uid)) ?? null;
@@ -71460,7 +72189,7 @@ function createDrawingSearchIndex() {
     for (const row of Array.isArray(rows2) ? rows2 : []) {
       const uid = str4(row?.uid ?? row?.id);
       if (!uid) continue;
-      const editTime = num25(row?.editTime);
+      const editTime = num27(row?.editTime);
       const prev = cache.get(uid);
       if (prev && prev.editTime === editTime) continue;
       cache.set(uid, buildDrawingEntry({
@@ -71480,7 +72209,7 @@ function createDrawingSearchIndex() {
     for (const row of Array.isArray(rows2) ? rows2 : []) {
       const uid = str4(row?.uid ?? row?.id);
       if (!uid) continue;
-      const editTime = num25(row?.editTime);
+      const editTime = num27(row?.editTime);
       const prev = cache.get(uid);
       if (!prev || !prev.deep || prev.editTime !== editTime || force && force.has(uid)) {
         out.push(row);
@@ -71558,7 +72287,7 @@ async function indexDrawingsInBatches(index, rows2, {
   if (prune2) index.prune(list2.map((r) => str4(r?.uid ?? r?.id)).filter(Boolean));
   index.seed(list2);
   const todo = index.stale(list2, { forceUids });
-  const size = Math.max(1, Math.floor(num25(batchSize, INDEX_BATCH_SIZE)));
+  const size = Math.max(1, Math.floor(num27(batchSize, INDEX_BATCH_SIZE)));
   let indexed = 0;
   let batches = 0;
   for (let i = 0; i < todo.length; i += size) {
@@ -72614,17 +73343,17 @@ var fnv2 = (text2) => {
   return h.toString(16).padStart(8, "0");
 };
 var LOOK_KEYS = ["type", "width", "height", "angle", "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity", "text", "fontSize", "fontFamily", "textAlign", "points"];
-var round25 = (v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
+var round26 = (v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
 function shapeFingerprint(elements) {
   const live6 = (Array.isArray(elements) ? elements : []).filter((e) => e && !e.isDeleted);
   if (!live6.length) return "";
   const minX = Math.min(...live6.map((e) => Number(e.x) || 0));
   const minY = Math.min(...live6.map((e) => Number(e.y) || 0));
   const rows2 = live6.map((e) => {
-    const row = [round25((Number(e.x) || 0) - minX), round25((Number(e.y) || 0) - minY)];
+    const row = [round26((Number(e.x) || 0) - minX), round26((Number(e.y) || 0) - minY)];
     for (const k of LOOK_KEYS) {
       const v = e[k];
-      row.push(k === "points" && Array.isArray(v) ? v.map((p) => Array.isArray(p) ? p.map(round25) : p) : round25(v ?? null));
+      row.push(k === "points" && Array.isArray(v) ? v.map((p) => Array.isArray(p) ? p.map(round26) : p) : round26(v ?? null));
     }
     return JSON.stringify(row);
   }).sort();
@@ -72666,11 +73395,11 @@ var PAD2 = 12;
 var HEADER_FILL2 = "#e9ecef";
 var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "#e3fafc", "#f8f9fa"];
 var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
-var num26 = (v, d) => Number.isFinite(v) ? v : d;
+var num28 = (v, d) => Number.isFinite(v) ? v : d;
 var sum2 = (arr) => arr.reduce((a, b) => a + b, 0);
 function wrapWords(text2, size, maxW, measure3) {
   const lines = [];
-  const limit = Math.max(size, num26(maxW, 1e9));
+  const limit = Math.max(size, num28(maxW, 1e9));
   for (const para of String(text2 ?? "").split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
@@ -72813,8 +73542,8 @@ function makeKit2({ measure: measure3, newId }) {
     backgroundColor: o.fill ?? "transparent"
   }, { newId }));
   const finish3 = (origin) => {
-    const ox = num26(origin?.x, 0);
-    const oy = num26(origin?.y, 0);
+    const ox = num28(origin?.x, 0);
+    const oy = num28(origin?.y, 0);
     if (ox || oy) {
       for (const el of els) {
         el.x += ox;
@@ -73233,8 +73962,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
   for (const [id65, b] of fits) fits.set(id65, [b[0] - raw[0], b[1] + shiftY - raw[1], b[2], b[3]]);
   if (summary) elements.unshift(summary);
   const box2 = commonBounds(elements);
-  const fx = num26(origin.x, 0);
-  const fy = num26(origin.y, 0);
+  const fx = num28(origin.x, 0);
+  const fy = num28(origin.y, 0);
   const dx = fx + FRAME_PAD6 - box2[0];
   const dy = fy + FRAME_PAD6 - box2[1];
   translateElements2(elements, dx, dy);
@@ -73251,8 +73980,8 @@ function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0
 }
 var buildFramework = (fw2, ctx) => buildFrameworkDetailed(fw2, ctx).elements;
 function placeFramework(elements, centre, size, gap = 80) {
-  const cx = num26(centre?.x, 0);
-  const cy = num26(centre?.y, 0);
+  const cx = num28(centre?.x, 0);
+  const cy = num28(centre?.y, 0);
   const y = cy - size.height / 2;
   let x = cx - size.width / 2;
   const boxes = [];
@@ -73283,8 +74012,8 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   const body = lines.join("\n");
   const w = Math.max(...lines.map((l) => measure3(l, 16)));
   return newElement("text", {
-    x: num26(origin.x, 0) - w / 2,
-    y: num26(origin.y, 0) - lines.length * 16 * LH / 2,
+    x: num28(origin.x, 0) - w / 2,
+    y: num28(origin.y, 0) - lines.length * 16 * LH / 2,
     width: w,
     height: lines.length * 16 * LH,
     text: body,
@@ -73995,7 +74724,7 @@ function createShapeThumbCache({
 // src/model/shape-update.js
 var stampedWith = (el, uid) => !!el && !el.isDeleted && el?.customData?.plexusShape?.uid === uid;
 var isBoundText3 = (el) => el?.type === "text" && !!el.containerId;
-var finite23 = (n) => Number.isFinite(n);
+var finite25 = (n) => Number.isFinite(n);
 var randomId3 = () => `plx${Math.random().toString(36).slice(2, 12)}`;
 function touches3(a, b) {
   return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
@@ -74120,17 +74849,17 @@ function fitCopy(copies, libBox, box2, { keepSize, angle, centre }) {
     const sx = lw > 0 ? bw / lw : Infinity;
     const sy = lh > 0 ? bh / lh : Infinity;
     s = Math.min(sx, sy);
-    if (!finite23(s) || s <= 0) s = 1;
+    if (!finite25(s) || s <= 0) s = 1;
   }
   const ox = (box2[0] + box2[2]) / 2 - (libBox[0] + libBox[2]) / 2 * s;
   const oy = (box2[1] + box2[3]) / 2 - (libBox[1] + libBox[3]) / 2 * s;
   return copies.map((el) => {
     const next = { ...el, x: (Number(el.x) || 0) * s + ox, y: (Number(el.y) || 0) * s + oy };
     if (s !== 1) {
-      if (finite23(el.width)) next.width = el.width * s;
-      if (finite23(el.height)) next.height = el.height * s;
+      if (finite25(el.width)) next.width = el.width * s;
+      if (finite25(el.height)) next.height = el.height * s;
       if (Array.isArray(el.points)) next.points = el.points.map((p) => Array.isArray(p) ? [p[0] * s, p[1] * s] : p);
-      if (el.type === "text" && finite23(el.fontSize)) next.fontSize = el.fontSize * s;
+      if (el.type === "text" && finite25(el.fontSize)) next.fontSize = el.fontSize * s;
     }
     if (angle) {
       const cx = next.x + (Number(next.width) || 0) / 2;
@@ -74391,8 +75120,8 @@ async function updateShapeUses(env, shape, seams = {}) {
 }
 
 // src/model/shape-svg.js
-var finite24 = (n) => typeof n === "number" && Number.isFinite(n);
-var num27 = (n, d = 0) => finite24(Number(n)) ? Number(n) : d;
+var finite26 = (n) => typeof n === "number" && Number.isFinite(n);
+var num29 = (n, d = 0) => finite26(Number(n)) ? Number(n) : d;
 var f12 = (n) => String(Math.round(n * 10) / 10);
 var FONT_FAMILIES3 = Object.freeze({
   1: "Virgil, 'Segoe Print', cursive, sans-serif",
@@ -74429,19 +75158,19 @@ function strokeValue(el) {
   return typeof sc === "string" && sc && sc !== "transparent" ? sc : "none";
 }
 function opacityAttr(el) {
-  const op = num27(el.opacity, 100);
+  const op = num29(el.opacity, 100);
   return op < 100 ? f12(Math.max(0, op) / 100) : null;
 }
 function rotateAttr(el, cx, cy) {
-  const angle = num27(el.angle, 0);
+  const angle = num29(el.angle, 0);
   if (!angle) return null;
   return `rotate(${f12(angle * 180 / Math.PI)} ${f12(cx)} ${f12(cy)})`;
 }
 function cornerRadius4(el) {
   if (!el.roundness) return 0;
-  const minDim = Math.min(Math.abs(num27(el.width)), Math.abs(num27(el.height)));
+  const minDim = Math.min(Math.abs(num29(el.width)), Math.abs(num29(el.height)));
   if (minDim <= 0) return 0;
-  const val = finite24(el.roundness.value) ? el.roundness.value : null;
+  const val = finite26(el.roundness.value) ? el.roundness.value : null;
   if (el.roundness.type === 3) {
     const adaptive = val ?? 32;
     return Math.min(minDim * 0.25, adaptive);
@@ -74528,13 +75257,13 @@ function renderArrowhead(type, from, tip, { stroke, strokeWidth, opacity, transf
   return `<path${attrsToString({ d, fill: "none", ...common })} />`;
 }
 function renderElement(el) {
-  const x = num27(el.x);
-  const y = num27(el.y);
-  const w = num27(el.width);
-  const h = num27(el.height);
+  const x = num29(el.x);
+  const y = num29(el.y);
+  const w = num29(el.width);
+  const h = num29(el.height);
   const stroke = strokeValue(el);
   const fill = fillValue(el);
-  const sw = Math.max(0.5, num27(el.strokeWidth, 2));
+  const sw = Math.max(0.5, num29(el.strokeWidth, 2));
   const dash = strokeDash(el.strokeStyle, sw);
   const opacity = opacityAttr(el);
   if (el.type === "rectangle" || el.type === "frame" || el.type === "magicframe" || el.type === "image") {
@@ -74654,8 +75383,8 @@ function renderElement(el) {
   if (el.type === "text") {
     const raw = String(el.text ?? "");
     if (!raw.trim()) return "";
-    const fontSize = Math.max(6, num27(el.fontSize, 20));
-    const lineHeight = num27(el.lineHeight, 1.25);
+    const fontSize = Math.max(6, num29(el.fontSize, 20));
+    const lineHeight = num29(el.lineHeight, 1.25);
     const lines = raw.split("\n");
     const align = el.textAlign === "center" ? "middle" : el.textAlign === "right" ? "end" : "start";
     const tx = el.textAlign === "center" ? x + w / 2 : el.textAlign === "right" ? x + w : x;
@@ -74697,7 +75426,7 @@ function shapeSvg(elements, { width = 96, height = 64, pad: pad3 = 6, limit = 40
   if (!bounds3) return { svg: "", viewBox: `0 0 ${width} ${height}`, width, height, empty: true };
   let maxStroke = 2;
   for (const el of picked) {
-    const sw = num27(el.strokeWidth, 2);
+    const sw = num29(el.strokeWidth, 2);
     if (sw > maxStroke) maxStroke = sw;
   }
   const bw = Math.max(bounds3[2] - bounds3[0], 1);
@@ -74719,11 +75448,11 @@ function renderShapeSvg(elements, opts = {}) {
 }
 
 // src/model/resource-info.js
-var finite25 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite27 = (n) => typeof n === "number" && Number.isFinite(n);
 var whole = (n) => Math.round(n);
 var KIND_LABEL3 = { drawing: "Drawing", frame: "Frame", image: "Image", icon: "Icon", page: "Page" };
 function formatEditTime(ms) {
-  if (!finite25(ms) || ms <= 0) return "";
+  if (!finite27(ms) || ms <= 0) return "";
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "";
   const p = (n) => String(n).padStart(2, "0");
@@ -74732,7 +75461,7 @@ function formatEditTime(ms) {
 function elementsSize(elements) {
   const live6 = liveElements(Array.isArray(elements) ? elements : []);
   const b = commonBounds(live6);
-  if (!b || !b.every(finite25)) return { count: live6.length, width: null, height: null };
+  if (!b || !b.every(finite27)) return { count: live6.length, width: null, height: null };
   return { count: live6.length, width: whole(b[2] - b[0]), height: whole(b[3] - b[1]) };
 }
 var u16be = (b, i) => b[i] << 8 | b[i + 1];
@@ -74815,14 +75544,14 @@ function resourceInfo(item, deps = {}) {
     rows2.push({ label: "Kind", value: KIND_LABEL3.frame }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.frame?.width));
     const h = whole(Number(item.frame?.height));
-    if (finite25(w) && finite25(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite27(w) && finite27(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
     rows2.push({ label: "Elements", value: String(item.children?.length ?? 0) });
     open7 = true;
   } else if (kind === "image") {
     rows2.push({ label: "Kind", value: KIND_LABEL3.image }, { label: "Where", value: "This drawing" });
     const w = whole(Number(item.bbox?.[2]) - Number(item.bbox?.[0]));
     const h = whole(Number(item.bbox?.[3]) - Number(item.bbox?.[1]));
-    if (finite25(w) && finite25(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
+    if (finite27(w) && finite27(h)) rows2.push({ label: "Size", value: `${w} × ${h} canvas units` });
     const head2 = imageHeader(item.dataURL);
     if (head2) {
       if (head2.width && head2.height) rows2.push({ label: "Pixels", value: `${head2.width} × ${head2.height}` });
@@ -74938,7 +75667,7 @@ function matchesRules(item, rules, { lines = [], tagged = /* @__PURE__ */ new Ma
 
 // src/model/browser-frame-fit.js
 var isFrame5 = (el) => !!el && !el.isDeleted && (el.type === "frame" || el.type === "magicframe");
-var num28 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num30 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 function namedFrames(elements) {
   return (Array.isArray(elements) ? elements : []).filter(isFrame5).map((el, i) => ({ id: el.id, name: String(el.name ?? "").trim() || `Frame ${i + 1}`, el }));
 }
@@ -74946,24 +75675,24 @@ function fitIntoFrame(elements, frame2, { pad: pad3 = 16 } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
   if (!list2.length || !isFrame5(frame2)) return list2;
   const box2 = commonBounds(list2);
-  const fw2 = Math.abs(num28(frame2.width));
-  const fh = Math.abs(num28(frame2.height));
+  const fw2 = Math.abs(num30(frame2.width));
+  const fh = Math.abs(num30(frame2.height));
   if (!box2 || fw2 <= 0 || fh <= 0) return list2;
   const [x1, y1, x2, y2] = box2;
   const w = Math.max(1, x2 - x1);
   const h = Math.max(1, y2 - y1);
   const room = Math.max(1, Math.min(fw2, fh) / 2 - 1);
-  const p = Math.max(0, Math.min(num28(pad3, 16), room));
+  const p = Math.max(0, Math.min(num30(pad3, 16), room));
   const scale = Math.min(1, (fw2 - 2 * p) / w, (fh - 2 * p) / h);
-  const ox = num28(frame2.x) + (fw2 - w * scale) / 2;
-  const oy = num28(frame2.y) + (fh - h * scale) / 2;
+  const ox = num30(frame2.x) + (fw2 - w * scale) / 2;
+  const oy = num30(frame2.y) + (fh - h * scale) / 2;
   return list2.map((el) => {
-    const out = { ...el, x: ox + (num28(el.x) - x1) * scale, y: oy + (num28(el.y) - y1) * scale, frameId: frame2.id };
+    const out = { ...el, x: ox + (num30(el.x) - x1) * scale, y: oy + (num30(el.y) - y1) * scale, frameId: frame2.id };
     if (scale !== 1) {
-      out.width = num28(el.width) * scale;
-      out.height = num28(el.height) * scale;
+      out.width = num30(el.width) * scale;
+      out.height = num30(el.height) * scale;
       if (el.type === "text" && Number.isFinite(Number(el.fontSize))) out.fontSize = Math.max(1, Number(el.fontSize) * scale);
-      if (Array.isArray(el.points)) out.points = el.points.map(([px3, py]) => [num28(px3) * scale, num28(py) * scale]);
+      if (Array.isArray(el.points)) out.points = el.points.map(([px3, py]) => [num30(px3) * scale, num30(py) * scale]);
     }
     return out;
   });
@@ -76493,8 +77222,8 @@ var SCALE_MIN2 = 10;
 var SCALE_MAX2 = 1e3;
 var ROW_CAP = 200;
 var TREE_DEPTH = 3;
-var num29 = (v, d = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d;
-var round26 = (n) => Math.round(n * 100) / 100;
+var num31 = (v, d = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : d;
+var round27 = (n) => Math.round(n * 100) / 100;
 var plexusOf4 = (el) => el?.customData?.plexus && typeof el.customData.plexus === "object" ? el.customData.plexus : {};
 var withPlexus2 = (el, patch) => ({ ...el.customData && typeof el.customData === "object" ? el.customData : {}, plexus: { ...plexusOf4(el), ...patch } });
 var isWebEmbed = (el) => !!el && !el.isDeleted && WEB_TYPES.has(el.type);
@@ -76512,18 +77241,18 @@ function zoomOf6(state) {
   return Number.isFinite(z) && z > 0 ? z : 1;
 }
 function natural100(el, zoom) {
-  if (!el || el.locked || !(num29(el.width) > 0) || !(num29(el.height) > 0)) return null;
+  if (!el || el.locked || !(num31(el.width) > 0) || !(num31(el.height) > 0)) return null;
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
   const p = plexusOf4(el);
   const n = p.natural;
-  const fresh2 = n && num29(n.forW) === el.width && num29(n.forH) === el.height && num29(n.w) > 0 && num29(n.h) > 0;
+  const fresh2 = n && num31(n.forW) === el.width && num31(n.forH) === el.height && num31(n.w) > 0 && num31(n.h) > 0;
   const nw = fresh2 ? Number(n.w) : el.width;
   const nh = fresh2 ? Number(n.h) : el.height;
-  const width = round26(Math.min(SIZE_MAX, Math.max(1, nw / z)));
-  const height = round26(Math.min(SIZE_MAX, Math.max(1, nh / z)));
-  const x = round26(el.x + el.width / 2 - width / 2);
-  const y = round26(el.y + el.height / 2 - height / 2);
-  return { x, y, width, height, customData: withPlexus2(el, { natural: { w: nw, h: nh, forW: width, forH: height }, embedScale: round26(1 / z) }) };
+  const width = round27(Math.min(SIZE_MAX, Math.max(1, nw / z)));
+  const height = round27(Math.min(SIZE_MAX, Math.max(1, nh / z)));
+  const x = round27(el.x + el.width / 2 - width / 2);
+  const y = round27(el.y + el.height / 2 - height / 2);
+  return { x, y, width, height, customData: withPlexus2(el, { natural: { w: nw, h: nh, forW: width, forH: height }, embedScale: round27(1 / z) }) };
 }
 function fitEmbedView(embeds, state, padding = 48) {
   const bounds3 = boundsOf3(embeds);
@@ -76548,8 +77277,8 @@ function detailsPatch(el, values = {}) {
       if (!plexusOf4(el).narrowedFrom && ref.ref !== plexusOf4(el).embed) plexus.narrowedFrom = plexusOf4(el).embed;
     }
   }
-  const w = num29(values.width, el.width);
-  const h = num29(values.height, el.height);
+  const w = num31(values.width, el.width);
+  const h = num31(values.height, el.height);
   if (!(w >= SIZE_MIN && w <= SIZE_MAX && h >= SIZE_MIN && h <= SIZE_MAX)) return { error: `Size must be between ${SIZE_MIN} and ${SIZE_MAX}` };
   let nw = w;
   let nh = h;
@@ -76560,20 +77289,20 @@ function detailsPatch(el, values = {}) {
     if (wChanged && !hChanged) nh = w / ratio;
     else if (hChanged && !wChanged) nw = h * ratio;
   }
-  nw = round26(nw);
-  nh = round26(nh);
+  nw = round27(nw);
+  nh = round27(nh);
   if (!(nw >= SIZE_MIN && nw <= SIZE_MAX && nh >= SIZE_MIN && nh <= SIZE_MAX)) return { error: `Size must be between ${SIZE_MIN} and ${SIZE_MAX}` };
   if (nw !== el.width || nh !== el.height) {
     patch.width = nw;
     patch.height = nh;
-    patch.x = round26(el.x + el.width / 2 - nw / 2);
-    patch.y = round26(el.y + el.height / 2 - nh / 2);
+    patch.x = round27(el.x + el.width / 2 - nw / 2);
+    patch.y = round27(el.y + el.height / 2 - nh / 2);
     plexus.natural = void 0;
   }
   if (values.scalePct !== void 0 && values.scalePct !== "" && values.scalePct !== null) {
-    const pct = num29(values.scalePct, NaN);
+    const pct = num31(values.scalePct, NaN);
     if (!(pct >= SCALE_MIN2 && pct <= SCALE_MAX2)) return { error: `Content zoom must be between ${SCALE_MIN2} and ${SCALE_MAX2} percent` };
-    if (round26(pct / 100) !== round26(num29(plexusOf4(el).embedScale, 1))) plexus.embedScale = round26(pct / 100);
+    if (round27(pct / 100) !== round27(num31(plexusOf4(el).embedScale, 1))) plexus.embedScale = round27(pct / 100);
   }
   const keys = Object.keys(plexus);
   if (!Object.keys(patch).length && !keys.length) return { patch: null };
@@ -76587,13 +77316,13 @@ function detailsPatch(el, values = {}) {
 function reloadPatch(el) {
   if (isRoamCard(el)) {
     if (el.locked) return null;
-    return { customData: withPlexus2(el, { reloads: num29(plexusOf4(el).reloads, 0) + 1 }), changed: true };
+    return { customData: withPlexus2(el, { reloads: num31(plexusOf4(el).reloads, 0) + 1 }), changed: true };
   }
   if (!isWebEmbed(el) || el.locked) return null;
   const p = plexusOf4(el);
   const link = typeof p.originalLink === "string" && p.originalLink ? p.originalLink : String(el.link ?? "");
   if (!link) return null;
-  return { link, customData: withPlexus2(el, { reloads: num29(p.reloads, 0) + 1 }), changed: link !== el.link };
+  return { link, customData: withPlexus2(el, { reloads: num31(p.reloads, 0) + 1 }), changed: link !== el.link };
 }
 function decodeDataHtml(url) {
   const m = /^data:text\/html([^,]*),([\s\S]*)$/i.exec(String(url ?? "").trim());
@@ -76621,7 +77350,7 @@ function embedSource(el) {
   return { kind: "link", text: link };
 }
 var openableUrl = (el) => isWebEmbed(el) && isHttpUrl3(el.link) ? String(el.link).trim() : null;
-var isHeadingBlock = (b) => num29(b?.heading) > 0 || /^#{1,3}\s/.test(String(b?.string ?? ""));
+var isHeadingBlock = (b) => num31(b?.heading) > 0 || /^#{1,3}\s/.test(String(b?.string ?? ""));
 function treePattern(depth = TREE_DEPTH) {
   const base3 = ":block/uid :block/string :block/heading :block/order";
   if (depth <= 0) return `[${base3}]`;
@@ -76633,8 +77362,8 @@ function readTree(raw) {
   return {
     uid: raw[":block/uid"],
     string: raw[":block/string"] ?? "",
-    heading: num29(raw[":block/heading"], 0),
-    order: num29(raw[":block/order"], 0),
+    heading: num31(raw[":block/heading"], 0),
+    order: num31(raw[":block/order"], 0),
     children: kids2.map(readTree).filter(Boolean).sort((a, b) => a.order - b.order)
   };
 }
@@ -76657,7 +77386,7 @@ function flattenBlocks(root, { maxDepth = TREE_DEPTH, cap = ROW_CAP, headingsOnl
 }
 function rowLabel(row) {
   const text2 = embedLabel(String(row?.string ?? "").replace(/^#{1,3}\s+/, ""), 60) || "(empty block)";
-  return `${"  ".repeat(Math.max(0, num29(row?.depth, 0)))}${text2}`;
+  return `${"  ".repeat(Math.max(0, num31(row?.depth, 0)))}${text2}`;
 }
 function narrowPatch(card, target, text2 = null, shape = {}) {
   if (!isRoamCard(card) || card.locked || !target?.uid) return null;
@@ -76683,8 +77412,8 @@ function labelPatch(card, text2, label, shape = {}) {
     y: card.y,
     width: card.width,
     height: card.height,
-    fontSize: num29(text2.fontSize, 16),
-    lineHeight: num29(text2.lineHeight, 1.25),
+    fontSize: num31(text2.fontSize, 16),
+    lineHeight: num31(text2.lineHeight, 1.25),
     wrapAt: shape.wrapAt,
     maxChars
   });
@@ -76701,16 +77430,16 @@ function applyNarrow(elements, card, narrowed) {
 function barPlace(bounds3, state, win = {}) {
   if (!bounds3) return null;
   const z = zoomOf6(state);
-  const left2 = num29(state?.offsetLeft);
-  const top = num29(state?.offsetTop);
-  const sx = num29(state?.scrollX);
-  const sy = num29(state?.scrollY);
+  const left2 = num31(state?.offsetLeft);
+  const top = num31(state?.offsetTop);
+  const sx = num31(state?.scrollX);
+  const sy = num31(state?.scrollY);
   const x1 = (bounds3.minX + sx) * z + left2;
   const x2 = (bounds3.maxX + sx) * z + left2;
   const y1 = (bounds3.minY + sy) * z + top;
   const y2 = (bounds3.maxY + sy) * z + top;
-  const vw = num29(state?.width, num29(win.width));
-  const vh = num29(state?.height, num29(win.height));
+  const vw = num31(state?.width, num31(win.width));
+  const vh = num31(state?.height, num31(win.height));
   if (!Number.isFinite(x1 + x2 + y1 + y2)) return null;
   if (x2 < left2 || y2 < top || vw > 0 && x1 > left2 + vw || vh > 0 && y1 > top + vh) return null;
   const cx = Math.min(Math.max((x1 + x2) / 2, left2 + 96), Math.max(left2 + 96, (win.width || left2 + vw) - 96));
@@ -77439,7 +78168,7 @@ function mountLibraryEdgeTab({
 // src/view/resource-info.js
 var ISOLATED8 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var WIDTH2 = 288;
-var GAP7 = 4;
+var GAP8 = 4;
 var EDGE2 = 8;
 var current6 = null;
 function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPage = () => {
@@ -77568,7 +78297,7 @@ function openResourceInfo({ doc, anchor = null, info, zIndex = 100005, onOpenPag
     const vw = Number(view2?.innerWidth) || 1200;
     const vh = Number(view2?.innerHeight) || 800;
     const left2 = Number.isFinite(rect?.left) ? Math.max(EDGE2, Math.min(rect.left, vw - WIDTH2 - EDGE2)) : EDGE2;
-    const below = Number.isFinite(rect?.bottom) ? rect.bottom + GAP7 : EDGE2;
+    const below = Number.isFinite(rect?.bottom) ? rect.bottom + GAP8 : EDGE2;
     root.style.left = `${Math.round(left2)}px`;
     root.style.top = `${Math.round(Math.min(below, Math.max(EDGE2, vh - 160)))}px`;
     doc.body.append(root);
@@ -77591,8 +78320,8 @@ var DEFAULT_GRID_GAP = 8;
 var DEFAULT_LIST_GAP = 4;
 var MAX_WINDOW_TILES = 150;
 var MAX_SCROLL_HEIGHT = 1e7;
-var finite26 = (n) => typeof n === "number" && Number.isFinite(n);
-var pos = (n, fallback) => finite26(n) && n > 0 ? n : fallback;
+var finite28 = (n) => typeof n === "number" && Number.isFinite(n);
+var pos2 = (n, fallback) => finite28(n) && n > 0 ? n : fallback;
 function computeGridWindow({
   total = 0,
   scrollTop = 0,
@@ -77605,12 +78334,12 @@ function computeGridWindow({
   bufferScreens = 1,
   maxTiles = MAX_WINDOW_TILES
 } = {}) {
-  const count = Math.max(0, Math.floor(finite26(total) ? total : 0));
-  const vw = pos(containerWidth, 320);
-  const vh = pos(viewportHeight, 600);
-  const g = gap != null && finite26(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
-  const th = pos(tileHeight, listMode ? DEFAULT_LIST_ROW_HEIGHT : DEFAULT_TILE_HEIGHT);
-  const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
+  const count = Math.max(0, Math.floor(finite28(total) ? total : 0));
+  const vw = pos2(containerWidth, 320);
+  const vh = pos2(viewportHeight, 600);
+  const g = gap != null && finite28(gap) && gap >= 0 ? gap : listMode ? DEFAULT_LIST_GAP : DEFAULT_GRID_GAP;
+  const th = pos2(tileHeight, listMode ? DEFAULT_LIST_ROW_HEIGHT : DEFAULT_TILE_HEIGHT);
+  const columns = listMode ? 1 : Math.max(1, Math.floor((vw + g) / (pos2(minTileWidth, DEFAULT_MIN_TILE_WIDTH) + g)));
   const rowHeight = th + g;
   const totalRows = Math.ceil(count / columns);
   const rawTotalHeight = totalRows > 0 ? totalRows * rowHeight - g : 0;
@@ -77632,11 +78361,11 @@ function computeGridWindow({
   const compressed = rawTotalHeight > MAX_SCROLL_HEIGHT;
   const totalHeight = compressed ? MAX_SCROLL_HEIGHT : rawTotalHeight;
   const maxScroll = Math.max(0, totalHeight - vh);
-  const clampedScroll = Math.max(0, Math.min(finite26(scrollTop) ? scrollTop : 0, maxScroll));
+  const clampedScroll = Math.max(0, Math.min(finite28(scrollTop) ? scrollTop : 0, maxScroll));
   const virtualScroll = compressed && maxScroll > 0 ? clampedScroll / maxScroll * Math.max(0, rawTotalHeight - vh) : clampedScroll;
   const visibleRows = Math.max(1, Math.ceil(vh / rowHeight));
-  const maxRows = Math.max(visibleRows, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
-  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite26(bufferScreens) ? bufferScreens : 1) / rowHeight));
+  const maxRows = Math.max(visibleRows, Math.floor(pos2(maxTiles, MAX_WINDOW_TILES) / columns));
+  const bufferTotalRows = Math.max(2, Math.ceil(vh * Math.max(0, finite28(bufferScreens) ? bufferScreens : 1) / rowHeight));
   const allowedBufferRows = Math.max(0, Math.min(bufferTotalRows, maxRows - visibleRows));
   const above = Math.floor(allowedBufferRows / 2);
   const below = allowedBufferRows - above;
@@ -77644,7 +78373,7 @@ function computeGridWindow({
   const lastVisibleRow = Math.min(totalRows - 1, Math.floor((virtualScroll + vh) / rowHeight));
   let startRow = Math.max(0, firstVisibleRow - above);
   let endRow = Math.min(totalRows, lastVisibleRow + 1 + below);
-  const capRows = Math.max(1, Math.floor(pos(maxTiles, MAX_WINDOW_TILES) / columns));
+  const capRows = Math.max(1, Math.floor(pos2(maxTiles, MAX_WINDOW_TILES) / columns));
   if (endRow - startRow > capRows) {
     const center = Math.floor((firstVisibleRow + lastVisibleRow) / 2);
     startRow = Math.max(0, Math.min(totalRows - capRows, center - Math.floor(capRows / 2)));
@@ -79344,7 +80073,7 @@ function createResourceTab(spec, deps) {
 // src/view/shape-usage.js
 var ISOLATED9 = ["keyup", "keypress", "beforeinput", "input", "paste", "copy", "cut"];
 var WIDTH3 = 260;
-var GAP8 = 4;
+var GAP9 = 4;
 var EDGE3 = 8;
 var current7 = null;
 function closeShapeUsagePopover() {
@@ -79478,7 +80207,7 @@ function openShapeUsagePopover({
     const vw = Number(view2?.innerWidth) || 1200;
     const vh = Number(view2?.innerHeight) || 800;
     const left2 = Number.isFinite(rect?.left) ? Math.max(EDGE3, Math.min(rect.left, vw - WIDTH3 - EDGE3)) : EDGE3;
-    const below = Number.isFinite(rect?.bottom) ? rect.bottom + GAP8 : EDGE3;
+    const below = Number.isFinite(rect?.bottom) ? rect.bottom + GAP9 : EDGE3;
     root.style.left = `${Math.round(left2)}px`;
     root.style.top = `${Math.round(Math.min(below, Math.max(EDGE3, vh - 180)))}px`;
     doc.body.append(root);
@@ -80218,8 +80947,8 @@ function controller3(env) {
     const uid = loc?.["block-uid"] && String(ta.id ?? "").endsWith(loc["block-uid"]) ? loc["block-uid"] : parsed?.uid ?? loc?.["block-uid"] ?? null;
     if (!uid) return false;
     const value = String(ta.value ?? "");
-    const num40 = (n, d) => Number.isInteger(n) ? n : d;
-    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num40(ta.selectionStart, value.length), end: num40(ta.selectionEnd, value.length), value };
+    const num41 = (n, d) => Number.isInteger(n) ? n : d;
+    caret = { uid, windowId: loc?.["block-uid"] === uid ? loc["window-id"] ?? parsed?.windowId ?? null : parsed?.windowId ?? null, start: num41(ta.selectionStart, value.length), end: num41(ta.selectionEnd, value.length), value };
     return true;
   };
   const startTracking = () => {
@@ -82106,15 +82835,15 @@ var NATIVE_MIN_ZOOM = 0.1;
 var NATIVE_MAX_ZOOM = 30;
 var TINT_MODES = Object.freeze(["none", "colourful", "grey"]);
 var TINT_VARS = Object.freeze(["--island-bg-color", "--color-surface-lowest", "--color-surface-low", "--color-surface-mid", "--color-surface-high"]);
-var num30 = (v, fallback = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
-var clamp9 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var num32 = (v, fallback = 0) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
+var clamp10 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf7 = (state) => {
   const raw = typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value;
   return Number.isFinite(raw) && raw > 0 ? raw : 1;
 };
 function zoomLimits(minPct, maxPct) {
-  const lo = clamp9(num30(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
-  const hi = clamp9(num30(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
+  const lo = clamp10(num32(minPct, 10) / 100, NATIVE_MIN_ZOOM, 1);
+  const hi = clamp10(num32(maxPct, 3e3) / 100, 1, NATIVE_MAX_ZOOM);
   return lo <= hi ? { lo, hi } : { lo: NATIVE_MIN_ZOOM, hi: NATIVE_MAX_ZOOM };
 }
 var limitsAreNative = (minPct, maxPct) => {
@@ -82123,8 +82852,8 @@ var limitsAreNative = (minPct, maxPct) => {
 };
 function zoomKeeping(state, next, px3, py) {
   const zoom = zoomOf7(state);
-  const scrollX = num30(state?.scrollX);
-  const scrollY = num30(state?.scrollY);
+  const scrollX = num32(state?.scrollX);
+  const scrollY = num32(state?.scrollY);
   const sceneX = px3 / zoom - scrollX;
   const sceneY = py / zoom - scrollY;
   return { zoom: { value: next }, scrollX: px3 / next - sceneX, scrollY: py / next - sceneY };
@@ -82132,20 +82861,20 @@ function zoomKeeping(state, next, px3, py) {
 function clampZoomPatch(state, minPct, maxPct) {
   const { lo, hi } = zoomLimits(minPct, maxPct);
   const zoom = zoomOf7(state);
-  const next = clamp9(zoom, lo, hi);
+  const next = clamp10(zoom, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
-  return zoomKeeping(state, next, num30(state?.width) / 2, num30(state?.height) / 2);
+  return zoomKeeping(state, next, num32(state?.width) / 2, num32(state?.height) / 2);
 }
 function invertedWheelPatch(state, clientX, clientY, deltaY, { minPct = 10, maxPct = 3e3 } = {}) {
-  const delta = clamp9(num30(deltaY), -10, 10);
+  const delta = clamp10(num32(deltaY), -10, 10);
   if (!delta || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const { lo, hi } = zoomLimits(minPct, maxPct);
   const zoom = zoomOf7(state);
-  const next = clamp9(zoom + delta / 100, lo, hi);
+  const next = clamp10(zoom + delta / 100, lo, hi);
   if (Math.abs(next - zoom) < 1e-9) return null;
-  return zoomKeeping(state, next, clientX - num30(state?.offsetLeft), clientY - num30(state?.offsetTop));
+  return zoomKeeping(state, next, clientX - num32(state?.offsetLeft), clientY - num32(state?.offsetTop));
 }
-var viewOf2 = (state) => ({ scrollX: num30(state?.scrollX), scrollY: num30(state?.scrollY), zoom: zoomOf7(state) });
+var viewOf2 = (state) => ({ scrollX: num32(state?.scrollX), scrollY: num32(state?.scrollY), zoom: zoomOf7(state) });
 function viewMoved(base3, state, eps = 0.5) {
   if (!base3) return true;
   const now = viewOf2(state);
@@ -82165,7 +82894,7 @@ function parseColour(value) {
   if (m) {
     const alpha2 = m[4] == null ? 1 : m[4].endsWith("%") ? Number.parseFloat(m[4]) / 100 : Number(m[4]);
     if (alpha2 === 0) return null;
-    return [m[1], m[2], m[3]].map((n) => clamp9(Number(n), 0, 255));
+    return [m[1], m[2], m[3]].map((n) => clamp10(Number(n), 0, 255));
   }
   return null;
 }
@@ -82183,14 +82912,14 @@ function rgbToHsl3([r, g, b]) {
   if (max === R) h = (G - B) / d % 6;
   else if (max === G) h = (B - R) / d + 2;
   else h = (R - G) / d + 4;
-  return { h: (h * 60 + 360) % 360, s: clamp9(s, 0, 1), l };
+  return { h: (h * 60 + 360) % 360, s: clamp10(s, 0, 1), l };
 }
 function hslToHex2({ h, s, l }) {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = l - c / 2;
   const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return `#${[r, g, b].map((v) => Math.round(clamp9(v + m, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${[r, g, b].map((v) => Math.round(clamp10(v + m, 0, 1) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 var LIGHT = { "--island-bg-color": 0.96, "--color-surface-lowest": 0.98, "--color-surface-low": 0.95, "--color-surface-mid": 0.91, "--color-surface-high": 0.86 };
 var DARK = { "--island-bg-color": 0.17, "--color-surface-lowest": 0.12, "--color-surface-low": 0.15, "--color-surface-mid": 0.2, "--color-surface-high": 0.25 };
@@ -82199,14 +82928,14 @@ function tintVars(background, mode, { dark = false } = {}) {
   const rgb = parseColour(background);
   if (!rgb) return null;
   const { h, s } = rgbToHsl3(rgb);
-  const sat = mode === "grey" || s < 0.05 ? 0 : clamp9(s * 0.9, 0.25, 0.55);
+  const sat = mode === "grey" || s < 0.05 ? 0 : clamp10(s * 0.9, 0.25, 0.55);
   const levels = dark ? DARK : LIGHT;
   const out = {};
   for (const name of TINT_VARS) out[name] = hslToHex2({ h, s: sat, l: levels[name] });
   return out;
 }
 var tintModeOf = (value) => TINT_MODES.includes(value) ? value : "none";
-var fitZoomFactor = (value) => clamp9(Math.round(num30(value, 100)), 10, 3e3) / 100;
+var fitZoomFactor = (value) => clamp10(Math.round(num32(value, 100)), 10, 3e3) / 100;
 function themeFlip({ enabled: enabled2, lastDark, nowDark, appTheme }) {
   if (!enabled2 || !!lastDark === !!nowDark) return null;
   const want = nowDark ? "dark" : "light";
@@ -82354,14 +83083,14 @@ async function copyText(text2, { clipboard, doc } = {}) {
 var BINDING_ENABLED_KEY = "plexus-binding-enabled";
 var MIDPOINTS = { top: [0.5, 0], bottom: [0.5, 1], left: [0, 0.5], right: [1, 0.5] };
 var NORMALS = { top: [0, -1], bottom: [0, 1], left: [-1, 0], right: [1, 0] };
-var num31 = (v) => Number.isFinite(v) ? v : 0;
+var num33 = (v) => Number.isFinite(v) ? v : 0;
 var fin13 = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
 var TOL3 = 0.01;
 function approachSide(box2, point) {
-  const w = Math.abs(num31(box2.width)) / 2 || 1;
-  const h = Math.abs(num31(box2.height)) / 2 || 1;
-  const dx = (point[0] - (num31(box2.x) + w)) / w;
-  const dy = (point[1] - (num31(box2.y) + h)) / h;
+  const w = Math.abs(num33(box2.width)) / 2 || 1;
+  const h = Math.abs(num33(box2.height)) / 2 || 1;
+  const dx = (point[0] - (num33(box2.x) + w)) / w;
+  const dy = (point[1] - (num33(box2.y) + h)) / h;
   if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? "right" : "left";
   return dy >= 0 ? "bottom" : "top";
 }
@@ -82373,8 +83102,8 @@ function midpointPort(shape, binding) {
   const [fx, fy] = binding.fixedPoint;
   const side = fx === 0 ? "left" : fx === 1 ? "right" : fy === 0 ? "top" : "bottom";
   const n = NORMALS[side];
-  const p = [num31(shape.x) + fx * num31(shape.width) + n[0] * binding.gap, num31(shape.y) + fy * num31(shape.height) + n[1] * binding.gap];
-  return num31(shape.angle) ? rotatePoint(p, centerOf(shape), num31(shape.angle)) : p;
+  const p = [num33(shape.x) + fx * num33(shape.width) + n[0] * binding.gap, num33(shape.y) + fy * num33(shape.height) + n[1] * binding.gap];
+  return num33(shape.angle) ? rotatePoint(p, centerOf(shape), num33(shape.angle)) : p;
 }
 var sameBinding = (a, b) => !!a === !!b && (!a || a.elementId === b.elementId && (a.focus ?? 0) === (b.focus ?? 0) && a.gap === b.gap && Array.isArray(a.fixedPoint) && Array.isArray(b.fixedPoint) && a.fixedPoint[0] === b.fixedPoint[0] && a.fixedPoint[1] === b.fixedPoint[1]);
 function snapArrowMidpoints(arrow, byId) {
@@ -82417,7 +83146,7 @@ function snapArrows(elements, wanted) {
     patches.set(el.id, arrow);
     for (const t of elements) {
       if (!t || t.isDeleted || t.type !== "text" || t.containerId !== el.id) continue;
-      const pos3 = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num31(t.width), num31(t.height));
+      const pos3 = arrowLabelRect({ x: arrow.x, y: arrow.y, points: arrow.points }, num33(t.width), num33(t.height));
       if (fin13([pos3.x, pos3.y])) patches.set(t.id, bump(t, pos3));
     }
   }
@@ -83133,7 +83862,7 @@ var FRAME_H = 320;
 var CAPTURE_GAP = 80;
 var TEXT_MAX = 200;
 var str5 = (v) => typeof v === "string" ? v : v == null ? "" : String(v);
-var finite27 = (n) => typeof n === "number" && Number.isFinite(n);
+var finite29 = (n) => typeof n === "number" && Number.isFinite(n);
 var two2 = (n) => String(n).padStart(2, "0");
 function clockText(date) {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
@@ -83233,8 +83962,8 @@ function captureSlot(elements, { width = FRAME_W, height = FRAME_H, gap = CAPTUR
 }
 function captureFrame({ title, time, at = { x: 0, y: 0 }, relation = "", newId, width = FRAME_W, height = FRAME_H } = {}) {
   if (typeof newId !== "function") return null;
-  const x = finite27(at?.x) ? at.x : 0;
-  const y = finite27(at?.y) ? at.y : 0;
+  const x = finite29(at?.x) ? at.x : 0;
+  const y = finite29(at?.y) ? at.y : 0;
   return {
     ...baseElement(String(newId()), "frame", x, y, width, height),
     name: frameName(title, time),
@@ -84127,7 +84856,7 @@ var MD_LINE_CAP = 200;
 var MD_WIDTH = 500;
 var MD_STYLES = ["plain", "card"];
 var PAD3 = 12;
-var SIZE = 14;
+var SIZE2 = 14;
 var LINE2 = 1.45;
 var INDENT2 = 18;
 var BLOCK_GAP = 2;
@@ -84245,7 +84974,7 @@ function parseInline(input, opts = {}, base3 = {}, out = [], depth = 0) {
         const display = depth === 0 && m.double && !str6.slice(0, i).trim() && !str6.slice(m.end).trim();
         let got = null;
         try {
-          got = opts.math(m.tex, { display, size: opts.size ?? SIZE });
+          got = opts.math(m.tex, { display, size: opts.size ?? SIZE2 });
         } catch {
           got = null;
         }
@@ -84350,7 +85079,7 @@ function fontOf(st, size, bold = false, family = MD_FONT) {
   const px3 = st.code ? Math.round(size * 9) / 10 : size;
   return `${st.i ? "italic " : ""}${st.b || bold ? "bold " : ""}${px3}px ${st.code ? MD_MONO : family}`;
 }
-function wrapRuns(runs, { width, size = SIZE, bold = false, measure: measure3, family = MD_FONT }) {
+function wrapRuns(runs, { width, size = SIZE2, bold = false, measure: measure3, family = MD_FONT }) {
   const avail = Math.max(20, width);
   const lines = [];
   let line = { segs: [], w: 0 };
@@ -84428,7 +85157,7 @@ function wrapRuns(runs, { width, size = SIZE, bold = false, measure: measure3, f
   lines.push(line);
   return lines;
 }
-var num32 = (v) => String(Math.round(v * 100) / 100);
+var num34 = (v) => String(Math.round(v * 100) / 100);
 var INVALID_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g;
 function escapeXml4(text2) {
   return String(text2 ?? "").replace(INVALID_XML, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -84469,10 +85198,10 @@ function nestFormula(svg, { x, y, w, h, prefix }) {
   const open7 = /<svg\b[^>]*>/i.exec(s);
   if (!open7) return "";
   const attrs2 = open7[0].slice(4, -1).replace(/\/\s*$/, "").replace(/\s(?:width|height|x|y|style)\s*=\s*("[^"]*"|'[^']*')/gi, "");
-  s = `<svg x="${num32(x)}" y="${num32(y)}" width="${num32(w)}" height="${num32(h)}"${attrs2}>${s.slice(open7.index + open7[0].length)}`;
+  s = `<svg x="${num34(x)}" y="${num34(y)}" width="${num34(w)}" height="${num34(h)}"${attrs2}>${s.slice(open7.index + open7[0].length)}`;
   return s.replace(/\sid="([^"]+)"/g, ` id="${prefix}$1"`).replace(/(href\s*=\s*")#/g, `$1#${prefix}`).replace(/url\(#/g, `url(#${prefix}`);
 }
-function mathIn(tree, { resolveRef, size = SIZE } = {}) {
+function mathIn(tree, { resolveRef, size = SIZE2 } = {}) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const math = (tex, { display, size: s }) => {
@@ -84493,7 +85222,7 @@ function mathIn(tree, { resolveRef, size = SIZE } = {}) {
   return out;
 }
 var MD_TREE_WALK = 64;
-var headingSize = (heading2, base3) => base3 === SIZE ? HEADING[heading2] : Math.round(HEADING[heading2] * base3 / SIZE);
+var headingSize = (heading2, base3) => base3 === SIZE2 ? HEADING[heading2] : Math.round(HEADING[heading2] * base3 / SIZE2);
 function renderBlockSvg(tree, opts = {}) {
   const width = Math.max(120, Math.round(Number(opts.width) || MD_WIDTH));
   const style = opts.style === "card" ? "card" : "plain";
@@ -84501,13 +85230,13 @@ function renderBlockSvg(tree, opts = {}) {
   const explicit = opts.border !== void 0;
   const family = typeof opts.fontFamily === "string" && opts.fontFamily ? opts.fontFamily : MD_FONT;
   const fit3 = (v, lo, hi, d) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Math.min(hi, Math.max(lo, Number(v))) : d;
-  const SZ = fit3(opts.size, 8, 64, SIZE);
+  const SZ = fit3(opts.size, 8, 64, SIZE2);
   const PADDING = fit3(opts.padding, 0, 64, PAD3);
   const radius = fit3(opts.radius, 0, 32, 8);
   const pal = { ...opts.theme === "dark" ? MD_PALETTES.dark : MD_PALETTES.light };
   for (const key of ["text", "muted", "accent", "bg", "highlight"]) if (typeof opts[key] === "string" && opts[key]) pal[key] = opts[key];
   for (const key of Object.keys(pal)) pal[key] = escapeXml4(pal[key]);
-  const measure3 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE) * 0.55;
+  const measure3 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE2) * 0.55;
   const mathFn = typeof opts.math === "function" ? opts.math : null;
   const inline = (size) => ({ resolveRef: opts.resolveRef, math: mathFn ?? void 0, size });
   const cap = MD_LINE_CAP;
@@ -84583,9 +85312,9 @@ function renderBlockSvg(tree, opts = {}) {
   const parts = [];
   let formulas = 0;
   const hasBg = pal.bg && pal.bg !== "transparent";
-  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num32(width - 1)}" height="${num32(height - 1)}" rx="${num32(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
-  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num32(width - 1)}" height="${num32(height - 1)}" rx="${num32(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
-  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num32(radius)}"` : ""} fill="${pal.bg}"/>`);
+  if (border === "card") parts.push(`<rect x="0.5" y="0.5" width="${num34(width - 1)}" height="${num34(height - 1)}" rx="${num34(radius)}" fill="${explicit && hasBg ? pal.bg : pal.card}" stroke="${pal.border}"/>`);
+  else if (border === "thin") parts.push(`<rect x="0.5" y="0.5" width="${num34(width - 1)}" height="${num34(height - 1)}" rx="${num34(radius)}" fill="${hasBg ? pal.bg : "none"}" stroke="${pal.border}"/>`);
+  else if (hasBg) parts.push(`<rect x="0" y="0" width="${width}" height="${height}"${explicit && radius ? ` rx="${num34(radius)}"` : ""} fill="${pal.bg}"/>`);
   const drawLine = (line, x0, top, size, lh, bold) => {
     const base3 = top + (lh - size) / 2 + size * 0.82;
     const boxH = size * 1.25;
@@ -84601,25 +85330,25 @@ function renderBlockSvg(tree, opts = {}) {
         continue;
       }
       const fill = st.muted ? pal.muted : st.link ? pal.accent : pal.text;
-      if (st.h) parts.push(`<rect x="${num32(sx)}" y="${num32(boxY)}" width="${num32(seg.w)}" height="${num32(boxH)}" rx="2" fill="${pal.highlight}"/>`);
-      if (st.code) parts.push(`<rect x="${num32(sx - 1)}" y="${num32(boxY)}" width="${num32(seg.w + 2)}" height="${num32(boxH)}" rx="3" fill="${pal.code}"/>`);
-      const attrs2 = [`x="${num32(sx)}"`];
+      if (st.h) parts.push(`<rect x="${num34(sx)}" y="${num34(boxY)}" width="${num34(seg.w)}" height="${num34(boxH)}" rx="2" fill="${pal.highlight}"/>`);
+      if (st.code) parts.push(`<rect x="${num34(sx - 1)}" y="${num34(boxY)}" width="${num34(seg.w + 2)}" height="${num34(boxH)}" rx="3" fill="${pal.code}"/>`);
+      const attrs2 = [`x="${num34(sx)}"`];
       if (st.b || bold) attrs2.push('font-weight="bold"');
       if (st.i) attrs2.push('font-style="italic"');
-      if (st.code) attrs2.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num32(Math.round(size * 9) / 10)}"`);
+      if (st.code) attrs2.push(`font-family="${escapeXml4(MD_MONO)}" font-size="${num34(Math.round(size * 9) / 10)}"`);
       if (fill !== pal.text) attrs2.push(`fill="${fill}"`);
       tspans.push(`<tspan ${attrs2.join(" ")}>${escapeXml4(seg.text)}</tspan>`);
-      if (st.s) marks.push(`<line x1="${num32(sx)}" y1="${num32(base3 - size * 0.3)}" x2="${num32(sx + seg.w)}" y2="${num32(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
-      if (st.u) marks.push(`<line x1="${num32(sx)}" y1="${num32(base3 + 2)}" x2="${num32(sx + seg.w)}" y2="${num32(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
+      if (st.s) marks.push(`<line x1="${num34(sx)}" y1="${num34(base3 - size * 0.3)}" x2="${num34(sx + seg.w)}" y2="${num34(base3 - size * 0.3)}" stroke="${fill}" stroke-width="1"/>`);
+      if (st.u) marks.push(`<line x1="${num34(sx)}" y1="${num34(base3 + 2)}" x2="${num34(sx + seg.w)}" y2="${num34(base3 + 2)}" stroke="${fill}" stroke-width="1"/>`);
     }
-    if (tspans.length) parts.push(`<text y="${num32(base3)}" font-family="${escapeXml4(family)}" font-size="${num32(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
+    if (tspans.length) parts.push(`<text y="${num34(base3)}" font-family="${escapeXml4(family)}" font-size="${num34(size)}" fill="${pal.text}">${tspans.join("")}</text>`);
     parts.push(...marks);
   };
   for (const row of rows2) {
     if (row.kind === "table") {
       row.cells.forEach((lines, c) => {
         const cx = row.x0 + c * row.colW;
-        parts.push(`<rect x="${num32(cx)}" y="${num32(row.top)}" width="${num32(row.colW)}" height="${num32(row.h)}" fill="none" stroke="${pal.border}"/>`);
+        parts.push(`<rect x="${num34(cx)}" y="${num34(row.top)}" width="${num34(row.colW)}" height="${num34(row.h)}" fill="none" stroke="${pal.border}"/>`);
         let top2 = row.top + CELL_PAD;
         for (const { line: line2, lh: lh2 } of lines) {
           drawLine(line2, cx + CELL_PAD, top2, row.size, lh2, row.bold);
@@ -84629,7 +85358,7 @@ function renderBlockSvg(tree, opts = {}) {
       continue;
     }
     const { line, x0, top, size, lh, bold } = row;
-    if (row.bullet) parts.push(`<rect x="${num32(x0 - 11)}" y="${num32(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
+    if (row.bullet) parts.push(`<rect x="${num34(x0 - 11)}" y="${num34(top + lh / 2 - 2.5)}" width="5" height="5" rx="2.5" fill="${pal.muted}"/>`);
     drawLine(line, x0, top, size, lh, bold);
   }
   const clean3 = sanitizeCss(opts.css);
@@ -84945,15 +85674,15 @@ function build(pane, deps) {
       warn16("style", error);
     }
   };
-  const num40 = (node) => Number(node.value);
+  const num41 = (node) => Number(node.value);
   on2(widthRange, "input", () => {
     widthNum.value = widthRange.value;
-    send({ width: num40(widthRange) }, false);
+    send({ width: num41(widthRange) }, false);
   });
-  on2(widthRange, "change", () => send({ width: num40(widthRange) }, true));
-  on2(widthNum, "change", () => send({ width: num40(widthNum) }, true));
+  on2(widthRange, "change", () => send({ width: num41(widthRange) }, true));
+  on2(widthNum, "change", () => send({ width: num41(widthNum) }, true));
   on2(font, "change", () => send({ look: { font: font.value } }, true));
-  on2(size, "change", () => send({ look: { size: num40(size) } }, true));
+  on2(size, "change", () => send({ look: { size: num41(size) } }, true));
   on2(color, "input", () => send({ look: { color: color.value } }, false));
   on2(color, "change", () => send({ look: { color: color.value } }, true));
   on2(colorAuto, "click", () => send({ look: { color: "" } }, true));
@@ -84961,8 +85690,8 @@ function build(pane, deps) {
   on2(bg, "change", () => send({ look: { background: bg.value } }, true));
   on2(bgNone, "click", () => send({ look: { background: "" } }, true));
   on2(border, "change", () => send({ look: { border: border.value } }, true));
-  on2(padding, "change", () => send({ look: { padding: num40(padding) } }, true));
-  on2(radius, "change", () => send({ look: { radius: num40(radius) } }, true));
+  on2(padding, "change", () => send({ look: { padding: num41(padding) } }, true));
+  on2(radius, "change", () => send({ look: { radius: num41(radius) } }, true));
   on2(css, "input", () => send({ look: { css: css.value } }, false));
   on2(css, "change", () => send({ look: { css: css.value } }, true));
   const click = (node, fn, what) => on2(node, "click", () => {
@@ -87379,8 +88108,8 @@ var NAMES2 = {
   aqua: "00ffff",
   orange: "ffa500"
 };
-var clamp10 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-var hex22 = (n) => clamp10(Math.round(n), 0, 255).toString(16).padStart(2, "0");
+var clamp11 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var hex22 = (n) => clamp11(Math.round(n), 0, 255).toString(16).padStart(2, "0");
 function parseColor6(input) {
   if (typeof input !== "string") return null;
   let s = input.trim().toLowerCase();
@@ -87395,7 +88124,7 @@ function parseColor6(input) {
 }
 function formatColor({ r, g, b, a = 1 }) {
   const base3 = `#${hex22(r)}${hex22(g)}${hex22(b)}`;
-  const alpha2 = Math.round(clamp10(Number.isFinite(a) ? a : 1, 0, 1) * 255);
+  const alpha2 = Math.round(clamp11(Number.isFinite(a) ? a : 1, 0, 1) * 255);
   return alpha2 >= 255 ? base3 : `${base3}${hex22(alpha2)}`;
 }
 function rgbToHsl4(r, g, b) {
@@ -87415,8 +88144,8 @@ function rgbToHsl4(r, g, b) {
   return { h: (h * 60 + 360) % 360, s: s * 100, l: l * 100 };
 }
 function hslToRgb2(h, s, l) {
-  const sn = clamp10(s, 0, 100) / 100;
-  const ln = clamp10(l, 0, 100) / 100;
+  const sn = clamp11(s, 0, 100) / 100;
+  const ln = clamp11(l, 0, 100) / 100;
   const hn = (h % 360 + 360) % 360 / 60;
   const c = (1 - Math.abs(2 * ln - 1)) * sn;
   const x = c * (1 - Math.abs(hn % 2 - 1));
@@ -87438,16 +88167,16 @@ function mapColor(color, fn) {
 }
 function scaleToward(value, p) {
   const v = Number.isFinite(value) ? value : 0;
-  const q = clamp10(Number.isFinite(p) ? p : 0, -100, 100);
+  const q = clamp11(Number.isFinite(p) ? p : 0, -100, 100);
   return q >= 0 ? v + (100 - v) * q / 100 : v * (1 + q / 100);
 }
 var shiftColor = (color, { hue = 0, saturation = 0, lightness = 0 } = {}) => mapColor(color, (c) => ({ ...c, h: c.h + (Number(hue) || 0), s: scaleToward(c.s, saturation), l: scaleToward(c.l, lightness) }));
-var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp10(c.l + delta, 0, 100) }));
+var stepLightness = (color, delta) => mapColor(color, (c) => ({ ...c, l: clamp11(c.l + delta, 0, 100) }));
 var invertColor3 = (color) => mapColor(color, (c) => ({ ...c, l: 100 - c.l }));
 function withAlpha(color, alphaPercent) {
   const rgb = parseColor6(color);
   if (!rgb || !Number.isFinite(alphaPercent)) return color;
-  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp10(alphaPercent, 0, 100) / 100 });
+  return formatColor({ r: rgb.r, g: rgb.g, b: rgb.b, a: clamp11(alphaPercent, 0, 100) / 100 });
 }
 function cleanPatch(el, patch) {
   if (!patch) return null;
@@ -87474,7 +88203,7 @@ function adjustPatch(el, { target = "both", hue = 0, saturation = 0, lightness =
     if (target === "background" || target === "both") patch.backgroundColor = shiftColor(el.backgroundColor, tweak);
   }
   const p = Number(opacity) || 0;
-  if (p) patch.opacity = clamp10(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
+  if (p) patch.opacity = clamp11(Math.round(scaleToward(Number.isFinite(el.opacity) ? el.opacity : 100, p)), 0, 100);
   return cleanPatch(el, patch);
 }
 function stepPatch(el, which, delta) {
@@ -87495,7 +88224,7 @@ var STROKE_MAX = 40;
 function strokeWidthPatch(el, width) {
   if (!el || el.locked || el.isDeleted || el.type === "text" || el.type === "image") return null;
   if (!Number.isFinite(width)) return null;
-  return cleanPatch(el, { strokeWidth: clamp10(width, STROKE_MIN, STROKE_MAX) });
+  return cleanPatch(el, { strokeWidth: clamp11(width, STROKE_MIN, STROKE_MAX) });
 }
 var FILL_STYLES4 = [
   { id: "hachure", label: "Hachure" },
@@ -87519,7 +88248,7 @@ function fillStylePatch(el, style) {
 }
 function roughnessPatch(el, value) {
   if (!drawn(el) || !Number.isFinite(value)) return null;
-  return cleanPatch(el, { roughness: clamp10(Math.round(value), 0, 3) });
+  return cleanPatch(el, { roughness: clamp11(Math.round(value), 0, 3) });
 }
 var BOX_CHOICES = [
   { id: "rectangle", label: "Rectangle" },
@@ -87793,7 +88522,7 @@ function canvasSwapMapping(rows2, canvas = "#ffffff", { min = 3, light = "#e9ece
   }
   return out;
 }
-var num33 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
+var num35 = (n) => Number.isFinite(n) ? Math.round(n * 10) / 10 : 0;
 var colourOr = (value, mapping) => {
   const hex = normHex(value);
   if (!hex) return "none";
@@ -87825,9 +88554,9 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
   const scale = Math.min((width - pad3 * 2) / Math.max(x2 - x1, 1), (height - pad3 * 2) / Math.max(y2 - y1, 1));
   const ox = (width - (x2 - x1) * scale) / 2 - x1 * scale;
   const oy = (height - (y2 - y1) * scale) / 2 - y1 * scale;
-  const tx = (x) => num33(x * scale + ox);
-  const ty = (y) => num33(y * scale + oy);
-  const sw = (el) => num33(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
+  const tx = (x) => num35(x * scale + ox);
+  const ty = (y) => num35(y * scale + oy);
+  const sw = (el) => num35(Math.max(0.6, Math.min(4, (Number(el.strokeWidth) || 1) * scale)));
   let body = "";
   for (const el of els) {
     const stroke = colourOr(el.strokeColor, map);
@@ -87835,22 +88564,22 @@ function previewSvg(elements, mapping, { width = 120, height = 80, canvas = "#ff
     const style = `fill="${fill}" stroke="${stroke}" stroke-width="${sw(el)}"`;
     const w = Math.abs(el.width) * scale;
     const h = Math.abs(el.height) * scale;
-    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num33(w)}" height="${num33(h)}" ${style}/>`;
-    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num33(w / 2)}" ry="${num33(h / 2)}" ${style}/>`;
+    if (el.type === "rectangle") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num35(w)}" height="${num35(h)}" ${style}/>`;
+    else if (el.type === "ellipse") body += `<ellipse cx="${tx(el.x + el.width / 2)}" cy="${ty(el.y + el.height / 2)}" rx="${num35(w / 2)}" ry="${num35(h / 2)}" ${style}/>`;
     else if (el.type === "diamond") body += `<polygon points="${tx(el.x + el.width / 2)},${ty(el.y)} ${tx(el.x + el.width)},${ty(el.y + el.height / 2)} ${tx(el.x + el.width / 2)},${ty(el.y + el.height)} ${tx(el.x)},${ty(el.y + el.height / 2)}" ${style}/>`;
     else if (el.points && el.points.length >= 2) {
       const pts = rotatedAbsPoints(el).slice(0, 120).map(([px3, py]) => `${tx(px3)},${ty(py)}`).join(" ");
       body += `<polyline points="${pts}" fill="${el.type === "freedraw" || el.type === "line" ? fill : "none"}" stroke="${stroke}" stroke-width="${sw(el)}"/>`;
-    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num33(ty(el.y + el.height / 2) - 1)}" width="${num33(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
-    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num33(w)}" height="${num33(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
+    } else if (el.type === "text") body += `<rect x="${tx(el.x)}" y="${num35(ty(el.y + el.height / 2) - 1)}" width="${num35(Math.max(w, 2))}" height="2" fill="${stroke}"/>`;
+    else if (el.type === "image") body += `<rect x="${tx(el.x)}" y="${ty(el.y)}" width="${num35(w)}" height="${num35(h)}" fill="none" stroke="#868e96" stroke-width="0.8" stroke-dasharray="3 2"/>`;
   }
   return `${head2}${frame2}${body}</svg>`;
 }
 
 // src/model/sketch-tools.js
-var EPS7 = 1e-9;
-var finite28 = Number.isFinite;
-var clamp11 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+var EPS8 = 1e-9;
+var finite30 = Number.isFinite;
+var clamp12 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 var dist5 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 function boundsLoop(pts) {
   let x1 = Infinity;
@@ -87874,7 +88603,7 @@ function resampleN(pts, n = RES) {
   const cum = new Float64Array(m);
   for (let i = 1; i < m; i += 1) cum[i] = cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
   const total = cum[m - 1];
-  if (!(total > EPS7)) return null;
+  if (!(total > EPS8)) return null;
   const out = new Array(n);
   out[0] = [pts[0][0], pts[0][1]];
   let j = 1;
@@ -87882,7 +88611,7 @@ function resampleN(pts, n = RES) {
     const target = total * k / (n - 1);
     while (j < m - 1 && cum[j] < target) j += 1;
     const seg = cum[j] - cum[j - 1];
-    const t = seg > EPS7 ? (target - cum[j - 1]) / seg : 0;
+    const t = seg > EPS8 ? (target - cum[j - 1]) / seg : 0;
     out[k] = [pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * t, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * t];
   }
   out[n - 1] = [pts[m - 1][0], pts[m - 1][1]];
@@ -87892,7 +88621,7 @@ function segDist2(px3, py, ax2, ay2, bx, by) {
   const dx = bx - ax2;
   const dy = by - ay2;
   const l2 = dx * dx + dy * dy;
-  const t = l2 < EPS7 ? 0 : clamp11(((px3 - ax2) * dx + (py - ay2) * dy) / l2, 0, 1);
+  const t = l2 < EPS8 ? 0 : clamp12(((px3 - ax2) * dx + (py - ay2) * dy) / l2, 0, 1);
   return Math.hypot(px3 - (ax2 + t * dx), py - (ay2 + t * dy));
 }
 var ramanujan = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
@@ -87918,7 +88647,7 @@ function boxAt(kind, pts, theta) {
   }
   const a = (maxU - minU) / 2;
   const b = (maxV - minV) / 2;
-  if (!(a > EPS7) || !(b > EPS7)) return null;
+  if (!(a > EPS8) || !(b > EPS8)) return null;
   const cu = (minU + maxU) / 2;
   const cv = (minV + maxV) / 2;
   let sum3 = 0;
@@ -87939,7 +88668,7 @@ function boxAt(kind, pts, theta) {
       if (g < 1e-9) d = Math.min(a, b);
       else {
         const grad = Math.hypot(x / (a * a), y / (b * b)) / g;
-        d = grad > EPS7 ? Math.abs(g - 1) / grad : Math.min(a, b);
+        d = grad > EPS8 ? Math.abs(g - 1) / grad : Math.min(a, b);
       }
     }
     sum3 += d;
@@ -87990,8 +88719,8 @@ var turnAt = (p, i, k, m) => {
   const v2x = c[0] - b[0];
   const v2y = c[1] - b[1];
   const l = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
-  if (!(l > EPS7)) return 0;
-  return Math.acos(clamp11((v1x * v2x + v1y * v2y) / l, -1, 1));
+  if (!(l > EPS8)) return 0;
+  return Math.acos(clamp12((v1x * v2x + v1y * v2y) / l, -1, 1));
 };
 function lineThrough(pts) {
   let mx = 0;
@@ -88048,11 +88777,11 @@ function fitTriangle(rs) {
     const prev = sides[(j + 2) % 3];
     const next = sides[j];
     const hit = prev && next ? meet(prev, next) : null;
-    return hit && finite28(hit[0]) && finite28(hit[1]) ? hit : verts[j];
+    return hit && finite30(hit[0]) && finite30(hit[1]) ? hit : verts[j];
   });
   const edges = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]];
   const perim = edges.reduce((n, [a, b]) => n + dist5(a, b), 0);
-  if (!(perim > EPS7)) return null;
+  if (!(perim > EPS8)) return null;
   const area6 = Math.abs((tri[1][0] - tri[0][0]) * (tri[2][1] - tri[0][1]) - (tri[2][0] - tri[0][0]) * (tri[1][1] - tri[0][1])) / 2;
   if (area6 < perim * perim * 0.01) return null;
   let sum3 = 0;
@@ -88069,7 +88798,7 @@ function arrowFrom(rs, total) {
     t = i;
     break;
   }
-  if (t <= 2 || t >= n - 2 || !(far > EPS7)) return null;
+  if (t <= 2 || t >= n - 2 || !(far > EPS8)) return null;
   const b = rs[t];
   const shaft = pathLength(rs.slice(0, t + 1));
   const tail = pathLength(rs.slice(t));
@@ -88101,7 +88830,7 @@ function recognise(points, { minSize = 12, minConfidence = 0.2 } = {}) {
   if (!Array.isArray(points) || points.length < 3 || !finitePoints(points)) return NONE;
   const [x1, y1, x2, y2] = boundsLoop(points);
   const diag = Math.hypot(x2 - x1, y2 - y1);
-  if (Math.max(x2 - x1, y2 - y1) < minSize || !(diag > EPS7)) return NONE;
+  if (Math.max(x2 - x1, y2 - y1) < minSize || !(diag > EPS8)) return NONE;
   const first = points[0];
   const last22 = points[points.length - 1];
   let src = points;
@@ -88119,12 +88848,12 @@ function recognise(points, { minSize = 12, minConfidence = 0.2 } = {}) {
     let dev = 0;
     for (const p of rs) dev = Math.max(dev, Math.abs((p[0] - rs[0][0]) * uy - (p[1] - rs[0][1]) * ux));
     if (chord / total >= 0.88 && dev <= 0.07 * chord) {
-      const confidence2 = clamp11(1 - dev / (0.1 * chord), 0, 1);
+      const confidence2 = clamp12(1 - dev / (0.1 * chord), 0, 1);
       return confidence2 < minConfidence ? NONE : { kind: "line", confidence: confidence2, shape: { points: [[first[0], first[1]], [last22[0], last22[1]]] } };
     }
     for (const forward of [true, false]) {
       const hit = arrowFrom(forward ? rs : [...rs].reverse(), total);
-      if (hit) return { kind: "arrow", confidence: clamp11(0.6 + 0.4 * (1 - hit.dev), 0.5, 1), shape: { points: [[hit.from[0], hit.from[1]], [hit.to[0], hit.to[1]]] } };
+      if (hit) return { kind: "arrow", confidence: clamp12(0.6 + 0.4 * (1 - hit.dev), 0.5, 1), shape: { points: [[hit.from[0], hit.from[1]], [hit.to[0], hit.to[1]]] } };
     }
     return NONE;
   }
@@ -88151,7 +88880,7 @@ function recognise(points, { minSize = 12, minConfidence = 0.2 } = {}) {
   let best = null;
   for (const c of cands) if (!best || c.score < best.score) best = c;
   if (!best || best.score > MAX_RESIDUAL) return NONE;
-  const confidence = clamp11(1 - best.score / MAX_RESIDUAL, 0, 1);
+  const confidence = clamp12(1 - best.score / MAX_RESIDUAL, 0, 1);
   if (confidence < minConfidence) return NONE;
   return { kind: best.kind, confidence, shape: best.shape };
 }
@@ -88174,7 +88903,7 @@ function shapeFromStroke(el, { newId, minConfidence } = {}) {
     element.backgroundColor = "transparent";
   }
   const nums = [element.x, element.y, element.width, element.height, element.angle];
-  if (!nums.every(finite28) || element.points && !finitePoints(element.points)) return null;
+  if (!nums.every(finite30) || element.points && !finitePoints(element.points)) return null;
   return { element, kind: found.kind, confidence: found.confidence };
 }
 function convertStrokes(strokes, { newId, minConfidence } = {}) {
@@ -88228,7 +88957,7 @@ function intersectParams(a, b) {
   const t = (qx * sy - qy * sx) / den;
   const u = (qx * ry - qy * rx) / den;
   if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
-  return [clamp11(t, 0, 1), clamp11(u, 0, 1)];
+  return [clamp12(t, 0, 1), clamp12(u, 0, 1)];
 }
 var shoelace = (poly) => {
   let s = 0;
@@ -88256,7 +88985,7 @@ function dropCollinear(poly) {
       const b = out[(i + 1) % out.length];
       const cross3 = (p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]);
       const l = dist5(a, p) * dist5(p, b);
-      return l > EPS7 && Math.abs(cross3) / l > 1e-6;
+      return l > EPS8 && Math.abs(cross3) / l > 1e-6;
     });
     if (next.length === out.length || next.length < 3) break;
     out = next;
@@ -88272,12 +89001,12 @@ function findFaces(polylines, { tolerance } = {}) {
     if (!Array.isArray(pl) || pl.length < 2 || !finitePoints(pl)) return;
     const first = segs.length;
     for (let i = 1; i < pl.length; i += 1) {
-      if (dist5(pl[i - 1], pl[i]) <= EPS7) continue;
+      if (dist5(pl[i - 1], pl[i]) <= EPS8) continue;
       segs.push([pl[i - 1][0], pl[i - 1][1], pl[i][0], pl[i][1]]);
       owner.push(pi);
     }
     all = all.concat(pl);
-    if (segs.length > first && dist5(pl[0], pl[pl.length - 1]) > EPS7) {
+    if (segs.length > first && dist5(pl[0], pl[pl.length - 1]) > EPS8) {
       ends.push({ p: pl[0], seg: first });
       ends.push({ p: pl[pl.length - 1], seg: segs.length - 1 });
     }
@@ -88286,7 +89015,7 @@ function findFaces(polylines, { tolerance } = {}) {
   if (segs.length > MAX_SEGMENTS) return { faces: [], reason: "too many" };
   const [bx1, by1, bx2, by2] = boundsLoop(all);
   const diag = Math.hypot(bx2 - bx1, by2 - by1);
-  const tol = finite28(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
+  const tol = finite30(tolerance) && tolerance >= 0 ? tolerance : Math.max(2, diag * 0.06);
   const base3 = segs.length;
   for (const e of ends) {
     let bestD = Infinity;
@@ -88297,7 +89026,7 @@ function findFaces(polylines, { tolerance } = {}) {
       const dx = s[2] - s[0];
       const dy = s[3] - s[1];
       const l2 = dx * dx + dy * dy;
-      const t = l2 < EPS7 ? 0 : clamp11(((e.p[0] - s[0]) * dx + (e.p[1] - s[1]) * dy) / l2, 0, 1);
+      const t = l2 < EPS8 ? 0 : clamp12(((e.p[0] - s[0]) * dx + (e.p[1] - s[1]) * dy) / l2, 0, 1);
       const q = [s[0] + dx * t, s[1] + dy * t];
       const d = dist5(e.p, q);
       if (d < bestD) {
@@ -88496,7 +89225,7 @@ function tidyHandwriting(strokes) {
   for (const el of strokes || []) {
     if (el?.type !== "freedraw" || el.isDeleted || el.locked || !finitePoints(el.points) || el.points.length < 1) continue;
     const [x1, y1, x2, y2] = boundsLoop(rotatedAbsPoints(el));
-    if (![x1, y1, x2, y2].every(finite28)) continue;
+    if (![x1, y1, x2, y2].every(finite30)) continue;
     items.push({ id: el.id, x1, y1, x2, y2, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 });
   }
   const moves = /* @__PURE__ */ new Map();
@@ -88559,7 +89288,7 @@ function tidyHandwriting(strokes) {
     }
     for (const i of its) {
       const move2 = { dx: dx.get(i.id) ?? 0, dy: dy.get(i.id) ?? 0 };
-      if (finite28(move2.dx) && finite28(move2.dy)) moves.set(i.id, move2);
+      if (finite30(move2.dx) && finite30(move2.dy)) moves.set(i.id, move2);
     }
   }
   let moved = 0;
@@ -88567,11 +89296,11 @@ function tidyHandwriting(strokes) {
   return { moves, lines: lines.length, moved };
 }
 var movePatch = (el, move2) => ({ x: (el.x || 0) + move2.dx, y: (el.y || 0) + move2.dy });
-var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite28(lastPenAt) && finite28(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
+var dropTouch = (lastPenAt, now, windowMs = 2e3) => finite30(lastPenAt) && finite30(now) && now - lastPenAt >= 0 && now - lastPenAt < windowMs;
 var BINDABLE_SKIP = /* @__PURE__ */ new Set(["frame", "magicframe"]);
 var LABELS = { line: "Line", arrow: "Arrow", rectangle: "Rectangle", diamond: "Diamond", ellipse: "Ellipse", triangle: "Triangle" };
 function distanceToShape(el, point) {
-  if (!el || !finite28(point?.[0]) || !finite28(point?.[1])) return Infinity;
+  if (!el || !finite30(point?.[0]) || !finite30(point?.[1])) return Infinity;
   const c = centerOf(el);
   const edge = outlinePoint(el, point, 0);
   if (!edge) return Infinity;
@@ -88604,7 +89333,7 @@ function bindEnds(element, elements, { tolerance = 16, gap = BINDING_GAP } = {})
   if (start && end && start.id === end.id) return null;
   const p0 = start ? outlinePoint(start, end ? centerOf(end) : abs[1], gap) ?? abs[0] : abs[0];
   const p1 = end ? outlinePoint(end, start ? centerOf(start) : abs[0], gap) ?? abs[1] : abs[1];
-  if (!finite28(p0[0]) || !finite28(p0[1]) || !finite28(p1[0]) || !finite28(p1[1]) || Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 2) return null;
+  if (!finite30(p0[0]) || !finite30(p0[1]) || !finite30(p1[0]) || !finite30(p1[1]) || Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < 2) return null;
   const heads = element.type === "line" ? { startArrowhead: null, endArrowhead: null } : {};
   const next = {
     ...element,
@@ -88666,7 +89395,7 @@ var MAX_SIDE = 1400;
 var MAX_POINTS3 = 200;
 var MIN_RADIUS = 2;
 var FILL_MIN_SHARE = 0.85;
-var finite29 = Number.isFinite;
+var finite31 = Number.isFinite;
 var isFillElement = (el) => !!el && el.customData?.plexus?.fill === true;
 function sceneSignature4(elements) {
   let sum3 = 0;
@@ -88680,7 +89409,7 @@ function viewGrid(appState, { maxSide = MAX_SIDE } = {}) {
   const height = Number(appState?.height);
   if (!(zoom > 0) || !(width > 0) || !(height > 0)) return null;
   const origin = viewportToScene({ x: appState.offsetLeft || 0, y: appState.offsetTop || 0, appState });
-  if (!finite29(origin.x) || !finite29(origin.y)) return null;
+  if (!finite31(origin.x) || !finite31(origin.y)) return null;
   const sceneW = width / zoom;
   const sceneH = height / zoom;
   const cell2 = Math.max(1 / zoom, Math.max(sceneW, sceneH) / maxSide);
@@ -88928,7 +89657,7 @@ function prepareRaster(elements, appState, opts) {
   return { grid, items, ...rasterWalls(items, grid) };
 }
 function regionAt(raster, point, { touching = false } = {}) {
-  if (!raster || !point || !finite29(point.x) || !finite29(point.y)) return { error: "Click inside the drawing" };
+  if (!raster || !point || !finite31(point.x) || !finite31(point.y)) return { error: "Click inside the drawing" };
   const { grid, items, walls, owner } = raster;
   const [cx, cy] = toCell(grid, [point.x, point.y]);
   const seed = openSeed(walls, grid.w, grid.h, cx, cy);
@@ -88978,7 +89707,7 @@ function filledAt(elements, point) {
 }
 function previewRing({ elements, raster, point } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite29(point.x) || !finite29(point.y)) return null;
+  if (!point || !finite31(point.x) || !finite31(point.y)) return null;
   const hit = filledAt(list2, point);
   if (hit && isFillElement(hit.el)) return hit.ring;
   const region = regionAt(raster, point);
@@ -89007,7 +89736,7 @@ function fillElement(points, { color, newId, frameId: frameId2 = null } = {}) {
 }
 function planFillClick({ elements, appState, point, color, newId, raster } = {}) {
   const list2 = Array.isArray(elements) ? elements : [];
-  if (!point || !finite29(point.x) || !finite29(point.y)) return { error: "Click inside the drawing" };
+  if (!point || !finite31(point.x) || !finite31(point.y)) return { error: "Click inside the drawing" };
   if (!parseColor6(color)) return { error: "Pick a fill colour first" };
   const hit = filledAt(list2, point);
   const recolour = (h) => {
@@ -90160,7 +90889,7 @@ function connectSelection(env, editor, opts) {
   }, { select: built.arrows.map((a) => a.id) });
   if (built.skipped) env.toast(`${built.skipped} pair${built.skipped === 1 ? "" : "s"} had no room for an arrow`);
 }
-var oneOf3 = (list2, v, fallback) => list2.includes(v) ? v : fallback;
+var oneOf4 = (list2, v, fallback) => list2.includes(v) ? v : fallback;
 function convertCommand(env, label, makePatch, hint) {
   const editor = env.need();
   if (!editor) return;
@@ -90213,10 +90942,10 @@ function commands21(env) {
         });
         if (!values) return;
         const opts = {
-          kind: oneOf3(KINDS3, values.kind, "straight"),
-          heads: oneOf3(HEADS3, values.heads, "end"),
-          layout: oneOf3(LAYOUTS4, values.layout, "chain"),
-          order: oneOf3(ORDERS, values.order, "selection")
+          kind: oneOf4(KINDS3, values.kind, "straight"),
+          heads: oneOf4(HEADS3, values.heads, "end"),
+          layout: oneOf4(LAYOUTS4, values.layout, "chain"),
+          order: oneOf4(ORDERS, values.order, "selection")
         };
         remembered2.set("connectOptions", opts);
         connectSelection(env, editor, opts);
@@ -90317,7 +91046,7 @@ function commands21(env) {
         if (!values) return;
         const gap = Number(values.gap);
         if (!Number.isFinite(gap) || gap < 0) return env.toast("Gap needs a number of 0 or more");
-        const direction = oneOf3(DIRS2, values.direction, "right");
+        const direction = oneOf4(DIRS2, values.direction, "right");
         remembered2.set("nextStep", { text: String(values.text ?? ""), direction, gap });
         const live6 = env.live(app);
         const srcText = live6.find((el) => el.type === "text" && el.containerId === src.id) ?? null;
@@ -93611,9 +94340,9 @@ function subscribeThemeChange(doc, callback) {
 var ANNOTATED_ATTR = "Annotated image";
 var IMAGE_CAP = 99;
 var ATTR_RE3 = /^\s*Annotated image::\s*([1-9]\d?)\s*$/i;
-var num34 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num36 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var positive4 = (v) => Number.isFinite(v) && v > 0;
-var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num34(index))) + 1}`;
+var annotateAttrString = (index) => `${ANNOTATED_ATTR}:: ${Math.max(0, Math.floor(num36(index))) + 1}`;
 function annotatedIndexOf(string) {
   const match = ATTR_RE3.exec(String(string ?? ""));
   return match ? Number(match[1]) - 1 : null;
@@ -93646,8 +94375,8 @@ function readMetaChildren(pullBlock, drawingUid) {
   return meta ? pullBlock(meta.uid)?.children ?? [] : [];
 }
 function annotateImageElement({ url, fileId, width, height, id: id65, source = null }) {
-  const w = Math.round(num34(width));
-  const h = Math.round(num34(height));
+  const w = Math.round(num36(width));
+  const h = Math.round(num36(height));
   if (!id65 || !fileId || !url || !positive4(w) || !positive4(h)) return null;
   return {
     ...baseElement(String(id65), "image", 0, 0, w, h),
@@ -93662,7 +94391,7 @@ function annotateImageElement({ url, fileId, width, height, id: id65, source = n
 }
 function annotateFileId(blockUid, index) {
   const clean3 = String(blockUid ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16);
-  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num34(index)))}` : null;
+  return clean3 ? `plxa${clean3}${Math.max(0, Math.floor(num36(index)))}` : null;
 }
 function badgeFor(list2, index) {
   const hit = annotationFor(list2, index);
@@ -96632,7 +97361,7 @@ function outlineChunks({ notesUid = null, notesUids = null, entries: entries2 = 
 }
 var outerGroup4 = (el) => el?.groupIds?.length ? el.groupIds[el.groupIds.length - 1] : null;
 var area5 = (el) => Math.abs(Number(el?.width) || 0) * Math.abs(Number(el?.height) || 0);
-var num35 = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
+var num37 = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
 function canonicalMap(elements, pull2) {
   const all = Array.isArray(elements) ? elements : [];
   const live6 = liveElements(all);
@@ -96657,8 +97386,8 @@ function canonicalMap(elements, pull2) {
   const resolveId = (id65) => mainOf(byId.get(id65))?.id ?? null;
   return { all, live: live6, byId, resolveId };
 }
-var flat = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim();
-var ownText = (all, el) => flat(el?.type === "text" ? el.text : el?.type === "frame" ? el.name : boundTextOf(all, el)?.text);
+var flat2 = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim();
+var ownText = (all, el) => flat2(el?.type === "text" ? el.text : el?.type === "frame" ? el.name : boundTextOf(all, el)?.text);
 function buildArrowGraph(elements, pull2) {
   const ctx = canonicalMap(elements, pull2);
   const edges = /* @__PURE__ */ new Map();
@@ -96667,7 +97396,7 @@ function buildArrowGraph(elements, pull2) {
     const from = ctx.resolveId(el.startBinding?.elementId);
     const to = ctx.resolveId(el.endBinding?.elementId);
     if (!from || !to || from === to) continue;
-    const label = flat(boundTextOf(ctx.all, el)?.text);
+    const label = flat2(boundTextOf(ctx.all, el)?.text);
     let list2 = edges.get(from);
     if (!list2) {
       list2 = [];
@@ -96684,7 +97413,7 @@ function buildArrowGraph(elements, pull2) {
     list2.sort((a, b) => {
       const ea = ctx.byId.get(a.to);
       const eb = ctx.byId.get(b.to);
-      return num35(ea?.y) - num35(eb?.y) || num35(ea?.x) - num35(eb?.x) || String(a.to).localeCompare(String(b.to));
+      return num37(ea?.y) - num37(eb?.y) || num37(ea?.x) - num37(eb?.x) || String(a.to).localeCompare(String(b.to));
     });
   }
   return { ...ctx, edges };
@@ -96723,7 +97452,7 @@ function startOrder(g, startIds) {
   const byPlace = (a, b) => {
     const ea = g.byId.get(a);
     const eb = g.byId.get(b);
-    return num35(ea?.y) - num35(eb?.y) || num35(ea?.x) - num35(eb?.x) || String(a).localeCompare(String(b));
+    return num37(ea?.y) - num37(eb?.y) || num37(ea?.x) - num37(eb?.x) || String(a).localeCompare(String(b));
   };
   picked.sort(byPlace);
   const reach = new Map(picked.map((id65) => [id65, reachable(g.edges, id65)]));
@@ -98217,8 +98946,8 @@ var STEP_MIN = 5;
 var STEP_MAX = 50;
 var FRAME_PAD7 = 16;
 var KEY_IDS = Object.freeze(["find", "wrap", "autoresize"]);
-var num36 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
-var clamp12 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var num38 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var clamp13 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 var zoomOf8 = (state) => (typeof state?.zoom === "number" ? state.zoom : state?.zoom?.value) || 1;
 function parseStep(value) {
   if (value === null || value === void 0 || value === "") return null;
@@ -98227,19 +98956,19 @@ function parseStep(value) {
   return Math.round(n * 10) / 10;
 }
 function stepZoomPatch(state, clientX, clientY, deltaY, stepPct, { invert = false, minPct = 10, maxPct = 3e3 } = {}) {
-  const dy = clamp12(num36(deltaY), -10, 10);
+  const dy = clamp13(num38(deltaY), -10, 10);
   if (!dy || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
   const step = parseStep(stepPct);
   if (step === null) return null;
-  const lo = Math.max(0.1, clamp12(num36(minPct, 10), 10, 100) / 100);
-  const hi = Math.min(30, clamp12(num36(maxPct, 3e3), 100, 3e3) / 100);
+  const lo = Math.max(0.1, clamp13(num38(minPct, 10), 10, 100) / 100);
+  const hi = Math.min(30, clamp13(num38(maxPct, 3e3), 100, 3e3) / 100);
   const zoom = zoomOf8(state);
-  const next = clamp12(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
+  const next = clamp13(zoom - (invert ? -dy : dy) / 10 * (step / 100), lo, hi);
   if (!Number.isFinite(next) || Math.abs(next - zoom) < 1e-9) return null;
-  const px3 = clientX - num36(state?.offsetLeft);
-  const py = clientY - num36(state?.offsetTop);
-  const sceneX = px3 / zoom - num36(state?.scrollX);
-  const sceneY = py / zoom - num36(state?.scrollY);
+  const px3 = clientX - num38(state?.offsetLeft);
+  const py = clientY - num38(state?.offsetTop);
+  const sceneX = px3 / zoom - num38(state?.scrollX);
+  const sceneY = py / zoom - num38(state?.scrollY);
   return { zoom: { value: next }, scrollX: px3 / next - sceneX, scrollY: py / next - sceneY };
 }
 function parseGestureKeys(value) {
@@ -98317,7 +99046,7 @@ function toggleAutoResize(texts, { measure: measure3 }) {
   const wrap = list2.some((el) => el.autoResize !== false);
   const plan = emptyPlan2();
   for (const el of list2) {
-    const spec = wrap ? { width: clamp12(Math.ceil(num36(el.width, 20)), 20, 5e3) } : { auto: true };
+    const spec = wrap ? { width: clamp13(Math.ceil(num38(el.width, 20)), 20, 5e3) } : { auto: true };
     const one3 = fitTextWidth([el], spec, { measure: measure3 });
     if (one3) for (const [id65, next] of one3.changed) plan.changed.set(id65, next);
   }
@@ -101141,13 +101870,13 @@ var ROMAN_PAIRS = [
   [1, "I"]
 ];
 function toRoman(n) {
-  let num40 = Math.floor(Number(n));
-  if (!Number.isFinite(num40) || num40 < 1 || num40 > 3999) return null;
+  let num41 = Math.floor(Number(n));
+  if (!Number.isFinite(num41) || num41 < 1 || num41 > 3999) return null;
   let out = "";
   for (const [val, sym] of ROMAN_PAIRS) {
-    while (num40 >= val) {
+    while (num41 >= val) {
       out += sym;
-      num40 -= val;
+      num41 -= val;
     }
   }
   return out;
@@ -101165,14 +101894,14 @@ function fromRoman(str6) {
   return toRoman(total) === s ? total : null;
 }
 function toAlpha(n, upper = false) {
-  let num40 = Math.floor(Number(n));
-  if (!Number.isFinite(num40) || num40 < 1) return null;
+  let num41 = Math.floor(Number(n));
+  if (!Number.isFinite(num41) || num41 < 1) return null;
   let out = "";
   const base3 = upper ? 65 : 97;
-  while (num40 > 0) {
-    num40 -= 1;
-    out = String.fromCharCode(base3 + num40 % 26) + out;
-    num40 = Math.floor(num40 / 26);
+  while (num41 > 0) {
+    num41 -= 1;
+    out = String.fromCharCode(base3 + num41 % 26) + out;
+    num41 = Math.floor(num41 / 26);
   }
   return out;
 }
@@ -104539,7 +105268,7 @@ __export(lines_exports, {
 
 // src/model/polygon-tools.js
 var TAU7 = Math.PI * 2;
-var finite30 = (n) => Number.isFinite(n);
+var finite32 = (n) => Number.isFinite(n);
 var signedArea = (ring) => {
   let s = 0;
   for (let i = 0, n = ring.length; i < n; i++) {
@@ -104577,7 +105306,7 @@ function ringBounds(ring) {
   return { minX, minY, maxX, maxY };
 }
 function cleanRing(ring, tol = 1e-9) {
-  let cur = ring.filter((p) => finite30(p[0]) && finite30(p[1]));
+  let cur = ring.filter((p) => finite32(p[0]) && finite32(p[1]));
   let changed = true;
   while (changed && cur.length >= 3) {
     changed = false;
@@ -104606,7 +105335,7 @@ function orientRing(ring, tol = 1e-9) {
   const clean3 = cleanRing(ring, tol);
   if (clean3.length < 3) return [];
   const area6 = signedArea(clean3);
-  if (!finite30(area6) || Math.abs(area6) < 1e-12) return [];
+  if (!finite32(area6) || Math.abs(area6) < 1e-12) return [];
   return [area6 < 0 ? clean3.slice().reverse() : clean3];
 }
 function segmentsCrossStrict(a, b, c, d) {
@@ -105000,7 +105729,7 @@ function cornerRadius5(el) {
   if (!r) return 0;
   const side = Math.min(Math.abs(el.width || 0), Math.abs(el.height || 0));
   if (r.type === 3) {
-    const fixed = finite30(r.value) && r.value > 0 ? r.value : 32;
+    const fixed = finite32(r.value) && r.value > 0 ? r.value : 32;
     return side <= fixed / 0.25 ? side * 0.25 : fixed;
   }
   return side * 0.25;
@@ -105022,7 +105751,7 @@ var CURVE_TOLERANCE = 0.5;
 var clampInt2 = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.ceil(v)));
 function arcSegments(radius, angle = TAU7, tol = CURVE_TOLERANCE, { min = 4, max = 256 } = {}) {
   const r = Math.abs(radius);
-  if (!(r > tol) || !finite30(angle)) return min;
+  if (!(r > tol) || !finite32(angle)) return min;
   const step = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tol / r)));
   return clampInt2(Math.abs(angle) / (step || 1e-3), min, max);
 }
@@ -105059,7 +105788,7 @@ function roundedRectCurveRing(x, y, w, h, r, tol = CURVE_TOLERANCE) {
 }
 function diamondRadius(extent, roundness) {
   if (roundness?.type === 3) {
-    const fixed = finite30(roundness.value) && roundness.value > 0 ? roundness.value : 32;
+    const fixed = finite32(roundness.value) && roundness.value > 0 ? roundness.value : 32;
     return extent <= fixed / 0.25 ? extent * 0.25 : fixed;
   }
   return extent * 0.25;
@@ -105127,7 +105856,7 @@ function elementToRing(el, { tolerance = CURVE_TOLERANCE } = {}) {
     const c = [x + w / 2, y + h / 2];
     ring = ring.map((p) => rotatePoint(p, c, angle));
   }
-  return ring.every((p) => finite30(p[0]) && finite30(p[1])) ? ring : null;
+  return ring.every((p) => finite32(p[0]) && finite32(p[1])) ? ring : null;
 }
 function ringToLine(ring) {
   const [x0, y0] = ring[0];
@@ -105170,10 +105899,10 @@ function normalArc(raw) {
     ry: Math.abs(Number(raw.ry)),
     startDeg: norm360(Number(raw.startDeg)),
     sweepDeg: clampSweep(Number(raw.sweepDeg)),
-    rot: finite30(Number(raw.rot)) ? Number(raw.rot) : 0,
+    rot: finite32(Number(raw.rot)) ? Number(raw.rot) : 0,
     closed: raw.kind === "arc" ? raw.closed !== false : true
   };
-  return [d.cx, d.cy, d.rx, d.ry, d.startDeg, d.sweepDeg].every(finite30) && d.rx > 0 && d.ry > 0 ? d : null;
+  return [d.cx, d.cy, d.rx, d.ry, d.startDeg, d.sweepDeg].every(finite32) && d.rx > 0 && d.ry > 0 ? d : null;
 }
 function arcAbsPoints(raw) {
   const d = normalArc(raw);
@@ -105187,7 +105916,7 @@ function arcAbsPoints(raw) {
 function arcPatch(el, raw) {
   const d = normalArc(raw);
   const pts = d ? arcAbsPoints(d) : null;
-  if (!pts || !pts.every((p) => finite30(p[0]) && finite30(p[1]))) return null;
+  if (!pts || !pts.every((p) => finite32(p[0]) && finite32(p[1]))) return null;
   const box2 = arcBox(pts);
   const data = el?.customData && typeof el.customData === "object" ? el.customData : {};
   return { ...withAbsPoints(el ?? {}, pts), angle: 0, customData: { ...data, [ARC_KEY]: { ...d, box: box2 } } };
@@ -105212,7 +105941,7 @@ function arcOf(el) {
   } else if (box0) {
     d = { ...d, cx: d.cx + now.x - box0.x, cy: d.cy + now.y - box0.y };
   }
-  const angle = finite30(el.angle) ? el.angle : 0;
+  const angle = finite32(el.angle) ? el.angle : 0;
   if (angle) {
     const pivot = [now.x + now.w / 2, now.y + now.h / 2];
     const [cx, cy] = rotatePoint([d.cx, d.cy], pivot, angle);
@@ -105227,7 +105956,7 @@ function arcHandles(raw) {
 }
 function arcAngleAt(raw, point) {
   const d = normalArc(raw);
-  if (!d || !finite30(point?.[0]) || !finite30(point?.[1])) return null;
+  if (!d || !finite32(point?.[0]) || !finite32(point?.[1])) return null;
   const p = d.rot ? rotatePoint(point, [d.cx, d.cy], -d.rot) : point;
   const a = Math.atan2((p[1] - d.cy) / d.ry, (p[0] - d.cx) / d.rx) / DEG;
   return norm360(a);
@@ -105236,7 +105965,7 @@ function dragArc(raw, which, point, { snap = 1 } = {}) {
   const d = normalArc(raw);
   const at = d ? arcAngleAt(d, point) : null;
   if (at == null) return null;
-  const step = finite30(snap) && snap > 0 ? snap : 1;
+  const step = finite32(snap) && snap > 0 ? snap : 1;
   const angle = norm360(Math.round(at / step) * step);
   if (which === "start") {
     const end = d.startDeg + d.sweepDeg;
@@ -105247,7 +105976,7 @@ function dragArc(raw, which, point, { snap = 1 } = {}) {
 }
 function arcFromPiece(ellipse, piecePoints, closed = true) {
   if (!ellipse || !(ellipse.width > 0) || !(ellipse.height > 0) || !Array.isArray(piecePoints) || piecePoints.length < 3) return null;
-  const base3 = { kind: "arc", cx: ellipse.x + ellipse.width / 2, cy: ellipse.y + ellipse.height / 2, rx: ellipse.width / 2, ry: ellipse.height / 2, startDeg: 0, sweepDeg: 90, rot: finite30(ellipse.angle) ? ellipse.angle : 0, closed };
+  const base3 = { kind: "arc", cx: ellipse.x + ellipse.width / 2, cy: ellipse.y + ellipse.height / 2, rx: ellipse.width / 2, ry: ellipse.height / 2, startDeg: 0, sweepDeg: 90, rot: finite32(ellipse.angle) ? ellipse.angle : 0, closed };
   const rim = closed ? piecePoints.slice(0, -1) : piecePoints;
   const a0 = arcAngleAt(base3, rim[0]);
   const a1 = arcAngleAt(base3, rim[rim.length - 1]);
@@ -107783,8 +108512,8 @@ function groupUses(rows2, { targets = [], cap = USES_CAP } = {}) {
     seen.add(key);
     kept.push(row);
   }
-  const num40 = (v) => Number.isFinite(v) ? v : 0;
-  kept.sort((a, b) => order.get(a.target) - order.get(b.target) || text(a.pageTitle).localeCompare(text(b.pageTitle)) || num40(a.order) - num40(b.order) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+  const num41 = (v) => Number.isFinite(v) ? v : 0;
+  kept.sort((a, b) => order.get(a.target) - order.get(b.target) || text(a.pageTitle).localeCompare(text(b.pageTitle)) || num41(a.order) - num41(b.order) || (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
   const limit = Number.isFinite(cap) && cap > 0 ? cap : USES_CAP;
   const capped2 = kept.length > limit;
   const cut5 = capped2 ? kept.slice(0, limit) : kept;
@@ -108645,9 +109374,9 @@ __export(mask_exports, {
 // src/model/mask-tools.js
 var MAX_SIDE2 = 4096;
 var FEATHER_MAX = 8;
-var EPS8 = 1e-9;
-var finite31 = (v) => Number.isFinite(v);
-var num37 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
+var EPS9 = 1e-9;
+var finite33 = (v) => Number.isFinite(v);
+var num39 = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
 var positive5 = (v) => Number.isFinite(v) && v > 0;
 var isMaskImage = (el) => el?.type === "image" && !el.isDeleted && positive5(el.width) && positive5(el.height);
 function isMaskShape(el) {
@@ -108667,7 +109396,7 @@ function signedArea2(points) {
 function outlineOf2(el) {
   if (!isMaskShape(el)) return null;
   if (el.type === "ellipse") {
-    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num37(el.angle) };
+    return { kind: "ellipse", cx: el.x + el.width / 2, cy: el.y + el.height / 2, rx: el.width / 2, ry: el.height / 2, angle: num39(el.angle) };
   }
   const ring = elementToRing(el);
   if (!ring) return null;
@@ -108726,7 +109455,7 @@ function matRotateAbout(angle, [cx, cy]) {
 }
 function shownPixels(image, natural) {
   const c = image?.crop;
-  if (c && positive5(c.width) && positive5(c.height)) return { x: num37(c.x), y: num37(c.y), width: c.width, height: c.height };
+  if (c && positive5(c.width) && positive5(c.height)) return { x: num39(c.x), y: num39(c.y), width: c.width, height: c.height };
   return { x: 0, y: 0, width: natural.width, height: natural.height };
 }
 var flipOf = (image) => [Array.isArray(image?.scale) && image.scale[0] < 0, Array.isArray(image?.scale) && image.scale[1] < 0];
@@ -108740,7 +109469,7 @@ function localToPixel(image, natural) {
   return [(flipX ? -1 : 1) * kx, 0, 0, (flipY ? -1 : 1) * ky, ex, ey];
 }
 function sceneToPixel(image, natural) {
-  const unrotate = matRotateAbout(-num37(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
+  const unrotate = matRotateAbout(-num39(image.angle), [image.x + image.width / 2, image.y + image.height / 2]);
   return matThen(unrotate, localToPixel(image, natural));
 }
 function outputSize(region, maxSide = MAX_SIDE2) {
@@ -108762,7 +109491,7 @@ function planMask(image, shapes2, natural, { feather = 0, maxSide = MAX_SIDE2 } 
   if (!isMaskImage(image) || !natural || !positive5(natural.width) || !positive5(natural.height)) return null;
   const outlines = (Array.isArray(shapes2) ? shapes2 : []).map(outlineOf2).filter(Boolean);
   if (!outlines.length) return null;
-  const angle = num37(image.angle);
+  const angle = num39(image.angle);
   const center = [image.x + image.width / 2, image.y + image.height / 2];
   const local = unionBounds2(outlines.map((o) => outlineBounds(spin2(o, center, -angle))));
   const box2 = [
@@ -108771,7 +109500,7 @@ function planMask(image, shapes2, natural, { feather = 0, maxSide = MAX_SIDE2 } 
     Math.min(local[2], image.x + image.width),
     Math.min(local[3], image.y + image.height)
   ];
-  if (!(box2[2] - box2[0] > EPS8) || !(box2[3] - box2[1] > EPS8)) return null;
+  if (!(box2[2] - box2[0] > EPS9) || !(box2[3] - box2[1] > EPS9)) return null;
   const [ax2, ay2] = matApply(localToPixel(image, natural), [box2[0], box2[1]]);
   const [bx, by] = matApply(localToPixel(image, natural), [box2[2], box2[3]]);
   const shown = shownPixels(image, natural);
@@ -108780,7 +109509,7 @@ function planMask(image, shapes2, natural, { feather = 0, maxSide = MAX_SIDE2 } 
   const u2 = Math.min(shown.x + shown.width, Math.max(ax2, bx));
   const v2 = Math.min(shown.y + shown.height, Math.max(ay2, by));
   const region = { x: u1, y: v1, width: u2 - u1, height: v2 - v1 };
-  if (!(region.width > EPS8) || !(region.height > EPS8)) return null;
+  if (!(region.width > EPS9) || !(region.height > EPS9)) return null;
   const out = outputSize(region, maxSide);
   const matrix = matThen(sceneToPixel(image, natural), [out.scale, 0, 0, out.scale, -region.x * out.scale, -region.y * out.scale]);
   const lc = [(box2[0] + box2[2]) / 2, (box2[1] + box2[3]) / 2];
@@ -108829,8 +109558,8 @@ function unmaskedImage(image) {
   if (typeof saved.firebaseUrl === "string" && saved.firebaseUrl) rest.firebaseUrl = saved.firebaseUrl;
   return bump(image, {
     fileId: saved.fileId,
-    x: finite31(saved.x) ? saved.x : image.x,
-    y: finite31(saved.y) ? saved.y : image.y,
+    x: finite33(saved.x) ? saved.x : image.x,
+    y: finite33(saved.y) ? saved.y : image.y,
     width: positive5(saved.width) ? saved.width : image.width,
     height: positive5(saved.height) ? saved.height : image.height,
     crop: saved.crop ?? null,
@@ -109627,11 +110356,11 @@ function parseMermaid(text2) {
 // src/model/mermaid-draw.js
 var INK3 = "#1e1e1e";
 var MUTED3 = "#868e96";
-var GRID = "#e9ecef";
+var GRID2 = "#e9ecef";
 var LH2 = 1.25;
 var LIGHT2 = ["#d0ebff", "#ffe8cc", "#d3f9d8", "#ffc9c9", "#e5dbff", "#c5f6fa", "#fcc2d7", "#e9ecef"];
 var isNum11 = Number.isFinite;
-var clamp13 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+var clamp14 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function kit({ newId, measure: measure3 }) {
   const widthOf2 = (line, fs) => {
     let w = NaN;
@@ -109992,7 +110721,7 @@ function drawGantt(p, k) {
   const titleW = Math.max(...tasks.map((t) => k.textW(t.title, FS))) + 20;
   const x0 = secW + titleW + 12;
   const spanDays = span / 864e5;
-  const chartW = clamp13(Math.round(spanDays * 24), 480, 1100);
+  const chartW = clamp14(Math.round(spanDays * 24), 480, 1100);
   const scale = chartW / span;
   const xOf = (t) => x0 + PADX + (t - tmin) * scale;
   const totalW = x0 + chartW + 2 * PADX;
@@ -110025,7 +110754,7 @@ function drawGantt(p, k) {
     const g = k.gid();
     const x = xOf(t);
     els.push(k.text(x, 2, tickLabel(t, chosen.step, longSpan), { fs: 12, color: MUTED3, anchor: "center", g }));
-    els.push(k.line([[x, 20], [x, bottom]], { color: GRID, g }));
+    els.push(k.line([[x, 20], [x, bottom]], { color: GRID2, g }));
   }
   els.push(k.line([[x0, axisH], [totalW, axisH]], { color: "#adb5bd" }));
   tasks.forEach((t, i) => {
@@ -113437,649 +114166,6 @@ __export(print_exports, {
   setup: () => setup36
 });
 
-// src/model/print-tools.js
-var MM_PER_PX = 25.4 / 96;
-var PAPERS = Object.freeze({
-  a0: [841, 1189],
-  a1: [594, 841],
-  a2: [420, 594],
-  a3: [297, 420],
-  a4: [210, 297],
-  a5: [148, 210],
-  a6: [105, 148],
-  letter: [215.9, 279.4],
-  legal: [215.9, 355.6],
-  tabloid: [279.4, 431.8],
-  hd: [285.75, 508]
-});
-var PAPER_LABELS = Object.freeze({
-  a4: "A4",
-  a3: "A3",
-  a5: "A5",
-  letter: "Letter",
-  legal: "Legal",
-  tabloid: "Tabloid / Ledger",
-  a2: "A2",
-  a1: "A1",
-  a0: "A0",
-  a6: "A6",
-  hd: "HD screen",
-  frame: "Each frame's own size",
-  custom: "Custom size"
-});
-var FRAME_PAPER = "frame";
-var SLIDE_MM = Object.freeze([254, 142.875]);
-var HANDOUT_LAYOUTS = Object.freeze(["1", "2", "3", "4", "6"]);
-var ALIGNS2 = Object.freeze(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"]);
-var ALIGN_LABELS = Object.freeze({
-  tl: "Top left",
-  tc: "Top centre",
-  tr: "Top right",
-  ml: "Middle left",
-  mc: "Centre",
-  mr: "Middle right",
-  bl: "Bottom left",
-  bc: "Bottom centre",
-  br: "Bottom right"
-});
-var MAX_TILE_PAGES = 400;
-var MAX_PREVIEW = 12;
-var LIFT_LAYOUT_FALLBACK = Object.freeze({ insetMm: 8, finderMm: 7, codeHeightMm: 4 });
-var LIFT_CLEAR_MM = 2;
-var GRID2 = { 1: [1, 1], 2: [1, 2], 3: [1, 3], 4: [2, 2], 6: [2, 3] };
-var GAP9 = 4;
-var EPS9 = 0.01;
-var num38 = (v, d = 0) => Number.isFinite(Number(v)) && v !== "" && v !== null ? Number(v) : d;
-var clamp14 = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-var pos2 = (v) => Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 1;
-var oneOf4 = (v, list2, d) => list2.includes(String(v)) ? String(v) : d;
-var esc5 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-var mm = (n) => `${Number((Number.isFinite(n) ? n : 0).toFixed(2))}mm`;
-function paperDims(paper, customW, customH) {
-  if (paper === "custom") {
-    const w = clamp14(num38(customW, SLIDE_MM[0]), 50, 2e3);
-    const h = clamp14(num38(customH, SLIDE_MM[1]), 50, 2e3);
-    return [Math.min(w, h), Math.max(w, h)];
-  }
-  return [...PAPERS[paper] ?? PAPERS.letter];
-}
-function orientFor(orientation, w, h) {
-  if (orientation === "portrait") return "p";
-  if (orientation === "landscape") return "l";
-  return num38(w) > num38(h) ? "l" : "p";
-}
-function parsePageRange(text2, total) {
-  const n = Math.max(0, Math.floor(num38(total)));
-  const raw = String(text2 ?? "").trim();
-  if (!raw) return { ok: true, all: true, pages: Array.from({ length: n }, (_, i) => i) };
-  const set = /* @__PURE__ */ new Set();
-  for (const tok of raw.split(/[,;]/)) {
-    const t = tok.trim();
-    if (!t) continue;
-    let a;
-    let b;
-    let m = /^(\d+)$/.exec(t);
-    if (m) {
-      a = Number(m[1]);
-      b = a;
-    } else {
-      m = /^(\d*)\s*-\s*(\d*)$/.exec(t);
-      if (!m || !m[1] && !m[2]) return { ok: false, error: `"${t.slice(0, 20)}" is not a page or a range` };
-      a = m[1] ? Number(m[1]) : 1;
-      b = m[2] ? Number(m[2]) : Math.max(n, a);
-    }
-    if (a < 1 || b < 1) return { ok: false, error: "Pages start at 1" };
-    if (a > b) return { ok: false, error: `"${t.slice(0, 20)}" runs backwards` };
-    for (let i = a; i <= Math.min(b, n); i++) set.add(i - 1);
-  }
-  if (n > 0 && !set.size) return { ok: false, error: `No pages in that range (there ${n === 1 ? "is 1 page" : `are ${n} pages`})` };
-  return { ok: true, all: false, pages: [...set].sort((x, y) => x - y) };
-}
-var ax = (align) => ({ l: 0, c: 0.5, r: 1 })[String(align)[1]] ?? 0.5;
-var ay = (align) => ({ t: 0, m: 0.5, b: 1 })[String(align)[0]] ?? 0.5;
-function fitSize2(cw, ch, bw, bh, fit3 = "fit", scale = 100) {
-  const w = pos2(cw);
-  const h = pos2(ch);
-  if (fit3 === "actual") {
-    const k2 = MM_PER_PX * clamp14(num38(scale, 100), 1, 1e4) / 100;
-    return { w: w * k2, h: h * k2 };
-  }
-  const k = fit3 === "fill" ? Math.max(bw / w, bh / h) : Math.min(bw / w, bh / h);
-  return { w: w * k, h: h * k };
-}
-function tileGrid(W, H, bw, bh, overlap = 0, cap = Infinity) {
-  const ov = clamp14(num38(overlap), 0, Math.min(bw, bh) / 2);
-  const stepX = bw - ov;
-  const stepY = bh - ov;
-  const cols = W <= bw + EPS9 ? 1 : Math.ceil((W - ov) / stepX - 1e-9);
-  const rows2 = H <= bh + EPS9 ? 1 : Math.ceil((H - ov) / stepY - 1e-9);
-  const tiles = [];
-  if (cols * rows2 > cap) return { cols, rows: rows2, tiles, overlap: ov, tooMany: true };
-  for (let row = 0; row < rows2; row++) {
-    for (let col = 0; col < cols; col++) {
-      const x = col * stepX;
-      const y = row * stepY;
-      tiles.push({ col, row, x, y, w: Math.min(bw, W - x), h: Math.min(bh, H - y) });
-    }
-  }
-  return { cols, rows: rows2, tiles, overlap: ov };
-}
-function cropMarks(rect, len, thick = 0.2) {
-  const L = Math.max(0, len);
-  if (L < 0.5) return [];
-  const { x, y, w, h } = rect;
-  const t = thick;
-  const out = [];
-  for (const [cx, cy, sx, sy] of [[x, y, -1, -1], [x + w, y, 1, -1], [x, y + h, -1, 1], [x + w, y + h, 1, 1]]) {
-    out.push({ x: sx < 0 ? cx - L : cx, y: cy - t / 2, w: L, h: t });
-    out.push({ x: cx - t / 2, y: sy < 0 ? cy - L : cy, w: t, h: L });
-  }
-  return out;
-}
-function liftMinMargin(layout2 = LIFT_LAYOUT_FALLBACK) {
-  const inset = Number(layout2?.insetMm);
-  const finder = Number(layout2?.finderMm);
-  const code = Number(layout2?.codeHeightMm);
-  const side = inset + finder + LIFT_CLEAR_MM;
-  const bottom = inset + Math.max(finder, code) + LIFT_CLEAR_MM;
-  return Math.max(side, bottom);
-}
-var place2 = (iw, ih, box2, align) => ({ x: (box2.w - iw) * ax(align), y: (box2.h - ih) * ay(align) });
-function handoutCells(count, { w, h, margin, notes = "none", orient = "p" } = {}) {
-  const n = HANDOUT_LAYOUTS.includes(String(count)) ? String(count) : "4";
-  let [cols, rows2] = GRID2[n];
-  if (orient === "l" && n !== "1" && n !== "4") [cols, rows2] = [rows2, cols];
-  const bx = margin;
-  const by = margin;
-  const bw = Math.max(10, w - 2 * margin);
-  const bh = Math.max(10, h - 2 * margin);
-  const cw = (bw - GAP9 * (cols - 1)) / cols;
-  const ch = (bh - GAP9 * (rows2 - 1)) / rows2;
-  const mode = notes === "none" && n === "3" ? "lines" : notes;
-  const out = [];
-  for (let r = 0; r < rows2; r++) {
-    for (let c = 0; c < cols; c++) {
-      const x = bx + c * (cw + GAP9);
-      const y = by + r * (ch + GAP9);
-      let slide = { x, y, w: cw, h: ch };
-      let note = null;
-      if (mode === "beside" || mode === "lines") {
-        const sw = cw * 0.55;
-        slide = { x, y, w: sw - GAP9 / 2, h: ch };
-        note = { x: x + sw + GAP9 / 2, y, w: cw - sw - GAP9 / 2, h: ch, mode: mode === "lines" ? "lines" : "text" };
-      } else if (mode === "under") {
-        const sh = ch * 0.62;
-        slide = { x, y, w: cw, h: sh - GAP9 / 2 };
-        note = { x, y: y + sh + GAP9 / 2, w: cw, h: ch - sh - GAP9 / 2, mode: "text" };
-      }
-      out.push({ slide, note });
-    }
-  }
-  return out;
-}
-var isHandout = (c) => c.what === "frames" && (HANDOUT_LAYOUTS.includes(String(c.layout)) && String(c.layout) !== "1" || c.notes === "beside" || c.notes === "under");
-var defaultChoice = (over = {}) => ({
-  what: "frames",
-  layout: "1",
-  notes: "none",
-  skipped: false,
-  paper: "letter",
-  customW: SLIDE_MM[0],
-  customH: SLIDE_MM[1],
-  orientation: "auto",
-  margin: 10,
-  fit: "fit",
-  scale: 100,
-  overlap: 0,
-  marks: false,
-  align: "mc",
-  background: "drawn",
-  theme: "light",
-  range: "",
-  backs: false,
-  lift: false,
-  ...over
-});
-function planPrint(items, choiceIn, { liftLayout = LIFT_LAYOUT_FALLBACK } = {}) {
-  const c = { ...defaultChoice(), ...choiceIn };
-  const list2 = Array.isArray(items) ? items : [];
-  const [short, long] = paperDims(c.paper, c.customW, c.customH);
-  const lifted = c.lift === true && !isHandout(c);
-  const margin = clamp14(Math.max(num38(c.margin, 10), lifted ? liftMinMargin(liftLayout) : 0), 0, 50);
-  const dims = (o) => o === "l" ? { w: long, h: short } : { w: short, h: long };
-  const pages = [];
-  const handout = isHandout(c);
-  const sheet = (orient) => {
-    const d = dims(orient);
-    if (d.w - 2 * margin < 10 || d.h - 2 * margin < 10) return null;
-    return d;
-  };
-  const tooBig = { ok: false, error: "The margin leaves no room on the page", pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
-  let grid = null;
-  if (handout) {
-    const n = Number(c.layout);
-    const orient = c.orientation === "landscape" ? "l" : "p";
-    const d = sheet(orient);
-    if (!d) return tooBig;
-    for (let i = 0; i < list2.length; i += n) {
-      const cells = handoutCells(n, { ...d, margin, notes: c.notes, orient });
-      pages.push({
-        number: pages.length + 1,
-        orient,
-        w: d.w,
-        h: d.h,
-        cells: cells.slice(0, Math.min(n, list2.length - i)).map((cell2, k) => {
-          const item = list2[i + k];
-          const size = fitSize2(item.w, item.h, cell2.slide.w, cell2.slide.h, "fit");
-          return { kind: "slide", item: i + k, box: { x: cell2.slide.x, y: cell2.slide.y, w: size.w, h: size.h }, img: { x: 0, y: 0, w: size.w, h: size.h }, note: cell2.note, border: true };
-        })
-      });
-    }
-  } else {
-    for (let i = 0; i < list2.length; i++) {
-      const item = list2[i];
-      const own3 = c.paper === FRAME_PAPER;
-      const orient = own3 ? num38(item.w) > num38(item.h) ? "l" : "p" : orientFor(c.orientation, item.w, item.h);
-      const d = own3 ? (() => {
-        const w = clamp14(Math.round(pos2(item.w) * MM_PER_PX * 100) / 100, 10, 2e3);
-        const h = clamp14(Math.round(pos2(item.h) * MM_PER_PX * 100) / 100, 10, 2e3);
-        return w - 2 * margin < 10 || h - 2 * margin < 10 ? null : { w, h };
-      })() : sheet(orient);
-      if (!d) return tooBig;
-      const fitMode = own3 ? "fit" : c.fit;
-      const box2 = { x: margin, y: margin, w: d.w - 2 * margin, h: d.h - 2 * margin };
-      const size = fitSize2(item.w, item.h, box2.w, box2.h, fitMode, c.scale);
-      const tiled = fitMode === "actual" && (size.w > box2.w + EPS9 || size.h > box2.h + EPS9);
-      if (tiled) {
-        const g = tileGrid(size.w, size.h, box2.w, box2.h, num38(c.overlap), MAX_TILE_PAGES);
-        if (g.tooMany) {
-          return { ok: false, error: `That would take ${g.cols * g.rows} pages. Lower the scale or pick a larger paper.`, pages: [], shown: [], total: 0, count: 0, grid: null, used: /* @__PURE__ */ new Set() };
-        }
-        if (list2.length === 1) grid = { cols: g.cols, rows: g.rows };
-        const marks = !!c.marks && margin >= 2;
-        for (const t of g.tiles) {
-          pages.push({
-            number: pages.length + 1,
-            orient,
-            w: d.w,
-            h: d.h,
-            cells: [{ kind: "tile", item: i, box: { x: margin, y: margin, w: t.w, h: t.h }, img: { x: -t.x, y: -t.y, w: size.w, h: size.h }, marks, markLen: Math.min(margin - 0.5, 6) }]
-          });
-        }
-        continue;
-      }
-      const at = place2(size.w, size.h, box2, c.align);
-      const cell2 = fitMode === "fill" ? { kind: "image", item: i, box: { ...box2 }, img: { x: at.x, y: at.y, w: size.w, h: size.h } } : { kind: "image", item: i, box: { x: box2.x + at.x, y: box2.y + at.y, w: size.w, h: size.h }, img: { x: 0, y: 0, w: size.w, h: size.h } };
-      pages.push({ number: pages.length + 1, orient, w: d.w, h: d.h, cells: [cell2] });
-    }
-  }
-  const range = parsePageRange(c.range, pages.length);
-  if (!range.ok) return { ok: false, error: range.error, pages, shown: [], total: pages.length, count: 0, grid, used: /* @__PURE__ */ new Set() };
-  const shown = range.pages.map((i) => pages[i]);
-  const used = /* @__PURE__ */ new Set();
-  for (const p of shown) for (const cell2 of p.cells) used.add(cell2.item);
-  return { ok: true, pages, shown, total: pages.length, count: shown.length, grid, used };
-}
-function describePlan(plan) {
-  if (!plan?.ok) return plan?.error ?? "";
-  if (!plan.total) return "Nothing to print";
-  const word = (n) => `${n} page${n === 1 ? "" : "s"}`;
-  if (plan.count < plan.total) return `${plan.count} of ${word(plan.total)}`;
-  if (plan.grid && plan.grid.cols * plan.grid.rows > 1) return `${plan.grid.cols} × ${plan.grid.rows} pages`;
-  return word(plan.total);
-}
-function previewPages(plan, max = MAX_PREVIEW) {
-  const shown = plan?.ok ? plan.shown : [];
-  return {
-    pages: shown.slice(0, max).map((p) => ({ number: p.number, orient: p.orient, w: p.w, h: p.h, item: p.cells[0]?.item ?? 0, cells: p.cells.length })),
-    more: Math.max(0, shown.length - max)
-  };
-}
-function readPrintChoice(values, base3 = {}) {
-  const v = { ...defaultChoice(), ...base3, ...values ?? {} };
-  const number2 = (raw, what2, lo, hi) => {
-    const s = String(raw ?? "").trim();
-    const n = s === "" ? NaN : Number(s);
-    if (!Number.isFinite(n) || n < lo || n > hi) return { error: `${what2} must be a number from ${lo} to ${hi}` };
-    return { n };
-  };
-  const margin = number2(v.margin, "Margin", 0, 50);
-  if (margin.error) return margin;
-  const scale = number2(v.scale, "Scale", 10, 1e3);
-  if (scale.error) return scale;
-  const overlap = number2(v.overlap, "Overlap", 0, 50);
-  if (overlap.error) return overlap;
-  let customW = v.customW;
-  let customH = v.customH;
-  if (v.paper === "custom") {
-    const w = number2(v.customW, "Paper width", 50, 2e3);
-    if (w.error) return w;
-    const h = number2(v.customH, "Paper height", 50, 2e3);
-    if (h.error) return h;
-    customW = w.n;
-    customH = h.n;
-  }
-  const what = oneOf4(v.what, ["frames", "markers", "selection", "drawing"], "frames");
-  const range = String(v.range ?? "").trim().slice(0, 200);
-  const layout2 = what === "frames" ? oneOf4(v.layout, HANDOUT_LAYOUTS, "1") : "1";
-  const notes = what === "markers" ? "none" : oneOf4(v.notes, ["none", "beside", "under"], "none");
-  if (range) {
-    const r = parsePageRange(range, 1e5);
-    if (!r.ok) return { error: r.error };
-  }
-  return {
-    choice: {
-      what,
-      layout: layout2,
-      notes,
-      skipped: what !== "markers" && (v.skipped === true || v.skipped === "yes"),
-      paper: oneOf4(v.paper, Object.keys(PAPER_LABELS), "letter"),
-      customW: Number(customW) || SLIDE_MM[0],
-      customH: Number(customH) || SLIDE_MM[1],
-      orientation: oneOf4(v.orientation, ["auto", "portrait", "landscape"], "auto"),
-      margin: margin.n,
-      fit: oneOf4(v.fit, ["fit", "actual", "fill"], "fit"),
-      scale: scale.n,
-      overlap: overlap.n,
-      marks: v.marks === true || v.marks === "yes",
-      align: oneOf4(v.align, ALIGNS2, "mc"),
-      background: oneOf4(v.background, ["drawn", "white"], "drawn"),
-      theme: oneOf4(v.theme, ["light", "dark", "shown"], "light"),
-      range,
-      ...v.backs === true || v.backs === "yes" ? { backs: true } : {},
-      lift: (v.lift === true || v.lift === "yes") && !isHandout({ what, layout: layout2, notes })
-    }
-  };
-}
-function printFields(initial, { hasSelection: hasSelection2 = false, hasFrames = true, hasMarkers = false, lift = false } = {}) {
-  const v = { ...defaultChoice(), ...initial };
-  const opt2 = (value, label) => ({ value, label });
-  const whats = [];
-  if (hasFrames) whats.push(opt2("frames", "Frames, in slide order"));
-  if (hasMarkers) whats.push(opt2("markers", "Marker frames only"));
-  if (hasSelection2) whats.push(opt2("selection", "The selection"));
-  whats.push(opt2("drawing", "The whole drawing"));
-  const isFrames = (x) => x.what === "frames";
-  const handout = (x) => isHandout(x);
-  const actual = (x) => x.fit === "actual";
-  const what = whats.some((w) => w.value === v.what) ? v.what : whats[0].value;
-  return [
-    { key: "what", type: "select", label: "Print", value: what, options: whats },
-    { key: "layout", type: "select", label: "Layout", value: v.layout, show: isFrames, options: [
-      opt2("1", "One per page"),
-      opt2("2", "2 slides per page"),
-      opt2("3", "3 slides per page, ruled notes"),
-      opt2("4", "4 slides per page"),
-      opt2("6", "6 slides per page")
-    ] },
-    { key: "notes", type: "select", label: "Slide notes", value: v.notes, show: isFrames, options: [opt2("none", "Leave out"), opt2("beside", "Beside the slide"), opt2("under", "Under the slide")] },
-    { key: "skipped", type: "checkbox", label: "Leave out skipped slides", value: v.skipped, show: isFrames },
-    { key: "paper", type: "select", label: "Paper", value: v.paper, options: Object.keys(PAPER_LABELS).map((k) => opt2(k, PAPER_LABELS[k])) },
-    { key: "customW", type: "number", label: "Width (mm)", value: v.customW, min: 50, max: 2e3, step: 1, show: (x) => x.paper === "custom" },
-    { key: "customH", type: "number", label: "Height (mm)", value: v.customH, min: 50, max: 2e3, step: 1, show: (x) => x.paper === "custom" },
-    { key: "orientation", type: "select", label: "Orientation", value: v.orientation, options: [opt2("auto", "Automatic"), opt2("portrait", "Portrait"), opt2("landscape", "Landscape")] },
-    { key: "margin", type: "number", label: "Margin (mm)", value: v.margin, min: 0, max: 50, step: 1 },
-    { key: "fit", type: "select", label: "Size", value: v.fit, show: (x) => !handout(x), options: [opt2("fit", "Fit to the page"), opt2("actual", "Actual size, across pages if needed"), opt2("fill", "Fill the page")] },
-    { key: "scale", type: "number", label: "Scale (%)", value: v.scale, min: 10, max: 1e3, step: 5, show: (x) => actual(x) && !handout(x) },
-    { key: "overlap", type: "number", label: "Overlap between pages (mm)", value: v.overlap, min: 0, max: 50, step: 1, show: (x) => actual(x) && !handout(x) },
-    { key: "marks", type: "checkbox", label: "Crop marks", value: v.marks, show: (x) => actual(x) && !handout(x), hint: "Needs a margin of at least 2 mm" },
-    { key: "align", type: "select", label: "Place on the page", value: v.align, show: (x) => !handout(x), options: ALIGNS2.map((k) => opt2(k, ALIGN_LABELS[k])) },
-    { key: "background", type: "select", label: "Background", value: v.background, options: [opt2("drawn", "As drawn"), opt2("white", "White")] },
-    { key: "theme", type: "select", label: "Theme", value: v.theme, options: [opt2("light", "Light"), opt2("dark", "Dark"), opt2("shown", "As shown")] },
-    { key: "backs", type: "checkbox", label: "Include backs", value: !!v.backs },
-    ...lift ? [{
-      key: "lift",
-      type: "checkbox",
-      label: "Add lift marks",
-      value: !!v.lift,
-      show: (x) => !handout(x),
-      hint: "Corner marks and a sheet code, so a photo of the marked-up page can be lifted back"
-    }] : [],
-    { key: "range", type: "text", label: "Pages", value: v.range, placeholder: "All pages", hint: "For example 1-3, 5" }
-  ];
-}
-function cleanRoam(s) {
-  return String(s ?? "").replace(/\{\{[^}]*\}\}/g, "").replace(/\(\([^)]*\)\)/g, "").replace(/\[([^\]]*)\]\((?:[^)]*)\)/g, "$1").replace(/#?\[\[([^\]]*)\]\]/g, "$1").replace(/(\*\*|__|\^\^|~~)/g, "").replace(/\s+/g, " ").trim();
-}
-function notesLines(children, { max = 60 } = {}) {
-  const out = [];
-  const walk4 = (rows2, depth) => {
-    for (const row of Array.isArray(rows2) ? rows2 : []) {
-      if (out.length >= max) return;
-      const text2 = cleanRoam(row?.string);
-      if (text2) out.push({ depth, text: text2 });
-      walk4(row?.children, depth + 1);
-    }
-  };
-  walk4(children, 0);
-  return out;
-}
-function notesRegionFor(regions, frameId2, kids2 = () => 0) {
-  const rank = { cframe: 0, frame: 1 };
-  const cands = (Array.isArray(regions) ? regions : []).filter((r) => r?.region?.supported && (r.region.kind === "cframe" || r.region.kind === "frame") && r.region.frameId === frameId2).sort((a, b) => rank[a.region.kind] - rank[b.region.kind]);
-  return cands.find((r) => kids2(r) > 0) ?? cands[0] ?? null;
-}
-function layoutFrames2(content, { paper = "a4", customW, customH, orientation = "portrait", overlap = 0, cap = MAX_TILE_PAGES } = {}) {
-  if (!Array.isArray(content) || content.length < 4 || !content.every(Number.isFinite)) return { error: "Nothing to cover" };
-  const [short, long] = paperDims(paper, customW, customH);
-  const landscape = orientation === "landscape";
-  const pw = (landscape ? long : short) / MM_PER_PX;
-  const ph = (landscape ? short : long) / MM_PER_PX;
-  const ov = clamp14(num38(overlap), 0, 50) / MM_PER_PX;
-  const W = Math.max(1, content[2] - content[0]);
-  const H = Math.max(1, content[3] - content[1]);
-  const stepX = pw - Math.min(ov, pw / 2);
-  const stepY = ph - Math.min(ov, ph / 2);
-  const cols = W <= pw ? 1 : Math.ceil((W - (pw - stepX)) / stepX - 1e-9);
-  const rows2 = H <= ph ? 1 : Math.ceil((H - (ph - stepY)) / stepY - 1e-9);
-  if (cols * rows2 > cap) return { error: `That needs ${cols * rows2} pages. Pick a larger paper.` };
-  const x0 = content[0] - (cols * stepX + (pw - stepX) - W) / 2;
-  const y0 = content[1] - (rows2 * stepY + (ph - stepY) - H) / 2;
-  const frames = [];
-  for (let row = 0; row < rows2; row++) {
-    for (let col = 0; col < cols; col++) {
-      frames.push({ x: Math.round(x0 + col * stepX), y: Math.round(y0 + row * stepY), width: Math.round(pw), height: Math.round(ph), col, row });
-    }
-  }
-  return { cols, rows: rows2, frames };
-}
-function nextPageNumber(names, prefix = "Page") {
-  const re = new RegExp(`^${String(prefix).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d+)$`, "i");
-  let top = 0;
-  for (const n of names ?? []) {
-    const m = re.exec(String(n ?? "").trim());
-    if (m) top = Math.max(top, Number(m[1]));
-  }
-  return top + 1;
-}
-function buildSheetsHtml(pages, urls, { title = "Drawing", texts = /* @__PURE__ */ new Map(), names = /* @__PURE__ */ new Map(), labels = /* @__PURE__ */ new Map(), extra = [], overlays = /* @__PURE__ */ new Map() } = {}) {
-  const list2 = Array.isArray(pages) ? pages : [];
-  const more = Array.isArray(extra) ? extra : [];
-  const rules = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const p of [...list2, ...more]) {
-    const key = `${p.orient}${p.w}x${p.h}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    rules.push({ key, p });
-  }
-  const css = [
-    "html,body{margin:0;padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
-    ...rules.map(({ key, p }, i) => `@page plx${i}{size:${mm(p.w)} ${mm(p.h)};margin:0}
-.pg.k${i}{page:plx${i};width:${mm(p.w)};height:${mm(p.h - 0.5)}}`),
-    ".pg{position:relative;overflow:hidden;box-sizing:border-box;background:#fff}",
-    ".pg:not(:last-child){break-after:page}",
-    ".c{position:absolute;overflow:hidden}",
-    ".c img{position:absolute;display:block;max-width:none;max-height:none}",
-    ".b{outline:0.2mm solid #adb5bd;outline-offset:-0.1mm}",
-    ".m{position:absolute;background:#000}",
-    ".pn{position:absolute;left:0;right:0;bottom:2mm;text-align:center;font:8pt Arial,Helvetica,sans-serif;color:#495057}",
-    ".n{position:absolute;overflow:hidden;font:8.5pt/1.35 Arial,Helvetica,sans-serif;color:#1e1e1e}",
-    ".n p{margin:0 0 0.8mm}",
-    ".n .d1{padding-left:3mm}.n .d2{padding-left:6mm}",
-    ".bk{position:absolute;overflow:hidden;font:9.5pt/1.4 Arial,Helvetica,sans-serif;color:#1e1e1e}",
-    ".bk h2{margin:2mm 0 0.8mm;font-size:11pt}.bk h2:first-child{margin-top:0}.bk p{margin:0 0 0.8mm}.bk .mo{color:#868e96}",
-    ".bk .d1{padding-left:4mm}.bk .d2{padding-left:8mm}.bk .d3{padding-left:12mm}",
-    ".ln{position:absolute;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 7.3mm,#868e96 7.3mm,#868e96 7.5mm)}"
-  ].join("\n");
-  const body = list2.map((p) => {
-    const k = rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`);
-    const cells = p.cells.map((cell2) => {
-      const url = urls.get(cell2.item);
-      const b = cell2.box;
-      const style = `left:${mm(b.x)};top:${mm(b.y)};width:${mm(b.w)};height:${mm(b.h)}`;
-      const img = url ? `<img src="${esc5(url)}" alt="${esc5(names.get(cell2.item) ?? "")}" style="left:${mm(cell2.img.x)};top:${mm(cell2.img.y)};width:${mm(cell2.img.w)};height:${mm(cell2.img.h)}">` : "";
-      let html = `<div class="c${cell2.border ? " b" : ""}" style="${style}">${img}</div>`;
-      if (cell2.marks) {
-        html += cropMarks(b, cell2.markLen).map((s) => `<div class="m" style="left:${mm(s.x)};top:${mm(s.y)};width:${mm(s.w)};height:${mm(s.h)}"></div>`).join("");
-      }
-      const n = cell2.note;
-      if (n?.mode === "lines") html += `<div class="ln" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}"></div>`;
-      else if (n) {
-        const lines = texts.get(cell2.item) ?? [];
-        const text2 = lines.map((l) => `<p class="d${Math.min(2, l.depth)}">${esc5(`${l.depth ? "– " : "• "}${l.text}`)}</p>`).join("");
-        html += `<div class="n" style="left:${mm(n.x)};top:${mm(n.y)};width:${mm(n.w)};height:${mm(n.h)}">${text2}</div>`;
-      }
-      return html;
-    }).join("");
-    const label = p.cells.length === 1 ? labels.get(p.cells[0].item) : null;
-    const number2 = label ? `<div class="pn">${esc5(label)}</div>` : "";
-    const over = overlays?.get?.(p.number);
-    const marks = over ? `<svg class="lm" viewBox="0 0 ${Number(p.w.toFixed(2))} ${Number(p.h.toFixed(2))}" style="position:absolute;left:0;top:0;width:${mm(p.w)};height:${mm(p.h)}">${over}</svg>` : "";
-    return `<div class="pg k${k}">${cells}${number2}${marks}</div>`;
-  }).concat(more.map((p) => `<div class="pg k${rules.findIndex((r) => r.key === `${p.orient}${p.w}x${p.h}`)}">${p.html}</div>`)).join("\n");
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc5(title)}</title><style>
-${css}
-</style></head><body>
-${body}
-</body></html>`;
-}
-function renderScale(item, maxMm) {
-  const w = pos2(item.w);
-  const h = pos2(item.h);
-  const want = Math.max(1, num38(maxMm, 100)) / 25.4 * 200 / w;
-  let k = clamp14(Math.round(want * 2) / 2, 1, 4);
-  while (k > 1 && w * k * h * k > 6e7) k -= 0.5;
-  return Math.max(1, k);
-}
-function maxMmByItem(pages) {
-  const out = /* @__PURE__ */ new Map();
-  for (const p of pages) for (const cell2 of p.cells) out.set(cell2.item, Math.max(out.get(cell2.item) ?? 0, cell2.img.w));
-  return out;
-}
-
-// src/model/lift-sheet.js
-var SHEET_PAGE = "plexus-sheet";
-var SHEET_MACRO = `{{[[${SHEET_PAGE}]]}}`;
-var SHEET_CONTAINER = "Print sheets";
-var MAX_LIFT_SHEETS = 60;
-var LIFT_CAP_TEXT = `Lift marks are for up to ${MAX_LIFT_SHEETS} pages at a time`;
-var MAX_SHEET_ID = 1048574;
-var ID_TRIES = 64;
-var liftAvailable = () => false;
-var noMarks = () => "";
-var finite32 = (v) => Number.isFinite(Number(v));
-var round27 = (n) => Math.round(Number(n) * 100) / 100;
-function sheetGeometry(page, item) {
-  const cell2 = page?.cells?.length === 1 ? page.cells[0] : null;
-  if (!cell2?.img || !cell2.box || !item) return null;
-  const sx = Number(item.w) / Number(cell2.img.w);
-  const sy = Number(item.h) / Number(cell2.img.h);
-  if (![sx, sy, item.x, item.y, page.w, page.h].every(finite32) || !(sx > 0) || !(sy > 0)) return null;
-  return {
-    x: Number(item.x) - (cell2.box.x + cell2.img.x) * sx,
-    y: Number(item.y) - (cell2.box.y + cell2.img.y) * sy,
-    w: page.w * sx,
-    h: page.h * sy
-  };
-}
-function exportRect(elements, ids, pad3, appState) {
-  const want = new Set(ids ?? []);
-  const eb = exportBounds((elements ?? []).filter((el) => want.has(el.id)), appState);
-  if (!eb) return null;
-  const p = Number(pad3) || 0;
-  return { x: eb[0] - p, y: eb[1] - p, w: eb[2] - eb[0] + 2 * p, h: eb[3] - eb[1] + 2 * p };
-}
-function newSheetId(taken, random = Math.random) {
-  const used = taken instanceof Set ? taken : new Set(taken ?? []);
-  for (let i = 0; i < ID_TRIES; i += 1) {
-    const id65 = 1 + Math.floor(Number(random()) * MAX_SHEET_ID);
-    if (id65 >= 1 && id65 <= MAX_SHEET_ID && !used.has(id65)) return id65;
-  }
-  throw new Error("Could not find a free sheet code");
-}
-function sheetRecord({ id: id65, drawingUid, sceneRect, paper, w, h, made }) {
-  const date = formatDailyTitle(new Date(Number(made)));
-  const label = PAPER_LABELS[paper] ?? String(paper ?? "");
-  const r = sceneRect ?? {};
-  return {
-    string: `${SHEET_MACRO} [[${date}]] ${label}`.trim(),
-    props: {
-      plexus: {
-        sheet: {
-          id: id65,
-          kind: "excalidraw",
-          drawingUid,
-          sceneRect: { x: round27(r.x), y: round27(r.y), w: round27(r.w), h: round27(r.h) },
-          paper,
-          w: round27(w),
-          h: round27(h),
-          made: Number(made)
-        }
-      }
-    }
-  };
-}
-function planSheetWrites({ drawingUid, containerUid = "", sheets, generateUid } = {}) {
-  const list2 = Array.isArray(sheets) ? sheets : [];
-  if (list2.length > MAX_LIFT_SHEETS) return { error: LIFT_CAP_TEXT };
-  if (!drawingUid || typeof generateUid !== "function") return { error: "No drawing to record the sheets under" };
-  const creates = [];
-  let parent = containerUid || "";
-  if (!parent) {
-    parent = generateUid();
-    creates.push({ parentUid: drawingUid, uid: parent, string: SHEET_CONTAINER, order: "last", open: false });
-  }
-  for (const sheet of list2) {
-    creates.push({ parentUid: parent, uid: generateUid(), string: sheet.record.string, order: "last", props: sheet.record.props });
-  }
-  return { ok: true, creates, containerUid: parent };
-}
-var isObject3 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var flat2 = (value, depth = 0) => {
-  if (Array.isArray(value)) return value.map((v) => flat2(v, depth + 1));
-  if (!isObject3(value) || depth > 8) return value;
-  const out = {};
-  for (const [k, v] of Object.entries(value)) out[k.startsWith(":") ? k.slice(1) : k] = flat2(v, depth + 1);
-  return out;
-};
-function parseSheetRecord(block) {
-  if (!block || typeof block.string !== "string" || !block.string.includes(SHEET_MACRO)) return null;
-  let props = block.props;
-  if (typeof props === "string") {
-    try {
-      props = JSON.parse(props);
-    } catch {
-      return null;
-    }
-  }
-  const sheet = isObject3(props) ? flat2(props)?.plexus?.sheet : null;
-  if (!isObject3(sheet) || !Number.isInteger(sheet.id) || sheet.id < 1 || sheet.id > MAX_SHEET_ID) return null;
-  const r = sheet.sceneRect;
-  if (!isObject3(r) || ![r.x, r.y, r.w, r.h].every((v) => typeof v === "number" && Number.isFinite(v))) return null;
-  return { uid: block.uid ?? "", ...sheet };
-}
-var sheetIdsQuery = `[:find ?u ?s ?pr :where [?pg :node/title "${SHEET_PAGE}"] [?b :block/refs ?pg] [?b :block/uid ?u] [?b :block/string ?s] [?b :block/props ?pr]]`;
-function takenIds(rows2) {
-  const out = /* @__PURE__ */ new Set();
-  for (const row of rows2 ?? []) {
-    const sheet = parseSheetRecord({ uid: row?.[0], string: row?.[1], props: row?.[2] });
-    if (sheet) out.add(sheet.id);
-  }
-  return out;
-}
-
 // src/model/print-pages.js
 var PAGE_KEY = "printPage";
 var PAGE_PAPERS = Object.freeze(["a4", "a3", "letter", "legal", "tabloid"]);
@@ -114087,16 +114173,16 @@ var NUMBERING = Object.freeze(["none", "number", "name"]);
 var MAX_PAGES = 400;
 var SLOT_TRIES = 200;
 var collator3 = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-var num39 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
+var num40 = (v, d = 0) => Number.isFinite(Number(v)) ? Number(v) : d;
 var isPageFrame = (el) => !!el && !el.isDeleted && el.type === "frame" && el.customData?.plexus?.[PAGE_KEY] === true;
 var pageData = (customData) => mergePlexusData(customData, { [PAGE_KEY]: true });
 function readingPages(frames) {
   const list2 = (Array.isArray(frames) ? frames : []).filter(Boolean);
-  const byPos = (a, b) => num39(a.y) - num39(b.y) || num39(a.x) - num39(b.x) || String(a.id).localeCompare(String(b.id));
+  const byPos = (a, b) => num40(a.y) - num40(b.y) || num40(a.x) - num40(b.x) || String(a.id).localeCompare(String(b.id));
   const rows2 = [];
   for (const f of [...list2].sort(byPos)) {
-    const top = num39(f.y);
-    const height = Math.max(0, num39(f.height));
+    const top = num40(f.y);
+    const height = Math.max(0, num40(f.height));
     const bottom = top + height;
     const row = rows2.find((r) => {
       const overlap = Math.min(bottom, r.bottom) - Math.max(top, r.top);
@@ -114106,21 +114192,21 @@ function readingPages(frames) {
     if (row) row.items.push(f);
     else rows2.push({ top, bottom, items: [f] });
   }
-  return rows2.flatMap((r) => r.items.sort((a, b) => num39(a.x) - num39(b.x) || byPos(a, b)));
+  return rows2.flatMap((r) => r.items.sort((a, b) => num40(a.x) - num40(b.x) || byPos(a, b)));
 }
 var pageFrames = (elements) => readingPages(liveElements(elements).filter(isPageFrame));
 var overlaps4 = (a, b) => a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 function nextSlot(ref, dir, pages) {
-  const w = Math.round(num39(ref?.width));
-  const h = Math.round(num39(ref?.height));
+  const w = Math.round(num40(ref?.width));
+  const h = Math.round(num40(ref?.height));
   if (!(w > 0) || !(h > 0)) return null;
   const others = (Array.isArray(pages) ? pages : []).filter(Boolean);
   const right = dir !== "below";
-  let box2 = { x: Math.round(num39(ref.x)) + (right ? w : 0), y: Math.round(num39(ref.y)) + (right ? 0 : h), width: w, height: h };
+  let box2 = { x: Math.round(num40(ref.x)) + (right ? w : 0), y: Math.round(num40(ref.y)) + (right ? 0 : h), width: w, height: h };
   for (let i = 0; i < SLOT_TRIES; i++) {
     const hit = others.find((p) => overlaps4(box2, p));
     if (!hit) return box2;
-    box2 = right ? { ...box2, x: Math.round(num39(hit.x) + num39(hit.width)) } : { ...box2, y: Math.round(num39(hit.y) + num39(hit.height)) };
+    box2 = right ? { ...box2, x: Math.round(num40(hit.x) + num40(hit.width)) } : { ...box2, y: Math.round(num40(hit.y) + num40(hit.height)) };
   }
   return null;
 }
@@ -114147,8 +114233,8 @@ function makePage(elements, box2, newId) {
   return el;
 }
 function rotatePage(page) {
-  const w = num39(page?.width);
-  const h = num39(page?.height);
+  const w = num40(page?.width);
+  const h = num40(page?.height);
   if (!(w > 0) || !(h > 0)) return null;
   return bump(page, { width: h, height: w });
 }
@@ -114940,9 +115026,9 @@ function frameRenderingFor(current19, include) {
   return include ? { ...fr, enabled: true, outline: true, name: true } : { ...fr, outline: false, name: false };
 }
 function commands51(env) {
-  const lift = env.lift ?? {};
-  const liftOn = () => (lift.available ?? liftAvailable)() === true;
-  const liftLayout = () => lift.layout ?? LIFT_LAYOUT_FALLBACK;
+  const lift = env.lift ?? LIFT_CORE;
+  const liftOn = () => (lift.available ?? LIFT_CORE.available)() === true;
+  const liftLayout = () => lift.layout ?? LIFT_CORE.layout;
   const planOpts = () => ({ liftLayout: liftLayout() });
   const stateOf4 = (ed) => {
     try {
@@ -115205,7 +115291,7 @@ function commands51(env) {
           return null;
         }
         const made = env.now?.() ?? Date.now();
-        const render = lift.renderMarks ?? noMarks;
+        const render = lift.renderMarks ?? LIFT_CORE.renderMarks;
         for (const page of printable) {
           const rect = rects.get(page.cells[0]?.item);
           const sceneRect = rect ? sheetGeometry(page, rect) : null;
@@ -115215,7 +115301,7 @@ function commands51(env) {
           if (!marks) continue;
           taken.add(id65);
           overlays.set(page.number, marks);
-          sheets.push({ id: id65, record: sheetRecord({ id: id65, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made }) });
+          sheets.push({ id: id65, record: sheetRecord({ id: id65, drawingUid: ed.drawingUid, sceneRect, paper: choice.paper, w: page.w, h: page.h, made, print: { theme, background: choice.background, includeFrames: choice.includeFrames } }) });
         }
       }
       const html = buildSheetsHtml(printable, urls, { title: choice.what === "frames" || choice.what === "markers" ? "Frames" : "Drawing", texts, names, labels, extra, overlays });
@@ -115694,7 +115780,7 @@ __export(shapes_exports, {
 
 // src/model/callout-tools.js
 var LINE_HEIGHT11 = 1.25;
-var finite33 = (n) => Number.isFinite(n);
+var finite34 = (n) => Number.isFinite(n);
 var clamp15 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function mulberry32(seed) {
   let a = seed >>> 0 || 1;
@@ -115826,7 +115912,7 @@ function buildBubble(params) {
   const { kind, x, y, w, h, seed = 1 } = params;
   const body = bodyRing(kind, x, y, w, h, seed);
   const c = [x + w / 2, y + h / 2];
-  const tip = params.tip && finite33(params.tip[0]) && finite33(params.tip[1]) ? params.tip : null;
+  const tip = params.tip && finite34(params.tip[0]) && finite34(params.tip[1]) ? params.tip : null;
   let tail = null;
   if (tip) {
     const dx = tip[0] - c[0];
@@ -117714,8 +117800,8 @@ function createSlidesTab(deps) {
         const box2 = mk("div", "plexus-slp-thumb");
         box2.style.aspectRatio = String(row.aspect > 0 ? row.aspect : 16 / 9);
         box2.setAttribute?.("data-state", "loading");
-        const num40 = mk("span", "plexus-slp-num", String(i + 1));
-        const chrome = [num40];
+        const num41 = mk("span", "plexus-slp-num", String(i + 1));
+        const chrome = [num41];
         if (row.steps) {
           const steps = mk("span", "plexus-slp-steps", plural17(row.steps, "step"));
           steps.title = `${plural17(row.steps, "build step")}: shapes come in or go away one step at a time`;
@@ -121459,33 +121545,33 @@ function penTitle(pen) {
   const bits = [Number.isFinite(w) ? `width ${w}` : "", Number.isFinite(o) && o < 100 ? `${Math.round(o)}% opacity` : ""].filter(Boolean);
   return `${pen?.label ?? "Pen"}${bits.length ? ` (${bits.join(", ")})` : ""}`;
 }
-var finite34 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
+var finite35 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
 function clampPosition(pos3, size, view2) {
-  const vw = finite34(view2?.width) ?? 0;
-  const vh = finite34(view2?.height) ?? 0;
-  const w = finite34(size?.width) ?? 0;
-  const h = finite34(size?.height) ?? 0;
+  const vw = finite35(view2?.width) ?? 0;
+  const vh = finite35(view2?.height) ?? 0;
+  const w = finite35(size?.width) ?? 0;
+  const h = finite35(size?.height) ?? 0;
   const maxX = Math.max(MARGIN2, vw - w - MARGIN2);
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
-  const x = finite34(pos3?.x) ?? MARGIN2;
-  const y = finite34(pos3?.y) ?? MARGIN2;
+  const x = finite35(pos3?.x) ?? MARGIN2;
+  const y = finite35(pos3?.y) ?? MARGIN2;
   return { x: Math.round(Math.min(Math.max(x, MARGIN2), maxX)), y: Math.round(Math.min(Math.max(y, MARGIN2), maxY)) };
 }
 function defaultPosition(size, view2, obstacleLeft = null) {
-  const w = finite34(size?.width) ?? 0;
-  const h = finite34(size?.height) ?? 0;
-  const vw = finite34(view2?.width) ?? 0;
-  const vh = finite34(view2?.height) ?? 0;
-  const edge = finite34(obstacleLeft);
+  const w = finite35(size?.width) ?? 0;
+  const h = finite35(size?.height) ?? 0;
+  const vw = finite35(view2?.width) ?? 0;
+  const vh = finite35(view2?.height) ?? 0;
+  const edge = finite35(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   return clampPosition({ x: right - w - MARGIN2, y: (vh - h) / 2 }, size, view2);
 }
 function railPosition(size, view2, obstacleLeft = null) {
-  const w = finite34(size?.width) ?? 36;
-  const h = finite34(size?.height) ?? 0;
-  const vw = finite34(view2?.width) ?? 0;
-  const vh = finite34(view2?.height) ?? 0;
-  const edge = finite34(obstacleLeft);
+  const w = finite35(size?.width) ?? 36;
+  const h = finite35(size?.height) ?? 0;
+  const vw = finite35(view2?.width) ?? 0;
+  const vh = finite35(view2?.height) ?? 0;
+  const edge = finite35(obstacleLeft);
   const right = edge !== null && edge > 0 && edge < vw ? edge : vw;
   const x = Math.max(0, Math.round(right - w));
   const maxY = Math.max(MARGIN2, vh - h - MARGIN2);
@@ -121500,14 +121586,14 @@ function parseStored2(text2) {
     return null;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
-  const x = finite34(data.x);
-  const y = finite34(data.y);
+  const x = finite35(data.x);
+  const y = finite35(data.y);
   const min = data.min === true;
   if (x === null && y === null) return min ? { x: null, y: null, min } : null;
   if (x === null || y === null) return null;
   return { x, y, min };
 }
-var serializeStored = (value) => JSON.stringify({ x: finite34(value?.x), y: finite34(value?.y), min: value?.min === true });
+var serializeStored = (value) => JSON.stringify({ x: finite35(value?.x), y: finite35(value?.y), min: value?.min === true });
 function panelVisible({ mode, pinCount, state, override = null }) {
   if (state?.viewModeEnabled || state?.zenModeEnabled) return false;
   if (override === true) return true;
@@ -129435,7 +129521,7 @@ var encoder2 = new TextEncoder();
 var LEGACY_QUERY = '[:find ?u ?s ?t :where [?b :block/string ?s] [(clojure.string/includes? ?s "((ExcalDATA))")] [?b :block/uid ?u] [?b :block/page ?p] [?p :node/title ?t]]';
 var cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-var finite35 = (v) => typeof v === "number" && Number.isFinite(v);
+var finite36 = (v) => typeof v === "number" && Number.isFinite(v);
 function rowsFromQuery(results) {
   const out = [];
   for (const r of Array.isArray(results) ? results : []) {
@@ -129485,7 +129571,7 @@ function coercePoints(points) {
   if (!Array.isArray(points)) return null;
   const out = [];
   for (const p of points) {
-    if (!Array.isArray(p) || p.length < 2 || !finite35(p[0]) || !finite35(p[1])) return null;
+    if (!Array.isArray(p) || p.length < 2 || !finite36(p[0]) || !finite36(p[1])) return null;
     out.push([p[0], p[1]]);
   }
   return out;
@@ -129496,7 +129582,7 @@ function legacyToElements(ednElements, { migratedFrom } = {}) {
   let invisible2 = 0;
   for (const src of Array.isArray(ednElements) ? ednElements : []) {
     if (isObj(src) && src.isDeleted === true) continue;
-    if (!isObj(src) || typeof src.type !== "string" || !finite35(src.x) || !finite35(src.y) || !finite35(src.width) || !finite35(src.height) || src.angle !== void 0 && src.angle !== null && !finite35(src.angle)) {
+    if (!isObj(src) || typeof src.type !== "string" || !finite36(src.x) || !finite36(src.y) || !finite36(src.width) || !finite36(src.height) || src.angle !== void 0 && src.angle !== null && !finite36(src.angle)) {
       invalid++;
       continue;
     }
