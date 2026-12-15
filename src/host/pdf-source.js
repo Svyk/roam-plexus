@@ -75,15 +75,20 @@ export function blockUidOfNode(node) {
   return UID.test(uid) ? uid : "";
 }
 
-// The text selected inside a Roam PDF reader, as { pdfUid, page, frac, text }. Null when nothing readable is selected.
-export function readerSelection(win) {
+// The page element and range of the live selection when it lies inside a Roam PDF reader: only walks up from the range, measures
+// nothing. { pageEl, range, sel } or null.
+function readerPick(win) {
   let sel = null;
   try { sel = win?.getSelection?.() ?? null; } catch { sel = null; }
   if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
   const range = sel.getRangeAt(0);
-  const start = range.startContainer;
-  const pageEl = closest(start, ".page[data-page-number]");
+  const pageEl = closest(range.startContainer, ".page[data-page-number]");
   if (!pageEl || !closest(pageEl, ".rm-pdf-container, .PdfHighlighter")) return null;
+  return { pageEl, range, sel };
+}
+
+// Measures a selection (the page's text spans, the range's rectangles): { pdfUid, page, frac, text, lineFrac } or null.
+function measureSelection(pageEl, range, rawText) {
   const page = Number(pageEl.getAttribute?.("data-page-number") ?? pageEl.dataset?.pageNumber);
   const pdfUid = blockUidOfNode(pageEl);
   if (!Number.isInteger(page) || page < 1 || !pdfUid) return null;
@@ -93,8 +98,32 @@ export function readerSelection(win) {
   const pageRect = pageEl.getBoundingClientRect();
   const frac = fracFromSelection({ selRects, lineRects, pageRect, pad: CLIP_PAD });
   if (!frac) return null;
-  const text = String(sel.toString?.() ?? "").replace(/\s+/g, " ").trim();
+  const text = String(rawText ?? "").replace(/\s+/g, " ").trim();
   return { pdfUid, page, frac, text, lineFrac: selectionLineFrac({ selRects, pageRect }) };
+}
+
+// The text selected inside a Roam PDF reader, as { pdfUid, page, frac, text }. Null when nothing readable is selected.
+export function readerSelection(win) {
+  const pick = readerPick(win);
+  return pick ? measureSelection(pick.pageEl, pick.range, pick.sel.toString?.()) : null;
+}
+
+// What the selectionchange listener keeps: the reader's page element, a copy of the range and the time. No measuring: that runs
+// in measureRemembered, when the command that wants the selection runs.
+export function rememberSelection(win, now = Date.now()) {
+  const pick = readerPick(win);
+  if (!pick) return null;
+  let range = pick.range;
+  try { range = pick.range.cloneRange?.() ?? pick.range; } catch { range = pick.range; }
+  return { pageEl: pick.pageEl, range, at: now };
+}
+
+// The measured selection of a remembered one ({ pdfUid, page, frac, text, lineFrac }), or null when its page left the document.
+export function measureRemembered(remembered) {
+  if (!remembered?.pageEl || !remembered.range || remembered.pageEl.isConnected === false) return null;
+  let text = "";
+  try { text = remembered.range.toString?.() ?? ""; } catch { text = ""; }
+  return measureSelection(remembered.pageEl, remembered.range, text);
 }
 
 // The newest remembered selection when it is recent enough (the command list takes focus, which can clear the live one).

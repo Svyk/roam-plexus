@@ -5,7 +5,7 @@ import { replaceById } from "../model/elements.js";
 import { CLIP_WIDTH, clipElementSpec, clipOf, fracFromHighlight, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock } from "../model/clip.js";
 import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { commitClipPin, planClipPin } from "../model/pdf-pin.js";
-import { createClipRoam, createPdfSource, freshSelection, readerSelection } from "../host/pdf-source.js";
+import { createClipRoam, createPdfSource, freshSelection, measureRemembered, readerSelection, rememberSelection } from "../host/pdf-source.js";
 
 export const id = "clip";
 export const group = "Clippings";
@@ -87,7 +87,7 @@ async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "", 
 export async function clipSelection(env, deps = {}) {
   if (!env.editor?.()) { env.toast(NO_DRAWING); return null; }
   const read = deps.readSelection ?? (() => readerSelection(env.win));
-  const sel = read() ?? freshSelection(remembered);
+  const sel = read() ?? measureRemembered(freshSelection(remembered));
   if (!sel) { env.toast("Select text in a PDF reader first"); return null; }
   const out = await clipInto(env, deps, { pdfUid: sel.pdfUid, page: sel.page, frac: sel.frac, caption: sel.text, lineFrac: sel.lineFrac });
   if (out) remembered = null;
@@ -166,12 +166,13 @@ async function refreshPlanned(env, deps, editor, plan, { quiet = false, undo = t
   return { refreshed: done.map((d) => d.id) };
 }
 
-// Remembers the last selection made in a reader: the command list can take the selection away before a command runs.
+// Remembers the last selection made in a reader: the command list can take the selection away before a command runs. The
+// listener only keeps the page element, a copy of the range and the time; the measuring waits for the command.
 export function setup(env) {
   if (typeof env.listen !== "function" || !env.doc) return () => {};
   return env.listen(env.doc, "selectionchange", () => {
-    const sel = readerSelection(env.win);
-    if (sel) remembered = { ...sel, at: Date.now() };
+    const kept = rememberSelection(env.win);
+    if (kept) remembered = kept;
   });
 }
 

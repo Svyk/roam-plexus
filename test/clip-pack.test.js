@@ -231,26 +231,27 @@ test("Refresh with nothing selected, or a render that fails, changes nothing", a
   assert.equal(bad.log.toasts.at(-1), "Open this PDF once in Roam, or install Plexus Extras");
 });
 
+function readerWin(counts = {}) {
+  const bump = (k) => { counts[k] = (counts[k] ?? 0) + 1; };
+  const page = {
+    isConnected: true,
+    getAttribute: () => "2",
+    getBoundingClientRect: () => { bump("pageRect"); return { left: 0, top: 0, width: 600, height: 800 }; },
+    querySelectorAll: () => { bump("spans"); return []; },
+  };
+  page.closest = (s) => (s.includes("block-input") ? { id: "block-input-w-pdfblock1" } : s.includes("rm-pdf-container") ? {} : page);
+  const range = {
+    startContainer: { nodeType: 1, closest: (sel) => (sel.includes(".page") ? page : null) },
+    getClientRects: () => { bump("selRects"); return [{ left: 60, top: 80, width: 300, height: 40 }]; },
+    cloneRange: () => { bump("cloned"); return range; },
+    toString: () => "kept text",
+  };
+  return { page, win: { getSelection: () => ({ isCollapsed: false, rangeCount: 1, getRangeAt: () => range, toString: () => { bump("selText"); return "kept text"; } }) } };
+}
+
 test("setup remembers a reader selection so the command still works after the list took the selection away", async () => {
   const listeners = [];
-  const win = {
-    getSelection: () => ({
-      isCollapsed: false, rangeCount: 1, toString: () => "kept text",
-      getRangeAt: () => ({
-        startContainer: {
-          nodeType: 1,
-          closest(sel) {
-            const self = {
-              getAttribute: () => "2", getBoundingClientRect: () => ({ left: 0, top: 0, width: 600, height: 800 }),
-              closest: (s) => (s.includes("block-input") ? { id: "block-input-w-pdfblock1" } : s.includes("rm-pdf-container") ? {} : self),
-            };
-            return sel.includes(".page") ? self : null;
-          },
-        },
-        getClientRects: () => [{ left: 60, top: 80, width: 300, height: 40 }],
-      }),
-    }),
-  };
+  const { win } = readerWin();
   const t = fake();
   const env = { ...t.env, win, doc: {}, listen: (target, type, fn) => { listeners.push([type, fn]); return () => {}; } };
   pack.setup(env);
@@ -261,6 +262,47 @@ test("setup remembers a reader selection so the command still works after the li
   assert.equal(t.log.creates[1].string.includes("pdfblock1"), true);
   assert.equal(t.log.creates[1].string.endsWith("kept text"), true);
   assert.equal(await pack.clipSelection(env, { ...t.deps, readSelection: () => null }), null, "a remembered selection is used once");
+});
+
+test("selectionchange stays cheap: the listener keeps the page, a copy of the range and the time; measuring waits for the command", async () => {
+  const listeners = [];
+  const counts = {};
+  const { win } = readerWin(counts);
+  const t = fake();
+  const env = { ...t.env, win, doc: {}, listen: (target, type, fn) => { listeners.push([type, fn]); return () => {}; } };
+  pack.setup(env);
+  for (let i = 0; i < 5; i += 1) listeners[0][1]();
+  assert.equal(counts.cloned, 5);
+  assert.equal(counts.pageRect ?? 0, 0, "no page measuring while the selection changes");
+  assert.equal(counts.spans ?? 0, 0, "no text-span measuring");
+  assert.equal(counts.selRects ?? 0, 0, "no range rectangles");
+  assert.equal(counts.selText ?? 0, 0, "no selection text");
+  const out = await pack.clipSelection(env, { ...t.deps, readSelection: () => null });
+  assert.ok(out);
+  assert.equal(counts.pageRect, 1, "measured once, when the command ran");
+  assert.equal(counts.spans, 1);
+});
+
+test("a remembered selection older than 90 seconds, or whose page is gone, is not used", async () => {
+  const listeners = [];
+  const { win, page } = readerWin();
+  const t = fake();
+  const env = { ...t.env, win, doc: {}, listen: (target, type, fn) => { listeners.push([type, fn]); return () => {}; } };
+  const realNow = Date.now;
+  try {
+    pack.setup(env);
+    Date.now = () => 1_000_000;
+    listeners[0][1]();
+    Date.now = () => 1_000_000 + 91_000;
+    assert.equal(await pack.clipSelection(env, { ...t.deps, readSelection: () => null }), null, "past the window");
+    Date.now = () => 2_000_000;
+    listeners[0][1]();
+    page.isConnected = false;
+    assert.equal(await pack.clipSelection(env, { ...t.deps, readSelection: () => null }), null, "the page left the document");
+    page.isConnected = true;
+    Date.now = () => 2_000_000 + 89_000;
+    assert.ok(await pack.clipSelection(env, { ...t.deps, readSelection: () => null }), "inside the window");
+  } finally { Date.now = realNow; }
 });
 
 // ---- the block menu -----------------------------------------------------------------------------------------------
