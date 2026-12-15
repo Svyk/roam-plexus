@@ -207,9 +207,27 @@ test("marks: an arrow binds its ends to the note it leaves and the clipping it p
   assert.equal(arrow.startBinding.elementId, text.id);
   assert.equal(arrow.endBinding.elementId, "clip1");
   assert.equal(arrow.x, 100 + 120);
-  assert.deepEqual(p.boundUpdates.map((u) => u.id).sort(), ["clip1", text.id].sort());
+  assert.deepEqual(p.boundUpdates.map((u) => u.id), ["clip1"], "the clipping is on the drawing already; the new note lists the arrow itself");
+  assert.deepEqual(text.boundElements, [{ id: arrow.id, type: "arrow" }], "both sides of the binding");
   const next = applyBoundUpdates([{ ...clipEl, type: "image", boundElements: null, version: 1 }], p.boundUpdates);
   assert.deepEqual(next[0].boundElements, [{ id: arrow.id, type: "arrow" }]);
+});
+
+test("marks: an arrow end does not bind to a shape's label, a locked shape or a deleted one; it binds to the label's shape", () => {
+  const shape = (id, over) => ({ id, type: "rectangle", x: 100, y: 200, width: 40, height: 40, angle: 0, isDeleted: false, ...over });
+  const r = marksResult();
+  r.marks = r.marks.filter((m) => m.kind === "arrow");
+  // The arrow head is at sheet (30, 33) mm: scene (160, 266); the tail at (60, 104) mm: scene (220, 408).
+  r.marks[0].from = null;
+  r.marks[0].to = null;
+  const at = (els) => plan({ clips: [], elements: els, result: r }).elements.find((e) => e.type === "arrow");
+  const box = shape("box", { x: 140, y: 250, width: 60, height: 40 });
+  const label = { id: "lbl", type: "text", x: 150, y: 260, width: 30, height: 20, angle: 0, isDeleted: false, containerId: "box" };
+  assert.equal(at([box, label]).endBinding.elementId, "box", "the label is skipped; its shape is the target");
+  assert.equal(at([label]).endBinding, null, "a label alone is not a target");
+  assert.equal(at([{ ...box, locked: true }]).endBinding, null, "locked");
+  assert.equal(at([{ ...box, isDeleted: true }]).endBinding, null, "deleted");
+  assert.equal(at([{ ...box, id: "free" }, label]).endBinding.elementId, "free");
 });
 
 test("marks: a note with no text is left out and counted, a mark off any clipping stays a band, underline and sidebar use their lines", () => {

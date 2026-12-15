@@ -217,7 +217,8 @@ const hitTypes = new Set(["image", "text", "rectangle", "ellipse", "diamond", "e
 function hitElement(elements, x, y, pad = 6) {
   let found = null;
   for (const el of elements) {
-    if (!el || el.isDeleted || !hitTypes.has(el.type)) continue;
+    if (!el || el.isDeleted || el.locked || !hitTypes.has(el.type)) continue;
+    if (el.type === "text" && el.containerId) continue; // a shape's label: the shape itself is tested instead
     if (x >= el.x - pad && x <= el.x + el.width + pad && y >= el.y - pad && y <= el.y + el.height + pad) found = el;
   }
   return found;
@@ -403,6 +404,7 @@ export function planLiftApply({
     ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to }))
     : (result.arrows ?? []);
   const bound = new Map();
+  const newNotes = new Set(noteEls.values());
   const ends = (id, x, y) => {
     if (id && noteEls.has(id)) return noteEls.get(id);
     const viaClip = id ? markFor.get(id)?.clip : null;
@@ -421,7 +423,13 @@ export function planLiftApply({
     const el = newElement("arrow", { x: r1(tx), y: r1(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r1(hx - tx), r1(hy - ty)]] }, { newId });
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };
-    for (const t of [start, end]) if (t) bound.set(t.id, [...(bound.get(t.id) ?? []), { id: el.id, type: "arrow" }]);
+    for (const t of [start, end]) {
+      if (!t) continue;
+      if (newNotes.has(t)) {
+        // A note made by this plan is not in the scene yet: it lists the arrow itself.
+        if (!(t.boundElements ?? []).some((b) => b.id === el.id)) t.boundElements = [...(t.boundElements ?? []), { id: el.id, type: "arrow" }];
+      } else bound.set(t.id, [...(bound.get(t.id) ?? []), { id: el.id, type: "arrow" }]);
+    }
     out.elements.push(stamp(el, "arrow", undefined, arrowFp));
   }
   out.boundUpdates = [...bound].map(([id, add]) => ({ id, add }));
