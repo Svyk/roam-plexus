@@ -62,6 +62,8 @@ export function createLiftRoam(api) {
     generateUid: () => api.util.generateUID(),
     // Every plexus-sheet record in the graph, from this plugin or Plexus Diagram.
     records: () => parseSheetRows(q(sheetIdsQuery)),
+    // One sheet record by its block uid (null when it is gone), without reading every record in the graph.
+    record: (uid) => parseSheetRows([[uid, pull("[:block/string]", uid)?.[":block/string"] ?? "", pull("[:block/props]", uid)?.[":block/props"] ?? null]])[0] ?? null,
     authorTitle() {
       const uid = String(api.user?.uid?.() ?? "");
       return uid ? String(q(AUTHOR_QUERY, uid)[0]?.[0] ?? "") : "";

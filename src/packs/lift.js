@@ -104,7 +104,7 @@ const closeAll = async (open) => { for (const e of open.values()) { try { await 
 
 // The inputs of planLiftApply, shared by the dialog's count and Apply so both plan the same way.
 export function planArgs(env, h, session, toggles, notes) {
-  const record = h.roam.records().find((r) => r.uid === session.record.uid) ?? session.record;
+  const record = h.roam.record?.(session.record.uid) ?? session.record;
   const live = env.live(session.ed.app);
   const result = withNoteTexts(session.result, notes);
   // Ink, bands, notes and arrows are known by the lifted elements on the drawing; only a PDF highlight whose block still exists is

@@ -12,7 +12,7 @@ const clipEl = { id: "clip1", type: "image", x: 0, y: 0, width: 400, height: 200
 const stroke = { points: [{ x: 10, y: 250, p: 0.5 }, { x: 40, y: 250, p: 0.5 }], width: 0.8, color: "#202020" };
 const hl = { color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 };
 
-function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null, writeFails = false, scene = null, blocks = null } = {}) {
+function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null, writeFails = false, scene = null, blocks = null, oneRecord = false } = {}) {
   const log = { toasts: [], applied: [], creates: [], updates: [], uploads: [], dialogs: [], renders: [], refreshed: [], picks: [], reinserts: [] };
   let elements = scene ?? [clipEl];
   const app = { state: { width: 800, height: 600 } };
@@ -32,7 +32,8 @@ function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true,
   };
   const roam = {
     clip: { pdfUrl: () => "https://x/p.pdf" },
-    records: () => records,
+    records: () => { log.recordsCalls = (log.recordsCalls ?? 0) + 1; return records; },
+    ...(oneRecord ? { record: (uid) => { (log.recordCalls ??= []).push(uid); return records.find((r) => r.uid === uid) ?? null; } } : {}),
     generateUid: (() => { let k = 0; return () => `gen${String(++k).padStart(6, "0")}`; })(),
     authorTitle: () => "Svy",
     today: () => "December 14th, 2026",
@@ -389,6 +390,15 @@ test("serialRenders runs one render at a time and never starts one that went sta
   await assert.rejects(b, pack.StaleRun);
   assert.equal(await c, "c");
   assert.deepEqual(log, ["start a", "end a", "start c", "end c"]);
+});
+
+test("the dialog's count and Apply read the one sheet record by uid, not every record in the graph", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [] }, oneRecord: true });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  t.log.dialogs[0].opts.onChange(values({ notes: [] }), "toggles");
+  await t.log.dialogs[0].opts.onApply(values());
+  assert.equal(t.log.recordsCalls, 1, "all records are listed once, when the photo is opened");
+  assert.ok(t.log.recordCalls.length >= 2 && t.log.recordCalls.every((u) => u === "rec000001"));
 });
 
 // ---- the drop ----
