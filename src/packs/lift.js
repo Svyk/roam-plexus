@@ -20,6 +20,7 @@ export const group = "Lift";
 
 const NO_DRAWING = "Open a drawing first";
 const NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+const NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
 
 // Thrown by renderOriginal when the photo's sheet is not known yet: the dialog asks, the lift stops there.
 export class NeedSheet extends Error {
@@ -346,8 +347,10 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       if (token !== session.run || session.closed) return;
       if (!result?.ok) {
         session.result = null;
+        const lined = result?.reason === "could-not-line-up" && Array.isArray(result.corners) && result.corners.length === 4;
+        if (lined) session.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
         session.corners = session.corners ?? defaultCorners(image);
-        dialog.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
+        dialog.setView({ busy: false, canApply: false, message: result?.reason === "could-not-line-up" ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
         return;
       }
       session.result = result;

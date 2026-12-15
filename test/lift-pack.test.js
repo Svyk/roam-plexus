@@ -569,3 +569,20 @@ test("a PDF highlight fingerprint blocks only while its block exists; entries wi
   assert.equal((await view([{ ...entry, uid: "blk000001" }], new Set())).canApply, true, "the block was deleted");
   assert.equal((await view([entry], null)).canApply, true, "an old entry without a uid does not block");
 });
+
+test("could-not-line-up shows its own words with the corner handles at the core's corners and the sheet picker; other failures keep the page message", async () => {
+  const corners = [{ x: 5, y: 6 }, { x: 90, y: 7 }, { x: 88, y: 70 }, { x: 4, y: 68 }];
+  const t = fake({ result: { ok: false, reason: "could-not-line-up", corners } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(view.message, "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles");
+  assert.deepEqual(view.corners, corners);
+  assert.equal(view.pick.options[0].value, "rec000001");
+  assert.equal(view.canApply, false);
+  const other = fake({ result: { ok: false, reason: "no-page" } });
+  await pack.liftFile(other.env, other.deps, { name: "p.jpg" });
+  assert.equal(other.log.dialogs[0].views.at(-1).message, "Could not find the page in that photo. Put the four handles on the paper corners");
+  const camel = fake({ result: { ok: false, reason: "couldNotLineUp" } });
+  await pack.liftFile(camel.env, camel.deps, { name: "p.jpg" });
+  assert.equal(camel.log.dialogs[0].views.at(-1).message, "Could not find the page in that photo. Put the four handles on the paper corners");
+});

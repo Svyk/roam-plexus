@@ -110843,6 +110843,7 @@ var id41 = "lift";
 var group41 = "Lift";
 var NO_DRAWING2 = "Open a drawing first";
 var NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+var NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
 var NeedSheet = class extends Error {
   constructor(look, info) {
     super(look?.message ?? "Which sheet is this?");
@@ -111197,8 +111198,10 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
       if (token2 !== session3.run || session3.closed) return;
       if (!result?.ok) {
         session3.result = null;
+        const lined = result?.reason === "could-not-line-up" && Array.isArray(result.corners) && result.corners.length === 4;
+        if (lined) session3.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
         session3.corners = session3.corners ?? defaultCorners(image);
-        dialog2.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
+        dialog2.setView({ busy: false, canApply: false, message: result?.reason === "could-not-line-up" ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
         return;
       }
       session3.result = result;
