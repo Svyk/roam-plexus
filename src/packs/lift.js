@@ -1,0 +1,405 @@
+// Lift (RP-E3): a photo of a printed sheet is lifted back onto the drawing it was printed from. The sheet record written at
+// print time says which part of the drawing the paper showed; the shared lift core (src/vendor/lift) finds the paper in the
+// photo, lines it up with that picture, and separates pen and highlighter. The dialog shows the result; nothing is written
+// until Apply. Planning: model/lift-apply.js, model/lift-lookup.js, model/pdf-highlight-write.js. DOM: view/lift-dialog.js.
+// Roam and pdf.js: host/lift-photo.js.
+import { LIFT_KEY, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
+import { clipOf } from "../model/clip.js";
+import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
+import { planHighlightWrites } from "../model/pdf-highlight-write.js";
+import { detectMarks } from "../vendor/lift/marks.js";
+import { liftPhoto } from "../vendor/lift/index.js";
+import { vetoed, transferFiles, transferTypes } from "../host/script-hooks.js";
+import { createLiftRoam, decodePhoto, openPdfDocument, photoUrl, readPageText, renderPrintedSheet } from "../host/lift-photo.js";
+import { openLiftDialog } from "../view/lift-dialog.js";
+import { refreshClippingsById } from "./clip.js";
+import { pickImageFileIn } from "./images.js";
+
+export const id = "lift";
+export const group = "Lift";
+
+const NO_DRAWING = "Open a drawing first";
+const NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+
+// Thrown by renderOriginal when the photo's sheet is not known yet: the dialog asks, the lift stops there.
+export class NeedSheet extends Error {
+  constructor(look, info) { super(look?.message ?? "Which sheet is this?"); this.look = look; this.info = info; }
+}
+
+const later = (env, ms = 0) => new Promise((resolve) => (env.win?.setTimeout ?? setTimeout)(resolve, ms));
+
+export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
+  const clip = clipOf(el);
+  return clip ? [{ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height, angle: el.angle, clip }] : [];
+});
+
+function hostFor(env, deps = {}) {
+  const roam = deps.roam ?? createLiftRoam(env.api);
+  return {
+    roam,
+    pickFile: deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*")),
+    decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
+    lift: deps.lift ?? liftPhoto,
+    detect: deps.detect ?? detectMarks,
+    renderOriginal: deps.renderOriginal ?? ((ed, record, w, h) => renderPrintedSheet({ env, ed, scene: env.plexus?.()?.scene?.(ed.drawingUid), record, w, h })),
+    openDialog: deps.openDialog ?? openLiftDialog,
+    photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
+    revoke: deps.revoke ?? ((url) => { try { env.win?.URL?.revokeObjectURL?.(url); } catch { /* gone */ } }),
+    pdf: deps.pdf ?? { open: (pdfUid, url) => openPdfDocument({ api: env.api, win: env.win, doc: env.doc, pdfUid, url }), readPage: readPageText },
+    keepPhotos: deps.keepPhotos ?? (() => env.settings?.()?.liftKeepPhotos !== false),
+    now: deps.now ?? (() => env.now?.() ?? Date.now()),
+    refresh: deps.refresh ?? ((ids) => refreshClippingsById(env, deps.clip ?? {}, ids, { quiet: true })),
+    reinsert: deps.reinsert,
+  };
+}
+
+// The words and page sizes under the highlights a plan wants to write, per PDF: { pdfUid: { url, close, pages: Map(page -> read) } }.
+async function readPdfPages(h, plan, roam) {
+  const open = new Map();
+  for (const hl of plan.pdfHighlights) {
+    let entry = open.get(hl.pdfUid);
+    if (!entry) {
+      const url = roam.clip.pdfUrl(hl.pdfUid);
+      const doc = await h.pdf.open(hl.pdfUid, url);
+      entry = { url, doc, pages: new Map(), failed: !doc };
+      open.set(hl.pdfUid, entry);
+    }
+    if (entry.failed || entry.pages.has(hl.page)) continue;
+    const read = await h.pdf.readPage(entry.doc.pdf, hl.page);
+    if (read) entry.pages.set(hl.page, read); else entry.failed = true;
+  }
+  return open;
+}
+
+const closeAll = async (open) => { for (const e of open.values()) { try { await e.doc?.close?.(); } catch { /* gone */ } } };
+
+// Everything Apply does, in order: one scene update, the PDF highlights (then a refresh of their clippings), the sheet record's
+// fingerprints, and the kept photo. A failed block write toasts and does not undo what was drawn.
+export async function applyLift(env, h, session, values) {
+  const ed = env.editor?.();
+  if (!ed || ed.app !== session.ed.app) { env.toast(NO_DRAWING); return null; }
+  const roam = h.roam;
+  const record = roam.records().find((r) => r.uid === session.record.uid) ?? session.record;
+  const now = h.now();
+  const live = env.live(ed.app);
+  const result = withNoteTexts(session.result, values.notes);
+  const args = { sheet: record, result, toggles: values.toggles, elements: live, existing: record.lifted, now, newId: env.newId };
+  let plan = planLiftApply({ ...args, clips: clipsOf(live) });
+  let pages = new Map();
+  let unreadable = 0;
+  if (plan.pdfHighlights.length) {
+    pages = await readPdfPages(h, plan, roam);
+    const bad = new Set([...pages].filter(([, e]) => e.failed).map(([uid]) => uid));
+    if (bad.size) {
+      // A PDF that will not open cannot hold a highlight: its marks become translucent bands instead.
+      unreadable = plan.pdfHighlights.filter((x) => bad.has(x.pdfUid)).length;
+      plan = planLiftApply({ ...args, clips: clipsOf(live).filter((c) => !bad.has(c.clip.pdf)) });
+    }
+  }
+  if (!plan.elements.length && !plan.pdfHighlights.length) {
+    await closeAll(pages);
+    throw new Error(plan.skipped ? `Nothing new to lift (${plan.skipped} already lifted)` : "Nothing to lift");
+  }
+  let drawn = 0;
+  if (plan.elements.length) {
+    const ids = plan.elements.filter((el) => !el.containerId).map((el) => el.id);
+    if (!env.apply(ed, "Lift photo", (current) => [...applyBoundUpdates(current, plan.boundUpdates), ...plan.elements], { select: ids })) { await closeAll(pages); return null; }
+    drawn = plan.elements.length;
+  }
+
+  // PDF highlights, one batch per PDF home page.
+  let written = 0;
+  const byPdf = new Map();
+  for (const hl of plan.pdfHighlights) byPdf.set(hl.pdfUid, [...(byPdf.get(hl.pdfUid) ?? []), hl]);
+  for (const [pdfUid, list] of byPdf) {
+    try {
+      const entry = pages.get(pdfUid);
+      const home = roam.homePage(pdfUid);
+      if (!entry || !home) throw new Error("no home page");
+      const highlights = list.map((hl) => {
+        const read = entry.pages.get(hl.page);
+        const text = read ? textInBox(read.items, read.view, hl.box) : "";
+        return { page: { pageNumber: hl.page, width: read?.view.width, height: read?.view.height }, box: hl.box, text, colour: hl.colour };
+      });
+      const writes = planHighlightWrites({
+        tree: home.tree, pageUid: home.pageUid, authorTitle: roam.authorTitle(), dateTitle: roam.today(now), pageAttrs: home.pageAttrs, highlights, generateUid: () => roam.generateUid(),
+      });
+      if (!writes.ok) throw new Error(writes.reason);
+      await roam.writeOps(writes.ops);
+      written += writes.uids.length;
+    } catch (error) {
+      console.warn("[plexus] lift highlight write failed", error);
+      env.toast("Could not write the PDF highlights", { kind: "error" });
+    }
+  }
+  await closeAll(pages);
+  if (written && plan.refreshClips.length) {
+    try { await h.refresh(plan.refreshClips); } catch (error) { console.warn("[plexus] lift refresh failed", error); }
+  }
+
+  // The sheet record remembers what it lifted, then keeps the photo.
+  try { await roam.writeLifted(record.uid, plan.fingerprints); } catch (error) {
+    console.warn("[plexus] lift fingerprints failed", error);
+    env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
+  }
+  if (h.keepPhotos() && session.file) {
+    try {
+      const url = await roam.upload(session.file);
+      if (url) await roam.addChild(record.uid, `![Lifted photo](${url}) [[${roam.today(now)}]]`);
+      else env.toast("The photo could not be kept", { kind: "error" });
+    } catch (error) {
+      console.warn("[plexus] lift photo keep failed", error);
+      env.toast("The photo could not be kept", { kind: "error" });
+    }
+  }
+  const parts = [];
+  const strokes = plan.elements.filter((el) => el.type === "freedraw").length;
+  if (strokes) parts.push(`${strokes} ink mark${strokes === 1 ? "" : "s"}`);
+  if (written) parts.push(`${written} PDF highlight${written === 1 ? "" : "s"}`);
+  if (plan.skipped) parts.push(`${plan.skipped} already lifted`);
+  if (unreadable) parts.push(`${unreadable} kept as bands (the PDF would not open)`);
+  env.toast(`Lifted ${parts.join(", ") || "nothing"}`);
+  return { drawn, highlights: written, skipped: plan.skipped, fingerprints: plan.fingerprints.length };
+}
+
+// The note texts the user typed in the dialog, set on the note marks (a legacy result.notes list takes them too).
+export function withNoteTexts(result, texts = []) {
+  let n = 0;
+  const marks = Array.isArray(result.marks) ? result.marks.map((m) => (m?.kind === "note" ? { ...m, text: texts[n++] ?? m.text ?? "" } : m)) : result.marks;
+  const notes = Array.isArray(result.notes) ? result.notes.map((m, i) => ({ ...m, text: texts[i] ?? m.text ?? "" })) : result.notes;
+  return { ...result, ...(marks ? { marks } : {}), ...(notes ? { notes } : {}) };
+}
+export const noteList = (result) => (Array.isArray(result?.marks) && result.marks.length ? result.marks.filter((m) => m?.kind === "note") : result?.notes ?? []);
+
+const defaultCorners = (image) => {
+  const { width: w, height: h } = image;
+  return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
+};
+
+const countOf = (result, toggles) => (toggles.pen ? result.strokes?.length ?? 0 : 0) + (toggles.other ? result.other?.length ?? 0 : 0)
+  + (toggles.highlighter ? (result.highlights?.length ?? 0) + (result.underlines?.length ?? 0) : 0)
+  + noteList(result).length + (result.arrows?.length ?? 0) + (result.marks?.filter((m) => m?.kind === "arrow").length ?? 0);
+
+// Lifts one photo file into the open drawing: decode, look up the sheet, run the core, show the dialog. Returns the session.
+export async function liftFile(env, deps, file, ed = env.editor?.()) {
+  if (!ed) { env.toast(NO_DRAWING); return null; }
+  const h = hostFor(env, deps);
+  env.toast("Lifting…");
+  await later(env);
+  let image;
+  try { image = await h.decode(file); } catch (error) {
+    console.warn("[plexus] lift decode failed", error);
+    env.toast("Could not read that photo", { kind: "error" });
+    return null;
+  }
+  const records = h.roam.records();
+  const mine = pickList(records, ed.drawingUid);
+  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, result: null, record: null, run: 0, closed: false };
+  const url = h.photoUrl(file);
+  const finish = () => { if (!session.closed) { session.closed = true; if (url) h.revoke(url); } };
+  const dialog = h.openDialog({
+    doc: env.doc, photo: { url, width: image.width, height: image.height }, zIndex: 100003,
+    onChange: (values, reason) => {
+      session.toggles = values.toggles;
+      if (reason === "toggles" || reason === "notes") { show(); return; }
+      session.strength = values.strength;
+      session.picked = values.sheet || session.picked;
+      session.corners = values.corners ?? session.corners;
+      rerun();
+    },
+    onApply: async (values) => {
+      if (!session.result || !session.record) throw new Error("Nothing lifted yet");
+      session.toggles = values.toggles;
+      const out = await applyLift(env, h, session, values);
+      if (!out) throw new Error("Could not apply the lift");
+      finish();
+    },
+    onCancel: finish,
+    onOpen: (uid) => { finish(); try { env.plexus?.()?.open?.(uid); } catch { env.toast("Could not open that drawing"); } },
+  });
+  if (!dialog) { finish(); return null; }
+  session.dialog = dialog;
+  session.finish = finish;
+
+  function show() {
+    const r = session.result;
+    if (!r) return;
+    const can = countOf(r, session.toggles) > 0;
+    dialog.setView({
+      busy: false, overlay: overlayShapes(r, session.toggles), size: image, canApply: can,
+      message: can ? `${r.strokes?.length ?? 0} pen stroke${(r.strokes?.length ?? 0) === 1 ? "" : "s"}, ${r.highlights?.length ?? 0} highlight${(r.highlights?.length ?? 0) === 1 ? "" : "s"}` : "Nothing lifted: no pen or highlighter found",
+    });
+  }
+
+  async function rerun() {
+    const token = ++session.run;
+    dialog.setView({ busy: true, canApply: false });
+    await later(env);
+    let looked = null;
+    try {
+      const picked = session.picked ? records.find((r) => r.uid === session.picked) : null;
+      const result = await h.lift(image, {
+        sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
+        ...(session.corners ? { corners: session.corners } : {}),
+        separate: separateOptionsFor(session.strength),
+        renderOriginal: async (w, hh, info) => {
+          const look = lookupSheet({ info, records, drawingUid: ed.drawingUid, picked: session.picked });
+          looked = look;
+          if (look.status !== "ok") throw new NeedSheet(look, info);
+          return h.renderOriginal(ed, look.record, w, hh);
+        },
+      });
+      if (token !== session.run || session.closed) return;
+      if (!result?.ok) {
+        session.result = null;
+        session.corners = session.corners ?? defaultCorners(image);
+        dialog.setView({ busy: false, canApply: false, message: NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
+        return;
+      }
+      session.result = result;
+      session.record = looked?.record ?? null;
+      const can = countOf(result, session.toggles) > 0;
+      dialog.setView({
+        busy: false, canApply: can && !!session.record, label: session.record ? sheetLabel(session.record) : "",
+        warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
+        corners: result.marked ? null : result.corners, pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
+        notes: noteList(result).map((n) => ({ text: n.text ?? "" })), hasOther: (result.other?.length ?? 0) > 0, open: null,
+      });
+      show();
+    } catch (error) {
+      if (token !== session.run || session.closed) return;
+      if (error instanceof NeedSheet) {
+        session.result = null;
+        const look = error.look;
+        const options = mine.map((r) => ({ value: r.uid, label: sheetLabel(r) }));
+        const asks = look.status === "pick";
+        const guess = error.info?.corners;
+        if (look.reason === "no-marks" && !session.corners) session.corners = Array.isArray(guess) && guess.length === 4 ? guess.map((p) => ({ x: p.x, y: p.y })) : defaultCorners(image);
+        dialog.setView({
+          busy: false, canApply: false, message: look.message, label: "", warning: "", overlay: { strokes: [], bands: [] }, size: image,
+          pick: asks && options.length ? { options, value: session.picked || options[0].value } : null,
+          corners: asks && look.reason === "no-marks" ? session.corners : null, open: look.open ?? null,
+        });
+        return;
+      }
+      console.warn("[plexus] lift failed", error);
+      dialog.setView({ busy: false, canApply: false, message: "Could not lift that photo" });
+      env.toast("Could not lift that photo", { kind: "error" });
+    }
+  }
+
+  await rerun();
+  return session;
+}
+
+export async function liftPhotoCommand(env, deps = {}) {
+  if (env.scripted?.()) { env.toast("Would lift a photo"); return null; }
+  const ed = env.need?.();
+  if (!ed) return null;
+  const h = hostFor(env, deps);
+  const file = await h.pickFile();
+  if (!file) return null;
+  return liftFile(env, deps, file, ed);
+}
+
+export function toggleLiftedInk(env) {
+  const ed = env.need?.();
+  if (!ed) return null;
+  const probe = toggleInkPlan(env.live(ed.app));
+  if (!probe) { env.toast("No lifted ink on this drawing"); return null; }
+  const ok = env.apply(ed, probe.hidden ? "Hide lifted ink" : "Show lifted ink", (current) => toggleInkPlan(current)?.next ?? current);
+  if (!ok) return null;
+  env.toast(probe.hidden ? "Lifted ink hidden" : "Lifted ink shown");
+  return { hidden: probe.hidden, count: probe.count };
+}
+
+// A dropped image: a quick look for marks on a shrunken copy, never holding the ordinary insert for more than PROBE_MS.
+export function setup(env, deps = {}) {
+  const doc = env.doc;
+  if (!doc || typeof env.listen !== "function") return () => {};
+  let alive = true;
+  const ours = new WeakSet();
+  const h = hostFor(env, deps);
+
+  const reinsert = (e, file) => {
+    if (h.reinsert) return h.reinsert(e, file);
+    const win = env.win;
+    const dt = new win.DataTransfer();
+    dt.items.add(file);
+    const ev = new win.DragEvent("drop", { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, dataTransfer: dt });
+    ours.add(ev);
+    e.target.dispatchEvent(ev);
+    return true;
+  };
+
+  const probe = async (file) => {
+    const image = await h.decode(file, { maxSide: PROBE_SIDE });
+    return !!h.detect(image);
+  };
+
+  async function handle(e, ed, file) {
+    const timeout = Symbol("timeout");
+    let timer;
+    const marked = await Promise.race([
+      probe(file).catch(() => false),
+      new Promise((resolve) => { timer = (env.win?.setTimeout ?? setTimeout)(() => resolve(timeout), deps.probeMs ?? PROBE_MS); }),
+    ]);
+    (env.win?.clearTimeout ?? clearTimeout)(timer);
+    if (!alive) return;
+    const choice = dropChoice({ marked: marked === true, timedOut: marked === timeout });
+    if (choice === "insert") { reinsert(e, file); return; }
+    const now = env.editor?.();
+    if (!now || now.app !== ed.app) return;
+    const picked = await env.pick({ title: "Photo of a marked sheet", items: [{ id: "lift", label: "Lift onto drawing" }, { id: "insert", label: "Insert as picture" }] });
+    if (!alive || !picked) return;
+    if (picked.id === "insert") { reinsert(e, file); return; }
+    await liftFile(env, deps, file, env.editor?.() ?? ed);
+  }
+
+  const onDrop = (e) => {
+    if (ours.has(e) || e.shiftKey) return;
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const types = transferTypes(dt);
+    if (!types.includes("Files")) return;
+    let list;
+    try { list = Array.from(dt.files ?? []); } catch { return; }
+    const file = dropCandidate(list);
+    if (!file) return;
+    if (env.scripted?.()) return;
+    const ed = env.editor?.();
+    if (!ed || typeof ed.el?.contains !== "function" || !ed.el.contains(e.target)) return;
+    if (vetoed(env.plexus, "drop", { uid: ed.drawingUid, types, files: transferFiles(dt), text: "" })) return;
+    e.preventDefault();
+    e.stopImmediatePropagation?.();
+    Promise.resolve(handle(e, ed, file)).catch((error) => {
+      console.warn("[plexus] lift drop failed", error);
+      try { reinsert(e, file); } catch { env.toast("Could not add that picture"); }
+    });
+  };
+
+  const off = env.listen(doc, "drop", onDrop, { capture: true });
+  return () => { alive = false; off(); };
+}
+
+export function commands(env, deps = {}) {
+  return [
+    {
+      id: "photo",
+      label: "Lift a photo…",
+      keywords: ["photo", "picture", "sheet", "print", "paper", "pen", "handwriting", "highlighter", "scan", "markup", "marks"],
+      when: "any",
+      interactive: true,
+      hint: "Lifts pen and highlighter from a photo of a printed sheet",
+      run: () => liftPhotoCommand(env, deps),
+    },
+    {
+      id: "toggle-ink",
+      label: "Show or hide lifted ink",
+      keywords: ["photo", "lift", "pen", "handwriting", "ink", "hide", "show", "markup"],
+      when: "any",
+      hint: "Hides or shows the ink lifted from photos",
+      run: () => toggleLiftedInk(env),
+    },
+  ];
+}

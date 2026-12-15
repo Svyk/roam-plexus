@@ -1,0 +1,416 @@
+// Lift a photo back, the planning half: what a lifted photo becomes on the drawing and in Roam. Pure: no DOM, no Roam
+// calls. The lift core (src/vendor/lift) gives strokes and highlight rectangles in sheet units; the sheet record gives the
+// scene rectangle the whole paper covered, so a sheet point (x mm, y mm) is the scene point
+// (rect.x + x / sheet.w * rect.w, rect.y + y / sheet.h * rect.h).
+//
+// planLiftApply({ sheet, result, toggles, clips, elements, existing, now, newId }) -> { elements, groupId, pdfHighlights,
+//   refreshClips, fingerprints, skipped, boundUpdates, blankNotes }
+//   sheet: { id, w, h, sceneRect } the sheet record. result: liftPhoto's result. toggles: { pen, highlighter, other }.
+//   clips: [{ id, x, y, width, height, clip: { pin, pdf, pg, f } }] the clipping images on the drawing.
+//   elements: the live elements an arrow may bind to (default: the clips). existing: the record's `lifted` fingerprints.
+// Marks (spec P6): result.marks from the core, each { id, kind: highlight|underline|sidebar|note|arrow|drawing, color, box, strokes,
+//   highlights, lines, tail, head, from, to, anchor } with every box, line, tail and head in sheet fractions; strokes and highlights are
+//   indices into result.strokes / result.highlights. A note's text is not in the result: the dialog sets mark.text. A stroke or
+//   highlight a mark other than a drawing claims is not also plain ink. With no marks (the core at cf17ee58 gives none) all pen is ink.
+//   result.other [stroke] is thick dark ink, same shape as result.strokes.
+import { bump, newElement } from "./elements.js";
+import { mergePlexusData } from "./embeds.js";
+import { HIGHLIGHT_FILL } from "./clip.js";
+import { inkToExcalidrawElements } from "../vendor/ink-excalidraw.js";
+
+export const LIFT_KEY = "lift";
+export const FINGERPRINT_CAP = 4000;
+export const FINGERPRINT_IOU = 0.6;
+export const CLIP_OVERLAP = 0.5;
+export const BAND_OPACITY = 40;
+
+const finite = (n) => typeof n === "number" && Number.isFinite(n);
+const half = (n) => Math.round(n * 2) / 2;
+const r1 = (n) => Math.round(n * 10) / 10;
+
+// ---- colours ----
+
+// The Excalidraw ink palette the vendored converter knows (its hex table), with "" for the dark default.
+const PALETTE_HEX = {
+  gray: "#6b7280", red: "#dc2626", orange: "#ea580c", yellow: "#ca8a04", green: "#16a34a",
+  teal: "#0d9488", blue: "#2563eb", indigo: "#4f46e5", purple: "#9333ea", pink: "#db2777",
+};
+
+function hsl(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? "").trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l = (mx + mn) / 2;
+  const d = mx - mn;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h;
+  if (mx === r) h = ((g - b) / d) % 6;
+  else if (mx === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s, l };
+}
+
+const PALETTE_HUE = Object.fromEntries(Object.entries(PALETTE_HEX).filter(([k]) => k !== "gray").map(([k, v]) => [k, hsl(v).h]));
+
+// A stroke colour (#rrggbb read from the photo) as an ink palette name; "" is the dark default. Dull or dark ink is "".
+export function snapPenColour(hex) {
+  const c = hsl(hex);
+  if (!c) return "";
+  if (c.s < 0.22 || c.l < 0.16) return c.l > 0.62 ? "gray" : "";
+  let best = "";
+  let bestD = Infinity;
+  for (const [name, hue] of Object.entries(PALETTE_HUE)) {
+    const d0 = Math.abs(c.h - hue);
+    const d = Math.min(d0, 360 - d0);
+    if (d < bestD) { bestD = d; best = name; }
+  }
+  return best;
+}
+
+// The core's separation options for a Strength slider 0..100 (50 = the core's defaults). More strength picks up fainter ink
+// and paler highlighter.
+export function separateOptionsFor(strength) {
+  const s = Math.min(100, Math.max(0, Number.isFinite(Number(strength)) ? Number(strength) : 50)) / 50 - 1;
+  const lerp = (mid, lo, hi) => (s >= 0 ? mid + (lo - mid) * s : mid + (hi - mid) * -s);
+  return {
+    margin: Math.round(lerp(45, 25, 65)),
+    strong: Math.round(lerp(90, 60, 120)),
+    hlChroma: Math.round(lerp(0.15, 0.08, 0.22) * 1000) / 1000,
+  };
+}
+
+// ---- geometry ----
+
+export const sheetToScene = (rect, sheet, x, y) => [rect.x + (x / sheet.w) * rect.w, rect.y + (y / sheet.h) * rect.h];
+
+function bboxOf(points) {
+  let x0 = Infinity; let y0 = Infinity; let x1 = -Infinity; let y1 = -Infinity;
+  for (const p of points) {
+    if (!finite(p?.x) || !finite(p?.y)) continue;
+    if (p.x < x0) x0 = p.x;
+    if (p.y < y0) y0 = p.y;
+    if (p.x > x1) x1 = p.x;
+    if (p.y > y1) y1 = p.y;
+  }
+  return Number.isFinite(x0) ? [x0, y0, x1 - x0, y1 - y0] : null;
+}
+
+// Intersection over union of two [x, y, w, h] boxes (a zero-size box is padded by 0.25).
+export function boxIou(a, b) {
+  const pad = (v) => [v[0], v[1], Math.max(0.5, v[2]), Math.max(0.5, v[3])];
+  const [A, B] = [pad(a), pad(b)];
+  const w = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]);
+  const h = Math.min(A[1] + A[3], B[1] + B[3]) - Math.max(A[1], B[1]);
+  if (w <= 0 || h <= 0) return 0;
+  const inter = w * h;
+  return inter / (A[2] * A[3] + B[2] * B[3] - inter);
+}
+
+export const fingerprintOf = (kind, box) => ({ k: kind, b: box.map(half) });
+
+// Fingerprints as stored (a list of { k, b }); anything malformed is dropped.
+export function cleanFingerprints(list) {
+  const out = [];
+  for (const f of Array.isArray(list) ? list : []) {
+    if (typeof f?.k === "string" && Array.isArray(f.b) && f.b.length === 4 && f.b.every(finite)) out.push({ k: f.k, b: f.b.map(half) });
+  }
+  return out;
+}
+
+const seen = (existing, fp) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= FINGERPRINT_IOU);
+
+// How much of box A (scene [x0, y0, x1, y1]) lies inside box B, 0..1.
+function insideFraction(a, b) {
+  const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+  const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+  const area = (a[2] - a[0]) * (a[3] - a[1]);
+  return w > 0 && h > 0 && area > 0 ? (w * h) / area : 0;
+}
+
+// The clipping that holds most of a scene box (at least half of the box). Ties: the one drawn last (on top).
+export function clipFor(clips, box) {
+  let best = null;
+  let bestF = 0;
+  for (const c of clips) {
+    if (Number(c.angle) && Math.abs(Number(c.angle)) > 1e-6) continue;
+    const f = insideFraction(box, [c.x, c.y, c.x + c.width, c.y + c.height]);
+    if (f >= CLIP_OVERLAP && f >= bestF) { best = c; bestF = f; }
+  }
+  return best;
+}
+
+// Page fractions { x1, y1, x2, y2 } of a scene box on a clipping image: the clip's `f` = [x, y, w, h] of the page spans the image.
+export function pageBox(clipEl, box) {
+  const [fx, fy, fw, fh] = clipEl.clip.f;
+  const u = (x) => fx + ((x - clipEl.x) / clipEl.width) * fw;
+  const v = (y) => fy + ((y - clipEl.y) / clipEl.height) * fh;
+  const clamp = (n) => Math.min(1, Math.max(0, n));
+  const out = { x1: clamp(u(box[0])), y1: clamp(v(box[1])), x2: clamp(u(box[2])), y2: clamp(v(box[3])) };
+  return out.x2 - out.x1 > 0 && out.y2 - out.y1 > 0 ? out : null;
+}
+
+// ---- labels ----
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PAPER_NAMES = { a4: "A4", a3: "A3", letter: "Letter", legal: "Legal", tabloid: "Tabloid", custom: "Custom" };
+
+// "Sheet 0x3A1F2, Letter, printed Dec 14".
+export function sheetLabel(sheet) {
+  const code = `0x${Number(sheet?.id ?? 0).toString(16).toUpperCase()}`;
+  const paper = PAPER_NAMES[sheet?.paper] ?? (sheet?.paper ? String(sheet.paper) : "");
+  const d = Number.isFinite(Number(sheet?.made)) && Number(sheet.made) > 0 ? new Date(Number(sheet.made)) : null;
+  const when = d ? `printed ${MONTHS[d.getMonth()]} ${d.getDate()}` : "";
+  return [`Sheet ${code}`, paper, when].filter(Boolean).join(", ");
+}
+
+// ---- the dialog's photo overlay ----
+
+// The lifted marks in photo pixels, for the dialog to draw over the photo: result.H maps sheet units to photo pixels.
+// { strokes: [{ color, width, points: [[x, y]] }], bands: [{ color, points: [[x, y] x4] }] }.
+export function overlayShapes(result, toggles = { pen: true, highlighter: true, other: true }) {
+  const H = result?.H;
+  const out = { strokes: [], bands: [] };
+  if (!Array.isArray(H) || H.length !== 9 || !result?.sheet) return out;
+  const apply = (x, y) => {
+    const d = H[6] * x + H[7] * y + H[8];
+    return d ? [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d] : null;
+  };
+  const scale = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1;
+  const strokes = [...(toggles.pen === false ? [] : result.strokes ?? []), ...(toggles.other === false ? [] : result.other ?? [])];
+  for (const s of strokes) {
+    const pts = (s.points ?? []).map((p) => apply(p.x, p.y)).filter(Boolean);
+    if (pts.length) out.strokes.push({ color: s.color || "#1e1e1e", width: Math.max(1.5, (s.width || 0.6) * scale), points: pts });
+  }
+  if (toggles.highlighter !== false) {
+    const rects = [...(result.highlights ?? []), ...(result.underlines ?? []).map((u) => ({ color: u.color || "yellow", x: u.x / result.sheet.w, y: u.y / result.sheet.h, w: u.w / result.sheet.w, h: u.h / result.sheet.h }))];
+    for (const r of rects) {
+      const x0 = r.x * result.sheet.w;
+      const y0 = r.y * result.sheet.h;
+      const x1 = (r.x + r.w) * result.sheet.w;
+      const y1 = (r.y + r.h) * result.sheet.h;
+      const points = [apply(x0, y0), apply(x1, y0), apply(x1, y1), apply(x0, y1)];
+      if (points.every(Boolean)) out.bands.push({ color: HIGHLIGHT_FILL[r.color] ?? HIGHLIGHT_FILL.yellow, points });
+    }
+  }
+  return out;
+}
+
+// ---- the plan ----
+
+const hitTypes = new Set(["image", "text", "rectangle", "ellipse", "diamond", "embeddable", "iframe"]);
+
+function hitElement(elements, x, y, pad = 6) {
+  let found = null;
+  for (const el of elements) {
+    if (!el || el.isDeleted || !hitTypes.has(el.type)) continue;
+    if (x >= el.x - pad && x <= el.x + el.width + pad && y >= el.y - pad && y <= el.y + el.height + pad) found = el;
+  }
+  return found;
+}
+
+const defaultMeasure = (text, fontSize) => {
+  const lines = String(text).split("\n");
+  return { width: Math.max(...lines.map((l) => l.length)) * fontSize * 0.6, height: lines.length * fontSize * 1.25 };
+};
+
+export function planLiftApply({
+  sheet, result, toggles = {}, clips = [], elements = null, existing = [], now = Date.now(), newId, random = Math.random, measure = defaultMeasure,
+} = {}) {
+  const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), skipped: 0, boundUpdates: [], blankNotes: 0 };
+  const rect = sheet?.sceneRect;
+  if (!sheet || !result || typeof newId !== "function" || !rect || !finite(sheet.w) || !finite(sheet.h) || !(sheet.w > 0) || !(sheet.h > 0)) return empty;
+  const on = { pen: toggles.pen !== false, highlighter: toggles.highlighter !== false, other: toggles.other !== false };
+  const known = cleanFingerprints(existing);
+  const fresh = [];
+  const out = { ...empty, fingerprints: known };
+  const groupId = newId();
+  const pxPerMm = rect.w / sheet.w;
+  const lift = (layer, op) => ({ sheet: sheet.id, layer, at: now, ...(op === undefined ? {} : { op }) });
+  const stamp = (el, layer, op) => { el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op) }); return el; };
+  const take = (kind, box) => {
+    const fp = fingerprintOf(kind, box);
+    if (seen(known, fp)) { out.skipped += 1; return null; }
+    fresh.push(fp);
+    return fp;
+  };
+
+  // P6 marks (result.marks, fields fixed by the core): a stroke or highlight a note, arrow, highlight, underline or sidebar claims
+  // does not also go out as plain ink; a drawing's strokes are ink. No marks: all pen is ink, every highlight rect a highlight.
+  const marksIn = Array.isArray(result.marks) ? result.marks.filter((m) => m && typeof m.kind === "string") : [];
+  const claimedS = new Set();
+  const claimedH = new Set();
+  for (const m of marksIn) {
+    if (m.kind === "drawing") continue;
+    for (const i of m.strokes ?? []) claimedS.add(i);
+    for (const i of m.highlights ?? []) claimedH.add(i);
+  }
+  const fracBox = (b) => (b && [b.x, b.y, b.w, b.h].every(finite) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null);
+
+  // Pen (and other) ink: freedraw elements, one set per colour, in one group.
+  const inkStrokes = [
+    ...(on.pen ? (result.strokes ?? []).filter((_, i) => !claimedS.has(i)) : []).map((s) => [s, "p"]),
+    ...(on.other ? result.other ?? [] : []).map((s) => [s, "o"]),
+  ];
+  const byColour = new Map();
+  for (const [s, kind] of inkStrokes) {
+    const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite(p?.x) && finite(p?.y)) : [];
+    if (!pts.length) continue;
+    const box = bboxOf(pts);
+    if (!take(kind, box)) continue;
+    const name = snapPenColour(s.color);
+    const list = byColour.get(name) ?? [];
+    list.push({
+      width: Math.max(0.5, (finite(s.width) ? s.width : 0.6) * pxPerMm * 2),
+      points: pts.map((p) => { const [X, Y] = sheetToScene(rect, sheet, p.x, p.y); return { x: X, y: Y, p: p.p }; }),
+    });
+    byColour.set(name, list);
+  }
+  for (const [name, list] of byColour) {
+    for (const el of inkToExcalidrawElements(list, { color: name, now, random, id: newId })) {
+      el.groupIds = [groupId];
+      if (el.index === undefined) el.index = null;
+      out.elements.push(stamp(el, "ink", 100));
+    }
+  }
+
+  // Highlighter rectangles (mm boxes): a PDF highlight over a clipping, else a translucent band in the ink group.
+  const marks = [];
+  const markFor = new Map();
+  const colourName = (c) => (HIGHLIGHT_FILL[c] ? c : ({ red: "red", orange: "orange", yellow: "yellow", green: "green", blue: "blue", purple: "purple", pink: "pink", indigo: "blue", teal: "green" })[snapPenColour(c)] ?? "yellow");
+  if (on.highlighter) {
+    const hl = result.highlights ?? [];
+    if (!marksIn.length) {
+      for (const r of hl) { const b = fracBox(r); if (b) marks.push({ kind: "h", colour: r.color, x: b[0], y: b[1], w: b[2], h: b[3] }); }
+      for (const u of result.underlines ?? []) if ([u?.x, u?.y, u?.w, u?.h].every(finite)) marks.push({ kind: "u", colour: u.color || "yellow", x: u.x, y: u.y, w: u.w, h: u.h });
+    } else {
+      for (const m of marksIn) {
+        if (m.kind === "highlight") {
+          for (const i of m.highlights ?? []) { const b = fracBox(hl[i]); if (b) marks.push({ kind: "h", colour: hl[i].color || m.color, x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id }); }
+        } else if (m.kind === "underline" || m.kind === "sidebar") {
+          const lines = (m.lines ?? []).map(fracBox).filter(Boolean);
+          for (const b of lines.length ? lines : [fracBox(m.box)].filter(Boolean)) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
+        }
+      }
+    }
+  }
+  const refresh = new Set();
+  for (const m of marks) {
+    if (!take(m.kind, [m.x, m.y, m.w, m.h])) continue;
+    const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
+    const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
+    const box = [x0, y0, x1, y1];
+    const clip = clipFor(clips, box);
+    if (m.mark && !markFor.has(m.mark)) markFor.set(m.mark, { box, clip });
+    const page = clip ? pageBox(clip, box) : null;
+    if (clip && page) {
+      out.pdfHighlights.push({ pdfUid: clip.clip.pdf, page: clip.clip.pg, box: page, colour: m.colour, clipId: clip.id, kind: m.kind });
+      for (const c of clips) if (c.clip.pdf === clip.clip.pdf && c.clip.pg === clip.clip.pg) refresh.add(c.id);
+      continue;
+    }
+    const height = Math.max(1, y1 - y0);
+    const band = inkToExcalidrawElements([{ width: height * 2, points: [{ x: x0, y: (y0 + y1) / 2, p: 0.5 }, { x: x1, y: (y0 + y1) / 2, p: 0.5 }] }], {
+      color: HIGHLIGHT_FILL[m.colour] ? m.colour : "yellow", now, random, id: newId,
+    })[0];
+    if (!band) continue;
+    band.strokeColor = HIGHLIGHT_FILL[m.colour] ?? HIGHLIGHT_FILL.yellow;
+    band.strokeWidth = Math.max(1, Math.round(height));
+    band.opacity = BAND_OPACITY;
+    band.groupIds = [groupId];
+    if (band.index === undefined) band.index = null;
+    out.elements.push(stamp(band, "ink", BAND_OPACITY));
+  }
+  out.refreshClips = [...refresh];
+
+  // Notes (text the user typed in the dialog) and arrows (bound by from/to, else by what lies under tail and head).
+  const noteEls = new Map();
+  const noteMarks = marksIn.filter((m) => m.kind === "note");
+  const legacyNotes = marksIn.length ? [] : (result.notes ?? []).map((n) => ({ id: "", text: n.text, mm: [n.box?.x, n.box?.y, n.box?.w, n.box?.h] }));
+  const noteSpecs = [
+    ...noteMarks.map((m) => ({ id: m.id, text: m.text, anchor: m.anchor, mm: fracBox(m.box) })),
+    ...legacyNotes,
+  ];
+  for (const n of noteSpecs) {
+    const text = String(n.text ?? "").trim();
+    if (!text) { out.blankNotes += 1; continue; }
+    if (!n.mm || !n.mm.every(finite)) continue;
+    if (!take("n", n.mm)) continue;
+    const [X, Y] = sheetToScene(rect, sheet, n.mm[0], n.mm[1]);
+    const fontSize = Math.max(12, Math.min(28, Math.round(n.mm[3] * pxPerMm * 0.5)));
+    const size = measure(text, fontSize);
+    const anchored = n.anchor ? markFor.get(n.anchor)?.clip : null;
+    const target = anchored ?? hitElement(clips.map((c) => ({ ...c, type: "image" })), X, Y, 40);
+    const pin = target?.clip?.pin;
+    const el = newElement("text", {
+      x: r1(X), y: r1(Y), width: Math.ceil(size.width), height: Math.ceil(size.height), text, originalText: text, fontSize,
+      ...(pin ? { link: `((${pin}))` } : {}),
+    }, { newId });
+    noteEls.set(n.id || el.id, stamp(el, "note"));
+  }
+  out.elements.push(...noteEls.values());
+  const pool = [...(elements ?? clips.map((c) => ({ ...c, type: "image" }))), ...noteEls.values()];
+  const arrowSpecs = marksIn.length
+    ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to }))
+    : (result.arrows ?? []);
+  const bound = new Map();
+  const ends = (id, x, y) => {
+    if (id && noteEls.has(id)) return noteEls.get(id);
+    const viaClip = id ? markFor.get(id)?.clip : null;
+    if (viaClip) return pool.find((e) => e.id === viaClip.id) ?? null;
+    return hitElement(pool, x, y);
+  };
+  for (const a of arrowSpecs) {
+    if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite)) continue;
+    const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
+    if (!take("a", bb)) continue;
+    const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
+    const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
+    const start = ends(a.from, tx, ty);
+    const end = ends(a.to, hx, hy);
+    const el = newElement("arrow", { x: r1(tx), y: r1(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r1(hx - tx), r1(hy - ty)]] }, { newId });
+    if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
+    if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };
+    for (const t of [start, end]) if (t) bound.set(t.id, [...(bound.get(t.id) ?? []), { id: el.id, type: "arrow" }]);
+    out.elements.push(stamp(el, "arrow"));
+  }
+  out.boundUpdates = [...bound].map(([id, add]) => ({ id, add }));
+  out.groupId = out.elements.some((e) => e.groupIds?.includes(groupId)) ? groupId : "";
+  out.fingerprints = [...known, ...fresh].slice(-FINGERPRINT_CAP);
+  return out;
+}
+
+// The scene after the arrows' targets list them as bound, applied to the live elements (the new ones are not in it yet).
+export function applyBoundUpdates(current, updates) {
+  const byId = new Map((updates ?? []).map((u) => [u.id, u.add]));
+  return current.map((el) => {
+    const add = byId.get(el.id);
+    if (!add) return el;
+    const have = Array.isArray(el.boundElements) ? el.boundElements : [];
+    return bump(el, { boundElements: [...have, ...add.filter((a) => !have.some((h) => h.id === a.id))] });
+  });
+}
+
+// ---- show or hide lifted ink ----
+
+export const liftOf = (el) => el?.customData?.plexus?.[LIFT_KEY] ?? null;
+const isInk = (el) => !el?.isDeleted && liftOf(el)?.layer === "ink";
+
+// One scene update: hide every lifted ink element (opacity 0), or, when all are hidden, give each back its stored opacity.
+// Returns { next, hidden, count } or null when there is no lifted ink.
+export function toggleInkPlan(current) {
+  const ink = (current ?? []).filter(isInk);
+  if (!ink.length) return null;
+  const hide = ink.some((el) => el.opacity > 0);
+  const next = current.map((el) => {
+    if (!isInk(el)) return el;
+    const op = Number.isFinite(Number(liftOf(el).op)) && liftOf(el).op > 0 ? Number(liftOf(el).op) : 100;
+    const target = hide ? 0 : op;
+    return el.opacity === target ? el : bump(el, { opacity: target });
+  });
+  return { next, hidden: hide, count: ink.length };
+}

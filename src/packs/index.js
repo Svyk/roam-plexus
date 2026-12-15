@@ -31,6 +31,7 @@ import * as inspect from "./inspect.js";
 import * as layers from "./layers.js";
 import * as layout from "./layout.js";
 import * as library from "./library.js";
+import * as lift from "./lift.js";
 import * as lines from "./lines.js";
 import * as linkcopy from "./linkcopy.js";
 import * as linkmarks from "./linkmarks.js";
@@ -96,6 +97,7 @@ export const PACKS = [
   layers,
   layout,
   library,
+  lift,
   lines,
   linkcopy,
   linkmarks,

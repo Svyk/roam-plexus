@@ -1,0 +1,210 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
+} from "../src/model/lift-apply.js";
+
+// A4 sheet printed at 1 mm = 2 scene px, whole paper at (100, 200).
+const sheet = { id: 0x3a1f2, w: 210, h: 297, paper: "a4", made: new Date(2026, 11, 14).getTime(), sceneRect: { x: 100, y: 200, w: 420, h: 594 } };
+const ids = () => { let n = 0; return () => `n${++n}`; };
+const line = (x0, y0, x1, y1, color = "#202020", width = 0.8) => ({ points: [{ x: x0, y: y0, p: 0.5 }, { x: x1, y: y1, p: 0.5 }], width, color });
+const clipEl = { id: "clip1", x: 100, y: 200, width: 400, height: 200, angle: 0, clip: { pin: "pin000001", pdf: "pdfblock1", pg: 3, f: [0.1, 0.2, 0.5, 0.25] } };
+const plan = (over = {}) => planLiftApply({ sheet, result: { strokes: [], highlights: [] }, clips: [], existing: [], now: 1000, newId: ids(), random: () => 0.5, ...over });
+
+test("the sheet maps to the scene by the record's whole-paper rectangle", () => {
+  assert.deepEqual(sheetToScene(sheet.sceneRect, sheet, 0, 0), [100, 200]);
+  assert.deepEqual(sheetToScene(sheet.sceneRect, sheet, 210, 297), [520, 794]);
+  assert.deepEqual(sheetToScene(sheet.sceneRect, sheet, 105, 148.5), [310, 497]);
+});
+
+test("pen strokes become freedraw elements in scene coordinates, in one group, tagged as lifted ink", () => {
+  const p = plan({ result: { strokes: [line(10, 20, 30, 20), line(10, 40, 30, 40, "#2040c0")], highlights: [] } });
+  assert.equal(p.elements.length, 2);
+  assert.ok(p.groupId);
+  for (const el of p.elements) {
+    assert.equal(el.type, "freedraw");
+    assert.deepEqual(el.groupIds, [p.groupId]);
+    assert.deepEqual(el.customData.plexus.lift, { sheet: sheet.id, layer: "ink", at: 1000, op: 100 });
+  }
+  const [a, b] = p.elements;
+  assert.equal(a.x, 120);
+  assert.equal(a.y, 240);
+  assert.deepEqual(a.points[1], [40, 0], "20 mm is 40 px");
+  assert.equal(a.strokeColor, "#1e1e1e");
+  assert.equal(b.strokeColor, "#2563eb", "blue ink snaps to the Excalidraw blue");
+  assert.equal(a.strokeWidth, 2, "0.8 mm at 2 px a mm is about 2 px");
+});
+
+test("highlighter over a clipping becomes a PDF highlight plan through the clip's page fraction; the clippings of that page refresh", () => {
+  const other = { ...clipEl, id: "clip2", x: 100, y: 500, clip: { ...clipEl.clip } };
+  // sheet fraction box: x 20..50 mm, y 30..36 mm -> scene x 140..200, y 260..272, inside clip1 (100..500 x 200..400)
+  const p = plan({ clips: [clipEl, other], result: { strokes: [], highlights: [{ color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 }] } });
+  assert.equal(p.elements.length, 0);
+  assert.equal(p.pdfHighlights.length, 1);
+  const h = p.pdfHighlights[0];
+  assert.equal(h.pdfUid, "pdfblock1");
+  assert.equal(h.page, 3);
+  assert.equal(h.clipId, "clip1");
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+  near(h.box.x1, 0.1 + ((140 - 100) / 400) * 0.5);
+  near(h.box.x2, 0.1 + ((200 - 100) / 400) * 0.5);
+  near(h.box.y1, 0.2 + ((260 - 200) / 200) * 0.25);
+  near(h.box.y2, 0.2 + ((272 - 200) / 200) * 0.25);
+  assert.deepEqual(p.refreshClips.sort(), ["clip1", "clip2"], "both clippings show that page");
+});
+
+test("highlighter away from any clipping is a translucent band of the rectangle's height in the ink group", () => {
+  const p = plan({ clips: [clipEl], result: { strokes: [], highlights: [{ color: "green", x: 20 / 210, y: 200 / 297, w: 30 / 210, h: 6 / 297 }] } });
+  assert.equal(p.pdfHighlights.length, 0);
+  assert.equal(p.elements.length, 1);
+  const band = p.elements[0];
+  assert.equal(band.opacity, BAND_OPACITY);
+  assert.equal(band.strokeWidth, 12, "6 mm tall is 12 px");
+  assert.equal(band.strokeColor, "#4cd964");
+  assert.deepEqual(band.groupIds, [p.groupId]);
+  assert.equal(band.customData.plexus.lift.op, BAND_OPACITY);
+  assert.equal(band.customData.plexus.lift.layer, "ink");
+});
+
+test("a rectangle only partly over a clipping goes by the 50 % rule", () => {
+  // clip spans scene y 200..400; a 12 px tall box at y 394..406 has half inside (50 %), one at 397..409 has a quarter
+  const mm = (y) => (y - 200) / 2 / 297;
+  const half = plan({ clips: [clipEl], result: { highlights: [{ color: "yellow", x: 0.2, y: mm(394), w: 0.1, h: 12 / 2 / 297 }], strokes: [] } });
+  assert.equal(half.pdfHighlights.length, 1);
+  const less = plan({ clips: [clipEl], result: { highlights: [{ color: "yellow", x: 0.2, y: mm(397), w: 0.1, h: 12 / 2 / 297 }], strokes: [] } });
+  assert.equal(less.pdfHighlights.length, 0);
+  assert.equal(less.elements.length, 1);
+  assert.equal(clipFor([{ ...clipEl, angle: 0.3 }], [140, 260, 200, 272]), null, "a turned clipping is not mapped");
+  assert.equal(pageBox(clipEl, [100, 200, 500, 400]).x2 - 0.6 < 1e-9, true);
+});
+
+test("toggles leave a kind out", () => {
+  const result = { strokes: [line(10, 20, 30, 20)], highlights: [{ color: "yellow", x: 0.1, y: 0.7, w: 0.1, h: 0.02 }] };
+  assert.equal(plan({ result, toggles: { pen: false } }).elements.length, 1);
+  assert.equal(plan({ result, toggles: { highlighter: false } }).elements.length, 1);
+  assert.equal(plan({ result, toggles: { pen: false, highlighter: false } }).elements.length, 0);
+  const other = plan({ result: { strokes: [], highlights: [], other: [line(10, 20, 30, 20)] }, toggles: { other: false } });
+  assert.equal(other.elements.length, 0);
+});
+
+test("re-lift: a mark that overlaps a stored fingerprint of the same kind (IoU 0.6) is skipped, a different kind is not, and new fingerprints are added", () => {
+  const result = { strokes: [line(10, 20, 30, 20), line(10, 80, 30, 80)], highlights: [] };
+  const first = plan({ result });
+  assert.equal(first.fingerprints.length, 2);
+  assert.deepEqual(first.fingerprints[0], { k: "p", b: [10, 20, 20, 0] });
+  const again = plan({ result, existing: first.fingerprints });
+  assert.equal(again.elements.length, 0);
+  assert.equal(again.skipped, 2);
+  assert.equal(again.fingerprints.length, 2);
+  const wrongKind = plan({ result, existing: first.fingerprints.map((f) => ({ ...f, k: "h" })) });
+  assert.equal(wrongKind.elements.length, 2);
+  assert.equal(wrongKind.fingerprints.length, 4);
+  const partial = plan({ result: { strokes: [line(10, 20, 31, 20), line(60, 140, 90, 140)], highlights: [] }, existing: first.fingerprints });
+  assert.equal(partial.skipped, 1, "the nearly identical stroke is skipped");
+  assert.equal(partial.elements.length, 1);
+  assert.ok(boxIou([0, 0, 10, 10], [0, 0, 10, 10]) === 1 && boxIou([0, 0, 1, 1], [5, 5, 1, 1]) === 0);
+});
+
+test("the fingerprint list is capped at 4000, keeping the newest", () => {
+  const existing = Array.from({ length: FINGERPRINT_CAP }, (_, i) => ({ k: "p", b: [i * 3, 0, 1, 1] }));
+  const p = plan({ result: { strokes: [line(150.25, 250, 150.25, 252)], highlights: [] }, existing });
+  assert.equal(p.fingerprints.length, FINGERPRINT_CAP);
+  assert.deepEqual(p.fingerprints[0].b, [3, 0, 1, 1], "the oldest went");
+  assert.equal(p.fingerprints[FINGERPRINT_CAP - 1].k, "p");
+});
+
+test("overlay shapes map strokes and bands through H, and honour the toggles", () => {
+  const H = [2, 0, 10, 0, 2, 20, 0, 0, 1];
+  const result = { H, sheet: { w: 210, h: 297 }, strokes: [line(1, 1, 2, 1)], highlights: [{ color: "yellow", x: 0, y: 0, w: 0.5, h: 0.1 }] };
+  const o = overlayShapes(result);
+  assert.deepEqual(o.strokes[0].points, [[12, 22], [14, 22]]);
+  assert.equal(o.bands[0].points.length, 4);
+  assert.deepEqual(o.bands[0].points[2], [10 + 2 * 105, 20 + 2 * 29.7]);
+  assert.equal(overlayShapes(result, { pen: false, highlighter: true }).strokes.length, 0);
+  assert.equal(overlayShapes(result, { pen: true, highlighter: false }).bands.length, 0);
+});
+
+test("pen colour snap, the strength map and the sheet label", () => {
+  assert.equal(snapPenColour("#c02020"), "red");
+  assert.equal(snapPenColour("#10102a"), "");
+  assert.deepEqual(separateOptionsFor(50), { margin: 45, strong: 90, hlChroma: 0.15 });
+  assert.ok(separateOptionsFor(100).margin < 45 && separateOptionsFor(0).margin > 45);
+  assert.equal(sheetLabel(sheet), "Sheet 0x3A1F2, A4, printed Dec 14");
+});
+
+test("show or hide lifted ink swaps opacity with the stored one in one update, and never deletes", () => {
+  const p = plan({ result: { strokes: [line(10, 20, 30, 20)], highlights: [{ color: "green", x: 0.1, y: 0.8, w: 0.1, h: 0.02 }] } });
+  const plain = { id: "keep", type: "rectangle", opacity: 100, isDeleted: false };
+  const scene = [plain, ...p.elements];
+  const hide = toggleInkPlan(scene);
+  assert.equal(hide.hidden, true);
+  assert.deepEqual(hide.next.map((e) => e.opacity), [100, 0, 0]);
+  assert.equal(hide.next.length, 3);
+  assert.ok(hide.next.every((e) => !e.isDeleted));
+  assert.equal(hide.next[0], plain, "other elements are untouched");
+  const show = toggleInkPlan(hide.next);
+  assert.equal(show.hidden, false);
+  assert.deepEqual(show.next.map((e) => e.opacity), [100, 100, BAND_OPACITY]);
+  assert.equal(toggleInkPlan([plain]), null);
+});
+
+// ---- the P6 class branch, on a fixture result (the core at cf17ee58 gives no marks yet) ----
+
+const marksResult = () => ({
+  strokes: [line(10, 20, 30, 20), line(60, 100, 90, 100), line(100, 140, 120, 140), line(10, 200, 40, 200)],
+  highlights: [{ color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 }],
+  marks: [
+    { id: "m1", kind: "highlight", color: "yellow", box: { x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 }, strokes: [], highlights: [0], lines: [], tail: null, head: null, from: null, to: null, anchor: null, score: 0.9 },
+    { id: "m2", kind: "note", color: "#202020", box: { x: 60 / 210, y: 100 / 297, w: 30 / 210, h: 8 / 297 }, strokes: [1], highlights: [], lines: [], tail: null, head: null, from: null, to: null, anchor: "m1", score: 0.8, text: "check this" },
+    { id: "m3", kind: "arrow", color: "#202020", box: { x: 90 / 210, y: 100 / 297, w: 10 / 210, h: 40 / 297 }, strokes: [2], highlights: [], lines: [], tail: { x: 60 / 210, y: 104 / 297 }, head: { x: 30 / 210, y: 33 / 297 }, from: "m2", to: "m1", anchor: null, score: 0.7 },
+    { id: "m4", kind: "drawing", color: "#202020", box: { x: 10 / 210, y: 200 / 297, w: 30 / 210, h: 1 / 297 }, strokes: [3], highlights: [], lines: [], tail: null, head: null, from: null, to: null, anchor: null, score: 0.5 },
+  ],
+});
+
+test("marks: a note becomes a text element linked to its anchor's clipping, claimed strokes are not also ink, a drawing is ink", () => {
+  const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
+  const text = p.elements.find((e) => e.type === "text");
+  assert.equal(text.text, "check this");
+  assert.equal(text.link, "((pin000001))");
+  assert.equal(text.customData.plexus.lift.layer, "note");
+  assert.equal(text.x, 100 + 120, "sheet 60 mm is 120 px from the paper's left edge");
+  const ink = p.elements.filter((e) => e.type === "freedraw");
+  assert.deepEqual(ink.map((e) => [e.x, e.y]).sort((a, b) => a[1] - b[1]), [[120, 240], [120, 600]], "stroke 0 (unclaimed) and the drawing; the note's and the arrow's strokes are claimed");
+  assert.equal(p.pdfHighlights.length, 1, "the highlight mark goes through the PDF highlight route once, not as a band");
+  assert.equal(p.elements.some((e) => e.opacity === BAND_OPACITY), false);
+});
+
+test("marks: an arrow binds its ends to the note it leaves and the clipping it points at, and those list it as bound", () => {
+  const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
+  const text = p.elements.find((e) => e.type === "text");
+  const arrow = p.elements.find((e) => e.type === "arrow");
+  assert.equal(arrow.startBinding.elementId, text.id);
+  assert.equal(arrow.endBinding.elementId, "clip1");
+  assert.equal(arrow.x, 100 + 120);
+  assert.deepEqual(p.boundUpdates.map((u) => u.id).sort(), ["clip1", text.id].sort());
+  const next = applyBoundUpdates([{ ...clipEl, type: "image", boundElements: null, version: 1 }], p.boundUpdates);
+  assert.deepEqual(next[0].boundElements, [{ id: arrow.id, type: "arrow" }]);
+});
+
+test("marks: a note with no text is left out and counted, a mark off any clipping stays a band, underline and sidebar use their lines", () => {
+  const r = marksResult();
+  r.marks[1].text = "  ";
+  const p = plan({ clips: [clipEl], result: r });
+  assert.equal(p.blankNotes, 1);
+  assert.equal(p.elements.some((e) => e.type === "text"), false);
+  const u = plan({
+    result: { strokes: [], highlights: [], marks: [{ id: "m1", kind: "underline", color: "#e0a800", box: { x: 0.1, y: 0.5, w: 0.2, h: 0.01 }, strokes: [], highlights: [], lines: [{ x: 0.1, y: 0.49, w: 0.2, h: 0.02 }], tail: null, head: null, from: null, to: null, anchor: null, score: 1 }] },
+  });
+  assert.equal(u.elements.length, 1);
+  assert.equal(u.elements[0].strokeWidth, Math.round(0.02 * 297 * 2));
+  assert.equal(u.fingerprints[0].k, "u");
+});
+
+test("marks: with none (or an empty list) all pen is ink and every highlight rectangle a highlight", () => {
+  const result = { strokes: [line(10, 20, 30, 20)], highlights: [{ color: "yellow", x: 0.1, y: 0.7, w: 0.1, h: 0.02 }], marks: [] };
+  const a = plan({ result });
+  const b = plan({ result: { strokes: result.strokes, highlights: result.highlights } });
+  assert.equal(a.elements.length, 2);
+  assert.deepEqual(a.fingerprints, b.fingerprints);
+});

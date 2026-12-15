@@ -111,6 +111,18 @@ export async function refreshClippings(env, deps = {}) {
   if (!editor) { env.toast(NO_DRAWING); return null; }
   const plan = refreshPlan(env.selected(editor.app, { groups: true, boundText: false }));
   if (!plan.length) { env.toast("Select a clipping first"); return null; }
+  return refreshPlanned(env, deps, editor, plan);
+}
+
+// Redraws the clippings with these element ids (a lift refreshes the clippings of the page it just highlighted).
+export async function refreshClippingsById(env, deps = {}, ids = [], { quiet = false } = {}) {
+  const editor = env.editor?.();
+  if (!editor) return null;
+  const plan = refreshPlan(env.live(editor.app), ids);
+  return plan.length ? refreshPlanned(env, deps, editor, plan, { quiet }) : null;
+}
+
+async function refreshPlanned(env, deps, editor, plan, { quiet = false } = {}) {
   const { roam, source } = partsOf(env, deps);
   const done = [];
   let missing = "";
@@ -141,7 +153,7 @@ export async function refreshClippings(env, deps = {}) {
     return replaceById(current, changed);
   });
   if (!ok) return null;
-  env.toast(done.length === plan.length ? `Refreshed ${done.length} clipping${done.length === 1 ? "" : "s"}` : `Refreshed ${done.length} of ${plan.length}: ${missing}`);
+  if (!quiet || done.length !== plan.length) env.toast(done.length === plan.length ? `Refreshed ${done.length} clipping${done.length === 1 ? "" : "s"}` : `Refreshed ${done.length} of ${plan.length}: ${missing}`);
   return { refreshed: done.map((d) => d.id) };
 }
 

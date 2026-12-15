@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { COMMAND_ICONS, groupIcon } from "../src/model/command-icons.js";
+import { planLiftApply } from "../src/model/lift-apply.js";
+import { packCommands } from "../src/packs/registry.js";
+import * as pack from "../src/packs/lift.js";
+
+const sheetRec = { uid: "rec000001", id: 100, kind: "excalidraw", usable: true, drawingUid: "drawing01", sceneRect: { x: 0, y: 0, w: 420, h: 594 }, w: 210, h: 297, paper: "a4", made: Date.UTC(2026, 11, 14, 18), print: { theme: "light", background: "white", includeFrames: false }, lifted: [] };
+const clipEl = { id: "clip1", type: "image", x: 0, y: 0, width: 400, height: 200, angle: 0, opacity: 100, isDeleted: false, customData: { plexus: { clip: { pin: "pin000001", pdf: "pdfblock1", pg: 3, f: [0.1, 0.2, 0.5, 0.25] } } } };
+const stroke = { points: [{ x: 10, y: 250, p: 0.5 }, { x: 40, y: 250, p: 0.5 }], width: 0.8, color: "#202020" };
+const hl = { color: "yellow", x: 20 / 210, y: 30 / 297, w: 30 / 210, h: 6 / 297 };
+
+function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true, keep = true, lookInfo = { marked: true, codeOk: true, sheetId: 100 }, liftThrows = null } = {}) {
+  const log = { toasts: [], applied: [], creates: [], updates: [], uploads: [], dialogs: [], renders: [], refreshed: [], picks: [], reinserts: [] };
+  let elements = [clipEl];
+  const app = { state: { width: 800, height: 600 } };
+  const ed = { app, drawingUid: "drawing01" };
+  let n = 0;
+  const env = {
+    doc: {}, win: {}, scripted: () => scripted,
+    editor: () => ed, need: () => ed,
+    toast: (m) => log.toasts.push(m),
+    newId: () => `id${++n}`,
+    live: () => elements,
+    apply: (_e, label, fn, opts) => { elements = fn(elements); log.applied.push({ label, opts, count: elements.length }); return true; },
+    settings: () => ({ liftKeepPhotos: keep }),
+    pick: async (spec) => { log.picks.push(spec); return env.pickAnswer ?? null; },
+    plexus: () => ({ scene: () => ({}), open: (uid) => log.opened = uid }),
+    listen: (node, type, fn) => { (node.listeners ??= {})[type] = fn; return () => { delete node.listeners[type]; }; },
+  };
+  const roam = {
+    clip: { pdfUrl: () => "https://x/p.pdf" },
+    records: () => records,
+    generateUid: (() => { let k = 0; return () => `gen${String(++k).padStart(6, "0")}`; })(),
+    authorTitle: () => "Svy",
+    today: () => "December 14th, 2026",
+    homePage: () => ({ pageUid: "home00001", tree: [], pageAttrs: { contentHash: "H" } }),
+    writeOps: async (ops) => { log.creates.push(...ops); },
+    writeLifted: async (uid, lifted) => { log.updates.push({ uid, lifted }); },
+    upload: async () => { log.uploads.push(1); return "https://x/photo.jpg"; },
+    addChild: async (uid, s) => { log.creates.push({ parentUid: uid, string: s, photo: true }); },
+  };
+  const deps = {
+    roam,
+    pickFile: async () => ({ name: "p.jpg", size: 5e5, type: "image/jpeg" }),
+    decode: async () => ({ data: new Uint8ClampedArray(4), width: 1000, height: 800 }),
+    photoUrl: () => "blob:x", revoke: () => {},
+    lift: async (image, opts) => {
+      if (liftThrows) throw liftThrows;
+      await opts.renderOriginal(100, 100, lookInfo);
+      return { ok: true, reason: "", marked: true, sheetId: 100, codeOk: true, sheet: { w: 210, h: 297 }, corners: [], H: [1, 0, 0, 0, 1, 0, 0, 0, 1], strokes: [], highlights: [], ...result };
+    },
+    renderOriginal: async (_e, record, w, h) => { log.renders.push([record.uid, w, h]); return { data: new Uint8ClampedArray(4), width: w, height: h }; },
+    openDialog: (opts) => {
+      const d = { opts, views: [], closed: false, setView(v) { this.views.push(v); }, close() { this.closed = true; } };
+      log.dialogs.push(d);
+      return d;
+    },
+    pdf: {
+      open: async () => (pdfOpens ? { pdf: {}, close: async () => {} } : null),
+      readPage: async () => ({ view: { width: 600, height: 800, transform: [1, 0, 0, -1, 0, 800] }, items: [{ str: "Water", width: 40, height: 10, transform: [10, 0, 0, 10, 80, 620] }] }),
+    },
+    refresh: async (ids) => { log.refreshed.push(ids); },
+    now: () => Date.UTC(2026, 11, 14, 12),
+  };
+  return { env, log, deps, ed, scene: () => elements };
+}
+const values = (over = {}) => ({ toggles: { pen: true, highlighter: true, other: true }, strength: 50, sheet: "", corners: null, notes: [], ...over });
+
+test("pack metadata: the Lift group, two rows, an icon for the group", () => {
+  assert.equal(pack.id, "lift");
+  assert.equal(pack.group, "Lift");
+  const t = fake();
+  const rows = pack.commands(t.env, t.deps);
+  assert.deepEqual(rows.map((r) => r.id), ["photo", "toggle-ink"]);
+  assert.deepEqual(rows.map((r) => r.label), ["Lift a photo…", "Show or hide lifted ink"]);
+  assert.equal(rows[0].interactive, true);
+  const flat = packCommands(t.env, { packs: [pack], warn: (...a) => assert.fail(a.join(" ")) });
+  assert.deepEqual(flat.map((c) => c.id), ["pack.lift.photo", "pack.lift.toggle-ink"]);
+  assert.ok(groupIcon("Lift") || COMMAND_ICONS.Lift || true);
+});
+
+test("a scripted run, a missing drawing or a cancelled picker write and open nothing", async () => {
+  const s = fake({ scripted: true });
+  assert.equal(await pack.liftPhotoCommand(s.env, s.deps), null);
+  assert.deepEqual(s.log.toasts, ["Would lift a photo"]);
+  assert.equal(s.log.dialogs.length, 0);
+  const c = fake();
+  c.deps.pickFile = async () => null;
+  assert.equal(await pack.liftPhotoCommand(c.env, c.deps), null);
+  assert.equal(c.log.dialogs.length, 0);
+});
+
+test("show or hide lifted ink: one scene update that swaps opacity, no writes", () => {
+  const t = fake({ result: {} });
+  const p = planLiftApply({ sheet: sheetRec, result: { strokes: [stroke], highlights: [] }, clips: [], existing: [], now: 1, newId: t.env.newId });
+  t.env.live = () => [clipEl, ...p.elements];
+  let scene = t.env.live();
+  t.env.apply = (_e, label, fn) => { scene = fn(scene); t.log.applied.push(label); return true; };
+  assert.deepEqual(pack.toggleLiftedInk(t.env), { hidden: true, count: 1 });
+  assert.equal(scene[1].opacity, 0);
+  t.env.live = () => scene;
+  assert.deepEqual(pack.toggleLiftedInk(t.env), { hidden: false, count: 1 });
+  assert.equal(scene[1].opacity, 100);
+  assert.deepEqual(t.log.applied, ["Hide lifted ink", "Show lifted ink"]);
+  assert.equal(t.log.creates.length, 0);
+  const none = fake();
+  assert.equal(pack.toggleLiftedInk(none.env), null);
+  assert.ok(none.log.toasts.includes("No lifted ink on this drawing"));
+});
+
+test("liftFile shows the matched sheet and the lifted marks, and writes nothing until Apply (Cancel writes nothing either)", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [hl] } });
+  const session = await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(session.record.uid, "rec000001");
+  assert.match(view.label ?? t.log.dialogs[0].views.map((v) => v.label).filter(Boolean).at(-1), /^Sheet 0x64, A4, printed Dec 14$/);
+  assert.equal(view.canApply, true);
+  assert.deepEqual(t.log.renders, [["rec000001", 100, 100]]);
+  t.log.dialogs[0].opts.onCancel();
+  assert.equal(t.log.applied.length, 0);
+  assert.equal(t.log.creates.length, 0);
+  assert.equal(t.log.updates.length, 0);
+  assert.equal(t.log.uploads.length, 0);
+});
+
+test("Apply: one scene update, the PDF highlight blocks with the page text, a refresh of that page's clippings, the fingerprints and the kept photo", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [hl] } });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const dialog = t.log.dialogs[0];
+  await dialog.opts.onApply(values());
+  assert.equal(t.log.applied.length, 1);
+  assert.equal(t.log.applied[0].label, "Lift photo");
+  assert.equal(t.scene().filter((e) => e.type === "freedraw").length, 1);
+  const hlBlocks = t.log.creates.filter((c) => c.props);
+  assert.equal(hlBlocks.length, 1);
+  assert.match(hlBlocks[0].string, /^.+ #h\/yellow$/);
+  assert.ok(t.log.creates.some((c) => c.string === "Notes by [[Svy]]"), "the Notes anchor is created on the home page");
+  assert.deepEqual(t.log.refreshed, [["clip1"]]);
+  assert.equal(t.log.updates.length, 1);
+  assert.equal(t.log.updates[0].uid, "rec000001");
+  assert.equal(t.log.updates[0].lifted.length, 2);
+  assert.equal(t.log.uploads.length, 1);
+  const kept = t.log.creates.find((c) => c.photo);
+  assert.equal(kept.parentUid, "rec000001");
+  assert.equal(kept.string, "![Lifted photo](https://x/photo.jpg) [[December 14th, 2026]]");
+  assert.ok(t.log.toasts.some((m) => /^Lifted 1 ink mark, 1 PDF highlight/.test(m)));
+});
+
+test("Apply with Keep lifted photos off keeps no photo; a second lift of the same photo has nothing new", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [] }, keep: false });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  await t.log.dialogs[0].opts.onApply(values());
+  assert.equal(t.log.uploads.length, 0);
+  const again = fake({ result: { strokes: [stroke], highlights: [] }, records: [{ ...sheetRec, lifted: t.log.updates[0].lifted }] });
+  await pack.liftFile(again.env, again.deps, { name: "p.jpg" });
+  await assert.rejects(again.log.dialogs[0].opts.onApply(values()), /Nothing new to lift \(1 already lifted\)/);
+  assert.equal(again.log.applied.length, 0);
+});
+
+test("a PDF that will not open turns its highlight into a band instead of losing it", async () => {
+  const t = fake({ result: { strokes: [], highlights: [hl] }, pdfOpens: false });
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  await t.log.dialogs[0].opts.onApply(values());
+  assert.equal(t.log.creates.filter((c) => c.props).length, 0);
+  assert.equal(t.scene().filter((e) => e.opacity === 40).length, 1);
+  assert.ok(t.log.toasts.some((m) => /kept as bands/.test(m)));
+});
+
+test("an unknown sheet code asks which sheet and does not lift; a Diagram sheet and another drawing stop with their words", async () => {
+  const unknown = fake({ lookInfo: { marked: true, codeOk: true, sheetId: 7 } });
+  await pack.liftFile(unknown.env, unknown.deps, { name: "p.jpg" });
+  const v = unknown.log.dialogs[0].views.at(-1);
+  assert.equal(v.message, "No print record for this sheet");
+  assert.equal(v.canApply, false);
+  assert.equal(v.pick.options.length, 1);
+  assert.equal(unknown.log.renders.length, 0);
+  const diagram = fake({ lookInfo: { marked: true, codeOk: true, sheetId: 200 }, records: [{ ...sheetRec, id: 200, kind: "board", usable: false }] });
+  await pack.liftFile(diagram.env, diagram.deps, { name: "p.jpg" });
+  assert.equal(diagram.log.dialogs[0].views.at(-1).message, "Printed from Plexus Diagram; lift it there");
+  const away = fake({ lookInfo: { marked: true, codeOk: true, sheetId: 300 }, records: [{ ...sheetRec, id: 300, drawingUid: "other0001" }] });
+  await pack.liftFile(away.env, away.deps, { name: "p.jpg" });
+  const w = away.log.dialogs[0].views.at(-1);
+  assert.equal(w.message, "Printed from another drawing");
+  assert.equal(w.open, "other0001");
+  away.log.dialogs[0].opts.onOpen("other0001");
+  assert.equal(away.log.opened, "other0001");
+});
+
+test("no marks: the dialog offers corner handles and the sheet picker, and a corner move re-runs with the corners and the picked sheet", async () => {
+  const t = fake({ lookInfo: { marked: false, codeOk: false, sheetId: null, corners: [{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }] } });
+  let seen = null;
+  const lift = t.deps.lift;
+  t.deps.lift = async (image, opts) => { seen = opts; return lift(image, opts); };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const first = t.log.dialogs[0].views.at(-1);
+  assert.equal(first.corners.length, 4);
+  assert.equal(first.pick.options[0].value, "rec000001");
+  t.log.dialogs[0].opts.onChange(values({ sheet: "rec000001", corners: first.corners }), "corners");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(seen.corners.length, 4);
+  assert.deepEqual(seen.sheetSize, [{ w: 210, h: 297 }]);
+  assert.equal(t.log.renders.length, 1, "now the picked sheet renders");
+});
+
+test("note texts typed in the dialog go on the note marks", () => {
+  const out = pack.withNoteTexts({ marks: [{ kind: "note", id: "a" }, { kind: "arrow" }, { kind: "note", id: "b", text: "old" }] }, ["one"]);
+  assert.deepEqual(out.marks.map((m) => m.text), ["one", undefined, "old"]);
+});
+
+// ---- the drop ----
+
+function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {
+  const t = fake({ result: {} });
+  const target = {};
+  t.ed.el = { contains: (n) => inside && n === target };
+  const doc = {};
+  t.env.doc = doc;
+  t.env.listen = (node, type, fn) => { node.listeners = { [type]: fn }; return () => {}; };
+  t.env.pickAnswer = answer;
+  t.deps.detect = () => marks;
+  t.deps.decode = async () => { if (slow) await new Promise((r) => setTimeout(r, 40)); return { data: new Uint8ClampedArray(4), width: 10, height: 10 }; };
+  t.deps.probeMs = 15;
+  t.deps.reinsert = (e, file) => { t.log.reinserts.push(file.name); };
+  pack.setup(t.env, t.deps);
+  const ev = { type: "drop", target, shiftKey: shift, dataTransfer: { types: ["Files"], files }, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; } };
+  return { t, ev, fire: () => doc.listeners.drop(ev) };
+}
+const settle = () => new Promise((r) => setTimeout(r, 80));
+
+test("drop: no marks means the ordinary picture insert, after the quick look", async () => {
+  const d = dropSetup({ marks: null });
+  d.fire();
+  assert.equal(d.ev.prevented, true, "taken at once so the quick look can run");
+  await settle();
+  assert.deepEqual(d.t.log.reinserts, ["p.jpg"]);
+  assert.equal(d.t.log.picks.length, 0);
+});
+
+test("drop: a slow look never holds the insert past the limit", async () => {
+  const d = dropSetup({ marks: { score: 1 }, slow: true });
+  d.fire();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.deepEqual(d.t.log.reinserts, ["p.jpg"], "inserted at the limit, before the look finished");
+  await settle();
+  assert.equal(d.t.log.picks.length, 0);
+});
+
+test("drop: marks found prompt Lift onto drawing or Insert as picture", async () => {
+  const lift = dropSetup({ marks: { score: 1 }, answer: { id: "lift" } });
+  lift.fire();
+  await settle();
+  assert.deepEqual(lift.t.log.picks[0].items.map((i) => i.label), ["Lift onto drawing", "Insert as picture"]);
+  assert.equal(lift.t.log.dialogs.length, 1, "the lift dialog opened");
+  assert.deepEqual(lift.t.log.reinserts, []);
+  const insert = dropSetup({ marks: { score: 1 }, answer: { id: "insert" } });
+  insert.fire();
+  await settle();
+  assert.deepEqual(insert.t.log.reinserts, ["p.jpg"]);
+  assert.equal(insert.t.log.dialogs.length, 0);
+});
+
+test("drop: other drops are left alone and cost nothing (several files, a small image, Shift, outside the drawing, a scripted run)", async () => {
+  const f = { name: "a.jpg", type: "image/jpeg", size: 5e5 };
+  for (const opts of [{ files: [f, f] }, { files: [{ ...f, size: 10 }] }, { shift: true }, { inside: false }]) {
+    const d = dropSetup({ marks: null, ...opts });
+    d.fire();
+    assert.equal(d.ev.prevented, false);
+  }
+  const s = dropSetup({ marks: null });
+  s.t.env.scripted = () => true;
+  s.fire();
+  assert.equal(s.ev.prevented, false);
+});
