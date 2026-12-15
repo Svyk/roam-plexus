@@ -89,11 +89,13 @@ export function lookupSheet({ info, records, drawingUid, picked = "" } = {}) {
 
 // The elements the printed sheet showed and where their picture lands on a w x h canvas of the whole paper. sheet: a record
 // with sceneRect; elements: the drawing's live elements; appState: with frameRendering set the way the sheet was printed.
+// Elements a lift added (customData.plexus.lift, any layer) are left out, so a second lift of the same photo sees the sheet as printed.
 // Roam's PNG covers exportBounds of the exported elements (no padding), so it sits at those bounds in the scene.
 export function planOriginal({ sheet, w, h, elements, appState } = {}) {
   const rect = sheet?.sceneRect;
   if (!rect || !(w > 0) || !(h > 0)) return null;
   const hit = liveElements(elements ?? []).filter((el) => {
+    if (el?.customData?.plexus?.lift) return false;
     const b = elementBounds(el);
     return b[2] > rect.x && b[0] < rect.x + rect.w && b[3] > rect.y && b[1] < rect.y + rect.h;
   });

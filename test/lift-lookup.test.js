@@ -56,6 +56,15 @@ test("the printed original: the elements that overlap the paper, and where their
   assert.equal(planOriginal({ sheet: { sceneRect: null }, w: 1, h: 1, elements: [] }), null);
 });
 
+test("the printed original leaves out every element a lift added", () => {
+  const lifted = (id, layer) => ({ id, type: "rectangle", x: 60, y: 110, width: 20, height: 20, angle: 0, isDeleted: false, customData: { plexus: { lift: { sheet: 1, layer } } } });
+  const own = { id: "own", type: "rectangle", x: 50, y: 100, width: 100, height: 50, angle: 0, isDeleted: false };
+  const els = [own, lifted("ink1", "ink"), lifted("band1", "band"), lifted("note1", "note")];
+  const p = planOriginal({ sheet: records[0], w: 800, h: 1200, elements: els, appState: {} });
+  assert.deepEqual(p.ids, ["own"]);
+  assert.deepEqual(planOriginal({ sheet: records[0], w: 800, h: 1200, elements: els.slice(1), appState: {} }).ids, []);
+});
+
 test("page text under a highlight: items whose centre is inside, in reading order", () => {
   const view = { width: 600, height: 800, transform: [1, 0, 0, -1, 0, 800] };
   const item = (str, x, y) => ({ str, width: 40, height: 10, transform: [10, 0, 0, 10, x, y] });
