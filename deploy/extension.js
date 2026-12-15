@@ -111173,7 +111173,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
     let looked = null;
     try {
       const picked = session3.picked ? records.find((r) => r.uid === session3.picked) : null;
-      const result = await h.lift(image, {
+      const opts = {
         sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
         ...session3.corners ? { corners: session3.corners } : {},
         separate: separateOptionsFor(session3.strength),
@@ -111194,14 +111194,21 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
           if (stale()) throw new StaleRun();
           return original;
         }
-      });
+      };
+      const couldNotLineUp = (r) => r === "could-not-line-up" || r === "could not line up";
+      const first = await h.lift(image, opts);
+      let result = first;
+      if (!first?.ok && couldNotLineUp(first?.reason) && token2 === session3.run && !session3.closed) {
+        const again = await h.lift(image, { ...opts, field: false });
+        if (again?.ok) result = { ...again, reason: "not-lined-up" };
+      }
       if (token2 !== session3.run || session3.closed) return;
       if (!result?.ok) {
         session3.result = null;
-        const lined = result?.reason === "could-not-line-up" && Array.isArray(result.corners) && result.corners.length === 4;
+        const lined = couldNotLineUp(result?.reason) && Array.isArray(result.corners) && result.corners.length === 4;
         if (lined) session3.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
         session3.corners = session3.corners ?? defaultCorners(image);
-        dialog2.setView({ busy: false, canApply: false, message: result?.reason === "could-not-line-up" ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
+        dialog2.setView({ busy: false, canApply: false, message: couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
         return;
       }
       session3.result = result;
