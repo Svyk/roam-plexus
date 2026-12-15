@@ -4,6 +4,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-15
+
+### Changed
+
+- **Lift a photo…** runs on the newer shared lift core. It reads the sheet code more reliably on sparse sheets, offers to drop a photo as a lift in about a tenth of a second, and warns with corner handles when the paper corners look wrong (Retry uses the corners you set). Pen ink always lands in the lifted-ink group, even under notes, arrows and sidebars. A closed pen shape no longer becomes a highlight, and an arrow end that points at a blank note stays unbound. Lifting the same photo again adds nothing that the drawing already shows. A photo with too much ink or texture, or a drawing with no printed sheet, now gets a plain message instead of a bad lift.
+
 ## [0.64.0] - 2026-12-14
 
 ### Added
