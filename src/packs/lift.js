@@ -321,7 +321,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
     let looked = null;
     try {
       const picked = session.picked ? records.find((r) => r.uid === session.picked) : null;
-      const result = await h.lift(image, {
+      const opts = {
         sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
         ...(session.corners ? { corners: session.corners } : {}),
         separate: separateOptionsFor(session.strength),
@@ -343,14 +343,22 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
           if (stale()) throw new StaleRun();
           return original;
         },
-      });
+      };
+      const couldNotLineUp = (r) => r === "could-not-line-up" || r === "could not line up";
+      const first = await h.lift(image, opts);
+      let result = first;
+      // The core's local shift field can reject a sparse drawing that global registration lines up; try once without it.
+      if (!first?.ok && couldNotLineUp(first?.reason) && token === session.run && !session.closed) {
+        const again = await h.lift(image, { ...opts, field: false });
+        if (again?.ok) result = { ...again, reason: "not-lined-up" };
+      }
       if (token !== session.run || session.closed) return;
       if (!result?.ok) {
         session.result = null;
-        const lined = result?.reason === "could-not-line-up" && Array.isArray(result.corners) && result.corners.length === 4;
+        const lined = couldNotLineUp(result?.reason) && Array.isArray(result.corners) && result.corners.length === 4;
         if (lined) session.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
         session.corners = session.corners ?? defaultCorners(image);
-        dialog.setView({ busy: false, canApply: false, message: result?.reason === "could-not-line-up" ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
+        dialog.setView({ busy: false, canApply: false, message: couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
         return;
       }
       session.result = result;

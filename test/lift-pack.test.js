@@ -570,6 +570,53 @@ test("a PDF highlight fingerprint blocks only while its block exists; entries wi
   assert.equal((await view([entry], null)).canApply, true, "an old entry without a uid does not block");
 });
 
+function scripted(t, results) {
+  const calls = [];
+  t.deps.lift = async (image, opts) => {
+    calls.push(opts);
+    await opts.renderOriginal(100, 100, { marked: true, codeOk: true, sheetId: 100 });
+    const r = results[Math.min(calls.length, results.length) - 1];
+    return { ok: true, reason: "", marked: true, sheetId: 100, codeOk: true, sheet: { w: 210, h: 297 }, corners: [], H: [1, 0, 0, 0, 1, 0, 0, 0, 1], strokes: [], highlights: [], ...r };
+  };
+  return calls;
+}
+const FIELD_CORNERS = [{ x: 5, y: 6 }, { x: 90, y: 7 }, { x: 88, y: 70 }, { x: 4, y: 68 }];
+
+test("a local field that rejects the photo falls back once to global registration and keeps the result with the not-lined-up warning", async () => {
+  const t = fake();
+  const calls = scripted(t, [{ ok: false, reason: "could not line up", corners: FIELD_CORNERS }, { strokes: [stroke], highlights: [hl] }]);
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  const view = t.log.dialogs[0].views.at(-1);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].field, undefined);
+  assert.equal(calls[1].field, false);
+  assert.equal(view.canApply, true);
+  assert.match(view.message, /1 pen stroke, 1 highlight/);
+  const warned = t.log.dialogs[0].views.map((v) => v.warning).filter(Boolean).at(-1);
+  assert.equal(warned, "The photo did not line up with the sheet. Check the result before you apply it");
+});
+
+test("when the fallback fails too, the first result's corners and the line-up message show, for either spelling", async () => {
+  for (const reason of ["could not line up", "could-not-line-up"]) {
+    const t = fake();
+    const calls = scripted(t, [{ ok: false, reason, corners: FIELD_CORNERS }, { ok: false, reason: "no-page", corners: [] }]);
+    await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+    const view = t.log.dialogs[0].views.at(-1);
+    assert.equal(calls.length, 2, reason);
+    assert.equal(view.message, "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles");
+    assert.deepEqual(view.corners, FIELD_CORNERS);
+    assert.equal(view.canApply, false);
+  }
+});
+
+test("an ok first result lifts once, with no fallback", async () => {
+  const t = fake();
+  const calls = scripted(t, [{ strokes: [stroke] }]);
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].field, undefined);
+});
+
 test("could-not-line-up shows its own words with the corner handles at the core's corners and the sheet picker; other failures keep the page message", async () => {
   const corners = [{ x: 5, y: 6 }, { x: 90, y: 7 }, { x: 88, y: 70 }, { x: 4, y: 68 }];
   const t = fake({ result: { ok: false, reason: "could-not-line-up", corners } });
