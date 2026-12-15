@@ -260,6 +260,28 @@ test("highlightsFor falls back to the PDF block's own page when no page holds :p
   assert.deepEqual(createClipRoam(api).highlightsFor("pdfblock1", 3).map((h) => h.uid), ["hl0000009"]);
 });
 
+test("pdfBlocksByUrl finds the PDF blocks of the whole graph whose URL equals the page's, and no look-alike", () => {
+  const asked = [];
+  const api = {
+    data: {
+      pull: (_p, [, uid]) => ({ ":block/uid": uid, ":block/string": "", ":block/props": null }),
+      q: (query, arg) => {
+        asked.push([query, arg]);
+        return [
+          ["pdfhome01", "{{[[pdf]]: https://x/p.pdf}}"],
+          ["pdfhome02", "{{pdf: https://x/p.pdf}}"],
+          ["like00001", "{{[[pdf]]: https://x/p.pdf2}}"],
+          ["quote0001", "a note about {{[[pdf]]: https://x/p.pdf}}"],
+        ];
+      },
+    },
+  };
+  const out = createClipRoam(api).pdfBlocksByUrl("https://x/p.pdf");
+  assert.deepEqual(out.map((b) => b.uid), ["pdfhome01", "pdfhome02"]);
+  assert.equal(asked[0][1], "https://x/p.pdf");
+  assert.deepEqual(createClipRoam(api).pdfBlocksByUrl(""), []);
+});
+
 test("pageUrlOf gives the :pdf/url of the block's page, empty when it has none", () => {
   assert.equal(createClipRoam(homeApi({ homes: [], byPage: {} })).pageUrlOf("hl0000001"), "https://x/p.pdf");
   const bare = { data: { pull: () => ({ ":block/page": { ":block/uid": "p" } }), q: () => [] } };

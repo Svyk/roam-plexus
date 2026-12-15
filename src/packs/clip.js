@@ -2,7 +2,7 @@
 // region, with the page's highlights painted on top. The pin is the same block Plexus Diagram writes (model/pdf-pin.js).
 // Pure logic: model/clip.js and model/pdf-pin.js. Reader, pdf.js and Roam reads: host/pdf-source.js.
 import { replaceById } from "../model/elements.js";
-import { CLIP_WIDTH, clipElementSpec, clipOf, fracFromHighlight, refreshPlan, refreshedElement, resolvePdfBlock } from "../model/clip.js";
+import { CLIP_WIDTH, clipElementSpec, clipOf, fracFromHighlight, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock } from "../model/clip.js";
 import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { commitClipPin, planClipPin } from "../model/pdf-pin.js";
 import { createClipRoam, createPdfSource, freshSelection, readerSelection } from "../host/pdf-source.js";
@@ -101,7 +101,15 @@ export async function clipFromHighlight(env, uid, deps = {}) {
   const block = roam.block(uid);
   const spot = fracFromHighlight(block?.props);
   if (!spot) { env.toast("That highlight has no page position"); return null; }
-  const pdf = resolvePdfBlock(roam.pdfBlocksOnPageOf(uid), block, roam.pageUrlOf?.(uid) ?? "");
+  // Roam writes a highlight on the PDF's home page (the page with `:pdf/url`), which need not hold the PDF block: look for it
+  // graph-wide by that URL when this page has none.
+  const pageUrl = roam.pageUrlOf?.(uid) ?? "";
+  let candidates = roam.pdfBlocksOnPageOf(uid);
+  if (pageUrl && !candidates.some((b) => pdfUrlOf(b.string) === pageUrl)) {
+    const wide = roam.pdfBlocksByUrl?.(pageUrl) ?? [];
+    if (wide.length) candidates = wide;
+  }
+  const pdf = resolvePdfBlock(candidates, block, pageUrl);
   if (!pdf) { env.toast("Could not find the PDF for that highlight"); return null; }
   return clipInto(env, deps, { pdfUid: pdf.uid, page: spot.page, frac: spot.frac, caption: spot.text, hl: uid });
 }

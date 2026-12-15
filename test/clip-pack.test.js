@@ -15,7 +15,7 @@ const HL_PROPS = {
   },
 };
 
-function fake({ editor = true, pins = [], containerUid = "", render, uploadOk = true, selection = { pdfUid: "pdfblock1", page: 3, frac: FRAC, text: "Water crosses" }, selected = [], block = { uid: "hl0000001", string: "Water crosses the membrane. #h/yellow", props: HL_PROPS }, pdfBlocks = [{ uid: "pdfblock1", string: "{{[[pdf]]: https://x/p.pdf}}", props: null }] } = {}) {
+function fake({ editor = true, pins = [], containerUid = "", render, uploadOk = true, selection = { pdfUid: "pdfblock1", page: 3, frac: FRAC, text: "Water crosses" }, selected = [], block = { uid: "hl0000001", string: "Water crosses the membrane. #h/yellow", props: HL_PROPS }, pdfBlocks = [{ uid: "pdfblock1", string: "{{[[pdf]]: https://x/p.pdf}}", props: null }], pageUrl = "", wide = null } = {}) {
   const log = { toasts: [], creates: [], inserts: [], applied: [], files: [], uploads: [], renders: [], reads: 0, annotationReads: [] };
   const app = { state: { width: 800, height: 600, offsetLeft: 0, offsetTop: 0, zoom: { value: 1 }, scrollX: 0, scrollY: 0 } };
   const ed = { app, drawingUid: "drawing01" };
@@ -41,6 +41,8 @@ function fake({ editor = true, pins = [], containerUid = "", render, uploadOk = 
     generateUid: () => "newpin001",
     block: () => block,
     pdfBlocksOnPageOf: () => pdfBlocks,
+    ...(pageUrl ? { pageUrlOf: () => pageUrl } : {}),
+    ...(wide ? { pdfBlocksByUrl: (url) => { (log.wideReads ??= []).push(url); return wide.filter((b) => b.string.includes(url)); } } : {}),
     io: { createBlock: async (a) => { log.creates.push(a); return a.uid || "cont00001"; } },
   };
   const source = {
@@ -163,6 +165,24 @@ test("a block with no highlight position, or no PDF on its page, is refused befo
   assert.equal(await pack.clipFromHighlight(noPdf.env, "hl0000001", noPdf.deps), null);
   assert.deepEqual(noPdf.log.toasts, ["Could not find the PDF for that highlight"]);
   assert.equal(noPos.log.creates.length + noPdf.log.creates.length, 0);
+});
+
+test("Clip to drawing finds the PDF graph-wide by the page's :pdf/url when the highlight's page holds no PDF block", async () => {
+  const wide = [
+    { uid: "other0001", string: "{{[[pdf]]: https://x/other.pdf}}", props: null },
+    { uid: "pdfhome01", string: "{{[[pdf]]: https://x/p.pdf}}", props: null },
+  ];
+  const t = fake({ pdfBlocks: [], pageUrl: "https://x/p.pdf", wide });
+  const out = await pack.clipFromHighlight(t.env, "hl0000001", t.deps);
+  assert.ok(out, "clipped");
+  assert.deepEqual(t.log.wideReads, ["https://x/p.pdf"]);
+  assert.equal(t.log.renders[0].pdfUid, "pdfhome01");
+  const none = fake({ pdfBlocks: [], pageUrl: "https://x/p.pdf", wide: [{ uid: "other0001", string: "{{[[pdf]]: https://x/other.pdf}}", props: null }] });
+  assert.equal(await pack.clipFromHighlight(none.env, "hl0000001", none.deps), null);
+  assert.deepEqual(none.log.toasts, ["Could not find the PDF for that highlight"]);
+  const near = fake({ pageUrl: "https://x/p.pdf", wide });
+  await pack.clipFromHighlight(near.env, "hl0000001", near.deps);
+  assert.equal(near.log.wideReads, undefined, "a PDF block on the highlight's own page is found there: no graph search");
 });
 
 const clipEl = (id, over = {}) => clipElementSpec({ elementId: id, fileId: `old${id}`, url: "https://x/old.png", size: { width: 800, height: 400 }, pin: "pin000001", pdf: "pdfblock1", page: 2, frac: [0.1, 0.1, 0.5, 0.2], made: 1, ...over });

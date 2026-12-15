@@ -147,6 +147,15 @@ export function createClipRoam(api) {
         .filter((r) => PDF_BLOCK.test(String(r[1] ?? "")))
         .map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: block(r[0])?.props ?? null }));
     },
+    // Every PDF block in the graph whose URL is `url`: [{ uid, string, props }]. For a highlight whose home page holds no PDF block.
+    pdfBlocksByUrl(url) {
+      if (!url) return [];
+      let rows = [];
+      try { rows = api.data.q('[:find ?u ?s :in $ ?url :where [?b :block/string ?s] [(clojure.string/includes? ?s ?url)] [?b :block/uid ?u]]', url) || []; } catch { rows = []; }
+      return rows
+        .filter((r) => PDF_BLOCK.test(String(r[1] ?? "")) && pdfUrlOf(String(r[1] ?? "")) === url)
+        .map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: block(r[0])?.props ?? null }));
+    },
     // The `:pdf/url` of the page a block sits on ("" when the page has none).
     pageUrlOf(blockUid) {
       const raw = one(pull("[{:block/page [:pdf/url]}]", blockUid)?.[":block/page"]);
