@@ -106302,6 +106302,7 @@ __export(lift_exports, {
   noteList: () => noteList,
   planArgs: () => planArgs,
   planCounts: () => planCounts,
+  resultCorners: () => resultCorners,
   serialRenders: () => serialRenders,
   setup: () => setup31,
   toggleLiftedInk: () => toggleLiftedInk,
@@ -106416,6 +106417,7 @@ var COVER_PEN_MM = 1.5;
 var COVER_PEN_SHARE = 0.8;
 var COVER_ARROW_MM = 3;
 var COVER_IOU = 0.5;
+var COVER_INSIDE = 0.6;
 var FLAT_MAX_MM = 3;
 var FLAT_RATIO = 3;
 var BAND_OPACITY = 40;
@@ -106515,6 +106517,15 @@ function cleanFingerprints(list2) {
   return out;
 }
 var seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+function boxInside(a, b) {
+  const pad3 = (v) => [v[0], v[1], Math.max(0.5, v[2]), Math.max(0.5, v[3])];
+  const [A, B] = [pad3(a), pad3(b)];
+  const w = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]);
+  const h = Math.min(A[1] + A[3], B[1] + B[3]) - Math.max(A[1], B[1]);
+  return w > 0 && h > 0 ? w * h / (A[2] * A[3]) : 0;
+}
+var HIGHLIGHT_KINDS = /* @__PURE__ */ new Set(["h", "u", "s"]);
+var seenInside = (existing, fp) => existing.some((e) => (e.k === fp.k || fp.k === "h" && HIGHLIGHT_KINDS.has(e.k)) && boxInside(fp.b, e.b) >= COVER_INSIDE);
 var isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
 var isUpright = (w, h) => w <= FLAT_MAX_MM && h >= FLAT_RATIO * w;
 function liftedIndex(elements, sheet) {
@@ -106724,7 +106735,7 @@ function planLiftApply({
   const boxKinds = /* @__PURE__ */ new Set(["h", "u", "s", "n"]);
   const take = (kind, box2, covered) => {
     const fp = fingerprintOf(kind, box2);
-    if (seen(known, fp) || boxKinds.has(kind) && seen(known, fp, COVER_IOU) || covered?.()) {
+    if (seen(known, fp) || boxKinds.has(kind) && (seen(known, fp, COVER_IOU) || seenInside(known, fp)) || covered?.()) {
       out.skipped += 1;
       return null;
     }
@@ -106786,6 +106797,7 @@ function planLiftApply({
       for (const u of result.underlines ?? []) if ([u?.x, u?.y, u?.w, u?.h].every(finite33)) marks.push({ kind: "u", colour: u.color || "yellow", x: u.x, y: u.y, w: u.w, h: u.h });
     } else {
       for (const m of marksIn) {
+        if (m.closed === true) continue;
         if (m.kind === "highlight") {
           for (const i of m.highlights ?? []) {
             const b = fracBox(hl[i]);
@@ -106873,8 +106885,10 @@ function planLiftApply({
   const arrowSpecs = marksIn.length ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to })) : result.arrows ?? [];
   const bound = /* @__PURE__ */ new Map();
   const newNotes = new Set(noteEls.values());
+  const noteIds = new Set(noteMarks.map((m) => m.id));
   const ends = (id66, x, y) => {
     if (id66 && noteEls.has(id66)) return noteEls.get(id66);
+    if (id66 && noteIds.has(id66)) return null;
     const viaClip = id66 ? markFor.get(id66)?.clip : null;
     if (viaClip) return pool.find((e) => e.id === viaClip.id) ?? null;
     return hitElement(pool, x, y);
@@ -106886,8 +106900,12 @@ function planLiftApply({
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
-    const start = ends(a.from, tx, ty);
-    const end = ends(a.to, hx, hy);
+    let start = ends(a.from, tx, ty);
+    let end = ends(a.to, hx, hy);
+    if (start && end && start.id === end.id) {
+      start = null;
+      end = null;
+    }
     const el = newElement("arrow", { x: r16(tx), y: r16(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r16(hx - tx), r16(hy - ty)]] }, { newId });
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };
@@ -108194,14 +108212,17 @@ function inkMask(photoFlat, original, opts = {}) {
   const Lo = toGray(original);
   const Le = o.window ? windowedMin(o.matched || Lo, w, h, o.window) : minFilter(o.matched || Lo, w, h, o.dilate);
   const ignore = rectMask(o.ignore, w, h);
-  const border = o.border ?? Math.max(2, Math.round(scale * 1.5));
+  const base3 = Math.max(2, Math.round(scale * 1.5));
+  const bo = o.border;
+  const side = (k) => Math.max(0, Math.round(bo === void 0 || bo === null ? base3 : typeof bo === "number" ? bo : bo[k] ?? base3));
+  const bt = side("top"), br = side("right"), bb = side("bottom"), bl = side("left");
   for (let y = 0; y < h; y += 1) {
-    if (y < border || y >= h - border) {
+    if (y < bt || y >= h - bb) {
       ignore.fill(1, y * w, y * w + w);
       continue;
     }
-    ignore.fill(1, y * w, y * w + Math.min(w, border));
-    ignore.fill(1, y * w + Math.max(0, w - border), y * w + w);
+    ignore.fill(1, y * w, y * w + Math.min(w, bl));
+    ignore.fill(1, y * w + Math.max(0, w - br), y * w + w);
   }
   const od = original.data;
   const hl = new Uint8Array(n);
@@ -108641,22 +108662,48 @@ function endDirection(pix, w, atStart, reach) {
   const len = Math.hypot(dx, dy) || 1;
   return [dx / len, dy / len];
 }
-function joinPaths(paths, w, dist6) {
+var FOLD_MAX = 24;
+var FOLD_SPAN = 8;
+var PAIR_ENDS = 16;
+function joinPaths(paths, w, dist6, bridgeMax = 0) {
   const root = /* @__PURE__ */ new Map();
   const find = (j) => {
-    while (root.has(j) && root.get(j) !== j) j = root.get(j);
-    return j;
+    let r = j;
+    while (root.has(r) && root.get(r) !== r) r = root.get(r);
+    while (j !== r) {
+      const next = root.get(j);
+      root.set(j, r);
+      j = next;
+    }
+    return r;
   };
+  const fold4 = /* @__PURE__ */ new Map();
   const kept = [];
   for (const p of paths) {
     if (p.ja && p.jb && p.ja !== p.jb) {
       let r = 0;
       for (const i of p.pix) if (dist6[i] > r) r = dist6[i];
-      if (p.pix.length <= 2 * Math.sqrt(r) + 3) {
+      const len = 2 * Math.sqrt(r) + 3;
+      if (p.pix.length <= len) {
         const a = find(p.ja);
         const b = find(p.jb);
-        if (a !== b) root.set(a, b);
-        continue;
+        if (a === b) continue;
+        const fa = fold4.get(a) || { n: 1, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        const fb = fold4.get(b) || { n: 1, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        const f = { n: fa.n + fb.n, x0: Math.min(fa.x0, fb.x0), y0: Math.min(fa.y0, fb.y0), x1: Math.max(fa.x1, fb.x1), y1: Math.max(fa.y1, fb.y1) };
+        for (const i of p.pix) {
+          const x = i % w;
+          const y = (i - x) / w;
+          if (x < f.x0) f.x0 = x;
+          if (x > f.x1) f.x1 = x;
+          if (y < f.y0) f.y0 = y;
+          if (y > f.y1) f.y1 = y;
+        }
+        if (f.n <= FOLD_MAX && Math.max(f.x1 - f.x0, f.y1 - f.y0) <= FOLD_SPAN * len) {
+          root.set(a, b);
+          fold4.set(b, f);
+          continue;
+        }
       }
     }
     kept.push(p);
@@ -108673,9 +108720,22 @@ function joinPaths(paths, w, dist6) {
       const j = atStart ? p.ja : p.jb;
       if (!j) continue;
       if (!ends.has(j)) ends.set(j, []);
-      ends.get(j).push({ idx, atStart, dir: endDirection(p.pix, w, atStart, 8) });
+      ends.get(j).push({ idx, atStart, dir: endDirection(p.pix, w, atStart, 8), at: atStart ? p.pix[0] : p.pix[p.pix.length - 1] });
     }
   });
+  for (const [j, list2] of ends) {
+    if (list2.length <= PAIR_ENDS) continue;
+    let mx = 0;
+    let my = 0;
+    for (const e of list2) {
+      mx += e.at % w;
+      my += Math.floor(e.at / w);
+    }
+    mx /= list2.length;
+    my /= list2.length;
+    const d = (e) => (e.at % w - mx) ** 2 + (Math.floor(e.at / w) - my) ** 2;
+    ends.set(j, list2.map((e) => ({ e, d: d(e) })).sort((a, b) => a.d - b.d).slice(0, PAIR_ENDS).map((x) => x.e));
+  }
   const link = /* @__PURE__ */ new Map();
   const key = (idx, atStart) => idx * 2 + (atStart ? 0 : 1);
   for (const list2 of ends.values()) {
@@ -108696,6 +108756,48 @@ function joinPaths(paths, w, dist6) {
       link.set(ka, kb);
       link.set(kb, ka);
     }
+    if (list2.length === 4 && taken.size < 4) {
+      const left2 = list2.filter((e) => !taken.has(key(e.idx, e.atStart)));
+      const dot = (a, b) => a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1];
+      const ok2 = (a, b) => a.idx !== b.idx && dot(a, b) < 0.9;
+      let best = null;
+      const options = left2.length === 2 ? [[[left2[0], left2[1]]]] : [[[left2[0], left2[1]], [left2[2], left2[3]]], [[left2[0], left2[2]], [left2[1], left2[3]]], [[left2[0], left2[3]], [left2[1], left2[2]]]];
+      for (const pairsOf of options) {
+        if (!pairsOf.every(([a, b]) => ok2(a, b))) continue;
+        if (pairsOf.length === 2 && pairsOf[0][0].idx === pairsOf[1][0].idx && pairsOf[0][1].idx === pairsOf[1][1].idx) continue;
+        const cost = pairsOf.reduce((t, [a, b]) => t + dot(a, b), 0);
+        if (!best || cost < best.cost) best = { pairsOf, cost };
+      }
+      if (best) for (const [a, b] of best.pairsOf) {
+        const ka = key(a.idx, a.atStart);
+        const kb = key(b.idx, b.atStart);
+        link.set(ka, kb);
+        link.set(kb, ka);
+      }
+    }
+  }
+  if (bridgeMax > 0) {
+    const rMed = (p) => {
+      const r = p.pix.map((i) => Math.sqrt(dist6[i])).sort((x, y) => x - y);
+      return r[r.length >> 1] || 0;
+    };
+    paths.forEach((p, idx) => {
+      if (!p.ja || !p.jb || p.ja === p.jb || p.pix.length > bridgeMax) return;
+      const la = ends.get(p.ja);
+      const lb = ends.get(p.jb);
+      if (!la || !lb || la.length !== 3 || lb.length !== 3) return;
+      const others = [...la, ...lb].filter((e) => e.idx !== idx);
+      if (others.length !== 4) return;
+      const rb = rMed(p);
+      if (!others.every((e) => rb >= 1.25 * rMed(paths[e.idx]))) return;
+      const fa = la.filter((e) => e.idx !== idx && !link.has(key(e.idx, e.atStart)));
+      const fb = lb.filter((e) => e.idx !== idx && !link.has(key(e.idx, e.atStart)));
+      if (fa.length !== 1 || fb.length !== 1 || fa[0].idx === fb[0].idx) return;
+      const ka = key(fa[0].idx, fa[0].atStart);
+      const kb = key(fb[0].idx, fb[0].atStart);
+      link.set(ka, kb);
+      link.set(kb, ka);
+    });
   }
   const done2 = new Uint8Array(paths.length);
   const out = [];
@@ -108748,7 +108850,7 @@ function vectorizePen(mask, w, h, opts = {}) {
     sk = thin(sk, w, h);
     paths = trace(sk, w, h);
   }
-  paths = joinPaths(paths, w, dist6);
+  paths = joinPaths(paths, w, dist6, 2.5 * scale);
   const colors = opts.colors;
   const strokes = [];
   for (const p of paths) {
@@ -108799,7 +108901,156 @@ function vectorizePen(mask, w, h, opts = {}) {
     }
     strokes.push({ points: points.length > 2 ? simplifyStroke(points, tolerance) : points, width, color });
   }
-  return strokes;
+  if (opts.join === false) return strokes;
+  return joinStrokes(strokes, { ...opts.join || {}, unit: 1 / scale });
+}
+var strokeLength = (pts) => {
+  let t = 0;
+  for (let k = 1; k < pts.length; k += 1) t += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+  return t;
+};
+function segmentDistance(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+var parseHex = (c) => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || "");
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+};
+function joinStrokes(strokes, opts = {}) {
+  const gap = opts.gapMm ?? 1.5;
+  const cosMax = Math.cos((opts.angleDeg ?? 35) * Math.PI / 180);
+  const reach = opts.reachMm ?? 1;
+  const unit3 = opts.unit ?? 0.1;
+  const n = strokes.length;
+  const lens = strokes.map((s) => strokeLength(s.points || []));
+  const rgbs = strokes.map((s) => parseHex(s.color));
+  const outward = (pts, atStart) => {
+    const seq2 = atStart ? pts : [...pts].reverse();
+    const a = seq2[0];
+    let b = a;
+    for (const q of seq2) {
+      b = q;
+      if (Math.hypot(q.x - a.x, q.y - a.y) >= reach) break;
+    }
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const l = Math.hypot(dx, dy);
+    return l ? { x: dx / l, y: dy / l } : null;
+  };
+  const ends = [];
+  strokes.forEach((s, i) => {
+    const pts = s.points || [];
+    if (pts.length < 2 || lens[i] < 0.5) return;
+    for (const atStart of [true, false]) {
+      const dir = outward(pts, atStart);
+      if (dir) ends.push({ i, atStart, p: atStart ? pts[0] : pts[pts.length - 1], dir });
+    }
+  });
+  const cell2 = gap > 0 ? gap : 1;
+  const grid = /* @__PURE__ */ new Map();
+  const cellKey2 = (gx, gy) => `${gx},${gy}`;
+  ends.forEach((e, a) => {
+    const k = cellKey2(Math.floor(e.p.x / cell2), Math.floor(e.p.y / cell2));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(a);
+  });
+  const cands = [];
+  for (let a = 0; a < ends.length; a += 1) {
+    const gx = Math.floor(ends[a].p.x / cell2);
+    const gy = Math.floor(ends[a].p.y / cell2);
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) for (const b of grid.get(cellKey2(gx + dx, gy + dy)) || []) {
+      if (b > a) pair(a, b);
+    }
+  }
+  function pair(a, b) {
+    const A = ends[a], B = ends[b];
+    if (A.i === B.i) return;
+    const ca = rgbs[A.i], cb = rgbs[B.i];
+    if (ca && cb && (ca[0] - cb[0]) ** 2 + (ca[1] - cb[1]) ** 2 + (ca[2] - cb[2]) ** 2 > 90 * 90) return;
+    const dx = B.p.x - A.p.x, dy = B.p.y - A.p.y;
+    const g = Math.hypot(dx, dy);
+    if (g > gap) return;
+    const opp = -(A.dir.x * B.dir.x + A.dir.y * B.dir.y);
+    if (opp < cosMax) return;
+    if (g > unit3 && ((dx * A.dir.x + dy * A.dir.y) / g < cosMax || -(dx * B.dir.x + dy * B.dir.y) / g < cosMax)) return;
+    cands.push({ A, B, a, b, cost: g / gap + (1 - opp) });
+  }
+  cands.sort((p, q) => p.cost - q.cost || p.A.i - q.A.i || p.B.i - q.B.i || p.a - q.a || p.b - q.b);
+  const parent = strokes.map((_, i) => i);
+  const find = (i) => parent[i] === i ? i : parent[i] = find(parent[i]);
+  const link = /* @__PURE__ */ new Map();
+  const key = (i, atStart) => i * 2 + (atStart ? 0 : 1);
+  for (const { A, B } of cands) {
+    const ka = key(A.i, A.atStart), kb = key(B.i, B.atStart);
+    if (link.has(ka) || link.has(kb) || find(A.i) === find(B.i)) continue;
+    link.set(ka, kb);
+    link.set(kb, ka);
+    parent[find(A.i)] = find(B.i);
+  }
+  const done2 = new Uint8Array(n);
+  const out = [];
+  const chain = (start) => {
+    let cur = start;
+    let fromStart = !link.has(key(start, true));
+    const parts = [];
+    for (; ; ) {
+      done2[cur] = 1;
+      parts.push({ i: cur, fwd: fromStart });
+      const next = link.get(key(cur, !fromStart));
+      if (next === void 0) break;
+      cur = next >> 1;
+      fromStart = (next & 1) === 0;
+      if (done2[cur]) break;
+    }
+    return parts;
+  };
+  for (let i = 0; i < n; i += 1) {
+    if (done2[i] || link.has(key(i, true)) && link.has(key(i, false))) continue;
+    const parts = chain(i);
+    if (parts.length === 1) {
+      out.push(strokes[i]);
+      continue;
+    }
+    const points = [];
+    let wsum = 0, lsum = 0, longest = parts[0].i;
+    for (const { i: k, fwd } of parts) {
+      const pts = fwd ? strokes[k].points : [...strokes[k].points].reverse();
+      for (const q of pts) points.push(q);
+      wsum += (strokes[k].width || 0) * lens[k];
+      lsum += lens[k];
+      if (lens[k] > lens[longest]) longest = k;
+    }
+    out.push({ points, width: lsum ? wsum / lsum : strokes[longest].width, color: strokes[longest].color });
+  }
+  const olens = out.map((s) => strokeLength(s.points || []));
+  const boxes = out.map((s) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of s.points || []) {
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    return { x0, y0, x1, y1 };
+  });
+  return out.filter((s, i) => {
+    if (olens[i] > Math.max(s.width || 0, unit3)) return true;
+    for (let j = 0; j < out.length; j += 1) {
+      if (j === i || olens[j] <= olens[i]) continue;
+      const o = out[j].points || [];
+      const lim = (out[j].width || 0) / 2;
+      const bi = boxes[i], bj = boxes[j];
+      if ((s.points || []).length && (bi.x0 < bj.x0 - lim || bi.x1 > bj.x1 + lim || bi.y0 < bj.y0 - lim || bi.y1 > bj.y1 + lim)) continue;
+      const on2 = (s.points || []).every((p) => {
+        for (let k = 0; k + 1 < o.length; k += 1) if (segmentDistance(p, o[k], o[k + 1]) <= lim) return true;
+        return o.length === 1 && Math.hypot(p.x - o[0].x, p.y - o[0].y) <= lim;
+      });
+      if (on2) return false;
+    }
+    return true;
+  });
 }
 function textLines3(gray, w, h, opts = {}) {
   const dark = opts.dark ?? 128;
@@ -108933,8 +109184,14 @@ var CLASSIFY_DEFAULTS = Object.freeze({
   // an arrow end this close to a mark's ink or text joins it
   anchorYMm: 6,
   // a note anchors to marked text at most this far above or below it
-  anchorXMm: 70
+  anchorXMm: 70,
   // and at most this far across
+  ringGapMm: 4,
+  // pieces of one loop this close join (print cuts a pen loop drawn round printed words)
+  ringMinHeightMm: 3,
+  // a loop at least this tall (well above a pen line's own height) and
+  ringMinWidthMm: 4
+  // this wide
 });
 var clamp018 = (v) => Math.max(0, Math.min(1, v));
 function parseColor7(c) {
@@ -109018,16 +109275,20 @@ function clusterStrokes(strokes, opts = {}) {
     const id66 = next;
     next += 1;
     label[i] = id66;
-    const queue = nb;
-    for (let q = 0; q < queue.length; q += 1) {
-      const j = queue[q];
-      if (label[j] === -1) label[j] = id66;
-      if (label[j] !== -2) continue;
-      label[j] = id66;
-      const nj = neighbours(j);
-      if (nj.length >= o.minPts) {
-        for (const m of nj) if (label[m] === -2 || label[m] === -1) queue.push(m);
+    const queue = [];
+    const take = (list2) => {
+      for (const m of list2) {
+        if (label[m] === -1) label[m] = id66;
+        else if (label[m] === -2) {
+          label[m] = id66;
+          queue.push(m);
+        }
       }
+    };
+    take(nb);
+    for (let q = 0; q < queue.length; q += 1) {
+      const nj = neighbours(queue[q]);
+      if (nj.length >= o.minPts) take(nj);
     }
   }
   const votes = strokes.map(() => /* @__PURE__ */ new Map());
@@ -109265,6 +109526,15 @@ function strokeInfo(st, step) {
   };
   return { pts, len, turn: turning(st.points || []), straight: len > 0 ? chord / len : 0, ends: [a, b], dirs: [dir(a, pts[back] || a), dir(b, pts[pts.length - 1 - back] || b)], rgb: parseColor7(st.color), halfWidth: (st.width || 0) / 2 };
 }
+function spendWork(work, n) {
+  if (!work) return;
+  work.used += n;
+  if (work.used > work.max) {
+    const err = new Error("too-much-ink");
+    err.code = "too-much-ink";
+    throw err;
+  }
+}
 var colorNear = (a, b, eps) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= eps * eps;
 function refineGroups(strokes, groups, o, segs = []) {
   const overPrint = (p, q) => {
@@ -109324,9 +109594,11 @@ function refineGroups(strokes, groups, o, segs = []) {
   };
   for (let changed = true; changed; ) {
     changed = false;
+    spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
     const ls = out.map(lineOf2);
     outer: for (let i = 0; i < out.length; i += 1) {
       if (!ls[i]) continue;
+      spendWork(o.work, out.length);
       for (let j = 0; j < out.length; j += 1) {
         if (i === j || !ls[j] || !colorNear(ls[i].rgb, ls[j].rgb, o.epsColor)) continue;
         for (let a = 0; a < 2; a += 1) for (let b = 0; b < 2; b += 1) {
@@ -109366,9 +109638,11 @@ function refineGroups(strokes, groups, o, segs = []) {
     };
     for (let changed = true; changed; ) {
       changed = false;
+      spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
       const bits = out.map(bitOf);
       search: for (let i = 0; i < out.length; i += 1) {
         if (!bits[i]) continue;
+        spendWork(o.work, out.length);
         for (let j = 0; j < out.length; j += 1) {
           if (i === j || !bits[j] || !colorNear(bits[i].rgb, bits[j].rgb, o.epsColor)) continue;
           const dx = bits[j].cx - bits[i].cx, dy = bits[j].cy - bits[i].cy;
@@ -109376,9 +109650,11 @@ function refineGroups(strokes, groups, o, segs = []) {
           if (dl < 1 || dl > o.bridgeOverPrintMm) continue;
           const u = { x: dx / dl, y: dy / dl };
           const on2 = [];
+          spendWork(o.work, out.length);
           for (let k = 0; k < out.length; k += 1) {
             const b = bits[k];
             if (!b || !colorNear(bits[i].rgb, b.rgb, o.epsColor)) continue;
+            spendWork(o.work, b.pts.length);
             let ok2 = true;
             let t0 = Infinity, t1 = -Infinity;
             for (const p of b.pts) {
@@ -109450,12 +109726,15 @@ function refineGroups(strokes, groups, o, segs = []) {
   };
   for (let changed = true; changed; ) {
     changed = false;
+    spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
     const ls = out.map(lineOf2);
     for (let i = 0; i < out.length && !changed; i += 1) {
       const sz = sizeOf(out[i]);
       if (sz.len > 10 || sz.span > 8 || sz.span > 3 && !headLike(out[i])) continue;
+      spendWork(o.work, out.length);
       for (let j = 0; j < out.length && !changed; j += 1) {
         if (i === j || !ls[j] || ls[j].len < 8 || !colorNear(info[out[i][0]].rgb, ls[j].rgb, o.epsColor)) continue;
+        spendWork(o.work, 8 * out[i].reduce((t, s) => t + info[s].pts.length, 0));
         let near3 = Infinity;
         for (const s of out[i]) for (const p of info[s].pts) for (const e of ls[j].ends) near3 = Math.min(near3, Math.hypot(p.x - e.x, p.y - e.y));
         const [ea, eb] = ls[j].ends;
@@ -109490,6 +109769,140 @@ function refineGroups(strokes, groups, o, segs = []) {
   }
   return out;
 }
+function ringOf2(strokes, ids, o) {
+  const pts = [];
+  let len = 0;
+  for (const s of ids) {
+    const r = resample2(strokes[s].points || [], o.step);
+    for (const p of r) pts.push(p);
+    len += lengthOf2(r);
+  }
+  if (pts.length < 12) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+  }
+  const rx = (x1 - x0) / 2;
+  const ry = (y1 - y0) / 2;
+  if (2 * rx < o.ringMinWidthMm || 2 * ry < o.ringMinHeightMm) return null;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const sectors = new Uint8Array(24);
+  let band = 0;
+  let hole = 0;
+  for (const p of pts) {
+    const u = (p.x - cx) / rx;
+    const v = (p.y - cy) / ry;
+    const r = Math.hypot(u, v);
+    if (r >= 0.45 && r <= 1.15) band += 1;
+    if (r < 0.35) hole += 1;
+    sectors[Math.min(23, Math.floor((Math.atan2(v, u) + Math.PI) / (2 * Math.PI) * 24))] = 1;
+  }
+  if (band < 0.85 * pts.length || hole > 0.05 * pts.length) return null;
+  let on2 = 0;
+  let run = 0;
+  let worst = 0;
+  for (let k = 0; k < 48; k += 1) {
+    if (sectors[k % 24]) {
+      run = 0;
+      if (k < 24) on2 += 1;
+    } else {
+      run += 1;
+      worst = Math.max(worst, run);
+    }
+  }
+  if (on2 < 18 || worst > 4) return null;
+  const perimeter2 = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
+  if (len < 0.5 * perimeter2) return null;
+  return { box: { x0, y0, x1, y1 }, coverage: on2 / 24 };
+}
+function ringGroups(strokes, groups, o, segs = []) {
+  const pts = groups.map((g) => g.flatMap((s) => resample2(strokes[s].points || [], 1)));
+  const rgb = groups.map((g) => parseColor7(strokes[g[0]].color));
+  const boxes = pts.map((ps) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of ps) {
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    return { x0, y0, x1, y1 };
+  });
+  const near3 = (a, b) => {
+    if (!pts[a].length || !pts[b].length || !colorNear(rgb[a], rgb[b], o.epsColor) || boxGap(boxes[a], boxes[b]) > o.ringGapMm) return false;
+    for (const p of pts[a]) for (const q of pts[b]) if (Math.hypot(p.x - q.x, p.y - q.y) <= o.ringGapMm) return true;
+    return false;
+  };
+  const parent = groups.map((_, i) => i);
+  const find = (i) => parent[i] === i ? i : parent[i] = find(parent[i]);
+  for (let a = 0; a < groups.length; a += 1) {
+    spendWork(o.work, groups.length - a);
+    for (let b = a + 1; b < groups.length; b += 1) if (find(a) !== find(b) && near3(a, b)) parent[find(a)] = find(b);
+  }
+  const comps = /* @__PURE__ */ new Map();
+  groups.forEach((_, i) => {
+    const r = find(i);
+    if (!comps.has(r)) comps.set(r, []);
+    comps.get(r).push(i);
+  });
+  const used = /* @__PURE__ */ new Set();
+  const rings = [];
+  const ids = (list2) => list2.flatMap((i) => groups[i]);
+  for (const comp of comps.values()) {
+    if (comp.length < 2 || comp.length > 16) continue;
+    const tries = [comp];
+    if (comp.length > 1) for (const k of comp) tries.push(comp.filter((i) => i !== k));
+    const straight = comp.filter((i) => {
+      const st = groups[i].map((s) => strokeInfo(strokes[s], o.step));
+      const len = st.reduce((t, q) => t + q.len, 0);
+      return len >= 6 && st.every((q) => q.straight >= 0.9);
+    });
+    if (straight.length && straight.length < comp.length) tries.push(comp.filter((i) => !straight.includes(i)));
+    let best = null;
+    for (const t of tries) {
+      const ring = ringOf2(strokes, ids(t), o);
+      if (ring && t.length >= 2 && heldLines(ring.box, segs).length && (!best || t.length > best.length)) best = t;
+    }
+    if (!best) continue;
+    for (const i of best) used.add(i);
+    rings.push(best);
+  }
+  for (const ring of rings) {
+    for (let grew = true; grew; ) {
+      grew = false;
+      const rb = ringOf2(strokes, ids(ring), o).box;
+      const g = o.ringGapMm;
+      for (let i = 0; i < groups.length; i += 1) {
+        if (used.has(i) || !colorNear(rgb[i], rgb[ring[0]], o.epsColor)) continue;
+        const b = boxes[i];
+        if (b.x0 < rb.x0 - g || b.x1 > rb.x1 + g || b.y0 < rb.y0 - g || b.y1 > rb.y1 + g) continue;
+        if (!ringOf2(strokes, ids([...ring, i]), o)) continue;
+        ring.push(i);
+        used.add(i);
+        grew = true;
+      }
+    }
+  }
+  const out = groups.filter((_, i) => !used.has(i));
+  const joined = rings.map((r) => ids(r).sort((a, b) => a - b));
+  for (const r of joined) out.push(r);
+  return { groups: out, rings: new Set(joined) };
+}
+function heldLines(box2, segs) {
+  const inside2 = [];
+  for (const s of segs) {
+    const x0 = Math.max(s.x0, box2.x0), x1 = Math.min(s.x1, box2.x1);
+    if (x1 - x0 < 0.8) continue;
+    const cy = (s.y0 + s.y1) / 2;
+    if (cy < box2.y0 || cy > box2.y1) continue;
+    inside2.push({ x0, x1, y0: Math.max(s.y0, box2.y0), y1: Math.min(s.y1, box2.y1) });
+  }
+  return inside2;
+}
 function boxGap(a, b) {
   const dx = Math.max(b.x0 - a.x1, 0, a.x0 - b.x1);
   const dy = Math.max(b.y0 - a.y1, 0, a.y0 - b.y1);
@@ -109498,7 +109911,8 @@ function boxGap(a, b) {
 function pointBoxDist(p, b) {
   return Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1));
 }
-function classifyPen(m, segs) {
+function classifyPen(m, segs, ring = false) {
+  if (ring) return { kind: "drawing", score: 0.75, lines: heldLines(m.box, segs), closed: true };
   const arrow = arrowOf(m);
   if (arrow) return { kind: "arrow", score: arrow.score, lines: [], tail: arrow.tail, head: arrow.head };
   const turnDensity = m.length > 0 ? m.turn / m.length : 0;
@@ -109513,7 +109927,7 @@ function classifyPen(m, segs) {
       if (cy < m.box.y0 || cy > m.box.y1) continue;
       inside2.push({ x0, x1, y0: s.y0, y1: s.y1 });
     }
-    if (inside2.length) return { kind: "drawing", score: 0.7, lines: inside2 };
+    if (inside2.length) return { kind: "drawing", score: 0.7, lines: inside2, closed: true };
   }
   if (thin2 && m.major >= 3) {
     const rise = m.box.y1 - m.box.y0 - 2 * m.halfWidth;
@@ -109658,16 +110072,19 @@ function classifyMarks(result, opts = {}) {
     if (!groups.has(c)) groups.set(c, []);
     groups.get(c).push(s);
   });
-  const groupList = refineGroups(strokes, [...groups.values()], o, segs);
+  const refined = ringGroups(strokes, refineGroups(strokes, [...groups.values()], o, segs), o, segs);
+  const groupList = refined.groups;
   const marks = [];
   const geo = /* @__PURE__ */ new Map();
+  const loopMarks = /* @__PURE__ */ new Set();
   const addPen = (ids) => {
     const m = measure3(strokes, ids, o.step);
-    const c = classifyPen(m, segs);
+    const c = classifyPen(m, segs, refined.rings.has(ids));
     let longest = ids[0];
     for (const s of ids) if (lengthOf2(strokes[s].points || []) > lengthOf2(strokes[longest].points || [])) longest = s;
-    const mark = { kind: c.kind, color: strokes[longest].color || "#282828", strokes: ids.slice().sort((a, b) => a - b), highlights: [], lines: c.lines, box: m.box, score: c.score, tail: c.tail || null, head: c.head || null };
+    const mark = { kind: c.kind, color: strokes[longest].color || "#282828", strokes: ids.slice().sort((a, b) => a - b), highlights: [], lines: c.lines, box: m.box, score: c.score, tail: c.tail || null, head: c.head || null, closed: !!c.closed };
     geo.set(mark, m);
+    if (refined.rings.has(ids)) loopMarks.add(mark);
     return mark;
   };
   for (const ids of groupList) marks.push(addPen(ids));
@@ -109700,7 +110117,7 @@ function classifyMarks(result, opts = {}) {
       const u = { x: dx / dl, y: dy / dl };
       for (let b = 0; b < marks.length; b += 1) {
         const pc = marks[b];
-        if (b === a || pc.kind !== "drawing" && pc.kind !== "note" || geo.get(pc).major > 20) continue;
+        if (b === a || pc.kind !== "drawing" && pc.kind !== "note" || loopMarks.has(pc) || geo.get(pc).major > 20) continue;
         let far = -Infinity;
         let ok2 = true;
         let farP = null;
@@ -109840,7 +110257,8 @@ function classifyMarks(result, opts = {}) {
     anchor: m.kind === "note" ? m.anchor : null,
     score: Math.round(clamp018(m.score) * 1e3) / 1e3,
     width: m.kind === "highlight" ? null : penWidth(strokes, m.strokes),
-    rows: m.kind === "note" ? noteRows2(strokes, m.strokes, o).map(fr) : []
+    rows: m.kind === "note" ? noteRows2(strokes, m.strokes, o).map(fr) : [],
+    closed: m.kind === "drawing" && !!m.closed
   }));
 }
 function penWidth(strokes, ids) {
@@ -109993,6 +110411,94 @@ function sizeList(sheetSize) {
   for (const s of Object.values(PAPER_SIZES)) out.push({ w: s.w, h: s.h }, { w: s.h, h: s.w });
   return out;
 }
+function paperBorder(at, Hm, sheet, W, Hh, scale, opts = {}) {
+  const base3 = Math.max(2, Math.round(scale * 1.5));
+  const cap = Math.round(scale * (opts.maxMm ?? 15));
+  const toRaster = invert(at);
+  const via = toRaster && Hm ? multiply2(toRaster, Hm) : null;
+  if (!via) return { top: base3, right: base3, bottom: base3, left: base3 };
+  const [a, b, c, d] = [[0, 0], [sheet.w, 0], [sheet.w, sheet.h], [0, sheet.h]].map(([x, y]) => apply2(via, { x, y }));
+  const grow = (v) => Math.min(cap, Math.max(0, Math.ceil(v)));
+  return {
+    top: base3 + grow(Math.max(a.y, b.y)),
+    right: base3 + grow(W - Math.min(b.x, c.x)),
+    bottom: base3 + grow(Hh - Math.min(c.y, d.y)),
+    left: base3 + grow(Math.max(a.x, d.x))
+  };
+}
+function borderInk(strokes, sheet, opts = {}) {
+  const near3 = opts.nearMm ?? 4;
+  const span = opts.span ?? 0.5;
+  const keep = [];
+  const dropped = [];
+  for (const s of strokes) {
+    const pts = s.points || [];
+    const walk5 = [];
+    for (let k = 0; k < pts.length; k += 1) {
+      const a = pts[k];
+      const b = pts[k + 1];
+      walk5.push(a);
+      if (!b) break;
+      const n = Math.floor(Math.hypot(b.x - a.x, b.y - a.y));
+      for (let t = 1; t < n; t += 1) walk5.push({ x: a.x + (b.x - a.x) * t / n, y: a.y + (b.y - a.y) * t / n });
+    }
+    const ext = { top: [Infinity, -Infinity], bottom: [Infinity, -Infinity], left: [Infinity, -Infinity], right: [Infinity, -Infinity] };
+    const grow = (e, v) => {
+      e[0] = Math.min(e[0], v);
+      e[1] = Math.max(e[1], v);
+    };
+    let all = walk5.length > 0;
+    for (const p of walk5) {
+      let any = false;
+      if (p.y <= near3) {
+        grow(ext.top, p.x);
+        any = true;
+      }
+      if (p.y >= sheet.h - near3) {
+        grow(ext.bottom, p.x);
+        any = true;
+      }
+      if (p.x <= near3) {
+        grow(ext.left, p.y);
+        any = true;
+      }
+      if (p.x >= sheet.w - near3) {
+        grow(ext.right, p.y);
+        any = true;
+      }
+      if (!any) {
+        all = false;
+        break;
+      }
+    }
+    const along = all && (ext.top[1] - ext.top[0] >= span * sheet.w || ext.bottom[1] - ext.bottom[0] >= span * sheet.w || ext.left[1] - ext.left[0] >= span * sheet.h || ext.right[1] - ext.right[0] >= span * sheet.h);
+    (along ? dropped : keep).push(s);
+  }
+  return { strokes: keep, dropped };
+}
+function clearStrokes(mask, W, Hh, sx, sy, strokes) {
+  for (const s of strokes) {
+    const r = Math.max(1.5, (s.width || 0) * (sx + sy) / 4 + 1.5);
+    const pts = s.points || [];
+    const disc = (cx, cy) => {
+      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(Hh - 1, Math.ceil(cy + r)); y += 1) {
+        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x += 1) {
+          if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) mask[y * W + x] = 0;
+        }
+      }
+    };
+    for (let k = 0; k < pts.length; k += 1) {
+      const a = pts[k];
+      const b = pts[k + 1] || a;
+      const ax2 = a.x * sx, ay2 = a.y * sy, bx = b.x * sx, by = b.y * sy;
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax2, by - ay2)));
+      for (let t = 0; t <= n; t += 1) disc(ax2 + (bx - ax2) * t / n, ay2 + (by - ay2) * t / n);
+    }
+  }
+}
+var MAX_INK_SHARE = 0.35;
+var MAX_STROKES = 3e3;
+var MAX_CLASSIFY_WORK = 15e7;
 var SUSPECT_SHARE = 0.25;
 function printInkShare(penMask, origGray, w, h, scale, opts = {}) {
   const reachMm = opts.reachMm ?? 15;
@@ -110049,6 +110555,7 @@ function printInkShare(penMask, origGray, w, h, scale, opts = {}) {
   return { share: Math.round(f.on / fine.px.length * 1e3) / 1e3, dx: f.dx * fine.cell / scale, dy: f.dy * fine.cell / scale };
 }
 function findSheet(work, gray, sizes, opts = {}) {
+  if (!sizes || !sizes.length) return null;
   const found = opts.found || detectMarks(work, { gray, sizes });
   if (!found) return null;
   const quads = found.quads && found.quads.length ? found.quads : [{ corners: found.corners }];
@@ -110092,7 +110599,9 @@ function findSheet(work, gray, sizes, opts = {}) {
   return { markScore: found.score, corners, sheet: sizes[0], H: homographyFrom4(markCenters(sizes[0]), corners), sheetId: 0, codeOk: false, codeGuess: false, place: null };
 }
 function probeMarks(image, opts = {}) {
-  const found = findSheet(image, toGray(image), sizeList(opts.sheetSize), { knownIds: opts.knownIds });
+  const sizes = sizeList(opts.sheetSize);
+  if (!sizes.length) return { marked: false, sheetId: null, codeOk: false, codeGuess: false, sheet: null, corners: null, markScore: 0, reason: "no-sheet-size" };
+  const found = findSheet(image, toGray(image), sizes, { knownIds: opts.knownIds });
   if (!found) return { marked: false, sheetId: null, codeOk: false, codeGuess: false, sheet: null, corners: null, markScore: 0 };
   const known = found.codeOk || found.codeGuess;
   return { marked: true, sheetId: known ? found.sheetId : null, codeOk: found.codeOk, codeGuess: found.codeGuess, sheet: { w: found.sheet.w, h: found.sheet.h }, corners: found.corners, markScore: found.markScore };
@@ -110106,6 +110615,8 @@ async function liftPhoto(photo, opts = {}) {
     t = n;
   };
   const start = t;
+  const sizes = sizeList(opts.sheetSize);
+  if (!sizes.length) return { ok: false, reason: "no-sheet-size", timings };
   const workSize = opts.workSize || LIFT_WORK_SIZE;
   const long = Math.max(photo.width, photo.height);
   const f = long > workSize ? long / workSize : 1;
@@ -110114,7 +110625,6 @@ async function liftPhoto(photo, opts = {}) {
   const ky = photo.height / work.height;
   const gray = toGray(work);
   lap("shrink");
-  const sizes = sizeList(opts.sheetSize);
   let sheet = sizes[0];
   let Hm = null;
   let corners = null;
@@ -110124,7 +110634,8 @@ async function liftPhoto(photo, opts = {}) {
   let codeGuess = false;
   let place3 = null;
   let markScore = 0;
-  if (Array.isArray(opts.corners) && opts.corners.length === 4) {
+  const manual = Array.isArray(opts.corners) && opts.corners.length === 4;
+  if (manual) {
     corners = opts.corners.map((p) => ({ x: p.x / kx, y: p.y / ky }));
   } else {
     const found = findSheet(work, gray, sizes, { knownIds: opts.knownIds });
@@ -110151,6 +110662,7 @@ async function liftPhoto(photo, opts = {}) {
     Hm = homographyFrom4([{ x: 0, y: 0 }, { x: sheet.w, y: 0 }, { x: sheet.w, y: sheet.h }, { x: 0, y: sheet.h }], corners);
   }
   if (!Hm) return { ok: false, reason: "no-geometry", timings };
+  const manualCode = manual && readSheetCode(work, Hm, sheet, { gray }).ok;
   const tl = apply2(Hm, { x: 0, y: 0 });
   const tr = apply2(Hm, { x: sheet.w, y: 0 });
   const br = apply2(Hm, { x: sheet.w, y: sheet.h });
@@ -110192,7 +110704,7 @@ async function liftPhoto(photo, opts = {}) {
     if (!field.usable) field = null;
     if (field && !field.ok) {
       timings.total = Math.round((now() - start) * 10) / 10;
-      return { ok: false, reason: "could-not-line-up", marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), registration, field, timings };
+      return { ok: false, reason: "could-not-line-up", marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })), registration, field, timings };
     }
     if (field && field.spread > 0.2) {
       const shift3 = (y, dxRow, dyRow) => fieldRow(field, y, dxRow, dyRow);
@@ -110215,10 +110727,10 @@ async function liftPhoto(photo, opts = {}) {
   lap("field");
   const separateAt = (at, flatAt, residualAt) => {
     let ignore = [];
-    if (marked2) {
+    if (marked2 || manual) {
       const toRaster = invert(at);
       const viaMarks = toRaster ? multiply2(toRaster, Hm) : null;
-      ignore = markZones(sheet, { place: place3, anySide: !codeOk && !codeGuess }).map((r) => {
+      ignore = markZones(sheet, { place: place3, anySide: manual ? !manualCode : !codeOk && !codeGuess }).map((r) => {
         if (!viaMarks) return { x: r.x * sx, y: r.y * sy, w: r.w * sx, h: r.h * sy };
         const pts = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(([x, y]) => apply2(viaMarks, { x, y }));
         const xs = pts.map((p) => p.x);
@@ -110228,9 +110740,10 @@ async function liftPhoto(photo, opts = {}) {
         return { x: x0, y: y0, w: Math.max(...xs, (r.x + r.w) * sx) - x0, h: Math.max(...ys, (r.y + r.h) * sy) - y0 };
       });
     }
+    const border = paperBorder(at, Hm, sheet, W, Hh, scale);
     const matched2 = opts.match === false ? null : matchOriginal(toGray(flatAt), origGray, W, Hh);
     const subWindow = field ? windowRadii(field, opts.windowOpts || {}) : null;
-    const sep2 = inkMask(flatAt, original, { scale, ignore, matched: matched2 ? matched2.plane : null, window: subWindow, ...opts.separate || {} });
+    const sep2 = inkMask(flatAt, original, { scale, ignore, border, matched: matched2 ? matched2.plane : null, window: subWindow, ...opts.separate || {} });
     let res = residualAt;
     let lined2 = res <= REGISTER_LIMIT;
     let alignment2 = null;
@@ -110271,13 +110784,32 @@ async function liftPhoto(photo, opts = {}) {
   const { sep, matched, lined, alignment, printShare, suspect } = pass;
   residual = pass.residual;
   lap("separate");
-  const strokes = vectorizePen(sep.penMask, W, Hh, { scale, colors: sep.inkLayer });
+  const tooMuch = (inkShare2, strokeCount) => {
+    timings.total = Math.round((now() - start) * 10) / 10;
+    return { ok: false, reason: "too-much-ink", inkShare: inkShare2, strokeCount, marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })), timings };
+  };
+  let inkPx = 0;
+  for (let i = 0; i < sep.penMask.length; i += 1) if (sep.penMask[i] || sep.otherMask[i]) inkPx += 1;
+  const inkShare = Math.round(inkPx / (W * Hh) * 1e3) / 1e3;
+  if (inkShare > (opts.maxInkShare ?? MAX_INK_SHARE)) return tooMuch(inkShare, null);
+  const pen = vectorizePen(sep.penMask, W, Hh, { scale, colors: sep.inkLayer });
+  if (pen.length > (opts.maxStrokes ?? MAX_STROKES)) return tooMuch(inkShare, pen.length);
+  const edge = borderInk(pen, sheet, opts.borderInk);
+  const strokes = edge.strokes;
+  if (edge.dropped.length) clearStrokes(sep.penMask, W, Hh, sx, sy, edge.dropped);
   const other = otherRegions(sep.otherMask, W, Hh, { sx, sy, colors: sep.inkLayer });
   const lines = textLines3(origGray, W, Hh);
   const highlights = highlightRects(sep.highlights, W, Hh, { lines, minArea: Math.round(4 * scale * scale), maxGap: Math.round(3 * scale), gray: origGray, marker: sep.marker });
   lap("vectorize");
   const textBoxes = textLineBoxes(origGray, W, Hh, { pxPerMm: sx, bands: lines });
-  const marks = classifyMarks({ strokes, highlights, sheet }, { lines: textBoxes, sheet });
+  const budget = { used: 0, max: opts.maxClassifyWork ?? MAX_CLASSIFY_WORK };
+  let marks;
+  try {
+    marks = classifyMarks({ strokes, highlights, sheet }, { lines: textBoxes, sheet, work: budget });
+  } catch (err) {
+    if (err && err.code === "too-much-ink") return tooMuch(inkShare, strokes.length);
+    throw err;
+  }
   lap("classify");
   const H = multiply2([kx, 0, 0, 0, ky, 0, 0, 0, 1], multiply2(Hr, [sx, 0, 0, 0, sy, 0, 0, 0, 1]));
   const Hn = H.map((v) => v / H[8]);
@@ -110297,6 +110829,9 @@ async function liftPhoto(photo, opts = {}) {
     codeGuess,
     sheet: { w: sheet.w, h: sheet.h },
     corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })),
+    pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })),
+    inkShare,
+    classifyWork: budget.used,
     H: Hn,
     Hinv: invert(Hn),
     residual,
@@ -112744,6 +113279,8 @@ var id41 = "lift";
 var group41 = "Lift";
 var NO_DRAWING2 = "Open a drawing first";
 var NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+var TOO_MUCH_INK = "This photo has too much ink or texture to lift. Take a photo of the printed sheet on a plain surface.";
+var NO_SHEET_SIZE = "No printed sheet on this drawing to lift against. Print it with lift marks first.";
 var NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
 var NeedSheet = class extends Error {
   constructor(look, info) {
@@ -112795,6 +113332,7 @@ function hostFor(env, deps = {}) {
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
     probe: deps.probe ?? probeMarks,
+    sheetSizes: deps.sheetSizes ?? sheetSizes,
     renderOriginal: deps.renderOriginal ?? ((ed, record2, w, h, stale) => renders([ed, record2, w, h], stale)),
     openDialog: deps.openDialog ?? openLiftDialog,
     photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
@@ -112971,6 +113509,12 @@ var defaultCorners = (image) => {
   const { width: w, height: h } = image;
   return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
 };
+function resultCorners(result) {
+  for (const list2 of [result?.pageCorners, result?.corners]) {
+    if (Array.isArray(list2) && list2.length === 4 && list2.every((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y))) return list2.map((p) => ({ x: p.x, y: p.y }));
+  }
+  return null;
+}
 async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!ed) {
     env.toast(NO_DRAWING2);
@@ -112989,7 +113533,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session3 = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: /* @__PURE__ */ new Map(), originals: /* @__PURE__ */ new Map(), result: null, record: null, run: 0, closed: false };
+  const session3 = { ed, file, image, records, picked: "", corners: null, sheet: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: /* @__PURE__ */ new Map(), originals: /* @__PURE__ */ new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish3 = () => {
     if (openSession === session3) openSession = null;
@@ -113013,6 +113557,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
         return;
       }
       session3.strength = values.strength;
+      if (session3.picked && values.sheet && values.sheet !== session3.picked) session3.sheet = null;
       session3.picked = values.sheet || session3.picked;
       session3.corners = values.corners ?? session3.corners;
       rerun();
@@ -113074,8 +113619,14 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
     let looked = null;
     try {
       const picked = session3.picked ? records.find((r) => r.uid === session3.picked) : null;
+      const sizes = session3.corners && session3.sheet ? [{ w: session3.sheet.w, h: session3.sheet.h }] : picked ? [{ w: picked.w, h: picked.h }] : h.sheetSizes(records);
+      if (!sizes.length) {
+        session3.result = null;
+        dialog2.setView({ busy: false, canApply: false, message: NO_SHEET_SIZE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: null, size: image, hasOther: false, pick: null });
+        return;
+      }
       const opts = {
-        sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
+        sheetSize: sizes,
         knownIds: mine.map((r) => r.id),
         ...session3.corners ? { corners: session3.corners } : {},
         separate: separateOptionsFor(session3.strength),
@@ -113102,20 +113653,26 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
       if (token2 !== session3.run || session3.closed) return;
       if (!result?.ok) {
         session3.result = null;
-        const lined = couldNotLineUp(result?.reason) && Array.isArray(result.corners) && result.corners.length === 4;
-        if (lined) session3.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
+        const fixed = result?.reason === "too-much-ink" || result?.reason === "no-sheet-size";
+        const offered = couldNotLineUp(result?.reason) ? resultCorners(result) : null;
+        if (offered) {
+          session3.corners = offered;
+          session3.sheet = result.sheet ?? null;
+        }
         session3.corners = session3.corners ?? defaultCorners(image);
-        dialog2.setView({ busy: false, canApply: false, message: couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
+        const message = result?.reason === "too-much-ink" ? TOO_MUCH_INK : result?.reason === "no-sheet-size" ? NO_SHEET_SIZE : couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE;
+        dialog2.setView({ busy: false, canApply: false, message, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: fixed ? null : session3.corners, size: image, hasOther: false, pick: fixed ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
         return;
       }
       session3.result = result;
+      session3.sheet = result.sheet ?? null;
       session3.record = looked?.record ?? null;
       session3.notes = keepNoteTexts(session3, noteList(result));
       dialog2.setView({
         busy: false,
         label: session3.record ? sheetLabel(session3.record) : "",
         warning: result.reason === "not-lined-up" || result.suspect ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
-        corners: result.marked && !result.suspect ? null : result.corners,
+        corners: result.marked && !result.suspect ? null : resultCorners(result),
         pick: result.marked && !result.suspect ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked },
         notes: session3.notes.map((text2) => ({ text: text2 })),
         hasOther: (result.other?.length ?? 0) > 0,
@@ -113206,7 +113763,9 @@ function setup31(env, deps = {}) {
     const image = await h.decode(file, { maxSide: PROBE_SIDE });
     if (cancelled()) return false;
     const mine = pickList(h.roam.records(), ed.drawingUid);
-    return !!h.probe(image, { sheetSize: sheetSizes(mine), knownIds: mine.map((r) => r.id) })?.marked;
+    const sizes = h.sheetSizes(mine);
+    if (!sizes.length) return false;
+    return !!h.probe(image, { sheetSize: sizes, knownIds: mine.map((r) => r.id) })?.marked;
   };
   async function handle(e, ed, file) {
     const timeout = /* @__PURE__ */ Symbol("timeout");
