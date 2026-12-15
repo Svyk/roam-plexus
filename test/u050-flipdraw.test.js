@@ -111,6 +111,10 @@ test("back blocks: the Notes block, or every child that is not a Plexus internal
   assert.deepEqual(backBlocks([], "notes"), []);
   assert.equal(isInternalChild("{{[[plexus-cards]]}}"), true);
   assert.equal(isInternalChild("hello"), false);
+  assert.equal(isInternalChild("Print sheets"), true, "the print records' container");
+  assert.equal(isInternalChild("  Print sheets "), true);
+  assert.equal(isInternalChild("Print sheets of the plant"), false, "only the exact string");
+  assert.deepEqual(backBlocks([{ uid: "p0000000p", string: "Print sheets" }, { uid: "d0000000d", string: "plain note" }], "all").map((b) => b.uid), ["d0000000d"]);
   assert.equal(backHasText([{ string: "  " }, { string: "" }]), false);
   assert.equal(backHasText([{ string: "" }, { string: "x" }]), true);
 });

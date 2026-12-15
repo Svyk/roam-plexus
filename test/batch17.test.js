@@ -155,6 +155,7 @@ test("inbox skips placed blocks, names, mermaid, and region containers, and caps
     { uid: "merma0001", string: "{{[[mermaid]]}}" },
     { uid: "cards0001", string: "{{[[plexus-cards]]}}" },
     { uid: "regs00001", string: "{{[[plexus-regions]]}}" },
+    { uid: "sheets001", string: "Print sheets" },
     { uid: "placed001", string: "On the canvas" },
     { uid: "note00001", string: "Loose note" },
     { uid: "drawchild", string: DRAWING, name: "Detail" },

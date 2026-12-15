@@ -258,3 +258,13 @@ test("outline export writes a live ref to the back under each card that has one,
   assert.equal(outlineToMarkdown(on), "- Label ((noteuid01))\n  - ((noteuid01))");
   assert.equal(on.count, plain.count + 1);
 });
+
+test("back-text does not walk into the Print sheets container", () => {
+  const pull = store({
+    top: ["Top", ["sheets001", "kid000001"]],
+    sheets001: ["Print sheets", ["rec000001"]],
+    rec000001: ["{{[[plexus-sheet]]}} record"],
+    kid000001: ["Plain"],
+  });
+  assert.deepEqual(backLines({ uid: "top", string: "Top" }, pull), ["Top", "  Plain"]);
+});

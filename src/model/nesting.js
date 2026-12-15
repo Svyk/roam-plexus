@@ -4,6 +4,7 @@ import { drawingName } from "./drawing-name.js";
 import { liveElements } from "./scene.js";
 import { RAW_KEY, REFS_KEY, rawText } from "./raw-text.js";
 import { NESTED_MARK, blockWords } from "./block-words.js";
+import { SHEET_CONTAINER } from "./lift-sheet.js";
 
 export const INBOX_CAP = 24;
 export const THREAD_CAP = 20;
@@ -137,6 +138,7 @@ export function skipInbox(string) {
   if (text.startsWith("Name::")) return true;
   if (SKIP_EXACT.has(text)) return true;
   if (text.startsWith("{{[[plexus-")) return true;
+  if (text === SHEET_CONTAINER) return true;
   return false;
 }
 

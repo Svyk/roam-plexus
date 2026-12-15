@@ -6,17 +6,18 @@ import { cardOrder } from "./card-order.js";
 import { attrPlain } from "./back-attrs.js";
 import { notesBlockOf } from "./card-tools.js";
 import { isDrawingString } from "./nesting.js";
+import { SHEET_CONTAINER } from "./lift-sheet.js";
 
 export const BACK_MAX_DEPTH = 3;
 export const BACK_LINE_CAP = 40;
 export const BACK_CARD_CAP = 50;
 
 const safe = (pull, uid) => { try { return pull(uid) ?? null; } catch { return null; } };
-// Blocks an export never walks into: Plexus containers (region, cards, export data) and drawing blocks, whose Name:: and
+// Blocks an export never walks into: Plexus containers (region, cards, export data, Print sheets) and drawing blocks, whose Name:: and
 // internals belong to that drawing.
 const unexported = (string) => {
   const text = String(string ?? "").trimStart();
-  return text.startsWith("{{[[plexus-") || isDrawingString(text);
+  return text.startsWith("{{[[plexus-") || isDrawingString(text) || text.trimEnd() === SHEET_CONTAINER;
 };
 
 // Markup out of one block's text. `ref` swaps a block ref for the text of that block (already cleaned of refs).

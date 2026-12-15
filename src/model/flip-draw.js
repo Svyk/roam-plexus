@@ -3,6 +3,7 @@
 import { NOTES_TITLE, notesBlockOf } from "./card-tools.js";
 import { isMetaString } from "./drawing-options.js";
 import { isDrawingString } from "./nesting.js";
+import { SHEET_CONTAINER } from "./lift-sheet.js";
 
 // The "Drawing back shows" setting values, as the Depot select shows them.
 export const FLIP_BACK_LABELS = Object.freeze(["Notes block", "All children of the drawing block"]);
@@ -10,13 +11,13 @@ export const flipBackOf = (value) => (value === FLIP_BACK_LABELS[1] || value ===
 export const FLIP_PLACEHOLDER = "Notes about this drawing";
 
 // Blocks Plexus keeps under a drawing block for itself: region, cards, outline, link and export containers, Name::
-// and roam/meta::. The "all children" back skips them.
+// roam/meta:: and the Print sheets container. The "all children" back skips them.
 const INTERNAL_RE = /^\{\{\[\[plexus-[\w-]+\]\]\}\}/;
 const NAME_RE = /^Name::/;
 
 export function isInternalChild(string) {
   const text = String(string ?? "").trim();
-  return INTERNAL_RE.test(text) || NAME_RE.test(text) || isMetaString(text);
+  return INTERNAL_RE.test(text) || NAME_RE.test(text) || isMetaString(text) || text === SHEET_CONTAINER;
 }
 
 // The blocks that make up the back: the Notes block ("notes", at most one) or every child that is not a Plexus internal.
