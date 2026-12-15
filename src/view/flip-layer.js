@@ -283,6 +283,7 @@ export function createFlipLayer({
     try {
       const active = doc.activeElement;
       if (within(active, entry.root)) { try { active.blur?.(); } catch (error) { console.warn("[plexus] blur failed", error); } }
+      clearHighlightIn(entry.root);
       if (entry.faces[entry.face]?.key !== "refs") await sleep(SAVE_WAIT_MS);
       if (entry.dead || entry.leaving) return;
       unmountMounts(entry);
@@ -379,8 +380,12 @@ export function createFlipLayer({
     entry.root.append(line);
   };
 
+  const hasHighlightIn = (root) => {
+    try { return !!(root?.querySelector?.(".block-highlight-blue") ?? root?.querySelectorAll?.(".block-highlight-blue")?.[0]); } catch { return false; }
+  };
+
   const clearHighlightIn = (root) => {
-    try { if (!root?.querySelector?.(".block-highlight-blue")) return; } catch { return; }
+    if (!hasHighlightIn(root)) return;
     const Ev = view?.MouseEvent;
     if (!Ev || !doc.body?.dispatchEvent) return;
     try {
@@ -395,7 +400,7 @@ export function createFlipLayer({
     const stop = (e) => e.stopPropagation?.();
     const stopKey = (e) => {
       if (MENU_KEYS.has(e.key) && doc.querySelector?.(menuSelector)) return;
-      if (e.key === "Escape" && root?.querySelector?.(".block-highlight-blue")) {
+      if (e.key === "Escape" && hasHighlightIn(root)) {
         if (e.type === "keydown") clearHighlightIn(root);
         e.preventDefault?.();
         e.stopPropagation?.();
@@ -408,7 +413,8 @@ export function createFlipLayer({
       if (type === "mousedown") {
         on(type, (e) => {
           e.stopPropagation?.();
-          if (!e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new")) {
+          const hit = e.target?.closest?.(".rm-block, .rm-block-main, .roam-block-container, button, a, input, textarea, .plexus-flip-new");
+          if (!hit || !within(hit, root)) {
             clearHighlightIn(root);
           }
         });
@@ -426,7 +432,7 @@ export function createFlipLayer({
     const entry = rootOf(t);
     if (entry) {
       if (menuOpen()) return;
-      if (entry.root?.querySelector?.(".block-highlight-blue")) {
+      if (hasHighlightIn(entry.root)) {
         clearHighlightIn(entry.root);
         swallow(e);
         return;
@@ -831,6 +837,7 @@ export function createFlipLayer({
     entry.leaving = (async () => {
       const active = doc.activeElement;
       if (within(active, entry.root)) { try { active.blur?.(); } catch (error) { console.warn("[plexus] blur failed", error); } }
+      clearHighlightIn(entry.root);
       if (!still()) entry.root.className = `${BASE_CLASS} plexus-flip--out`;
       await sleep(Math.max(SAVE_WAIT_MS, TURN_MS));
       if (!entry.dead) teardown(entry);

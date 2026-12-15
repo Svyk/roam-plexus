@@ -515,3 +515,75 @@ test("back face: the header keeps its height in a short back, so Open as full no
   const rule = css.match(/\.plexus-portal\.plexus-flip \.plexus-flip-head \{[^}]*\}/)?.[0] ?? "";
   assert.match(rule, /flex: none;/);
 });
+
+test("flip-layer: clicking empty space clears .block-highlight-blue even when an ancestor .rm-block wraps the flipped root", async () => {
+  const t = setup();
+  const bodyEvents = [];
+  t.doc.defaultView.MouseEvent = class FakeMouseEvent {
+    constructor(type, init = {}) { this.type = type; this.bubbles = !!init.bubbles; this.cancelable = !!init.cancelable; }
+  };
+  t.body.dispatchEvent = (ev) => { bodyEvents.push(ev.type); return true; };
+
+  t.layer.flip({ id: "a", back: { kind: "note", uid: U1 } });
+  const root = t.body.children.find((c) => c.className.includes("plexus-flip") && !c.className.includes("badges"));
+  assert.ok(root);
+
+  // Wrap root inside an ancestor .rm-block/.roam-block-container and implement real closest() walking up parentNode.
+  const ancestorBlock = new El("div");
+  ancestorBlock.className = "roam-block-container rm-block";
+  t.body.append(ancestorBlock);
+  ancestorBlock.append(root);
+
+  const hl = new El("div");
+  hl.className = "rm-block block-highlight-blue";
+  root.append(hl);
+
+  const matchSel = (node, sel) => {
+    const classes = String(node.className ?? "").split(/\s+/).filter(Boolean);
+    const tag = String(node.tagName ?? "").toLowerCase();
+    return sel.split(",").map((s) => s.trim()).filter(Boolean).some((p) => (p.startsWith(".") ? classes.includes(p.slice(1)) : tag === p.toLowerCase()));
+  };
+  const installDom = (node) => {
+    node.closest = (sel) => { for (let n = node; n; n = n.parentNode) if (matchSel(n, sel)) return n; return null; };
+    node.querySelector = (sel) => {
+      const cls = sel.replace(/^\./, "");
+      const walk = (n) => {
+        for (const c of n.children) {
+          if (String(c.className ?? "").split(/\s+/).includes(cls)) return c;
+          const found = walk(c);
+          if (found) return found;
+        }
+        return null;
+      };
+      return walk(node);
+    };
+    for (const c of node.children) installDom(c);
+  };
+  installDom(t.body);
+
+  // Sanity check: root.closest(".rm-block") climbs to ancestorBlock outside root.
+  assert.equal(root.closest(".rm-block, .roam-block-container"), ancestorBlock);
+
+  // Clicking empty space on root clears highlight despite ancestor .rm-block.
+  root.fire("mousedown", { target: root });
+  assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
+
+  // Clicking a block INSIDE root does NOT clear highlight.
+  bodyEvents.length = 0;
+  root.fire("mousedown", { target: hl });
+  assert.deepEqual(bodyEvents, []);
+
+  // Escape while highlighted clears highlight without flipping back; once cleared, Escape flips back.
+  bodyEvents.length = 0;
+  const esc1 = { key: "Escape", target: root, stopPropagation() { this.stopped = true; }, preventDefault() { this.defaultPrevented = true; } };
+  for (const fn of t.winListeners.keydown ?? []) fn(esc1);
+  assert.equal(esc1.stopped, true);
+  assert.deepEqual(bodyEvents, ["mousedown", "mouseup"]);
+  assert.equal(t.layer.isFlipped("a"), true);
+
+  hl.className = "rm-block";
+  const esc2 = { key: "Escape", target: root, stopPropagation() { this.stopped = true; }, preventDefault() { this.defaultPrevented = true; } };
+  for (const fn of t.winListeners.keydown ?? []) fn(esc2);
+  await t.tick();
+  assert.equal(t.layer.isFlipped("a"), false);
+});
