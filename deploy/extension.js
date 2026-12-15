@@ -106412,6 +106412,12 @@ var LIFT_KEY = "lift";
 var FINGERPRINT_CAP = 4e3;
 var FINGERPRINT_IOU = 0.6;
 var CLIP_OVERLAP = 0.5;
+var COVER_PEN_MM = 1.5;
+var COVER_PEN_SHARE = 0.8;
+var COVER_ARROW_MM = 3;
+var COVER_IOU = 0.5;
+var FLAT_MAX_MM = 3;
+var FLAT_RATIO = 3;
 var BAND_OPACITY = 40;
 var FREEDRAW_SIZE_FACTOR = 4.25;
 var PEN_DEFAULT_MM = 0.5;
@@ -106508,7 +106514,57 @@ function cleanFingerprints(list2) {
   }
   return out;
 }
-var seen = (existing, fp) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= FINGERPRINT_IOU);
+var seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+var isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
+var isUpright = (w, h) => w <= FLAT_MAX_MM && h >= FLAT_RATIO * w;
+function liftedIndex(elements, sheet) {
+  const rect = sheet.sceneRect;
+  const cell2 = COVER_PEN_MM;
+  const grid = /* @__PURE__ */ new Map();
+  const arrows = [];
+  const toSheet = (X, Y) => [(X - rect.x) / rect.w * sheet.w, (Y - rect.y) / rect.h * sheet.h];
+  const put = (x, y) => {
+    const key = `${Math.floor(x / cell2)},${Math.floor(y / cell2)}`;
+    const list2 = grid.get(key);
+    if (list2) list2.push(x, y);
+    else grid.set(key, [x, y]);
+  };
+  for (const el of elements ?? []) {
+    const lift = el && !el.isDeleted ? liftOf(el) : null;
+    if (!lift || lift.sheet !== sheet.id || !Array.isArray(el.points) || !el.points.length) continue;
+    const abs = el.points.map((p) => toSheet(el.x + p[0], el.y + p[1]));
+    if (el.type === "arrow" && lift.layer === "arrow") {
+      arrows.push([abs[0], abs[abs.length - 1]]);
+      continue;
+    }
+    if (el.type !== "freedraw" || lift.layer !== "ink" || lift.op === BAND_OPACITY) continue;
+    for (let i = 0; i < abs.length; i++) {
+      put(abs[i][0], abs[i][1]);
+      if (i === 0) continue;
+      const [x0, y0] = abs[i - 1];
+      const [x1, y1] = abs[i];
+      const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / (cell2 / 3));
+      for (let k = 1; k <= steps; k++) put(x0 + (x1 - x0) * k / (steps + 1), y0 + (y1 - y0) * k / (steps + 1));
+    }
+  }
+  const near3 = (x, y) => {
+    const cx = Math.floor(x / cell2);
+    const cy = Math.floor(y / cell2);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list2 = grid.get(`${cx + i},${cy + j}`);
+        if (!list2) continue;
+        for (let k = 0; k < list2.length; k += 2) if (Math.hypot(list2[k] - x, list2[k + 1] - y) <= COVER_PEN_MM) return true;
+      }
+    }
+    return false;
+  };
+  return {
+    empty: !grid.size && !arrows.length,
+    penCovered: (pts) => grid.size > 0 && pts.length > 0 && pts.filter((p) => near3(p.x, p.y)).length >= COVER_PEN_SHARE * pts.length,
+    arrowCovered: (a) => arrows.some(([t, h]) => Math.hypot(t[0] - a.tail.x, t[1] - a.tail.y) <= COVER_ARROW_MM && Math.hypot(h[0] - a.head.x, h[1] - a.head.y) <= COVER_ARROW_MM)
+  };
+}
 function insideFraction(a, b) {
   const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
   const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
@@ -106664,9 +106720,11 @@ function planLiftApply({
     el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op, fp) });
     return el;
   };
-  const take = (kind, box2) => {
+  const index = liftedIndex(elements, sheet);
+  const boxKinds = /* @__PURE__ */ new Set(["h", "u", "s", "n"]);
+  const take = (kind, box2, covered) => {
     const fp = fingerprintOf(kind, box2);
-    if (seen(known, fp)) {
+    if (seen(known, fp) || boxKinds.has(kind) && seen(known, fp, COVER_IOU) || covered?.()) {
       out.skipped += 1;
       return null;
     }
@@ -106692,7 +106750,7 @@ function planLiftApply({
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite33(p?.x) && finite33(p?.y)) : [];
     if (!pts.length) continue;
     const box2 = bboxOf3(pts);
-    const fp = take(kind, box2);
+    const fp = take(kind, box2, () => index.penCovered(pts));
     if (!fp) continue;
     const name = snapPenColour(s.color);
     const list2 = byColour.get(name) ?? [];
@@ -106735,15 +106793,20 @@ function planLiftApply({
           }
         } else if (m.kind === "underline" || m.kind === "sidebar") {
           const lines = (m.lines ?? []).map(fracBox).filter(Boolean);
-          for (const b of lines.length ? lines : [fracBox(m.box)].filter(Boolean)) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
+          const flat4 = m.kind === "underline" ? isFlat : isUpright;
+          for (const b of (lines.length ? lines : [fracBox(m.box)].filter(Boolean)).filter((l) => flat4(l[2], l[3]))) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
         }
       }
     }
   }
   const refresh = /* @__PURE__ */ new Set();
+  const taken = [];
   for (const m of mergeBands(marks)) {
-    const fp = take(m.kind, [m.x, m.y, m.w, m.h]);
+    const mm3 = [m.x, m.y, m.w, m.h];
+    if (taken.some((t) => boxIou(t, mm3) >= COVER_IOU)) continue;
+    const fp = take(m.kind, mm3);
     if (!fp) continue;
+    taken.push(mm3);
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box2 = [x0, y0, x1, y1];
@@ -106819,7 +106882,7 @@ function planLiftApply({
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite33)) continue;
     const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    const arrowFp = take("a", bb);
+    const arrowFp = take("a", bb, () => index.arrowCovered(a));
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
