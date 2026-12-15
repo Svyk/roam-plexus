@@ -15,7 +15,9 @@
 //   highlights, lines, tail, head, from, to, anchor } with every box, line, tail and head in sheet fractions; strokes and highlights are
 //   indices into result.strokes / result.highlights. A note's text is not in the result: the dialog sets mark.text. A stroke or
 //   highlight a mark other than a drawing claims is not also plain ink. With no marks (the core at cf17ee58 gives none) all pen is ink.
-//   result.other [stroke] is thick dark ink, same shape as result.strokes.
+//   result.other [{ box, color, area }] is thick dark ink as regions (box in sheet fractions, area in sheet units squared); each becomes
+//   one thick stroke along the region's long side (otherStrokes). A legacy stroke-shaped entry (points) passes through unchanged.
+//   Pen width: a stroke's own width (mm), else its mark's width, else result.width, else PEN_DEFAULT_MM.
 import { bump, newElement } from "./elements.js";
 import { mergePlexusData } from "./embeds.js";
 import { HIGHLIGHT_FILL } from "./clip.js";
@@ -25,6 +27,16 @@ export const LIFT_KEY = "lift";
 export const FINGERPRINT_CAP = 4000;
 export const FINGERPRINT_IOU = 0.6;
 export const CLIP_OVERLAP = 0.5;
+// Re-lift tolerances, in sheet mm: a candidate this close to what the sheet already put on the drawing is the same mark again.
+export const COVER_PEN_MM = 1.5;
+export const COVER_PEN_SHARE = 0.8;
+export const COVER_ARROW_MM = 3;
+export const COVER_IOU = 0.5;
+// A highlight, underline, sidebar or note box this much inside a box the sheet already lifted is that box again (a repainted clipping leaves edge slivers around a lifted highlight).
+export const COVER_INSIDE = 0.6;
+// An underline or sidebar becomes a highlight or band only when its line is thin (mm) and at least three times as long as it is thick.
+export const FLAT_MAX_MM = 3;
+export const FLAT_RATIO = 3;
 export const BAND_OPACITY = 40;
 // Excalidraw draws a freedraw outline strokeWidth * 4.25 scene units wide (packages/element/src/freedrawPath.ts `size: element.strokeWidth * 4.25`,
 // shape.ts VARIABLE_WIDTH_FREEDRAW.SIZE_FACTOR); a fractional strokeWidth survives restoreElements and the drawing save.
@@ -132,7 +144,71 @@ export function cleanFingerprints(list) {
   return out;
 }
 
-const seen = (existing, fp) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= FINGERPRINT_IOU);
+const seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+
+// The share of box a that lies inside box b (both [x, y, w, h]; a zero-size box is padded like boxIou does).
+function boxInside(a, b) {
+  const pad = (v) => [v[0], v[1], Math.max(0.5, v[2]), Math.max(0.5, v[3])];
+  const [A, B] = [pad(a), pad(b)];
+  const w = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]);
+  const h = Math.min(A[1] + A[3], B[1] + B[3]) - Math.max(A[1], B[1]);
+  return w > 0 && h > 0 ? (w * h) / (A[2] * A[3]) : 0;
+}
+
+// A candidate box mostly inside one already lifted: of its own kind, and for a highlight of any highlight-like kind (h, u, s).
+const HIGHLIGHT_KINDS = new Set(["h", "u", "s"]);
+const seenInside = (existing, fp) => existing.some((e) => (e.k === fp.k || (fp.k === "h" && HIGHLIGHT_KINDS.has(e.k))) && boxInside(fp.b, e.b) >= COVER_INSIDE);
+
+// A line (mm box) is flat when it is thin and long enough; a sidebar is the same test turned a quarter.
+const isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
+const isUpright = (w, h) => w <= FLAT_MAX_MM && h >= FLAT_RATIO * w;
+
+// What this sheet already put on the drawing, in sheet mm: the lifted ink as a point grid (spacing under half the match distance, so
+// a sparse stroke still matches a differently cut one), and the ends of the lifted arrows.
+function liftedIndex(elements, sheet) {
+  const rect = sheet.sceneRect;
+  const cell = COVER_PEN_MM;
+  const grid = new Map();
+  const arrows = [];
+  const toSheet = (X, Y) => [((X - rect.x) / rect.w) * sheet.w, ((Y - rect.y) / rect.h) * sheet.h];
+  const put = (x, y) => {
+    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    const list = grid.get(key);
+    if (list) list.push(x, y); else grid.set(key, [x, y]);
+  };
+  for (const el of elements ?? []) {
+    const lift = el && !el.isDeleted ? liftOf(el) : null;
+    if (!lift || lift.sheet !== sheet.id || !Array.isArray(el.points) || !el.points.length) continue;
+    const abs = el.points.map((p) => toSheet(el.x + p[0], el.y + p[1]));
+    if (el.type === "arrow" && lift.layer === "arrow") { arrows.push([abs[0], abs[abs.length - 1]]); continue; }
+    if (el.type !== "freedraw" || lift.layer !== "ink" || lift.op === BAND_OPACITY) continue;
+    for (let i = 0; i < abs.length; i++) {
+      put(abs[i][0], abs[i][1]);
+      if (i === 0) continue;
+      const [x0, y0] = abs[i - 1];
+      const [x1, y1] = abs[i];
+      const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / (cell / 3));
+      for (let k = 1; k <= steps; k++) put(x0 + ((x1 - x0) * k) / (steps + 1), y0 + ((y1 - y0) * k) / (steps + 1));
+    }
+  }
+  const near = (x, y) => {
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list = grid.get(`${cx + i},${cy + j}`);
+        if (!list) continue;
+        for (let k = 0; k < list.length; k += 2) if (Math.hypot(list[k] - x, list[k + 1] - y) <= COVER_PEN_MM) return true;
+      }
+    }
+    return false;
+  };
+  return {
+    empty: !grid.size && !arrows.length,
+    penCovered: (pts) => grid.size > 0 && pts.length > 0 && pts.filter((p) => near(p.x, p.y)).length >= COVER_PEN_SHARE * pts.length,
+    arrowCovered: (a) => arrows.some(([t, h]) => Math.hypot(t[0] - a.tail.x, t[1] - a.tail.y) <= COVER_ARROW_MM && Math.hypot(h[0] - a.head.x, h[1] - a.head.y) <= COVER_ARROW_MM),
+  };
+}
 
 // How much of box A (scene [x0, y0, x1, y1]) lies inside box B, 0..1.
 function insideFraction(a, b) {
@@ -181,6 +257,30 @@ export function sheetLabel(sheet) {
   return [`Sheet ${code}`, paper, when].filter(Boolean).join(", ");
 }
 
+// result.other as strokes in sheet units: a region { box, color } becomes one stroke along its long side, as wide as its short
+// side; an entry that already has points is a stroke and stays.
+export function otherStrokes(result) {
+  const sw = result?.sheet?.w;
+  const sh = result?.sheet?.h;
+  const out = [];
+  for (const o of result?.other ?? []) {
+    if (Array.isArray(o?.points)) { out.push(o); continue; }
+    const b = o?.box;
+    if (!b || ![b.x, b.y, b.w, b.h].every(finite) || !(sw > 0) || !(sh > 0)) continue;
+    const x0 = b.x * sw;
+    const y0 = b.y * sh;
+    const w = b.w * sw;
+    const h = b.h * sh;
+    if (!(w > 0) || !(h > 0)) continue;
+    const short = Math.min(w, h);
+    const color = o.color || "#1e1e1e";
+    const run = Math.max(0.2, Math.max(w, h) - short);
+    const mid = h >= w ? [x0 + w / 2, y0 + h / 2 - run / 2, x0 + w / 2, y0 + h / 2 + run / 2] : [x0 + w / 2 - run / 2, y0 + h / 2, x0 + w / 2 + run / 2, y0 + h / 2];
+    out.push({ width: short, color, points: [{ x: mid[0], y: mid[1], p: 0.5 }, { x: mid[2], y: mid[3], p: 0.5 }] });
+  }
+  return out;
+}
+
 // ---- the dialog's photo overlay ----
 
 // The lifted marks in photo pixels, for the dialog to draw over the photo: result.H maps sheet units to photo pixels.
@@ -194,7 +294,7 @@ export function overlayShapes(result, toggles = { pen: true, highlighter: true, 
     return d ? [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d] : null;
   };
   const scale = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1;
-  const strokes = [...(toggles.pen === false ? [] : result.strokes ?? []), ...(toggles.other === false ? [] : result.other ?? [])];
+  const strokes = [...(toggles.pen === false ? [] : result.strokes ?? []), ...(toggles.other === false ? [] : otherStrokes(result))];
   for (const s of strokes) {
     const pts = (s.points ?? []).map((p) => apply(p.x, p.y)).filter(Boolean);
     if (pts.length) out.strokes.push({ color: s.color || "#1e1e1e", width: Math.max(1.5, (s.width || 0.6) * scale), points: pts });
@@ -276,36 +376,39 @@ export function planLiftApply({
   const pxPerMm = rect.w / sheet.w;
   const lift = (layer, op, fp) => ({ sheet: sheet.id, layer, at: now, ...(op === undefined ? {} : { op }), ...(fp ? { fp: { k: fp.k, b: fp.b } } : {}) });
   const stamp = (el, layer, op, fp) => { el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op, fp) }); return el; };
-  const take = (kind, box) => {
+  const index = liftedIndex(elements, sheet);
+  const boxKinds = new Set(["h", "u", "s", "n"]);
+  const take = (kind, box, covered) => {
     const fp = fingerprintOf(kind, box);
-    if (seen(known, fp)) { out.skipped += 1; return null; }
+    if (seen(known, fp) || (boxKinds.has(kind) && (seen(known, fp, COVER_IOU) || seenInside(known, fp))) || covered?.()) { out.skipped += 1; return null; }
     fresh.push(fp);
     return fp;
   };
 
-  // P6 marks (result.marks, fields fixed by the core): a stroke or highlight a note, arrow, highlight, underline or sidebar claims
-  // does not also go out as plain ink; a drawing's strokes are ink. No marks: all pen is ink, every highlight rect a highlight.
+  // P6 marks (result.marks, fields fixed by the core): raw pen ink always goes out in the hideable ink group, whatever mark claims it;
+  // notes, arrows and underline/sidebar are added on top. A highlight mark claims its highlighter rects so they are not drawn twice.
   const marksIn = Array.isArray(result.marks) ? result.marks.filter((m) => m && typeof m.kind === "string") : [];
-  const claimedS = new Set();
   const claimedH = new Set();
   for (const m of marksIn) {
     if (m.kind === "drawing") continue;
-    for (const i of m.strokes ?? []) claimedS.add(i);
     for (const i of m.highlights ?? []) claimedH.add(i);
   }
   const fracBox = (b) => (b && [b.x, b.y, b.w, b.h].every(finite) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null);
 
   // Pen (and other) ink: freedraw elements, one set per colour, in one group.
+  const markWidth = new Map();
+  for (const m of marksIn) if (finite(m.width) && m.width > 0) for (const i of m.strokes ?? []) markWidth.set(i, m.width);
+  const penMm = (s, i) => (finite(s.width) && s.width > 0 ? s.width : markWidth.get(i) ?? (finite(result.width) && result.width > 0 ? result.width : null));
   const inkStrokes = [
-    ...(on.pen ? (result.strokes ?? []).filter((_, i) => !claimedS.has(i)) : []).map((s) => [s, "p"]),
-    ...(on.other ? result.other ?? [] : []).map((s) => [s, "o"]),
+    ...(on.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]) : []),
+    ...(on.other ? otherStrokes(result) : []).map((s) => [s, "o"]),
   ];
   const byColour = new Map();
   for (const [s, kind] of inkStrokes) {
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite(p?.x) && finite(p?.y)) : [];
     if (!pts.length) continue;
     const box = bboxOf(pts);
-    const fp = take(kind, box);
+    const fp = take(kind, box, () => index.penCovered(pts));
     if (!fp) continue;
     const name = snapPenColour(s.color);
     const list = byColour.get(name) ?? [];
@@ -337,19 +440,26 @@ export function planLiftApply({
       for (const u of result.underlines ?? []) if ([u?.x, u?.y, u?.w, u?.h].every(finite)) marks.push({ kind: "u", colour: u.color || "yellow", x: u.x, y: u.y, w: u.w, h: u.h });
     } else {
       for (const m of marksIn) {
+        if (m.closed === true) continue;
         if (m.kind === "highlight") {
           for (const i of m.highlights ?? []) { const b = fracBox(hl[i]); if (b) marks.push({ kind: "h", colour: hl[i].color || m.color, x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id }); }
         } else if (m.kind === "underline" || m.kind === "sidebar") {
           const lines = (m.lines ?? []).map(fracBox).filter(Boolean);
-          for (const b of lines.length ? lines : [fracBox(m.box)].filter(Boolean)) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
+          const flat = m.kind === "underline" ? isFlat : isUpright;
+          for (const b of (lines.length ? lines : [fracBox(m.box)].filter(Boolean)).filter((l) => flat(l[2], l[3]))) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
         }
       }
     }
   }
   const refresh = new Set();
+  const taken = [];
   for (const m of mergeBands(marks)) {
-    const fp = take(m.kind, [m.x, m.y, m.w, m.h]);
+    // One line is one entry: an underline or sidebar line lying on a highlight (or on another line) this plan already wrote is not written again.
+    const mm = [m.x, m.y, m.w, m.h];
+    if (taken.some((t) => boxIou(t, mm) >= COVER_IOU)) continue;
+    const fp = take(m.kind, mm);
     if (!fp) continue;
+    taken.push(mm);
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box = [x0, y0, x1, y1];
@@ -408,8 +518,10 @@ export function planLiftApply({
     : (result.arrows ?? []);
   const bound = new Map();
   const newNotes = new Set(noteEls.values());
+  const noteIds = new Set(noteMarks.map((m) => m.id));
   const ends = (id, x, y) => {
     if (id && noteEls.has(id)) return noteEls.get(id);
+    if (id && noteIds.has(id)) return null; // a note left blank is not made: that end stays unbound, it does not fall back to whatever lies under it
     const viaClip = id ? markFor.get(id)?.clip : null;
     if (viaClip) return pool.find((e) => e.id === viaClip.id) ?? null;
     return hitElement(pool, x, y);
@@ -417,12 +529,14 @@ export function planLiftApply({
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite)) continue;
     const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    const arrowFp = take("a", bb);
+    const arrowFp = take("a", bb, () => index.arrowCovered(a));
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
-    const start = ends(a.from, tx, ty);
-    const end = ends(a.to, hx, hy);
+    let start = ends(a.from, tx, ty);
+    let end = ends(a.to, hx, hy);
+    // Both ends on one element (a page-size clipping): Excalidraw would pull both onto its edge, so the arrow stays where it was drawn.
+    if (start && end && start.id === end.id) { start = null; end = null; }
     const el = newElement("arrow", { x: r1(tx), y: r1(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r1(hx - tx), r1(hy - ty)]] }, { newId });
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };

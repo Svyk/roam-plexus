@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
-  BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
+  BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, otherStrokes, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
 } from "../src/model/lift-apply.js";
 import { compactElement, restoreElement } from "../src/model/shape-payload.js";
 
@@ -191,7 +192,7 @@ const marksResult = () => ({
   ],
 });
 
-test("marks: a note becomes a text element linked to its anchor's clipping, claimed strokes are not also ink, a drawing is ink", () => {
+test("marks: a note becomes a text element linked to its anchor's clipping, every pen stroke is also ink, a drawing is ink", () => {
   const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
   const text = p.elements.find((e) => e.type === "text");
   assert.equal(text.text, "check this");
@@ -199,9 +200,37 @@ test("marks: a note becomes a text element linked to its anchor's clipping, clai
   assert.equal(text.customData.plexus.lift.layer, "note");
   assert.equal(text.x, 100 + 120, "sheet 60 mm is 120 px from the paper's left edge");
   const ink = p.elements.filter((e) => e.type === "freedraw");
-  assert.deepEqual(ink.map((e) => [e.x, e.y]).sort((a, b) => a[1] - b[1]), [[120, 240], [120, 600]], "stroke 0 (unclaimed) and the drawing; the note's and the arrow's strokes are claimed");
+  assert.deepEqual(ink.map((e) => [e.x, e.y]).sort((a, b) => a[1] - b[1]), [[120, 240], [220, 400], [300, 480], [120, 600]], "all four pen strokes, claimed or not, are in the ink group");
+  assert.equal(ink.every((e) => e.groupIds[0] === p.groupId), true);
   assert.equal(p.pdfHighlights.length, 1, "the highlight mark goes through the PDF highlight route once, not as a band");
   assert.equal(p.elements.some((e) => e.opacity === BAND_OPACITY), false);
+});
+
+test("marks: a blank note keeps its handwriting as ink and adds no text; a typed note adds both", () => {
+  const mk = (text) => ({ strokes: [line(10, 20, 30, 20), line(10, 30, 30, 30)], highlights: [], marks: [{ id: "m1", kind: "note", color: "#202020", box: { x: 10 / 210, y: 20 / 297, w: 20 / 210, h: 10 / 297 }, strokes: [0, 1], highlights: [], lines: [], tail: null, head: null, from: null, to: null, anchor: null, score: 0.8, text }] });
+  const blank = plan({ result: mk("") });
+  assert.equal(blank.elements.filter((e) => e.type === "freedraw").length, 2);
+  assert.equal(blank.elements.some((e) => e.type === "text"), false);
+  assert.equal(blank.blankNotes, 1);
+  const typed = plan({ result: mk("abc") });
+  assert.equal(typed.elements.filter((e) => e.type === "freedraw").length, 2);
+  assert.equal(typed.elements.filter((e) => e.type === "text").length, 1);
+  assert.equal(typed.blankNotes, 0);
+});
+
+test("marks: an arrow's own stroke is ink next to the bound arrow", () => {
+  const r = marksResult();
+  r.marks = r.marks.filter((m) => m.kind === "arrow" || m.kind === "note");
+  const p = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: r });
+  assert.ok(p.elements.some((e) => e.type === "freedraw" && e.x === 100 + 200 && e.y === 200 + 280), "stroke 2 is drawn");
+  assert.equal(p.elements.filter((e) => e.type === "arrow").length, 1);
+});
+
+test("marks: lifting the same photo again after applying finds nothing new, claimed strokes included", () => {
+  const first = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult() });
+  const again = plan({ clips: [clipEl], elements: [{ ...clipEl, type: "image" }], result: marksResult(), existing: first.fingerprints.concat(first.fresh) });
+  assert.equal(again.elements.length, 0);
+  assert.equal(again.pdfHighlights.length, 0);
 });
 
 test("marks: an arrow binds its ends to the note it leaves and the clipping it points at, and those list it as bound", () => {
@@ -241,10 +270,10 @@ test("marks: a note with no text is left out and counted, a mark off any clippin
   assert.equal(p.blankNotes, 1);
   assert.equal(p.elements.some((e) => e.type === "text"), false);
   const u = plan({
-    result: { strokes: [], highlights: [], marks: [{ id: "m1", kind: "underline", color: "#e0a800", box: { x: 0.1, y: 0.5, w: 0.2, h: 0.01 }, strokes: [], highlights: [], lines: [{ x: 0.1, y: 0.49, w: 0.2, h: 0.02 }], tail: null, head: null, from: null, to: null, anchor: null, score: 1 }] },
+    result: { strokes: [], highlights: [], marks: [{ id: "m1", kind: "underline", color: "#e0a800", box: { x: 0.1, y: 0.5, w: 0.2, h: 0.01 }, strokes: [], highlights: [], lines: [{ x: 0.1, y: 0.49, w: 0.2, h: 1 / 297 }], tail: null, head: null, from: null, to: null, anchor: null, score: 1 }] },
   });
   assert.equal(u.elements.length, 1);
-  assert.equal(u.elements[0].strokeWidth, Math.round(((0.02 * 297 * 2) / 4.25) * 100) / 100);
+  assert.equal(u.elements[0].strokeWidth, Math.round(((1 * 2) / 4.25) * 100) / 100);
   assert.equal(u.fingerprints[0].k, "u");
 });
 
@@ -254,4 +283,173 @@ test("marks: with none (or an empty list) all pen is ink and every highlight rec
   const b = plan({ result: { strokes: result.strokes, highlights: result.highlights } });
   assert.equal(a.elements.length, 2);
   assert.deepEqual(a.fingerprints, b.fingerprints);
+});
+
+test("pen width: the stroke's own mm, else its mark's width, else the result's width, else 0.5 mm", () => {
+  const letter = { ...sheet, w: 279.4, h: 215.9, paper: "letter", sceneRect: { x: 0, y: 0, w: 515.67, h: 398.5 } };
+  const bare = (y) => ({ points: [{ x: 10, y, p: 0.5 }, { x: 30, y, p: 0.5 }], color: "#202020" });
+  const widths = (result) => plan({ sheet: letter, result: { highlights: [], ...result } }).elements.map((e) => e.strokeWidth);
+  assert.deepEqual(widths({ strokes: [bare(20)] }), [0.22], "no width anywhere: 0.5 mm");
+  assert.deepEqual(widths({ strokes: [bare(20)], width: 1 }), [0.43], "the result's width, 1 mm");
+  assert.deepEqual(widths({ strokes: [line(10, 20, 30, 20, "#202020", 0.5)], width: 1 }), [0.22], "the stroke's own width wins");
+  assert.deepEqual(widths({ strokes: [bare(20)], width: 1, marks: [{ id: "m1", kind: "drawing", color: "#202020", strokes: [0], highlights: [], width: 2 }] }), [0.87], "the mark's width over the result's");
+});
+
+test("result.other regions {box, color, area} become one thick stroke along the long side; legacy strokes pass through", () => {
+  const result = { sheet: { w: 210, h: 297 }, strokes: [], highlights: [], other: [{ box: { x: 0.1, y: 0.2, w: 40 / 210, h: 10 / 297 }, color: "#101010", area: 400 }, { box: { x: 0.5, y: 0.5, w: 6 / 210, h: 30 / 297 }, color: "#101010", area: 180 }, line(10, 10, 20, 10)] };
+  const strokes = otherStrokes(result);
+  assert.equal(strokes.length, 3);
+  assert.equal(strokes[0].width, 10);
+  assert.deepEqual(strokes[0].points.map((p) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]), [[26, 64.4], [56, 64.4]], "from the box's left end to its right, half the width in");
+  assert.equal(strokes[1].width, 6);
+  assert.equal(strokes[1].points[0].x, strokes[1].points[1].x, "a tall region runs top to bottom");
+  assert.equal(strokes[2], result.other[2]);
+  const p = plan({ result });
+  assert.equal(p.elements.length, 3, "all three are lifted as ink");
+  assert.equal(plan({ result, toggles: { other: false } }).elements.length, 0);
+  assert.equal(overlayShapes({ ...result, H: [1, 0, 0, 0, 1, 0, 0, 0, 1] }).strokes.length, 3);
+  assert.equal(overlayShapes({ ...result, H: [1, 0, 0, 0, 1, 0, 0, 0, 1] }, { pen: true, highlighter: true, other: false }).strokes.length, 0);
+});
+
+test("mergeBands still joins the split rectangles of L3 highlight marks (one band per line)", () => {
+  const r = (x, w) => ({ color: "yellow", x, y: 0.4, w, h: 0.016 });
+  const highlights = [r(0.1, 0.25), r(0.37, 0.04), r(0.43, 0.04)];
+  const marks = [{ id: "m1", kind: "highlight", color: "yellow", box: { x: 0.1, y: 0.4, w: 0.37, h: 0.016 }, strokes: [], highlights: [0, 1, 2], lines: [{ x: 0.1, y: 0.4, w: 0.37, h: 0.016 }], width: null }];
+  assert.equal(plan({ result: { sheet: { w: 210, h: 297 }, strokes: [], highlights, marks } }).elements.length, 1);
+});
+
+// ---- RP-E4c: the L4 core's real result for the live test sheet ----
+
+const l4 = JSON.parse(readFileSync(new URL("./fixtures/lift-l4-result.json", import.meta.url), "utf8"));
+const l4Sheet = l4.record;
+const l4Clip = { id: "pg", x: l4Sheet.sceneRect.x, y: l4Sheet.sceneRect.y, width: l4Sheet.sceneRect.w, height: l4Sheet.sceneRect.h, angle: 0, clip: { pin: "pin000002", pdf: "pdfblock1", pg: 1, f: [0, 0, 1, 1] } };
+const l4Plan = (over = {}) => planLiftApply({ sheet: l4Sheet, clips: [l4Clip], elements: [{ ...l4Clip, type: "image" }], existing: [], now: 1000, newId: ids(), random: () => 0.5, ...over });
+const l4Typed = (r) => ({ ...r, marks: r.marks.map((m) => (m.kind === "note" ? { ...m, text: "a note" } : m)) });
+
+// The same photo seen again: every stroke cut in two at its middle point (the pen comes back in different pieces) and moved 0.4 mm.
+function resegmented(r, dx, dy) {
+  const strokes = [];
+  const map = r.strokes.map((s) => {
+    const pts = s.points.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+    if (pts.length < 3) { strokes.push({ ...s, points: pts }); return [strokes.length - 1]; }
+    const mid = Math.floor(pts.length / 2);
+    strokes.push({ ...s, points: pts.slice(0, mid + 1) }, { ...s, points: pts.slice(mid) });
+    return [strokes.length - 2, strokes.length - 1];
+  });
+  const move = (b) => (b ? { ...b, x: b.x + dx / l4Sheet.w, y: b.y + dy / l4Sheet.h } : b);
+  return {
+    ...r,
+    strokes,
+    highlights: r.highlights.map(move),
+    marks: r.marks.map((m) => ({ ...m, box: move(m.box), lines: m.lines.map(move), tail: move(m.tail), head: move(m.head), strokes: m.strokes.flatMap((i) => map[i]) })),
+  };
+}
+
+test("re-lift of the L4 result: the pen cut into other pieces and moved 0.4 mm finds no new pen, highlight, arrow or note", () => {
+  const first = l4Plan({ result: l4Typed(l4) });
+  const count = (p, f) => p.elements.filter(f).length;
+  assert.ok(count(first, (e) => e.type === "freedraw") >= 21 && count(first, (e) => e.type === "arrow") === 1 && count(first, (e) => e.type === "text") === 1 && first.pdfHighlights.length === 1);
+  const again = l4Plan({ result: resegmented(l4Typed(l4), 0.4, 0.4), elements: [{ ...l4Clip, type: "image" }, ...first.elements], existing: first.fingerprints });
+  assert.equal(count(again, (e) => e.type === "freedraw"), 0, "no pen");
+  assert.equal(count(again, (e) => e.type === "arrow"), 0, "no arrow");
+  assert.equal(count(again, (e) => e.type === "text"), 0, "no note");
+  assert.equal(again.pdfHighlights.length, 0, "no highlight");
+  assert.equal(again.elements.length, 0);
+});
+
+test("re-lift: a stroke far from every lifted one is still new, and a lifted element of another sheet covers nothing", () => {
+  const first = l4Plan({ result: l4Typed(l4) });
+  const far = { strokes: [line(5, 5, 20, 5)], highlights: [], marks: [] };
+  assert.equal(l4Plan({ result: far, elements: first.elements, existing: [] }).elements.length, 1);
+  const other = first.elements.map((e) => ({ ...e, customData: { plexus: { lift: { ...e.customData.plexus.lift, sheet: 1 } } } }));
+  assert.equal(l4Plan({ result: l4Typed(l4), elements: other, existing: [] }).elements.filter((e) => e.type === "freedraw").length >= 21, true);
+});
+
+test("the L4 pen circle (an underline mark whose line is 15 mm tall) is ink only: no PDF highlight and no band", () => {
+  const p = l4Plan({ result: l4Typed(l4) });
+  assert.equal(p.pdfHighlights.filter((h) => h.kind === "u").length, 0);
+  assert.equal(p.pdfHighlights.length, 1, "only the real highlighter rectangle");
+  const off = l4Plan({ result: l4Typed(l4), clips: [] });
+  assert.equal(off.elements.filter((e) => e.customData.plexus.lift.op === BAND_OPACITY).length, 1, "off any clipping the same single highlight is one band, the circle none");
+});
+
+test("a flat underline line (1 mm tall, 30 mm long) gives exactly one PDF highlight; an upright sidebar line is kept, a fat one is not", () => {
+  const mark = (kind, line) => ({ id: "m1", kind, color: "#e0a800", box: line, strokes: [], highlights: [], lines: [line], tail: null, head: null, from: null, to: null, anchor: null, score: 1 });
+  const run = (m) => plan({ clips: [clipEl], result: { strokes: [], highlights: [], marks: [m] } });
+  assert.equal(run(mark("underline", { x: 0.3, y: 0.2, w: 30 / 210, h: 1 / 297 })).pdfHighlights.length, 1);
+  assert.equal(run(mark("underline", { x: 0.3, y: 0.2, w: 30 / 210, h: 10 / 297 })).pdfHighlights.length, 0, "tall");
+  assert.equal(run(mark("underline", { x: 0.3, y: 0.2, w: 2 / 210, h: 1 / 297 })).pdfHighlights.length, 0, "short: not three times as long as thick");
+  assert.equal(run(mark("sidebar", { x: 0.3, y: 0.2, w: 1 / 210, h: 30 / 297 })).pdfHighlights.length, 1);
+});
+
+test("one underline mark with one line gives at most one highlight entry, and not a second on a highlight already written at the same place", () => {
+  const line1 = { x: 0.3, y: 0.2, w: 30 / 210, h: 1 / 297 };
+  const u = { id: "m1", kind: "underline", color: "#e0a800", box: line1, strokes: [], highlights: [], lines: [line1], tail: null, head: null, from: null, to: null, anchor: null, score: 1 };
+  assert.equal(plan({ clips: [clipEl], result: { strokes: [], highlights: [], marks: [u] } }).pdfHighlights.length, 1);
+  const hl = { color: "yellow", ...line1 };
+  const h = { ...u, id: "m2", kind: "highlight", highlights: [0], lines: [] };
+  const both = plan({ clips: [clipEl], result: { strokes: [], highlights: [hl], marks: [h, u] } });
+  assert.equal(both.pdfHighlights.length, 1, "the underline on the same rectangle is not written twice");
+});
+
+// ---- RP-E5 ----
+
+test("re-lift: a box mostly inside one already lifted is that box again (slivers around a lifted highlight), whatever highlight-like kind", () => {
+  const hlAt = (x, y, w, h) => ({ color: "yellow", x: x / 210, y: y / 297, w: w / 210, h: h / 297 });
+  const lifted = { k: "h", b: [20, 30, 30, 6] };
+  const run = (b, existing = [lifted]) => plan({ clips: [], result: { sheet: { w: 210, h: 297 }, strokes: [], highlights: [hlAt(...b)] }, existing });
+  assert.equal(run([20, 30, 6, 6]).elements.length, 0, "an edge sliver inside the lifted one");
+  assert.equal(run([21, 31, 10, 4]).elements.length, 0, "a smaller box well inside");
+  assert.equal(run([20, 30, 6, 6], [{ k: "u", b: [20, 30, 30, 6] }]).elements.length, 0, "a highlight inside an underline already lifted");
+  assert.equal(run([20, 30, 6, 6], [{ k: "s", b: [20, 30, 30, 6] }]).elements.length, 0, "or a sidebar");
+  assert.equal(run([46, 30, 20, 6]).elements.length, 1, "mostly outside it: new");
+  assert.equal(run([20, 80, 6, 6]).elements.length, 1, "far away: new");
+  const u = (b, existing) => plan({ clips: [], existing, result: { strokes: [], highlights: [], marks: [{ id: "m1", kind: "underline", color: "#e0a800", box: b, strokes: [], highlights: [], lines: [b], tail: null, head: null, from: null, to: null, anchor: null, score: 1 }] } });
+  const line1 = { x: 0.1, y: 0.5, w: 20 / 210, h: 1 / 297 };
+  assert.equal(u({ ...line1, w: 8 / 210 }, [{ k: "u", b: [21, 148.5, 20, 1] }]).elements.length, 0, "an underline inside a lifted underline");
+  assert.equal(u({ ...line1, w: 8 / 210 }, [{ k: "h", b: [21, 148.5, 20, 1] }]).elements.length, 1, "an underline is not covered by a highlight (only the other way)");
+});
+
+test("an arrow leaving a note that was left blank is drawn once, unbound at that end; the re-lift finds it lifted", () => {
+  const r = marksResult();
+  r.marks = r.marks.filter((m) => m.kind !== "drawing");
+  r.marks[1].text = "";
+  r.marks[2].from = "m2";
+  const page = { ...clipEl, id: "page", x: 100, y: 200, width: 420, height: 594, type: "image", clip: { ...clipEl.clip, pin: "pin000009" } };
+  const els = [{ ...clipEl, type: "image" }, page];
+  const first = plan({ clips: [clipEl], elements: els, result: r });
+  const arrows = first.elements.filter((e) => e.type === "arrow");
+  assert.equal(arrows.length, 1);
+  assert.equal(arrows[0].startBinding ?? null, null, "no note was made, so nothing to bind and no fallback onto the picture under it");
+  assert.equal(arrows[0].endBinding.elementId, "clip1");
+  const again = plan({ clips: [clipEl], elements: [...els, ...first.elements], result: r });
+  assert.equal(again.elements.filter((e) => e.type === "arrow").length, 0, "found by its ends");
+  const nudged = { ...r, marks: r.marks.map((m) => (m.kind === "arrow" ? { ...m, tail: { x: m.tail.x + 2 / 210, y: m.tail.y }, head: { x: m.head.x, y: m.head.y + 2 / 297 } } : m)) };
+  assert.equal(plan({ clips: [clipEl], elements: [...els, ...first.elements], existing: [], result: nudged }).elements.filter((e) => e.type === "arrow").length, 0, "2 mm off is still the same arrow");
+});
+
+test("an arrow with both ends on one element is not bound to it at either end", () => {
+  const r = marksResult();
+  r.marks = r.marks.filter((m) => m.kind === "arrow");
+  r.marks[0].from = null;
+  r.marks[0].to = null;
+  const page = { ...clipEl, id: "page", x: 100, y: 200, width: 420, height: 594, type: "image" };
+  const a = plan({ clips: [], elements: [page], result: r }).elements.find((e) => e.type === "arrow");
+  assert.equal(a.startBinding ?? null, null);
+  assert.equal(a.endBinding ?? null, null);
+});
+
+test("marks that are closed (a circle, an ellipse, a loop) never become PDF highlights or bands, whatever their kind; their ink stays", () => {
+  const line1 = { x: 0.3, y: 0.2, w: 30 / 210, h: 1 / 297 };
+  const mk = (kind, closed) => ({ id: "m1", kind, color: "#e0a800", box: line1, strokes: [0], highlights: kind === "highlight" ? [0] : [], lines: kind === "highlight" ? [] : [line1], tail: null, head: null, from: null, to: null, anchor: null, score: 1, ...(closed ? { closed: true } : {}) });
+  const run = (m, clips) => plan({ clips, result: { strokes: [line(60, 59, 120, 59)], highlights: [{ color: "yellow", ...line1 }], marks: [m] } });
+  for (const kind of ["highlight", "underline", "sidebar"]) {
+    for (const clips of [[clipEl], []]) {
+      const closed = run(mk(kind, true), clips);
+      assert.equal(closed.pdfHighlights.length, 0, `${kind} closed: no PDF highlight`);
+      assert.equal(closed.elements.filter((e) => e.customData.plexus.lift.op === BAND_OPACITY).length, 0, `${kind} closed: no band`);
+      assert.equal(closed.elements.filter((e) => e.type === "freedraw").length, 1, `${kind} closed: the ink stays`);
+    }
+  }
+  assert.equal(run(mk("underline", false), [clipEl]).pdfHighlights.length, 1, "open: a highlight as before");
 });

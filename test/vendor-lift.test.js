@@ -5,16 +5,17 @@ import test from "node:test";
 
 const DIR = new URL("../src/vendor/lift/", import.meta.url);
 
-// Recorded sums of Plexus Diagram's src/model/lift/ at commit db8f2612b0e3a68907b088fab468f4b92473077e.
+// Recorded sums of Plexus Diagram's src/model/lift/ at commit 1c40f3427289ec900ea6f5893a3d87319e222817.
 const SUMS = {
+  "classify.js": "19952b13b5e0a4a4e436cdf9972ad2436a2d9e670cafd013b09d8fd5af8cb90c",
   "homography.js": "21963a76ad42981c2d2ec9d03eed327d870bedc9417399b522bb2ddb84ef1f1a",
-  "index.js": "46a7290e3c0f9eddb4739f07e5ac2a6d38a3a42f06652905f42e5a6efccaf9db",
-  "marks.js": "5cc21644142380fa8b536436eb308f66875434c9f6ab4f9ea55bcda33a2e0042",
+  "index.js": "8113481c2dc3d67cfdf13cbee073afd903cc8890de85fedbe5cacc1e1e95e1ae",
+  "marks.js": "f6fd701eb52d7d4a3304065efaaf3ccf33c3dfb736bf54b5e425b0326605fd4e",
   "raster.js": "d98250f05916241554d9d2c44ebd22b0d63f09aba6601fe02b049c01d93cdaa9",
-  "register.js": "e629ba18cbcc59a1444690259f21dfc86d6fceaebac5d16d0cd6bf4896128748",
-  "separate.js": "879b11df833650feed38677f4d55b89a2cb2601f3b45a73134c4c165506ee667",
+  "register.js": "4b15cae4193657b4c3bab5a2d4b01fe774f4998b1eba6ae14fe799fd8d1b23ea",
+  "separate.js": "fdbb58bd40375d4b252042bdb1e953d2b33f84c5a6af68a52bfc5733c791cd75",
   "shared.js": "ba90fea15b96a7cd97d03f4cda1245e64a2b00d08e97e6c848ed53ffcebf71ae",
-  "vectorize.js": "699bfa6a14c456e921648ef69d17e6e30b32af89ffd5b67d1f7560f10956bf6a",
+  "vectorize.js": "01029fbfe4f69e1e6ae7a0151aad92fd1188541d0e1cade93b4252190a83b118",
 };
 
 test("the vendored lift files are exactly the recorded ones, none missing and none extra", () => {
@@ -34,5 +35,5 @@ test("every vendored file imports only its own folder", () => {
 });
 
 test("SOURCE.md names the commit", () => {
-  assert.match(readFileSync(new URL("SOURCE.md", DIR), "utf8"), /db8f2612b0e3a68907b088fab468f4b92473077e/);
+  assert.match(readFileSync(new URL("SOURCE.md", DIR), "utf8"), /1c40f3427289ec900ea6f5893a3d87319e222817/);
 });

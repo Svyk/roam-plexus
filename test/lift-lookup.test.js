@@ -29,6 +29,9 @@ test("lookup: our record is ok; no record, a Diagram sheet, another drawing and 
   assert.deepEqual(ask({ marked: true, codeOk: true, sheetId: 200 }), { status: "stop", message: FROM_DIAGRAM });
   assert.deepEqual(ask({ marked: true, codeOk: true, sheetId: 300 }), { status: "stop", message: FROM_OTHER, open: "other0001" });
   assert.equal(ask({ marked: true, codeOk: false, sheetId: null }).reason, "no-code");
+  assert.equal(ask({ marked: true, codeOk: false, codeGuess: true, sheetId: 100 }).record.uid, "rec000001", "a guessed id that matches a record is accepted");
+  assert.equal(ask({ marked: true, codeOk: false, codeGuess: true, sheetId: 999 }).reason, "unknown-id");
+  assert.equal(ask({ marked: true, codeOk: false, codeGuess: false, sheetId: 100 }).reason, "no-code");
   assert.equal(ask({ marked: false, codeOk: false, sheetId: null }).reason, "no-marks");
   assert.equal(ask({ marked: false }, "rec000001").status, "ok", "a picked sheet wins");
   assert.equal(ask({ marked: false }, "rec000003").status, "pick", "a sheet of another drawing cannot be picked");

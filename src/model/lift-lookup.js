@@ -67,7 +67,9 @@ export function sheetSizes(records, papers = PAPER_SIZES) {
 
 // What a lift knows about the photo's sheet: { status: "ok", record } | { status: "pick", reason, message } (ask which sheet) |
 // { status: "stop", message, open? } (not ours to lift).
-// info: what liftPhoto tells renderOriginal ({ sheetId, codeOk, marked }); picked: the uid of the record the user chose.
+// info: what liftPhoto tells renderOriginal ({ sheetId, codeOk, codeGuess, marked }); picked: the uid of the record the user chose.
+// A guessed code (codeGuess: the core matched the unread strip to one of the ids it was given) counts like a read one; it can
+// only name an id the host passed in, and the record lookup below still has to find it.
 export function lookupSheet({ info, records, drawingUid, picked = "" } = {}) {
   const list = records ?? [];
   if (picked) {
@@ -75,7 +77,7 @@ export function lookupSheet({ info, records, drawingUid, picked = "" } = {}) {
     if (record) return { status: "ok", record };
   }
   if (!info?.marked) return { status: "pick", reason: "no-marks", message: NO_MARKS_TEXT };
-  if (!info.codeOk || !info.sheetId) return { status: "pick", reason: "no-code", message: NO_CODE_TEXT };
+  if (!(info.codeOk || info.codeGuess) || !info.sheetId) return { status: "pick", reason: "no-code", message: NO_CODE_TEXT };
   const same = list.filter((r) => r.id === info.sheetId);
   if (!same.length) return { status: "pick", reason: "unknown-id", message: NO_RECORD };
   const mine = same.find((r) => r.usable && r.drawingUid === drawingUid);

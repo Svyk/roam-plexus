@@ -7,8 +7,7 @@ import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, liftedFinge
 import { clipOf } from "../model/clip.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
-import { detectMarks } from "../vendor/lift/marks.js";
-import { liftPhoto } from "../vendor/lift/index.js";
+import { liftPhoto, probeMarks } from "../vendor/lift/index.js";
 import { vetoed, transferFiles, transferTypes } from "../host/script-hooks.js";
 import { LiftError, createLiftRoam, decodePhoto, openPdfDocument, photoUrl, readPageText, renderPrintedSheet } from "../host/lift-photo.js";
 import { openLiftDialog } from "../view/lift-dialog.js";
@@ -20,6 +19,8 @@ export const group = "Lift";
 
 const NO_DRAWING = "Open a drawing first";
 const NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+const TOO_MUCH_INK = "This photo has too much ink or texture to lift. Take a photo of the printed sheet on a plain surface.";
+const NO_SHEET_SIZE = "No printed sheet on this drawing to lift against. Print it with lift marks first.";
 const NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
 
 // Thrown by renderOriginal when the photo's sheet is not known yet: the dialog asks, the lift stops there.
@@ -70,7 +71,8 @@ function hostFor(env, deps = {}) {
     pickFile: deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*")),
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
-    detect: deps.detect ?? detectMarks,
+    probe: deps.probe ?? probeMarks,
+    sheetSizes: deps.sheetSizes ?? sheetSizes,
     renderOriginal: deps.renderOriginal ?? ((ed, record, w, h, stale) => renders([ed, record, w, h], stale)),
     openDialog: deps.openDialog ?? openLiftDialog,
     photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
@@ -241,6 +243,14 @@ const defaultCorners = (image) => {
   return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
 };
 
+// The paper corners a result offers for handles and a retry: pageCorners (what opts.corners means) when the core gives them, else the old field.
+export function resultCorners(result) {
+  for (const list of [result?.pageCorners, result?.corners]) {
+    if (Array.isArray(list) && list.length === 4 && list.every((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y))) return list.map((p) => ({ x: p.x, y: p.y }));
+  }
+  return null;
+}
+
 // Lifts one photo file into the open drawing: decode, look up the sheet, run the core, show the dialog. Returns the session.
 export async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!ed) { env.toast(NO_DRAWING); return null; }
@@ -255,7 +265,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), originals: new Map(), result: null, record: null, run: 0, closed: false };
+  const session = { ed, file, image, records, picked: "", corners: null, sheet: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), originals: new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish = () => {
     if (openSession === session) openSession = null;
@@ -269,6 +279,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       (session.noteIds ?? []).forEach((id, i) => { if (id) session.typed.set(id, session.notes[i] ?? ""); });
       if (reason === "toggles" || reason === "notes") { show(); return; }
       session.strength = values.strength;
+      if (session.picked && values.sheet && values.sheet !== session.picked) session.sheet = null;
       session.picked = values.sheet || session.picked;
       session.corners = values.corners ?? session.corners;
       rerun();
@@ -321,8 +332,16 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
     let looked = null;
     try {
       const picked = session.picked ? records.find((r) => r.uid === session.picked) : null;
+      // A retry from corners the core gave lifts against the sheet size it found, as the core's own pageCorners do.
+      const sizes = session.corners && session.sheet ? [{ w: session.sheet.w, h: session.sheet.h }] : picked ? [{ w: picked.w, h: picked.h }] : h.sheetSizes(records);
+      if (!sizes.length) {
+        session.result = null;
+        dialog.setView({ busy: false, canApply: false, message: NO_SHEET_SIZE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: null, size: image, hasOther: false, pick: null });
+        return;
+      }
       const opts = {
-        sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
+        sheetSize: sizes,
+        knownIds: mine.map((r) => r.id),
         ...(session.corners ? { corners: session.corners } : {}),
         separate: separateOptionsFor(session.strength),
         renderOriginal: async (w, hh, info) => {
@@ -345,29 +364,26 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
         },
       };
       const couldNotLineUp = (r) => r === "could-not-line-up" || r === "could not line up";
-      const first = await h.lift(image, opts);
-      let result = first;
-      // The core's local shift field can reject a sparse drawing that global registration lines up; try once without it.
-      if (!first?.ok && couldNotLineUp(first?.reason) && token === session.run && !session.closed) {
-        const again = await h.lift(image, { ...opts, field: false });
-        if (again?.ok) result = { ...again, reason: "not-lined-up" };
-      }
+      const result = await h.lift(image, opts);
       if (token !== session.run || session.closed) return;
       if (!result?.ok) {
         session.result = null;
-        const lined = couldNotLineUp(result?.reason) && Array.isArray(result.corners) && result.corners.length === 4;
-        if (lined) session.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
+        const fixed = result?.reason === "too-much-ink" || result?.reason === "no-sheet-size";
+        const offered = couldNotLineUp(result?.reason) ? resultCorners(result) : null;
+        if (offered) { session.corners = offered; session.sheet = result.sheet ?? null; }
         session.corners = session.corners ?? defaultCorners(image);
-        dialog.setView({ busy: false, canApply: false, message: couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
+        const message = result?.reason === "too-much-ink" ? TOO_MUCH_INK : result?.reason === "no-sheet-size" ? NO_SHEET_SIZE : couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE;
+        dialog.setView({ busy: false, canApply: false, message, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: fixed ? null : session.corners, size: image, hasOther: false, pick: fixed ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked || mine[0]?.uid || "" } });
         return;
       }
       session.result = result;
+      session.sheet = result.sheet ?? null;
       session.record = looked?.record ?? null;
       session.notes = keepNoteTexts(session, noteList(result));
       dialog.setView({
         busy: false, label: session.record ? sheetLabel(session.record) : "",
-        warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
-        corners: result.marked ? null : result.corners, pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
+        warning: result.reason === "not-lined-up" || result.suspect ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
+        corners: result.marked && !result.suspect ? null : resultCorners(result), pick: result.marked && !result.suspect ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
         notes: session.notes.map((text) => ({ text })), hasOther: (result.other?.length ?? 0) > 0, open: null,
       });
       show();
@@ -445,9 +461,13 @@ export function setup(env, deps = {}) {
     return true;
   };
 
-  const probe = async (file, cancelled) => {
+  const probe = async (file, cancelled, ed) => {
     const image = await h.decode(file, { maxSide: PROBE_SIDE });
-    return cancelled() ? false : !!h.detect(image);
+    if (cancelled()) return false;
+    const mine = pickList(h.roam.records(), ed.drawingUid);
+    const sizes = h.sheetSizes(mine);
+    if (!sizes.length) return false;
+    return !!h.probe(image, { sheetSize: sizes, knownIds: mine.map((r) => r.id) })?.marked;
   };
 
   async function handle(e, ed, file) {
@@ -455,7 +475,7 @@ export function setup(env, deps = {}) {
     let timer;
     let cancelled = false;
     const marked = await Promise.race([
-      probe(file, () => cancelled || !alive).catch(() => false),
+      probe(file, () => cancelled || !alive, ed).catch(() => false),
       new Promise((resolve) => { timer = (env.win?.setTimeout ?? setTimeout)(() => resolve(timeout), deps.probeMs ?? PROBE_MS); }),
     ]);
     (env.win?.clearTimeout ?? clearTimeout)(timer);

@@ -1,4 +1,4 @@
-/* Plexus v0.64.0 | MIT | generated; edit src/ */
+/* Plexus v0.65.0 | MIT | generated; edit src/ */
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name in all)
@@ -1490,8 +1490,8 @@ function tagMarker([rect, text2]) {
     { ...text2, customData: { plexus: { markerTitle: rect.id } } }
   ];
 }
-function newTitle(marker3, text2, { newId, measure: measure3 }) {
-  const width = Number(measure3?.(text2, MARKER_LOOK.fontSize));
+function newTitle(marker3, text2, { newId, measure: measure4 }) {
+  const width = Number(measure4?.(text2, MARKER_LOOK.fontSize));
   const height = MARKER_LOOK.fontSize * MARKER_LOOK.lineHeight;
   if (!finite(width)) return null;
   return newElement("text", {
@@ -1510,7 +1510,7 @@ function newTitle(marker3, text2, { newId, measure: measure3 }) {
     customData: { plexus: { markerTitle: marker3.id } }
   }, { newId });
 }
-function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
+function framesToMarkers(elements, frames, { newId, measure: measure4 } = {}) {
   const live6 = liveElements(elements);
   const patches = /* @__PURE__ */ new Map();
   const added = [];
@@ -1532,7 +1532,7 @@ function framesToMarkers(elements, frames, { newId, measure: measure3 } = {}) {
       groupIds: [group66],
       customData: { ...base3, plexus: { ...plexusOf(frame2), marker: true } }
     });
-    const title = newTitle(rect, name, { newId, measure: measure3 });
+    const title = newTitle(rect, name, { newId, measure: measure4 });
     if (!title) continue;
     patches.set(frame2.id, rect);
     added.push(title);
@@ -4407,7 +4407,7 @@ function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
     return { pieces: whole2 ? [whole2] : [], cut: false };
   }
   const f = frame(ellipse);
-  const pieces = [];
+  const pieces2 = [];
   for (let i = 0; i < angles.length; i += 1) {
     const a0 = angles[i];
     const a1 = i + 1 < angles.length ? angles[i + 1] : angles[0] + TAU;
@@ -4415,9 +4415,9 @@ function splitEllipse(ellipse, lines, { closeAlong = true, newId } = {}) {
     const pts = [];
     for (let s = 0; s <= steps; s += 1) pts.push(toWorld(f, onEllipse(f, a0 + (a1 - a0) * s / steps)));
     if (closeAlong) pts.push([...pts[0]]);
-    if (finitePoints(pts)) pieces.push(lineFromPoints(ellipse, pts, { newId }));
+    if (finitePoints(pts)) pieces2.push(lineFromPoints(ellipse, pts, { newId }));
   }
-  return { pieces, cut: true };
+  return { pieces: pieces2, cut: true };
 }
 function pieWedge(ellipse, startDeg, sweepDeg, { newId } = {}) {
   if (!(ellipse?.width > 0) || !(ellipse?.height > 0) || !finite2(startDeg) || !finite2(sweepDeg)) return null;
@@ -5550,7 +5550,7 @@ function visualTree(tree, { attrEdges = false } = {}) {
   }
   return conv(tree);
 }
-function wrapLines2(text2, maxWidth, measure3) {
+function wrapLines2(text2, maxWidth, measure4) {
   const out = [];
   for (const para of String(text2).split("\n")) {
     if (para === "") {
@@ -5564,18 +5564,18 @@ function wrapLines2(text2, maxWidth, measure3) {
     };
     for (const word of para.split(" ")) {
       const cand = line === "" ? word : `${line} ${word}`;
-      if (measure3(cand) <= maxWidth) {
+      if (measure4(cand) <= maxWidth) {
         line = cand;
         continue;
       }
       if (line !== "") flush();
-      if (measure3(word) <= maxWidth) {
+      if (measure4(word) <= maxWidth) {
         line = word;
         continue;
       }
       let chunk2 = "";
       for (const ch of Array.from(word)) {
-        if (chunk2 !== "" && measure3(chunk2 + ch) > maxWidth) {
+        if (chunk2 !== "" && measure4(chunk2 + ch) > maxWidth) {
           out.push(chunk2);
           chunk2 = ch;
         } else chunk2 += ch;
@@ -5586,10 +5586,10 @@ function wrapLines2(text2, maxWidth, measure3) {
   }
   return out;
 }
-function nodeSize(text2, fontSize, measure3, maxWidth = MAX_TEXT_WIDTH, pad3 = PAD_Y) {
+function nodeSize(text2, fontSize, measure4, maxWidth = MAX_TEXT_WIDTH, pad3 = PAD_Y) {
   const padY = Number.isFinite(pad3) ? pad3 : PAD_Y;
   const padX = padY + (PAD_X - PAD_Y);
-  const m = (s) => measure3(s, fontSize);
+  const m = (s) => measure4(s, fontSize);
   const lines = wrapLines2(text2, maxWidth, m);
   let tw = 0;
   for (const l of lines) tw = Math.max(tw, m(l));
@@ -5975,17 +5975,17 @@ var norm = (angle) => {
   const r = fin(angle) % TAU2;
   return r < 0 ? r + TAU2 : r;
 };
-var meas = (measure3, text2, size) => {
-  const w = Number(measure3(String(text2), size));
+var meas = (measure4, text2, size) => {
+  const w = Number(measure4(String(text2), size));
   return Number.isFinite(w) && w > 0 ? w : 0;
 };
 var isFreeText = (el) => !!el && el.type === "text" && !el.containerId && !el.isDeleted && !el.locked;
 var sourceText = (el) => rawText(el);
 var byPosition = (a, b) => fin(a.y) - fin(b.y) || fin(a.x) - fin(b.x);
-function measureBlock(text2, fontSize, lineHeight, measure3) {
+function measureBlock(text2, fontSize, lineHeight, measure4) {
   const lines = String(text2).split("\n");
   let w = 0;
-  for (const l of lines) w = Math.max(w, meas(measure3, l, fontSize));
+  for (const l of lines) w = Math.max(w, meas(measure4, l, fontSize));
   return { width: Math.ceil(w), height: lines.length * fontSize * lineHeight };
 }
 function applyPlan(current19, { changed = /* @__PURE__ */ new Map(), added = [], before = /* @__PURE__ */ new Map() } = {}) {
@@ -6015,10 +6015,10 @@ function styleOf2(el) {
   for (const k of STYLE_KEYS) if (el[k] !== void 0) out[k] = el[k];
   return out;
 }
-function makeText(src, text2, x, y, { newId, measure: measure3, groupIds, angle = 0, extra = {} }) {
+function makeText(src, text2, x, y, { newId, measure: measure4, groupIds, angle = 0, extra = {} }) {
   const fs = fontSizeOf(src);
   const lh = lineHeightOf(src);
-  const m = measureBlock(text2, fs, lh, measure3);
+  const m = measureBlock(text2, fs, lh, measure4);
   return newElement("text", {
     ...styleOf2(src),
     fontSize: fs,
@@ -6058,9 +6058,9 @@ function growContainerFor(container, textWidth, textHeight) {
   if (width === container.width && height === container.height) return null;
   return { x: fin(container.x) - (width - fin(container.width)) / 2, y: fin(container.y) - (height - fin(container.height)) / 2, width, height };
 }
-function relayoutText(el, original, measure3, { container = null, fontSize = fontSizeOf(el) } = {}) {
+function relayoutText(el, original, measure4, { container = null, fontSize = fontSizeOf(el) } = {}) {
   const lh = lineHeightOf(el);
-  const fn = (s) => meas(measure3, s, fontSize);
+  const fn = (s) => meas(measure4, s, fontSize);
   let text2 = String(original);
   let width;
   if (container) {
@@ -6070,7 +6070,7 @@ function relayoutText(el, original, measure3, { container = null, fontSize = fon
     text2 = wrapLines2(original, el.width, fn).join("\n");
     width = el.width;
   }
-  const m = measureBlock(text2, fontSize, lh, measure3);
+  const m = measureBlock(text2, fontSize, lh, measure4);
   return { text: text2, originalText: String(original), fontSize, width: width ?? m.width, height: m.height };
 }
 function anchored(el, w, h) {
@@ -6080,7 +6080,7 @@ function anchored(el, w, h) {
   return { x, y: fin(el.y) };
 }
 var asDrawn = (el) => rawLines(el) ? rawText(el) : String(el.text ?? "");
-function splitTextLines(texts, { newId, measure: measure3 }) {
+function splitTextLines(texts, { newId, measure: measure4 }) {
   const plan = emptyPlan();
   for (const el of texts.filter(isFreeText)) {
     const drawn2 = rawLines(el);
@@ -6092,11 +6092,11 @@ function splitTextLines(texts, { newId, measure: measure3 }) {
     const [cx, cy] = centerOf(el);
     const ids = [];
     for (const { line, i } of rows2) {
-      const w = Math.ceil(meas(measure3, line, fs));
+      const w = Math.ceil(meas(measure4, line, fs));
       const ux = fin(el.x) + (el.textAlign === "center" ? (fin(el.width) - w) / 2 : el.textAlign === "right" ? fin(el.width) - w : 0);
       const uy = fin(el.y) + i * pitch;
       const [mx, my] = el.angle ? rotatePoint([ux + w / 2, uy + pitch / 2], [cx, cy], el.angle) : [ux + w / 2, uy + pitch / 2];
-      const piece = makeText(el, line, mx - w / 2, my - pitch / 2, { newId, measure: measure3, angle: fin(el.angle) });
+      const piece = makeText(el, line, mx - w / 2, my - pitch / 2, { newId, measure: measure4, angle: fin(el.angle) });
       piece.link = el.link ?? null;
       plan.added.push(piece);
       ids.push(piece.id);
@@ -6106,25 +6106,25 @@ function splitTextLines(texts, { newId, measure: measure3 }) {
   }
   return isEmptyPlan(plan) ? null : plan;
 }
-function joinTexts(texts, { newId, measure: measure3 }) {
+function joinTexts(texts, { newId, measure: measure4 }) {
   const list2 = texts.filter(isFreeText).sort(byPosition);
   const lines = list2.map((t) => asDrawn(t).replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
   if (list2.length < 2 || lines.length < 2) return null;
   const x = Math.min(...list2.map((t) => fin(t.x)));
-  const joined = makeText(list2[0], lines.join("\n"), x, fin(list2[0].y), { newId, measure: measure3, extra: { textAlign: "left" } });
+  const joined = makeText(list2[0], lines.join("\n"), x, fin(list2[0].y), { newId, measure: measure4, extra: { textAlign: "left" } });
   const plan = emptyPlan();
   for (const t of list2) plan.changed.set(t.id, removeElement(t));
   plan.added.push(joined);
   plan.select.push(joined.id);
   return plan;
 }
-function stickyMetrics(text2, fs, lh, measure3) {
-  const lines = wrapLines2(text2, STICKY_WRAP, (s) => meas(measure3, s, fs));
-  const block = measureBlock(lines.join("\n"), fs, lh, measure3);
+function stickyMetrics(text2, fs, lh, measure4) {
+  const lines = wrapLines2(text2, STICKY_WRAP, (s) => meas(measure4, s, fs));
+  const block = measureBlock(lines.join("\n"), fs, lh, measure4);
   return { lines, textWidth: block.width, textHeight: block.height, boxW: Math.max(block.width + 2 * STICKY_PAD_X, STICKY_MIN_W), boxH: Math.max(block.height + 2 * STICKY_PAD_Y, STICKY_MIN_H) };
 }
-function stickyPair({ text: text2, x, y, fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT4, boxW, boxH, newId, measure: measure3 }) {
-  const m = stickyMetrics(text2, fontSize, lineHeight, measure3);
+function stickyPair({ text: text2, x, y, fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT4, boxW, boxH, newId, measure: measure4 }) {
+  const m = stickyMetrics(text2, fontSize, lineHeight, measure4);
   const W = Math.max(fin(boxW, m.boxW), 1);
   const H = Math.max(fin(boxH, m.boxH), 1);
   const rect = newElement("rectangle", {
@@ -6159,14 +6159,14 @@ function stickyPair({ text: text2, x, y, fontSize = 20, fontFamily = 5, lineHeig
   Object.assign(label, placeBound(rect, label));
   return [rect, label];
 }
-function textsToSticky(texts, { newId, measure: measure3 }) {
+function textsToSticky(texts, { newId, measure: measure4 }) {
   const list2 = texts.filter(isFreeText).filter((t) => asDrawn(t).trim()).slice(0, MAX_NOTES);
   if (!list2.length) return null;
   const plan = emptyPlan();
   for (const t of list2) {
     const fs = fontSizeOf(t);
     const lh = lineHeightOf(t);
-    const m = stickyMetrics(asDrawn(t).trim(), fs, lh, measure3);
+    const m = stickyMetrics(asDrawn(t).trim(), fs, lh, measure4);
     const [cx, cy] = centerOf(t);
     const [rect, label] = stickyPair({
       text: asDrawn(t).trim(),
@@ -6178,7 +6178,7 @@ function textsToSticky(texts, { newId, measure: measure3 }) {
       boxW: m.boxW,
       boxH: m.boxH,
       newId,
-      measure: measure3
+      measure: measure4
     });
     plan.changed.set(t.id, removeElement(t));
     plan.added.push(rect, label);
@@ -6192,7 +6192,7 @@ function cleanGridOptions({ columns, gap } = {}) {
   if (!Number.isFinite(c) || !Number.isFinite(g)) return null;
   return { columns: Math.min(20, Math.max(1, c)), gap: Math.min(400, Math.max(0, g)) };
 }
-function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measure3 }) {
+function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measure4 }) {
   const opts = cleanGridOptions({ columns, gap });
   const list2 = texts.filter(isFreeText).sort(byPosition);
   if (!opts || !list2.length) return null;
@@ -6205,7 +6205,7 @@ function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measu
   }
   if (!rows2.length) return null;
   const used = rows2.slice(0, MAX_NOTES);
-  const sizes = used.map((r) => stickyMetrics(r.line, r.fs, r.lh, measure3));
+  const sizes = used.map((r) => stickyMetrics(r.line, r.fs, r.lh, measure4));
   const W = Math.max(...sizes.map((s) => s.boxW));
   const H = Math.max(...sizes.map((s) => s.boxH));
   const ox = Math.min(...list2.map((t) => fin(t.x)));
@@ -6224,7 +6224,7 @@ function linesToStickyGrid(texts, { columns = 3, gap = 20, newId, measure: measu
       boxW: W,
       boxH: H,
       newId,
-      measure: measure3
+      measure: measure4
     });
     plan.added.push(rect, label);
     plan.select.push(rect.id);
@@ -6265,7 +6265,7 @@ function repeatUnits(selection, scene) {
 function freshCopy(el, id66) {
   return { ...structuredClone(el), id: id66, version: 1, versionNonce: nonce(), seed: nonce(), updated: Date.now(), isDeleted: false, groupIds: [], index: null };
 }
-function repeatTexts(units, count, { newId, measure: measure3 }) {
+function repeatTexts(units, count, { newId, measure: measure4 }) {
   const n = Math.round(Number(count));
   if (units.length !== 2 || !Number.isFinite(n) || n < 1) return null;
   const kind = (u) => u.shape ? u.shape.type : "text";
@@ -6297,7 +6297,7 @@ function repeatTexts(units, count, { newId, measure: measure3 }) {
       shapeCopy.boundElements = [{ id: textCopy.id, type: "text" }];
       textCopy.containerId = shapeCopy.id;
     }
-    const laid = relayoutText(textCopy, original, measure3, { container: shapeCopy });
+    const laid = relayoutText(textCopy, original, measure4, { container: shapeCopy });
     Object.assign(textCopy, laid);
     if (shapeCopy) Object.assign(textCopy, placeBound(shapeCopy, textCopy));
     if (shapeCopy) plan.added.push(shapeCopy);
@@ -6370,10 +6370,10 @@ function sizeForZoom(zoom, readAs = FONT_STEP_DEFAULT) {
   const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
   return Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(readAs / z * 10) / 10));
 }
-function fontSizeStep(selection, scene, dir, { measure: measure3 }) {
-  return fontSizeSet(selection, scene, (el) => stepFontSize(el.fontSize, dir), { measure: measure3 });
+function fontSizeStep(selection, scene, dir, { measure: measure4 }) {
+  return fontSizeSet(selection, scene, (el) => stepFontSize(el.fontSize, dir), { measure: measure4 });
 }
-function fontSizeSet(selection, scene, sizeOf, { measure: measure3 }) {
+function fontSizeSet(selection, scene, sizeOf, { measure: measure4 }) {
   const plan = emptyPlan();
   const done2 = /* @__PURE__ */ new Set();
   const containers = /* @__PURE__ */ new Map();
@@ -6387,18 +6387,18 @@ function fontSizeSet(selection, scene, sizeOf, { measure: measure3 }) {
       const c = containers.get(el.containerId) ?? containerOf(scene, el);
       if (!c || c.locked) continue;
       let work = c;
-      const laid = relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next });
+      const laid = relayoutText(el, sourceText(el), measure4, { container: work, fontSize: next });
       const grow = growContainerFor(work, laid.width, laid.height);
       if (grow) {
         work = bump(work, grow);
-        Object.assign(laid, relayoutText(el, sourceText(el), measure3, { container: work, fontSize: next }));
+        Object.assign(laid, relayoutText(el, sourceText(el), measure4, { container: work, fontSize: next }));
         plan.changed.set(work.id, work);
         containers.set(work.id, work);
       }
       const sized2 = { ...el, ...laid };
       plan.changed.set(el.id, bump(el, { ...laid, ...placeBound(work, sized2) }));
     } else {
-      const laid = relayoutText(el, sourceText(el), measure3, { fontSize: next });
+      const laid = relayoutText(el, sourceText(el), measure4, { fontSize: next });
       const [cx, cy] = centerOf(el);
       plan.changed.set(el.id, bump(el, { ...laid, x: cx - laid.width / 2, y: cy - laid.height / 2 }));
     }
@@ -6414,7 +6414,7 @@ function parseWidth(input) {
   if (!Number.isFinite(w) || w < 20 || w > 5e3) return null;
   return { width: w };
 }
-function fitTextWidth(texts, spec, { measure: measure3 }) {
+function fitTextWidth(texts, spec, { measure: measure4 }) {
   if (!spec || !spec.auto && !Number.isFinite(spec.width)) return null;
   const plan = emptyPlan();
   for (const el of texts.filter(isFreeText)) {
@@ -6423,12 +6423,12 @@ function fitTextWidth(texts, spec, { measure: measure3 }) {
     const lh = lineHeightOf(el);
     let patch;
     if (spec.auto) {
-      const m = measureBlock(original, fs, lh, measure3);
+      const m = measureBlock(original, fs, lh, measure4);
       patch = { autoResize: true, text: original, originalText: original, width: m.width, height: m.height };
     } else {
-      const lines = wrapLines2(original, spec.width, (s) => meas(measure3, s, fs));
+      const lines = wrapLines2(original, spec.width, (s) => meas(measure4, s, fs));
       const text2 = lines.join("\n");
-      patch = { autoResize: false, text: text2, originalText: original, width: spec.width, height: measureBlock(text2, fs, lh, measure3).height };
+      patch = { autoResize: false, text: text2, originalText: original, width: spec.width, height: measureBlock(text2, fs, lh, measure4).height };
     }
     plan.changed.set(el.id, bump(el, { ...patch, ...anchored(el, patch.width, patch.height) }));
   }
@@ -6509,20 +6509,20 @@ function replaceAliases(text2, aliases) {
     return alias ? `[${alias}](${target})` : all;
   });
 }
-function applyAliases(selection, scene, aliases, { measure: measure3 }) {
+function applyAliases(selection, scene, aliases, { measure: measure4 }) {
   const map = aliases instanceof Map ? aliases : new Map(Object.entries(aliases ?? {}));
   const plan = emptyPlan();
   const seen2 = /* @__PURE__ */ new Set();
   const retext = (el, original) => {
     const container = el.containerId ? containerOf(scene, el) : null;
     let work = container;
-    let laid = relayoutText(el, original, measure3, { container: work });
+    let laid = relayoutText(el, original, measure4, { container: work });
     if (work) {
       const grow = growContainerFor(work, laid.width, laid.height);
       if (grow) {
         work = bump(work, grow);
         plan.changed.set(work.id, work);
-        laid = relayoutText(el, original, measure3, { container: work });
+        laid = relayoutText(el, original, measure4, { container: work });
       }
       plan.changed.set(el.id, bump(el, { ...laid, ...placeBound(work, { ...el, ...laid }) }));
     } else {
@@ -6562,7 +6562,7 @@ function arcLayout(chars, { radius, startDeg = -90, clockwise = true, spacing = 
     return { ch, w, cx: Math.cos(theta) * r, cy: Math.sin(theta) * r, angle: norm(clockwise ? theta + Math.PI / 2 : theta - Math.PI / 2) };
   });
 }
-function textOnArc(text2, { radius = 200, startDeg = -90, clockwise = true, spacing = 1, newId, measure: measure3 }) {
+function textOnArc(text2, { radius = 200, startDeg = -90, clockwise = true, spacing = 1, newId, measure: measure4 }) {
   if (!isFreeText(text2) || String(text2.text ?? "").includes("\n")) return null;
   const fs = fontSizeOf(text2);
   const lh = lineHeightOf(text2);
@@ -6571,7 +6571,7 @@ function textOnArc(text2, { radius = 200, startDeg = -90, clockwise = true, spac
   const r = Number(radius);
   const sp = Number(spacing);
   if (!Number.isFinite(r) || r < 10 || r > 5e3 || !Number.isFinite(sp) || sp <= 0 || !Number.isFinite(Number(startDeg))) return null;
-  const chars = raw.map((ch) => ({ ch, w: Math.ceil(meas(measure3, ch, fs)) || fs * 0.5 }));
+  const chars = raw.map((ch) => ({ ch, w: Math.ceil(meas(measure4, ch, fs)) || fs * 0.5 }));
   const laid = arcLayout(chars, { radius: r, startDeg: Number(startDeg), clockwise, spacing: sp });
   const [ox, oy] = centerOf(text2);
   const gid = String(newId());
@@ -6579,7 +6579,7 @@ function textOnArc(text2, { radius = 200, startDeg = -90, clockwise = true, spac
   const plan = emptyPlan();
   for (const l of laid) {
     if (!l.ch.trim()) continue;
-    const el = makeText(text2, l.ch, ox + l.cx - l.w / 2, oy + l.cy - fs * lh / 2, { newId, measure: measure3, groupIds, angle: l.angle, extra: { textAlign: "center", width: l.w } });
+    const el = makeText(text2, l.ch, ox + l.cx - l.w / 2, oy + l.cy - fs * lh / 2, { newId, measure: measure4, groupIds, angle: l.angle, extra: { textAlign: "center", width: l.w } });
     plan.added.push(el);
     plan.select.push(el.id);
   }
@@ -6615,7 +6615,7 @@ function linePoints(el) {
   const c = frameOf(el).center;
   return pts.map((p) => rotatePoint(p, c, el.angle));
 }
-function textAlongLine(text2, line, { newId, measure: measure3, gap = 2 }) {
+function textAlongLine(text2, line, { newId, measure: measure4, gap = 2 }) {
   if (!isFreeText(text2) || String(text2.text ?? "").includes("\n") || !line || line.isDeleted) return null;
   const path = pathSampler(linePoints(line));
   const raw = lettersOf(text2.text);
@@ -6627,13 +6627,13 @@ function textAlongLine(text2, line, { newId, measure: measure3, gap = 2 }) {
   const plan = emptyPlan();
   let run = 0;
   for (const ch of raw) {
-    const w = Math.ceil(meas(measure3, ch, fs)) || fs * 0.5;
+    const w = Math.ceil(meas(measure4, ch, fs)) || fs * 0.5;
     const p = path.at(run + w / 2);
     run += w;
     if (!ch.trim()) continue;
     const cx = p.x + Math.sin(p.angle) * (h / 2 + gap);
     const cy = p.y - Math.cos(p.angle) * (h / 2 + gap);
-    const el = makeText(text2, ch, cx - w / 2, cy - h / 2, { newId, measure: measure3, groupIds, angle: norm(p.angle), extra: { textAlign: "center", width: w } });
+    const el = makeText(text2, ch, cx - w / 2, cy - h / 2, { newId, measure: measure4, groupIds, angle: norm(p.angle), extra: { textAlign: "center", width: w } });
     plan.added.push(el);
     plan.select.push(el.id);
   }
@@ -6774,9 +6774,9 @@ function sameSnap(a, b) {
   return true;
 }
 var fin2 = (v, d = 0) => Number.isFinite(v) ? v : d;
-function laidOut(el, words, measure3, container) {
+function laidOut(el, words, measure4, container) {
   const fontSize = fin2(el.fontSize, 20) > 0 ? fin2(el.fontSize, 20) : 20;
-  const meas3 = (s, f) => measure3(s, f, el);
+  const meas3 = (s, f) => measure4(s, f, el);
   const laid = relayoutText(el, words, meas3, { container: container ?? null, fontSize });
   delete laid.fontSize;
   if (container) return { ...laid, ...placeBound(container, { ...el, ...laid }) };
@@ -6789,7 +6789,7 @@ function laidOut(el, words, measure3, container) {
   const x = el.textAlign === "center" ? fin2(el.x) + (fin2(el.width) - w) / 2 : el.textAlign === "right" ? fin2(el.x) + fin2(el.width) - w : fin2(el.x);
   return { ...laid, x, y: fin2(el.y) };
 }
-function toDisplay(el, { mode = "hide", measure: measure3, container = null, words = null } = {}) {
+function toDisplay(el, { mode = "hide", measure: measure4, container = null, words = null } = {}) {
   if (!el || el.type !== "text") return null;
   const m = matchOf(el);
   const raw = m ? m.raw : shownText(el);
@@ -6801,18 +6801,18 @@ function toDisplay(el, { mode = "hide", measure: measure3, container = null, wor
   const carries = !!el.customData && (Object.hasOwn(el.customData, RAW_KEY) || Object.hasOwn(el.customData, REFS_KEY));
   if (display === raw) {
     if (shown === raw) return carries ? { customData: withoutKey(el.customData) } : null;
-    return { ...laidOut(el, raw, measure3, container), customData: withoutKey(el.customData) };
+    return { ...laidOut(el, raw, measure4, container), customData: withoutKey(el.customData) };
   }
   if (display === shown) {
     if (el.customData?.[RAW_KEY] === raw && sameSnap(el.customData?.[REFS_KEY], snap)) return null;
     return { customData: withKeys(el.customData, raw, snap) };
   }
-  return { ...laidOut(el, display, measure3, container), customData: withKeys(el.customData, raw, snap) };
+  return { ...laidOut(el, display, measure4, container), customData: withKeys(el.customData, raw, snap) };
 }
 var carriesRaw = (el) => !!el.customData && (Object.hasOwn(el.customData, RAW_KEY) || Object.hasOwn(el.customData, REFS_KEY));
-function bracketPatches(elements, mode, { measure: measure3, skip = null, words = null } = {}) {
+function bracketPatches(elements, mode, { measure: measure4, skip = null, words = null } = {}) {
   const out = /* @__PURE__ */ new Map();
-  if (!Array.isArray(elements) || typeof measure3 !== "function") return out;
+  if (!Array.isArray(elements) || typeof measure4 !== "function") return out;
   const hide = mode === "hide";
   const blocks = typeof words === "function";
   let byId = null;
@@ -6831,7 +6831,7 @@ function bracketPatches(elements, mode, { measure: measure3, skip = null, words 
     if (!(hide && t.includes("[[") || blocks && t.includes("((") || carriesRaw(el))) continue;
     const container = containerOf3(el);
     if (el.containerId && !container) continue;
-    const patch = toDisplay(el, { mode, measure: measure3, container, words });
+    const patch = toDisplay(el, { mode, measure: measure4, container, words });
     if (patch) out.set(el.id, bump(el, patch));
   }
   return out;
@@ -7197,11 +7197,11 @@ function trailEntries(trail, cap = TRAIL_CAP) {
   return out.slice(Math.max(0, out.length - Math.max(0, cap)));
 }
 var linkOf = (entry) => entry.kind === "block" ? `((${entry.uid}))` : `[[${entry.title}]]`;
-function chainElements(entries2, { origin = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+function chainElements(entries2, { origin = { x: 0, y: 0 }, measure: measure4, newId } = {}) {
   if (!Array.isArray(entries2) || !entries2.length) return [];
   const mk = (type, props) => newElement(type, props, newId ? { newId } : void 0);
   const width = (line) => {
-    const w = measure3 ? measure3(line, FONT) : line.length * FONT * 0.6;
+    const w = measure4 ? measure4(line, FONT) : line.length * FONT * 0.6;
     return Math.max(1, Math.ceil(num4(w, line.length * FONT * 0.6)));
   };
   const rows2 = entries2.map((entry) => {
@@ -7325,10 +7325,10 @@ function attributeChild(block, name) {
   const want = `${name}::`.toLowerCase();
   return (Array.isArray(block?.children) ? block.children : []).find((c) => typeof c?.string === "string" && c.uid && c.string.trim().toLowerCase() === want) || null;
 }
-function arrowLabelChange(elements, arrow, name, { measure: measure3, newId } = {}) {
+function arrowLabelChange(elements, arrow, name, { measure: measure4, newId } = {}) {
   const label = String(name ?? "").trim();
   if (!arrow || arrow.type !== "arrow" || !label) return null;
-  const w = Math.max(1, Math.ceil(num4(measure3 ? measure3(label, FONT) : label.length * FONT * 0.6, label.length * FONT * 0.6)));
+  const w = Math.max(1, Math.ceil(num4(measure4 ? measure4(label, FONT) : label.length * FONT * 0.6, label.length * FONT * 0.6)));
   const h = Math.ceil(FONT * LINE);
   const live6 = liveElements(elements || []);
   const current19 = live6.find((el) => el.id === arrow.id) || arrow;
@@ -7391,17 +7391,17 @@ function areConnected(elements, aId, bId) {
   }
   return false;
 }
-function cardSize(title, measure3) {
+function cardSize(title, measure4) {
   const lines = String(title ?? "").split("\n");
   const widest = Math.max(1, ...lines.map((line) => {
     const fallback = line.length * FONT_SIZE * 0.6;
-    return Math.max(1, Math.ceil(num4(measure3 ? measure3(line, FONT_SIZE) : fallback, fallback)));
+    return Math.max(1, Math.ceil(num4(measure4 ? measure4(line, FONT_SIZE) : fallback, fallback)));
   }));
   const textHeight = Math.max(1, Math.ceil(lines.length * FONT_SIZE * LINE_HEIGHT5));
   return { lines, textWidth: widest, textHeight, width: widest + PAD_X2 * 2, height: textHeight + PAD_Y2 * 2 };
 }
-function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, newId } = {}) {
-  const size = cardSize(node?.title, measure3);
+function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure4, newId } = {}) {
+  const size = cardSize(node?.title, measure4);
   const opts = newId ? { newId } : void 0;
   const rect = newElement("rectangle", {
     x: num4(x),
@@ -7432,9 +7432,9 @@ function cardElements({ node, zone = "center", x = 0, y = 0, measure: measure3, 
   rect.boundElements = [{ id: text2.id, type: "text" }];
   return { rect, text: text2 };
 }
-function singleCard(node, at, { measure: measure3, newId } = {}) {
-  const size = cardSize(node?.title, measure3);
-  const { rect, text: text2 } = cardElements({ node, zone: "center", x: num4(at?.x) - size.width / 2, y: num4(at?.y) - size.height / 2, measure: measure3, newId });
+function singleCard(node, at, { measure: measure4, newId } = {}) {
+  const size = cardSize(node?.title, measure4);
+  const { rect, text: text2 } = cardElements({ node, zone: "center", x: num4(at?.x) - size.width / 2, y: num4(at?.y) - size.height / 2, measure: measure4, newId });
   return [rect, text2];
 }
 var boxOf = (el) => ({ x: num4(el.x), y: num4(el.y), width: Math.max(0, num4(el.width)), height: Math.max(0, num4(el.height)) });
@@ -7459,7 +7459,7 @@ function layoutZone(items, zone, centre, push, right) {
   }
   return out;
 }
-function neighbourElements({ centre, nodes = [], elements = [], viewportCentre = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+function neighbourElements({ centre, nodes = [], elements = [], viewportCentre = { x: 0, y: 0 }, measure: measure4, newId } = {}) {
   const none2 = { changed: /* @__PURE__ */ new Map(), added: [], select: [], counts: { cards: 0, existing: 0, arrows: 0 } };
   if (!centre?.node) return none2;
   const opts = newId ? { newId } : void 0;
@@ -7468,7 +7468,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
   const index = cardIndex(live6);
   const centreKey = refKey(nodeRef(centre.node));
   const centreFound = centre.el ? holderOf(centre.el, byId) : centreKey ? index.get(centreKey) ?? null : null;
-  const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure: measure3, newId });
+  const madeCentre = centreFound ? null : singleCard(centre.node, viewportCentre, { measure: measure4, newId });
   const centreCard = centreFound ?? madeCentre[0];
   const centreBox = boxOf(centreCard);
   const centreText = centreFound ? boundTextOf(live6, centreFound) : null;
@@ -7487,7 +7487,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
       startBinding: { elementId: centreCard.id, focus: 0, gap: BIND_GAP },
       endBinding: { elementId: other.id, focus: 0, gap: BIND_GAP }
     }, opts);
-    const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure3, newId }) : null;
+    const labelled = typeof label === "string" && label.trim() ? arrowLabelChange([], arrow, label, { measure: measure4, newId }) : null;
     arrows.push(labelled?.changed.get(arrow.id) ?? arrow, ...labelled?.added ?? []);
     for (const id66 of [centreCard.id, other.id]) entries2.set(id66, [...entries2.get(id66) ?? [], { id: arrow.id, type: "arrow" }]);
   };
@@ -7503,7 +7503,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
       if (!found.locked && !areConnected(live6, centreCard.id, found.id)) connect(found, node.label);
       continue;
     }
-    planned[ZONES.includes(node.zone) ? node.zone : "siblings"].push({ node, ...cardSize(node.title, measure3) });
+    planned[ZONES.includes(node.zone) ? node.zone : "siblings"].push({ node, ...cardSize(node.title, measure4) });
   }
   const obstacles = live6.filter((el) => el.type !== "arrow" && el.id !== centreCard.id && el.id !== centreText?.id).map(boxOf);
   const cards = [];
@@ -7518,7 +7518,7 @@ function neighbourElements({ centre, nodes = [], elements = [], viewportCentre =
     }
     if (zone === "east") right = Math.max(right, ...boxes.map((box2) => box2.x + box2.width));
     obstacles.push(...boxes);
-    items.forEach((item, i) => cards.push({ ...cardElements({ node: item.node, zone, x: boxes[i].x, y: boxes[i].y, measure: measure3, newId }), node: item.node }));
+    items.forEach((item, i) => cards.push({ ...cardElements({ node: item.node, zone, x: boxes[i].x, y: boxes[i].y, measure: measure4, newId }), node: item.node }));
   }
   for (const card of cards) connect(card.rect, card.node.label);
   const arrowCount = arrows.filter((el) => el.type === "arrow").length;
@@ -7784,13 +7784,13 @@ function normaliseUrl(text2) {
   if (!url.hostname) return null;
   return { url: url.href, link: url.href };
 }
-function pageLinkText({ title, center = { x: 0, y: 0 }, measure: measure3, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
+function pageLinkText({ title, center = { x: 0, y: 0 }, measure: measure4, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
   const page = normalisePage(title);
   if (!page) return null;
   const text2 = page.link;
   let w = NaN;
   try {
-    w = measure3 ? measure3(text2, fontSize) : NaN;
+    w = measure4 ? measure4(text2, fontSize) : NaN;
   } catch {
   }
   const width = Math.max(1, Math.ceil(Number.isFinite(w) ? w : text2.length * fontSize * 0.6));
@@ -7895,7 +7895,7 @@ function splitAliasInput(text2) {
   const m = /^\[([^[\]\n]*)\]\(((?:\[\[[^\n]+\]\])|(?:\(\([A-Za-z0-9_-]{9,10}\)\))|(?:https?:\/\/\S+))\)$/.exec(t);
   return m ? { alias: cleanAlias(m[1]), link: m[2] } : { alias: null, link: t };
 }
-function aliasPatches(elements, ids, alias, { relabel = false, measure: measure3 = null } = {}) {
+function aliasPatches(elements, ids, alias, { relabel = false, measure: measure4 = null } = {}) {
   const want = new Set(ids);
   const next = cleanAlias(alias);
   const out = /* @__PURE__ */ new Map();
@@ -7913,7 +7913,7 @@ function aliasPatches(elements, ids, alias, { relabel = false, measure: measure3
         const fontSize = num6(el.fontSize, 20);
         let w = NaN;
         try {
-          w = measure3 ? measure3(next, fontSize) : NaN;
+          w = measure4 ? measure4(next, fontSize) : NaN;
         } catch {
         }
         Object.assign(patch, { text: next, originalText: next, width: Math.max(1, Math.ceil(Number.isFinite(w) ? w : next.length * fontSize * 0.6)) });
@@ -9305,12 +9305,27 @@ function codeCells(sheet) {
   for (let i = 0; i < n; i += 1) out.push({ x: x0 + i * cw, y: cy - ch / 2, w: cw, h: ch });
   return out;
 }
-function markRects(sheet, pad3 = 1.5) {
+function markZones(sheet, opts = {}) {
+  const pad3 = opts.pad ?? 1.5;
   const out = markCenters(sheet).map((c) => ({ x: c.x - HALF - pad3, y: c.y - HALF - pad3, w: SIZE + 2 * pad3, h: SIZE + 2 * pad3 }));
   const cells = codeCells(sheet);
   const a = cells[0];
   const b = cells[cells.length - 1];
-  out.push({ x: a.x - pad3, y: a.y - pad3, w: b.x + b.w - a.x + 2 * pad3, h: a.h + 2 * pad3 });
+  const pl = opts.place || { dxL: 0, dyL: 0, dxR: 0, dyR: 0 };
+  const x0 = a.x + Math.min(pl.dxL, 0) - pad3;
+  const x1 = b.x + b.w + Math.max(pl.dxR, 0) + pad3;
+  const y0 = a.y + Math.min(pl.dyL, pl.dyR) - pad3;
+  const y1 = a.y + a.h + Math.max(pl.dyL, pl.dyR) + pad3;
+  out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  if (opts.anySide) {
+    const turned2 = codeCells({ w: sheet.h, h: sheet.w });
+    const ta = turned2[0];
+    const tb = turned2[turned2.length - 1];
+    const c = MARK_LAYOUT.inset + HALF;
+    const len = tb.x + tb.w - ta.x;
+    out.push({ x: a.x - pad3, y: c - a.h / 2 - pad3, w: b.x + b.w - a.x + 2 * pad3, h: a.h + 2 * pad3 });
+    for (const x of [c, sheet.w - c]) out.push({ x: x - ta.h / 2 - pad3, y: (sheet.h - len) / 2 - pad3, w: ta.h + 2 * pad3, h: len + 2 * pad3 });
+  }
   return out;
 }
 function crc4(bits) {
@@ -9498,6 +9513,27 @@ function binarize(gray, w, h, radius = Math.max(8, Math.round(Math.max(w, h) / 2
   for (let i = 0; i < bin.length; i += 1) bin[i] = gray[i] < mean[i] * 0.78 ? 1 : 0;
   return bin;
 }
+function quadFit(q, sizes, oneWay = false) {
+  let best = Infinity;
+  if (!sizes || !sizes.length) return best;
+  const side = (i) => {
+    const p = q[i];
+    const r = q[(i + 1) % 4];
+    return Math.hypot(p.x - r.x, p.y - r.y) / ((p.module + r.module) / 2);
+  };
+  const s = [0, 1, 2, 3].map(side);
+  for (const size of sizes) {
+    const c = markCenters(size);
+    const ex = (c[1].x - c[0].x) / MARK_LAYOUT.module;
+    const ey = (c[3].y - c[0].y) / MARK_LAYOUT.module;
+    for (const [a, b] of oneWay ? [[ex, ey]] : [[ex, ey], [ey, ex]]) {
+      const err = Math.max(Math.abs(s[0] / a - 1), Math.abs(s[2] / a - 1), Math.abs(s[1] / b - 1), Math.abs(s[3] / b - 1));
+      if (err < best) best = err;
+    }
+  }
+  return best;
+}
+var QUAD_FIT_LIMIT = 0.25;
 function detectMarks(img, opts = {}) {
   const w = img.width;
   const h = img.height;
@@ -9511,7 +9547,7 @@ function detectMarks(img, opts = {}) {
   const all = cluster(hits2).filter((c) => c.hits >= 3 && c.module >= minModule).sort((a, b) => b.hits - a.hits);
   const cands = all.slice(0, 10);
   if (cands.length < 4) return null;
-  let best = null;
+  const quads = [];
   const n = cands.length;
   for (let a = 0; a < n; a += 1) for (let b = a + 1; b < n; b += 1) for (let c = b + 1; c < n; c += 1) for (let d = c + 1; d < n; d += 1) {
     const set = [cands[a], cands[b], cands[c], cands[d]];
@@ -9532,21 +9568,25 @@ function detectMarks(img, opts = {}) {
       if (side < 60 || side > 300) bad = true;
     }
     if (bad) continue;
-    if (!best || area6 > best.area) best = { q, area: area6, meanMod };
+    quads.push({ q, area: area6, meanMod, fit: quadFit(q, opts.sizes) });
   }
-  if (!best) return null;
+  if (!quads.length) return null;
+  quads.sort((u, v) => {
+    const fu = u.fit < QUAD_FIT_LIMIT, fv = v.fit < QUAD_FIT_LIMIT;
+    if (fu !== fv) return fu ? -1 : 1;
+    return fu ? u.fit - v.fit : v.area - u.area;
+  });
+  const best = quads[0];
   const score = best.q.reduce((s, p) => s + Math.min(1, p.hits / (3 * p.module)), 0) / 4;
   return {
     corners: best.q.map((p) => ({ x: p.x, y: p.y })),
     module: best.meanMod,
     score,
-    candidates: all.length
+    candidates: all.length,
+    quads: quads.slice(0, 6).map((u) => ({ corners: u.q.map((p) => ({ x: p.x, y: p.y })), modules: u.q.map((p) => p.module), module: u.meanMod, fit: u.fit, area: u.area }))
   };
 }
-function readSheetCode(img, H, sheet, opts = {}) {
-  const w = img.width;
-  const h = img.height;
-  const gray = opts.gray || toGray(img);
+function finderRefs(gray, w, h, H, sheet) {
   const sampleAt = (x, y, r4) => {
     const p = apply(H, { x, y });
     const cx = Math.floor(p.x);
@@ -9572,7 +9612,32 @@ function readSheetCode(img, H, sheet, opts = {}) {
     const white = (sampleAt(c.x - 2 * m, c.y, r) + sampleAt(c.x + 2 * m, c.y, r) + sampleAt(c.x, c.y - 2 * m, r) + sampleAt(c.x, c.y + 2 * m, r)) / 4;
     return { x: c.x, t: (black + white) / 2, contrast: white - black };
   });
-  if (refs[0].contrast < 20 || refs[1].contrast < 20) return { id: 0, ok: false, bits: null };
+  if (refs[0].contrast < 20 || refs[1].contrast < 20) return null;
+  refs.r = r;
+  return refs;
+}
+function readSheetCode(img, H, sheet, opts = {}) {
+  const w = img.width;
+  const h = img.height;
+  const gray = opts.gray || toGray(img);
+  const sampleAt = (x, y, r4) => {
+    const p = apply(H, { x, y });
+    const cx = Math.floor(p.x);
+    const cy = Math.floor(p.y);
+    let sum3 = 0;
+    let cnt = 0;
+    for (let dy = -r4; dy <= r4; dy += 1) for (let dx = -r4; dx <= r4; dx += 1) {
+      const xx = cx + dx;
+      const yy = cy + dy;
+      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+      sum3 += gray[yy * w + xx];
+      cnt += 1;
+    }
+    return cnt ? sum3 / cnt : 255;
+  };
+  const refs = finderRefs(gray, w, h, H, sheet);
+  if (!refs) return { id: 0, ok: false, bits: null };
+  const r = refs.r;
   const cells = codeCells(sheet);
   const bits = cells.map((cell2) => {
     const cx = cell2.x + cell2.w / 2;
@@ -9586,6 +9651,116 @@ function readSheetCode(img, H, sheet, opts = {}) {
   });
   const { id: id66, ok: ok2 } = decodeSheetCode(bits);
   return { id: id66, ok: ok2, bits };
+}
+function searchSheetCode(img, H, sheet, opts = {}) {
+  const w = img.width;
+  const h = img.height;
+  const gray = opts.gray || toGray(img);
+  const res = opts.res || 4;
+  const reachX = opts.reachX ?? 2;
+  const reachY = opts.reachY ?? 3;
+  const step = opts.step || 0.5;
+  const none2 = { id: 0, ok: false, bits: null, guess: false, votes: 0, distance: null, place: null };
+  const refs = finderRefs(gray, w, h, H, sheet);
+  if (!refs) return none2;
+  const cells = codeCells(sheet);
+  const n = cells.length;
+  const first = cells[0];
+  const lastCell = cells[n - 1];
+  const x0 = first.x - reachX - 1;
+  const y0 = first.y - reachY - 1;
+  const SW = Math.ceil((lastCell.x + lastCell.w + reachX + 1 - x0) * res);
+  const SH = Math.ceil((first.h + 2 * reachY + 2) * res);
+  const S1 = SW + 1;
+  const I = new Float64Array(S1 * (SH + 1));
+  for (let j = 0; j < SH; j += 1) {
+    let row = 0;
+    for (let i = 0; i < SW; i += 1) {
+      const p = apply(H, { x: x0 + (i + 0.5) / res, y: y0 + (j + 0.5) / res });
+      let v = 255;
+      const fx = Math.floor(p.x - 0.5);
+      const fy = Math.floor(p.y - 0.5);
+      if (fx >= 0 && fy >= 0 && fx + 1 < w && fy + 1 < h) {
+        const ax2 = p.x - 0.5 - fx;
+        const ay2 = p.y - 0.5 - fy;
+        const k = fy * w + fx;
+        v = (gray[k] * (1 - ax2) + gray[k + 1] * ax2) * (1 - ay2) + (gray[k + w] * (1 - ax2) + gray[k + w + 1] * ax2) * ay2;
+      }
+      row += v;
+      I[(j + 1) * S1 + i + 1] = I[j * S1 + i + 1] + row;
+    }
+  }
+  const boxMean = (ax2, ay2, bx, by) => {
+    const i0 = Math.max(0, Math.min(SW, Math.round((ax2 - x0) * res)));
+    const i1 = Math.max(i0 + 1, Math.min(SW, Math.round((bx - x0) * res)));
+    const j0 = Math.max(0, Math.min(SH, Math.round((ay2 - y0) * res)));
+    const j1 = Math.max(j0 + 1, Math.min(SH, Math.round((by - y0) * res)));
+    return (I[j1 * S1 + i1] - I[j0 * S1 + i1] - I[j1 * S1 + i0] + I[j0 * S1 + i0]) / ((i1 - i0) * (j1 - j0));
+  };
+  const known = (opts.knownIds || []).map((id66) => ({ id: id66, code: encodeSheetCode(id66), best: Infinity, count: 0 })).filter((k) => k.code);
+  const thr = cells.map((cell2) => {
+    const f = (cell2.x + cell2.w / 2 - refs[0].x) / (refs[1].x - refs[0].x);
+    return { t: refs[0].t + (refs[1].t - refs[0].t) * f, c: refs[0].contrast + (refs[1].contrast - refs[0].contrast) * f };
+  });
+  const moves = [];
+  for (let v = -reachX; v <= reachX + 1e-9; v += step) moves.push(v);
+  const movesY = [];
+  for (let v = -reachY; v <= reachY + 1e-9; v += step) movesY.push(v);
+  const votes = /* @__PURE__ */ new Map();
+  const places = /* @__PURE__ */ new Map();
+  const bits = new Array(n);
+  const hw = 0.3 * first.w;
+  const hh = 0.3 * first.h;
+  for (const dyL of movesY) for (const dyR of movesY) for (const dxL of moves) for (const dxR of moves) {
+    let clear = true;
+    let black = 0;
+    for (let i = 0; i < n && clear; i += 1) {
+      const f = i / (n - 1);
+      const cx = cells[i].x + cells[i].w / 2 + dxL + (dxR - dxL) * f;
+      const cy = cells[i].y + cells[i].h / 2 + dyL + (dyR - dyL) * f;
+      const m = (thr[i].t - boxMean(cx - hw, cy - hh, cx + hw, cy + hh)) / thr[i].c;
+      if (Math.abs(m) < 0.2) clear = false;
+      bits[i] = m > 0 ? 1 : 0;
+      black += bits[i];
+    }
+    if (!clear) continue;
+    const dec = decodeSheetCode(bits);
+    if (dec.ok) {
+      votes.set(dec.id, (votes.get(dec.id) || 0) + 1);
+      if (!places.has(dec.id)) places.set(dec.id, []);
+      places.get(dec.id).push([dxL, dyL, dxR, dyR]);
+    } else if (known.length && black >= 4) {
+      for (const k of known) {
+        let d = 0;
+        for (let i = 0; i < n; i += 1) if (bits[i] !== k.code[i]) d += 1;
+        if (d < k.best) {
+          k.best = d;
+          k.count = 1;
+          k.places = [[dxL, dyL, dxR, dyR]];
+        } else if (d === k.best) {
+          k.count += 1;
+          k.places.push([dxL, dyL, dxR, dyR]);
+        }
+      }
+    }
+  }
+  const median5 = (list2) => {
+    const at = (k) => {
+      const v = list2.map((p) => p[k]).sort((u, q) => u - q);
+      return v[v.length >> 1];
+    };
+    return { dxL: at(0), dyL: at(1), dxR: at(2), dyR: at(3) };
+  };
+  const ranked = [...votes.entries()].sort((a, b) => b[1] - a[1]);
+  if (ranked.length && ranked[0][1] >= 3 && (ranked.length < 2 || ranked[1][1] * 3 <= ranked[0][1])) {
+    return { id: ranked[0][0], ok: true, bits: encodeSheetCode(ranked[0][0]), guess: false, votes: ranked[0][1], distance: 0, place: median5(places.get(ranked[0][0])) };
+  }
+  if (!ranked.length && known.length) {
+    known.sort((a, b) => a.best - b.best);
+    const k = known[0];
+    if (k.best <= 2 && (known.length < 2 || known[1].best > k.best)) return { id: k.id, ok: false, bits: k.code.slice(), guess: true, votes: 0, distance: k.best, place: median5(k.places) };
+  }
+  return none2;
 }
 
 // src/model/print-tools.js
@@ -13220,7 +13395,7 @@ function containerDimension(dimension, type) {
   if (type === "diamond") return 2 * (d + 10);
   return d + 10;
 }
-var makeSizer = (measure3) => (text2, fontSize, _uid, maxWidth, pad3) => nodeSize(text2, fontSize, measure3, maxWidth, pad3);
+var makeSizer = (measure4) => (text2, fontSize, _uid, maxWidth, pad3) => nodeSize(text2, fontSize, measure4, maxWidth, pad3);
 var close = (a, b) => Math.abs((a ?? 0) - (b ?? 0)) <= TOL;
 function stable(v) {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
@@ -19993,12 +20168,12 @@ function embedCard(item, settings, { x = 0, y = 0 } = {}) {
   const card = embedCardLabel(isPage ? item.title : item?.string ?? item?.name ?? "", settings, { isPage });
   return makeEmbedAnchor({ ref, label: card.label, wrapAt: card.wrapAt, maxChars: card.maxChars, x, y, width: 360, height: 200, idPrefix: "plexus-embed-" });
 }
-function blockLinkText({ uid, center = { x: 0, y: 0 }, measure: measure3, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
+function blockLinkText({ uid, center = { x: 0, y: 0 }, measure: measure4, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
   if (!/^[A-Za-z0-9_-]{9}$/.test(str(uid))) return null;
   const text2 = `((${uid}))`;
   let w = NaN;
   try {
-    w = measure3 ? measure3(text2, fontSize) : NaN;
+    w = measure4 ? measure4(text2, fontSize) : NaN;
   } catch {
   }
   const width = Math.max(1, Math.ceil(Number.isFinite(w) ? w : text2.length * fontSize * 0.6));
@@ -26924,7 +27099,7 @@ function createEmbedOverlay({
   }
   unsubscribe2 = subscribe2(app, schedule);
   schedule();
-  const measure3 = (id66) => {
+  const measure4 = (id66) => {
     const portal = portals.get(id66);
     if (!portal || portal.dead || portal.editing || !portal.painted) return null;
     const st = portal.root.style;
@@ -26937,7 +27112,7 @@ function createEmbedOverlay({
     return Math.ceil(total - inner2 + inner2 * portal.scale);
   };
   const handle = {
-    measure: measure3,
+    measure: measure4,
     portalCount: () => portals.size,
     renderedCount: () => {
       let n = 0;
@@ -37747,7 +37922,7 @@ var clearRawKeys = (customData) => {
 };
 function planBindSync(elements, blockMap, {
   colourMap = effectiveColourMap(),
-  measure: measure3,
+  measure: measure4,
   newId,
   skipTextId = null,
   onlyUids = null,
@@ -37758,7 +37933,7 @@ function planBindSync(elements, blockMap, {
   const changed = /* @__PURE__ */ new Map();
   const added = [];
   if (!Array.isArray(elements) || !blockMap) return { changed, added, hasChanges: false };
-  const meas3 = typeof measure3 === "function" ? measure3 : (s, f) => String(s).length * (f || 20) * 0.6;
+  const meas3 = typeof measure4 === "function" ? measure4 : (s, f) => String(s).length * (f || 20) * 0.6;
   const makeId2 = typeof newId === "function" ? newId : () => `plxbind${Math.random().toString(36).slice(2, 10)}`;
   for (const shape of elements) {
     const bind = readBind(shape);
@@ -45426,13 +45601,13 @@ var innerWidth2 = (box2) => {
   if (box2.type === "diamond") return Math.max(10, w / 2 - 10);
   return Math.max(10, w - 10);
 };
-function wrapLines3(text2, maxWidth, measure3, fontSize) {
+function wrapLines3(text2, maxWidth, measure4, fontSize) {
   const out = [];
   for (const para of String(text2).split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const trial = cur ? `${cur} ${word}` : word;
-      if (cur && measure3(trial, fontSize) > maxWidth) {
+      if (cur && measure4(trial, fontSize) > maxWidth) {
         out.push(cur);
         cur = word;
       } else cur = trial;
@@ -45441,9 +45616,9 @@ function wrapLines3(text2, maxWidth, measure3, fontSize) {
   }
   return out;
 }
-function nextStep2(src, srcText, { text: text2 = "", direction = "right", gap = 80, measure: measure3 }, newId) {
+function nextStep2(src, srcText, { text: text2 = "", direction = "right", gap = 80, measure: measure4 }, newId) {
   const dir = DIRECTIONS[direction];
-  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure3 !== "function") return null;
+  if (!dir || !isConnectable(src) || !Number.isFinite(gap) || typeof measure4 !== "function") return null;
   const g = Math.max(0, gap);
   const fontSrc = src.type === "text" ? src : srcText;
   const fontSize = num21(fontSrc?.fontSize) || 20;
@@ -45464,8 +45639,8 @@ function nextStep2(src, srcText, { text: text2 = "", direction = "right", gap = 
   let textW = 0;
   let textH = 0;
   if (String(text2).trim()) {
-    lines = wrapLines3(String(text2).trim(), innerWidth2(proto), measure3, fontSize);
-    textW = Math.max(...lines.map((l) => num21(measure3(l, fontSize))));
+    lines = wrapLines3(String(text2).trim(), innerWidth2(proto), measure4, fontSize);
+    textW = Math.max(...lines.map((l) => num21(measure4(l, fontSize))));
     textH = lines.length * fontSize * lineHeight;
     if (textW > innerWidth2(proto)) width += textW - innerWidth2(proto);
     if (textH > height - 10) height = textH + 10;
@@ -47162,13 +47337,13 @@ function summarizeScene(elements, { only = null, includeText = true, max = MAX_R
     bounds: boundsOf6(live6)
   };
 }
-function textSize(text2, fontSize, measure3) {
+function textSize(text2, fontSize, measure4) {
   const lines = String(text2).split("\n");
   let width = 0;
   for (const line of lines) {
     let w;
     try {
-      w = measure3?.(line, fontSize);
+      w = measure4?.(line, fontSize);
     } catch {
       w = void 0;
     }
@@ -47271,7 +47446,7 @@ var textStyleOf = (spec) => {
   return out;
 };
 var describe = (op) => isPlain2(op) && typeof op.op === "string" ? op.op : "?";
-function planOps(elements, ops, { newId, measure: measure3 } = {}) {
+function planOps(elements, ops, { newId, measure: measure4 } = {}) {
   const errors = [];
   if (!Array.isArray(ops) || !ops.length) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: "ops must be a non-empty list" }] };
   if (ops.length > MAX_OPS) return { next: null, created: [], updated: [], deleted: [], selection: null, errors: [{ index: -1, op: "?", error: `At most ${MAX_OPS} ops per call` }] };
@@ -47339,7 +47514,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
   };
   const addLabel = (ownerId, label, fail6, textStyle = {}) => {
     const owner = work.get(ownerId);
-    const size = textSize(label, LABEL_FONT2, measure3);
+    const size = textSize(label, LABEL_FONT2, measure4);
     const labelEl = newElement("text", {
       x: 0,
       y: 0,
@@ -47371,7 +47546,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     const text2 = spec.text ?? spec.label;
     if (typeof text2 !== "string" || !text2.trim()) return fail6("a sticky needs text");
     if (spec.width !== void 0 || spec.height !== void 0 || spec.points !== void 0) return fail6("a sticky sizes itself to its text; leave out width and height");
-    const [rect0, label0] = stickyPair({ text: text2.trim(), x: spec.x, y: spec.y, fontSize: spec.fontSize ?? FONT_SIZE2, newId: makeId2, measure: measure3 });
+    const [rect0, label0] = stickyPair({ text: text2.trim(), x: spec.x, y: spec.y, fontSize: spec.fontSize ?? FONT_SIZE2, newId: makeId2, measure: measure4 });
     const rect = { ...rect0, ...style, frameId: frameId2, groupIds: common.groupIds, ...common.link !== void 0 ? { link: common.link } : {}, ...common.angle !== void 0 ? { angle: common.angle } : {} };
     const label = { ...label0, strokeColor: rect.strokeColor, groupIds: [...rect.groupIds], frameId: frameId2, ...common.angle !== void 0 ? { angle: common.angle } : {} };
     if (work.has(rect.id) || work.has(label.id) || rect.id === label.id) return fail6("Generated id is already in use");
@@ -47448,7 +47623,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       if (typeof spec.text !== "string" || !spec.text.trim()) return fail6("text elements need text");
       if (spec.width !== void 0 || spec.height !== void 0) return fail6("text sizes itself; leave out width and height");
       const fontSize = spec.fontSize ?? FONT_SIZE2;
-      const size = textSize(spec.text, fontSize, measure3);
+      const size = textSize(spec.text, fontSize, measure4);
       el = newElement("text", { x: spec.x, y: spec.y, ...size, text: spec.text, originalText: spec.text, fontSize, ...common, ...textStyle }, { newId: makeId2 });
     } else if (type === "frame") {
       const w = spec.width ?? 400;
@@ -47487,7 +47662,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
       let w = spec.width;
       let h = spec.height;
       if (label && (w === void 0 || h === void 0)) {
-        const size = textSize(label, LABEL_FONT2, measure3);
+        const size = textSize(label, LABEL_FONT2, measure4);
         const scale = type === "diamond" ? 2 : type === "ellipse" ? 1.42 : 1;
         if (w === void 0) w = Math.max(80, (size.width + 40) * scale);
         if (h === void 0) h = Math.max(50, (size.height + 30) * scale);
@@ -47595,7 +47770,7 @@ function planOps(elements, ops, { newId, measure: measure3 } = {}) {
     }
     if (set.text !== void 0) {
       if (!el.containerId && !set.text.trim()) return fail6("text cannot be empty; delete the element instead");
-      const size = textSize(set.text, el.fontSize || FONT_SIZE2, measure3);
+      const size = textSize(set.text, el.fontSize || FONT_SIZE2, measure4);
       Object.assign(patch, { text: set.text, originalText: set.text, ...size });
     }
     const next2 = edit(el.id, patch);
@@ -47998,7 +48173,7 @@ function roundnessAsSharpness(v) {
   if (v === true || v === 1 || v === "round" || v && typeof v === "object") return "round";
   throw new Error("roundness must be sharp or round");
 }
-function createBuilder({ style: initial, measure: measure3, newId } = {}) {
+function createBuilder({ style: initial, measure: measure4, newId } = {}) {
   const st = { ...DEFAULT_STYLE };
   const ext = {};
   const canvasState = { theme: null, background: null, gridSize: null };
@@ -48031,7 +48206,7 @@ function createBuilder({ style: initial, measure: measure3, newId } = {}) {
     if (byId.has(id66)) throw new Error(`Duplicate id ${id66}`);
     return id66;
   };
-  const measurer2 = (fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
+  const measurer2 = (fontSize, family) => (s) => family === 5 && typeof measure4 === "function" ? measure4(s, fontSize) : String(s).length * 0.6 * fontSize;
   function fit3(text2, fontSize, family, maxWidth) {
     const m = measurer2(fontSize, family);
     const lines = maxWidth == null ? String(text2).split("\n") : wrapLines2(text2, maxWidth, m);
@@ -48839,12 +49014,12 @@ function translateElements(elements, dx, dy) {
   }
   return elements;
 }
-function chartToElements(input, { layout: layout2 = "tree", origin = { x: 0, y: 0 }, measure: measure3, newId, random = Math.random } = {}) {
+function chartToElements(input, { layout: layout2 = "tree", origin = { x: 0, y: 0 }, measure: measure4, newId, random = Math.random } = {}) {
   if (!CE_LAYOUTS.includes(layout2)) throw new Error(`Unknown layout ${layout2}`);
   const { nodes, edges, connections, root, skipped: skipped2 } = parseChart(input);
   const chartId = `ce-${Array.from({ length: 8 }, () => Math.floor(random() * 16).toString(16)).join("")}`;
   const mark = (extra) => ({ plexus: { ce: { chart: chartId, ...extra } } });
-  const b = createBuilder({ measure: measure3, newId, style: { fontSize: FONT2, fontFamily: 5, roughness: 0 } });
+  const b = createBuilder({ measure: measure4, newId, style: { fontSize: FONT2, fontFamily: 5, roughness: 0 } });
   const pent = layout2 === "pentagon";
   const gid = `g${chartId}`;
   const boxes = /* @__PURE__ */ new Map();
@@ -49669,27 +49844,27 @@ function reorderElements(all, ids, how) {
 var LINE_HEIGHT9 = 1.25;
 var isNum7 = (v) => typeof v === "number" && Number.isFinite(v);
 var positive2 = (v, fallback) => isNum7(v) && v > 0 ? v : fallback;
-var measurer = (measure3, fontSize, family) => (s) => family === 5 && typeof measure3 === "function" ? measure3(s, fontSize) : String(s).length * 0.6 * fontSize;
-function measureTextBlock(text2, { fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT9 } = {}, measure3 = null) {
+var measurer = (measure4, fontSize, family) => (s) => family === 5 && typeof measure4 === "function" ? measure4(s, fontSize) : String(s).length * 0.6 * fontSize;
+function measureTextBlock(text2, { fontSize = 20, fontFamily = 5, lineHeight = LINE_HEIGHT9 } = {}, measure4 = null) {
   const size = positive2(fontSize, 20);
   const lh = positive2(lineHeight, LINE_HEIGHT9);
-  const m = measurer(measure3, size, fontFamily);
+  const m = measurer(measure4, size, fontFamily);
   const lines = String(text2 ?? "").split("\n");
   let w = 0;
   for (const line of lines) w = Math.max(w, m(line));
   const width = Math.ceil(w);
   return { width: isNum7(width) ? width : 0, height: lines.length * size * lh, lines };
 }
-function wrapTextTo(text2, maxWidth, { fontSize = 20, fontFamily = 5 } = {}, measure3 = null) {
+function wrapTextTo(text2, maxWidth, { fontSize = 20, fontFamily = 5 } = {}, measure4 = null) {
   const size = positive2(fontSize, 20);
   if (!isNum7(maxWidth) || maxWidth <= 0) return String(text2 ?? "");
-  return wrapLines2(String(text2 ?? ""), maxWidth, measurer(measure3, size, fontFamily)).join("\n");
+  return wrapLines2(String(text2 ?? ""), maxWidth, measurer(measure4, size, fontFamily)).join("\n");
 }
-function refreshTextSize(element, { measure: measure3 = null, maxWidth = null, container = null, now: now2 = Date.now() } = {}) {
+function refreshTextSize(element, { measure: measure4 = null, maxWidth = null, container = null, now: now2 = Date.now() } = {}) {
   if (!element || element.type !== "text") return null;
   const raw = typeof element.originalText === "string" ? element.originalText : String(element.text ?? "");
-  const text2 = isNum7(maxWidth) && maxWidth > 0 ? wrapTextTo(raw, maxWidth, element, measure3) : raw;
-  const size = measureTextBlock(text2, element, measure3);
+  const text2 = isNum7(maxWidth) && maxWidth > 0 ? wrapTextTo(raw, maxWidth, element, measure4) : raw;
+  const size = measureTextBlock(text2, element, measure4);
   const out = { ...element, text: text2, originalText: raw, width: size.width, height: size.height, version: (element.version || 0) + 1, versionNonce: Math.floor(Math.random() * 2 ** 31), updated: now2 };
   if (container) {
     const spot = computeBoundTextPosition(container, out);
@@ -49848,9 +50023,9 @@ var STARTERS = Object.freeze([
   { id: "swab-site-map", name: "Swab-site map", build: swabSiteMap },
   { id: "slide-16x9", name: "16:9 slide", build: slide16x9 }
 ].map((s) => Object.freeze(s)));
-function buildStarter(starter, { measure: measure3 = null, origin = { x: 0, y: 0 } } = {}) {
+function buildStarter(starter, { measure: measure4 = null, origin = { x: 0, y: 0 } } = {}) {
   let n = 0;
-  const builder = createBuilder({ measure: measure3, newId: () => `tpl-${starter.id}-${++n}` });
+  const builder = createBuilder({ measure: measure4, newId: () => `tpl-${starter.id}-${++n}` });
   starter.build(builder, { origin });
   return builder.elements();
 }
@@ -51623,9 +51798,9 @@ function skippedNote(parsed, max = 3) {
   return `Skipped ${list2.length} ${list2.length === 1 ? "line" : "lines"}: ${shown.join("; ")}${list2.length > max ? "; ..." : ""}`;
 }
 var FRAME_PAD3 = 24;
-function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
+function flowchartElements(parsed, { measure: measure4, newId, origin = { x: 0, y: 0 } } = {}) {
   if (!parsed?.nodes?.length) return [];
-  const builder = createBuilder({ measure: measure3, newId });
+  const builder = createBuilder({ measure: measure4, newId });
   const ids = /* @__PURE__ */ new Map();
   for (const node of parsed.nodes) {
     const shape = node.shape || "rect";
@@ -51651,7 +51826,7 @@ function flowchartElements(parsed, { measure: measure3, newId, origin = { x: 0, 
   const index = new Map(parsed.nodes.map((node, i) => [node.id, i]));
   const sizes = parsed.nodes.map((node) => builder.size(ids.get(node.id)));
   const labelled = drawn2.filter((e) => e.label);
-  const labelW = labelled.length ? Math.max(...labelled.map((e) => Math.ceil(typeof measure3 === "function" ? measure3(e.label, 16) : e.label.length * 9))) : 0;
+  const labelW = labelled.length ? Math.max(...labelled.map((e) => Math.ceil(typeof measure4 === "function" ? measure4(e.label, 16) : e.label.length * 9))) : 0;
   const graph = drawn2.map((e) => [index.get(e.from), index.get(e.to)]);
   const spots = layoutNodes(sizes.map((s) => ({ x: 0, y: 0, w: s.width, h: s.height })), graph, {
     kind: "layered",
@@ -52607,8 +52782,8 @@ var shortName = (name, max = NAME_MAX2) => {
   const ext = dot > 0 && text2.length - dot <= 6 ? text2.slice(dot) : "";
   return `${text2.slice(0, Math.max(1, max - ext.length - 1))}…${ext}`;
 };
-function buildFileCard({ name, kind = "file", size = null, url, center = [0, 0], frame: frame2 = false, newId, measure: measure3 }) {
-  const measureLine = typeof measure3 === "function" ? measure3 : (t, s) => String(t).length * s * 0.6;
+function buildFileCard({ name, kind = "file", size = null, url, center = [0, 0], frame: frame2 = false, newId, measure: measure4 }) {
+  const measureLine = typeof measure4 === "function" ? measure4 : (t, s) => String(t).length * s * 0.6;
   const title = shortName(name);
   const detail = [KIND_LABEL2[kind] ?? KIND_LABEL2.file, size == null ? "" : formatSize(size)].filter(Boolean).join(" · ");
   const lines = [title, detail];
@@ -53166,7 +53341,7 @@ var canvasBlob = (canvas, type, quality) => new Promise((resolve) => {
   }
   canvas.toBlob((b) => resolve(b ?? null), type, quality);
 });
-function createSceneRegistry({ native, doc = globalThis.document, raf = globalThis.requestAnimationFrame, guard: writeGuard = directGuard, beforeBulk: initialBeforeBulk, measure: measure3, imageTools, brackets: bracketMode2 } = {}) {
+function createSceneRegistry({ native, doc = globalThis.document, raf = globalThis.requestAnimationFrame, guard: writeGuard = directGuard, beforeBulk: initialBeforeBulk, measure: measure4, imageTools, brackets: bracketMode2 } = {}) {
   let disposed = false;
   const tools = { ...defaultImageTools(doc?.defaultView ?? globalThis), ...imageTools || {} };
   const latexWin = () => doc?.defaultView ?? globalThis;
@@ -53499,7 +53674,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         guard2();
         const st = app.state || {};
         const centre = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: at.x, y: at.y } : viewportToScene({ x: (st.offsetLeft || 0) + (st.width || 0) / 2, y: (st.offsetTop || 0) + (st.height || 0) / 2, appState: st });
-        const chart = chartToElements(json, { layout: layout2, origin: centre, measure: measure3 });
+        const chart = chartToElements(json, { layout: layout2, origin: centre, measure: measure4 });
         commitNew(app, uid, chart.elements, "Chart");
         return { chart: chart.chart, ids: chart.ids, skipped: chart.skipped };
       },
@@ -53698,7 +53873,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         const el = els.find((e) => e.id === id66 && !e.isDeleted && e.type === "text");
         if (!el) throw new Error(`No text element ${id66}`);
         const container = el.containerId ? els.find((e) => e.id === el.containerId && !e.isDeleted) ?? null : null;
-        const next = refreshTextSize(el, { measure: measure3, maxWidth: container ? void 0 : maxWidth, container });
+        const next = refreshTextSize(el, { measure: measure4, maxWidth: container ? void 0 : maxWidth, container });
         if (!next) throw new Error(`No text element ${id66}`);
         if (!write2(els.map((e) => e.id === id66 ? next : e), "Refresh text")) throw new Error("Not applied: refresh was refused");
         return structuredClone(next);
@@ -53728,7 +53903,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
         if (typeof text2 !== "string" || !text2.trim()) throw new Error("addMermaid needs the mermaid text");
         const parsed = parseFlowchart(text2);
         if (!parsed) throw new Error("Only a flowchart (flowchart TD or LR) can be added");
-        const elements = flowchartElements(parsed, { measure: measure3, newId: makeId, origin: centreOf4(o.at) });
+        const elements = flowchartElements(parsed, { measure: measure4, newId: makeId, origin: centreOf4(o.at) });
         if (!elements.length) throw new Error("Only a flowchart (flowchart TD or LR) can be added");
         commitNew(app, uid, elements, "Mermaid");
         return elements.map((e) => e.id);
@@ -53953,7 +54128,7 @@ function createSceneRegistry({ native, doc = globalThis.document, raf = globalTh
       const ed = native.activeEditor(doc);
       return ed?.app && ed.drawingUid === uid ? registry2.sceneFor(ed.app, uid) : null;
     },
-    measure: measure3,
+    measure: measure4,
     setBeforeBulk(fn) {
       beforeBulk = typeof fn === "function" ? fn : null;
     },
@@ -54019,10 +54194,10 @@ function unsubscribe(emitter, type, cb) {
   if (typeof emitter?.removeEventListener === "function") return emitter.removeEventListener(type, cb);
   return void 0;
 }
-function createPublicApi({ host, actions, emitter, version, scenes, openDrawing: openDrawing2, measure: measure3, getCommands, runScripted, renderRef, suggester, mindmapWriter, mindmapController, imageTools, win = globalThis.window ?? globalThis } = {}) {
+function createPublicApi({ host, actions, emitter, version, scenes, openDrawing: openDrawing2, measure: measure4, getCommands, runScripted, renderRef, suggester, mindmapWriter, mindmapController, imageTools, win = globalThis.window ?? globalThis } = {}) {
   const buckets = /* @__PURE__ */ new Map();
   const opening = /* @__PURE__ */ new Map();
-  const measureFn = () => measure3 ?? scenes?.measure;
+  const measureFn = () => measure4 ?? scenes?.measure;
   const describeSourceOf = (uid) => {
     let regions = [];
     try {
@@ -54519,7 +54694,7 @@ function createPublicApi({ host, actions, emitter, version, scenes, openDrawing:
       return { uid, open: false, ...describeScene(drawing.elements, describeSourceOf(uid)), revision: sceneRevision(drawing.elements) };
     },
     build({ style, canvas } = {}) {
-      const builder = createBuilder({ style, measure: measure3 ?? scenes?.measure });
+      const builder = createBuilder({ style, measure: measure4 ?? scenes?.measure });
       if (canvas) builder.canvas(canvas);
       let committed = false;
       const pub = {};
@@ -55582,7 +55757,7 @@ function shaped(arrow, pts, extra) {
   const ys = points.map((p) => p[1]);
   return { ...arrow, ...extra, x: x0, y: y0, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
 }
-function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null, newId, measure: measure3 } = {}) {
+function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null, newId, measure: measure4 } = {}) {
   const { nodes, edges, layout: layout2, warnings } = input;
   const provisional = (i) => ({ x: i % 10 * 1200, y: Math.floor(i / 10) * 800 });
   const toOps = (sizes2) => nodes.map((n, i) => {
@@ -55599,7 +55774,7 @@ function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null,
     ...e.label ? { label: e.label } : {}
   });
   const edgeOps = edges.flatMap((e, i) => e ? [connect(i, e)] : []);
-  const first = planOps([], [...toOps(null), ...edgeOps], { newId, measure: measure3 });
+  const first = planOps([], [...toOps(null), ...edgeOps], { newId, measure: measure4 });
   if (first.errors.length) return { ok: false, errors: first.errors };
   const sizes = /* @__PURE__ */ new Map();
   for (const n of nodes) {
@@ -55607,7 +55782,7 @@ function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null,
     const el = c && first.next.find((x) => x.id === c.id);
     if (el && SIZED.has(el.type)) sizes.set(n.id, { width: el.width, height: el.height });
   }
-  const plan = planOps([], [...toOps(sizes), ...edgeOps], { newId, measure: measure3 });
+  const plan = planOps([], [...toOps(sizes), ...edgeOps], { newId, measure: measure4 });
   if (plan.errors.length) return { ok: false, errors: plan.errors };
   const realOf = (clientId) => plan.created.find((k) => k.clientId === clientId)?.id;
   const ids = Object.fromEntries(nodes.map((n) => [n.id, realOf(nodeKey(n.id))]));
@@ -55640,7 +55815,7 @@ function planGraph(input, { at = null, frame: frame2 = null, sceneBounds = null,
     const ops = [
       { op: "add", element: { type: "frame", x: b.x - FRAME_PAD4, y: b.y - FRAME_PAD4 - 20, width: b.width + 2 * FRAME_PAD4, height: b.height + 2 * FRAME_PAD4 + 20, label: frame2.trim() } }
     ];
-    const framed = planOps(els, ops, { newId, measure: measure3 });
+    const framed = planOps(els, ops, { newId, measure: measure4 });
     if (framed.errors.length) return { ok: false, errors: framed.errors };
     const frameEl = framed.next.find((el) => el.type === "frame" && !els.some((x) => x.id === el.id));
     els = [frameEl, ...els.map((el) => bump(el, { frameId: frameEl.id }))];
@@ -61400,7 +61575,7 @@ function createPackEnv({
   native,
   guard: guard2,
   toaster: toaster2,
-  measure: measure3,
+  measure: measure4,
   host,
   api,
   getSettings,
@@ -61698,7 +61873,7 @@ function createPackEnv({
   };
   const measureText2 = (text2, fontSize) => {
     try {
-      const w = measure3?.(text2, fontSize);
+      const w = measure4?.(text2, fontSize);
       if (Number.isFinite(w)) return w;
     } catch {
     }
@@ -66090,13 +66265,13 @@ function finiteOnly(map) {
   }
   return map.size ? map : null;
 }
-function spaceUnits(elements, ids, { direction = "row", measure: measure3 = "edges", value = 40 } = {}) {
+function spaceUnits(elements, ids, { direction = "row", measure: measure4 = "edges", value = 40 } = {}) {
   const gap = Number(value);
   if (!fin10(gap)) return null;
   const units = spacingUnits(elements, ids);
   if (units.length < 2) return null;
   const row = direction !== "column";
-  const edges = measure3 !== "centres";
+  const edges = measure4 !== "centres";
   const lo = (b) => row ? b.minX : b.minY;
   const hi = (b) => row ? b.maxX : b.maxY;
   const mid = (b) => row ? b.cx : b.cy;
@@ -66563,13 +66738,13 @@ function fmtNum(v) {
   const n = Number(Number(v).toFixed(6));
   return Object.is(n, -0) ? "0" : String(n);
 }
-function createMaker({ newId, measure: measure3, style = {} } = {}) {
+function createMaker({ newId, measure: measure4, style = {} } = {}) {
   const gid = String(newId());
   const base3 = { strokeColor: style.strokeColor ?? DEFAULT_STYLE.strokeColor, strokeWidth: style.strokeWidth ?? DEFAULT_STYLE.strokeWidth };
   const widthOf2 = (line, fs) => {
     let w = NaN;
     try {
-      w = measure3 ? measure3(line, fs) : NaN;
+      w = measure4 ? measure4(line, fs) : NaN;
     } catch {
     }
     return isNum8(w) ? w : line.length * fs * 0.6;
@@ -66680,9 +66855,9 @@ function calendarArgs({ year, weekStart, cell: cell2 }) {
   const c = clamp9(isNum8(Number(cell2)) ? Number(cell2) : 36, 16, 120);
   return { year: y, weekStart: Number(weekStart) === 0 ? 0 : 1, cell: c };
 }
-function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], newId, measure: measure3 } = {}) {
+function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], newId, measure: measure4 } = {}) {
   const a = calendarArgs({ year, weekStart, cell: cell2 });
-  const mk = createMaker({ newId, measure: measure3 });
+  const mk = createMaker({ newId, measure: measure4 });
   const c = a.cell;
   const fs = Math.max(8, Math.round(c * 0.4));
   const titleFs = Math.round(c * 0.55);
@@ -66715,9 +66890,9 @@ function yearCalendar({ year, weekStart = 1, cell: cell2 = 36, center = [0, 0], 
   }
   return finish2(els, center);
 }
-function linearCalendar({ year, weekStart = 1, cell: cell2 = 28, center = [0, 0], newId, measure: measure3 } = {}) {
+function linearCalendar({ year, weekStart = 1, cell: cell2 = 28, center = [0, 0], newId, measure: measure4 } = {}) {
   const a = calendarArgs({ year, weekStart, cell: cell2 });
-  const mk = createMaker({ newId, measure: measure3 });
+  const mk = createMaker({ newId, measure: measure4 });
   const c = a.cell;
   const fs = Math.max(8, Math.round(c * 0.4));
   const titleFs = Math.round(c * 0.8);
@@ -66920,11 +67095,11 @@ function goldenGeometry({ width, height, steps = 8, orientation = "br" }) {
     spiral: spiral.map(mirror)
   };
 }
-function goldenElements({ cx, cy, width, height, angle = 0, steps = 8, orientation = "br", output = "both", outline = true, newId, measure: measure3 }) {
+function goldenElements({ cx, cy, width, height, angle = 0, steps = 8, orientation = "br", output = "both", outline = true, newId, measure: measure4 }) {
   const n = clamp9(Math.trunc(Number(steps)) || 8, 2, 16);
   if (!(width > 1 && height > 1) || ![cx, cy, width, height, angle].every(isNum8)) throw new GenError("The rectangle is too small");
   const g = goldenGeometry({ width, height, steps: n, orientation });
-  const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1 } });
+  const mk = createMaker({ newId, measure: measure4, style: { strokeWidth: 1 } });
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const place3 = ([px3, py]) => [cx + px3 * cos - py * sin, cy + px3 * sin + py * cos];
@@ -66985,9 +67160,9 @@ function voronoiCells(sites, { pad: pad3 } = {}) {
     return clean3.length >= 3 ? clean3 : null;
   });
 }
-function voronoiElements(sites, { pad: pad3, newId, measure: measure3 } = {}) {
+function voronoiElements(sites, { pad: pad3, newId, measure: measure4 } = {}) {
   const cells = voronoiCells(sites, { pad: pad3 }).filter(Boolean);
-  const mk = createMaker({ newId, measure: measure3 });
+  const mk = createMaker({ newId, measure: measure4 });
   const els = cells.map((poly) => mk.line([...poly, poly[0]]));
   checkCount(els.length);
   return checkFinite(els);
@@ -67180,7 +67355,7 @@ function integerTicks(lo, hi, max = 12) {
   return out;
 }
 var CLIP_PX = 400;
-function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale = 40, yScale = 40, samples: samples2 = 200, center = [0, 0], newId, measure: measure3 } = {}) {
+function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale = 40, yScale = 40, samples: samples2 = 200, center = [0, 0], newId, measure: measure4 } = {}) {
   const fn = parseExpression(expression);
   if (![xFrom, xTo, xScale, yScale, samples2].every(isNum8)) throw new GenError("Plot settings must be numbers");
   if (!(xTo > xFrom)) throw new GenError("x to must be larger than x from");
@@ -67225,7 +67400,7 @@ function plotFunction({ expression = "sin(x)", xFrom = -6.28, xTo = 6.28, xScale
   flush();
   if (!segments.length) throw new GenError("Nothing to plot in that range");
   if (segments.length > 800) throw new GenError("The curve breaks into too many pieces; try fewer samples");
-  const mk = createMaker({ newId, measure: measure3 });
+  const mk = createMaker({ newId, measure: measure4 });
   const axisX = clamp9(0, xFrom, xTo) * xs;
   const els = [];
   const x0 = xFrom * xs;
@@ -67730,14 +67905,14 @@ function estimateCount(type, rows2, nSeries, showValues = false) {
   if (type === "lines" || type === "scatter") return rows2 * nSeries * (1 + v) + nSeries * 3 + rows2 + 60;
   return rows2 * (nSeries * v + 3) + nSeries * 2 + 60;
 }
-function chartElements({ text: text2, type = "bars", title = "", header = "auto", showValues = false, sort = "none", theme = "light", center = [0, 0], newId, measure: measure3 } = {}) {
+function chartElements({ text: text2, type = "bars", title = "", header = "auto", showValues = false, sort = "none", theme = "light", center = [0, 0], newId, measure: measure4 } = {}) {
   if (!CHART_TYPES.includes(type)) throw new GenError("Pick bars, stacked bars, horizontal bars, lines, pie, donut, scatter or radar");
   const parsed = parseTable(text2, { header });
   const table = type === "scatter" ? parsed : sortTable(parsed, sort);
   const { labels, series, labelName } = table;
   checkCount(estimateCount(type, labels.length, series.length, !!showValues));
   const th = THEMES2[theme] ?? THEMES2.light;
-  const mk = createMaker({ newId, measure: measure3, style: { strokeWidth: 1, strokeColor: th.ink } });
+  const mk = createMaker({ newId, measure: measure4, style: { strokeWidth: 1, strokeColor: th.ink } });
   const t = String(title ?? "").trim();
   const sv = !!showValues;
   let els;
@@ -67779,10 +67954,10 @@ var PasteError = class extends Error {
   }
 };
 var splitLines = (text2) => String(text2 ?? "").replace(/\r\n?/g, "\n").split("\n");
-function widthOf(measure3, line, fontSize) {
+function widthOf(measure4, line, fontSize) {
   let w = NaN;
   try {
-    w = measure3 ? measure3(line, fontSize) : NaN;
+    w = measure4 ? measure4(line, fontSize) : NaN;
   } catch {
   }
   return Math.max(1, Math.ceil(isNum10(w) ? w : line.length * fontSize * 0.6));
@@ -67909,8 +68084,8 @@ function urlLabel(url) {
   const full = `${u.host.replace(/^www\./, "")}${path}`;
   return full.length > URL_LABEL_MAX ? `${full.slice(0, URL_LABEL_MAX - 1).trimEnd()}…` : full;
 }
-function cardGeometry(textLines4, measure3) {
-  const widest = Math.max(1, ...textLines4.map((l) => widthOf(measure3, l, FONT_SIZE)));
+function cardGeometry(textLines4, measure4) {
+  const widest = Math.max(1, ...textLines4.map((l) => widthOf(measure4, l, FONT_SIZE)));
   const textH = Math.max(1, Math.ceil(textLines4.length * FONT_SIZE * LINE_HEIGHT5));
   return { textW: widest, textH, width: widest + PAD_X2 * 2, height: textH + PAD_Y2 * 2 };
 }
@@ -67927,13 +68102,13 @@ function cardAt({ title, link, x, y, width, height, geo, rounded: rounded2, fill
   });
   return [rect, text2];
 }
-function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+function urlCardElements({ url, title = "", center = { x: 0, y: 0 }, measure: measure4, newId } = {}) {
   const href = parseHttpUrl(url);
   if (!href) throw new PasteError("That is not a web address");
   const cleanTitle2 = String(title ?? "").replace(/\s+/g, " ").trim();
   const parsed = urlCard(href);
   const shown = cleanTitle2 || urlLabel(href) || parsed?.title || href;
-  const rawGeo = cardGeometry([shown], measure3);
+  const rawGeo = cardGeometry([shown], measure4);
   const geo = { ...rawGeo, width: Math.max(rawGeo.width, 240), height: Math.max(rawGeo.height, 96) };
   const elements = cardAt({
     title: shown,
@@ -68014,11 +68189,11 @@ function cardRows(text2, blockText2 = null) {
   return { rows: cut5 ? rows2.slice(0, CARDS_MAX) : rows2, cut: cut5 };
 }
 var clampColumns = (v) => Math.min(COLUMNS_MAX, Math.max(1, Math.round(num26(Number(v), 1)) || 1));
-function cardsGrid({ text: text2, columns = 1, center = { x: 0, y: 0 }, measure: measure3, newId, blockText: blockText2 = null } = {}) {
+function cardsGrid({ text: text2, columns = 1, center = { x: 0, y: 0 }, measure: measure4, newId, blockText: blockText2 = null } = {}) {
   const { rows: rows2, cut: cut5 } = cardRows(text2, blockText2);
   if (!rows2.length) throw new PasteError("Nothing to paste");
   const cols = Math.min(clampColumns(columns), rows2.length);
-  const items = rows2.map((r) => ({ ...r, geo: cardGeometry([r.title], measure3) }));
+  const items = rows2.map((r) => ({ ...r, geo: cardGeometry([r.title], measure4) }));
   const colW = Array.from({ length: cols }, () => 0);
   const rowH = [];
   items.forEach((it, i) => {
@@ -68112,12 +68287,12 @@ function parseGrid(text2, headerMode = "auto") {
   }
   return { rows: rows2, header };
 }
-function tableElements({ text: text2, header = "auto", center = { x: 0, y: 0 }, measure: measure3, newId } = {}) {
+function tableElements({ text: text2, header = "auto", center = { x: 0, y: 0 }, measure: measure4, newId } = {}) {
   const parsed = parseGrid(text2, header);
   const cut5 = parsed.rows.length > TABLE_MAX_ROWS || parsed.rows[0].length > TABLE_MAX_COLS;
   const rows2 = parsed.rows.slice(0, TABLE_MAX_ROWS).map((r) => r.slice(0, TABLE_MAX_COLS));
   const cols = rows2[0].length;
-  const cells = rows2.map((r) => r.map((c) => ({ text: c, geo: cardGeometry([c], measure3), empty: c === "" })));
+  const cells = rows2.map((r) => r.map((c) => ({ text: c, geo: cardGeometry([c], measure4), empty: c === "" })));
   const colW = Array.from({ length: cols }, (_, c) => Math.max(CELL_MIN_W, ...cells.map((r) => r[c].empty ? 0 : r[c].geo.width)));
   const rowH = cells.map((r) => Math.max(FONT_SIZE * LINE_HEIGHT5 + PAD_Y2 * 2, ...r.map((cell2) => cell2.empty ? 0 : cell2.geo.height)));
   const totalW = colW.reduce((a, b) => a + b, 0);
@@ -68171,10 +68346,10 @@ var isMultiline = (text2) => {
   const t = cleanPasteText(text2);
   return t.includes("\n") && t.split("\n").filter((l) => l.trim()).length >= 2;
 };
-function multilineText({ text: text2, center = { x: 0, y: 0 }, measure: measure3, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
+function multilineText({ text: text2, center = { x: 0, y: 0 }, measure: measure4, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
   const clean3 = cleanPasteText(text2);
   if (!clean3) return null;
-  const m = measureBlock(clean3, fontSize, lineHeight, measure3 ?? ((s, f) => s.length * f * 0.6));
+  const m = measureBlock(clean3, fontSize, lineHeight, measure4 ?? ((s, f) => s.length * f * 0.6));
   return newElement("text", {
     x: fin12(center.x) - m.width / 2,
     y: fin12(center.y) - m.height / 2,
@@ -68378,11 +68553,11 @@ function urlFromTransfer(dt) {
   }
   return parseHttpUrl(get("text/plain").trim());
 }
-function linkedTextElement({ url, center = { x: 0, y: 0 }, measure: measure3, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
+function linkedTextElement({ url, center = { x: 0, y: 0 }, measure: measure4, newId, fontSize = 20, lineHeight = 1.25 } = {}) {
   const href = parseHttpUrl(url);
   if (!href) return null;
   const label = urlLabel(href);
-  const m = measureBlock(label, fontSize, lineHeight, measure3 ?? ((s, f) => s.length * f * 0.6));
+  const m = measureBlock(label, fontSize, lineHeight, measure4 ?? ((s, f) => s.length * f * 0.6));
   return newElement("text", {
     x: fin12(center.x) - m.width / 2,
     y: fin12(center.y) - m.height / 2,
@@ -68417,7 +68592,7 @@ function readableText(text2, blockText2 = null) {
   }
   return out + src.slice(at);
 }
-function toggleReadable(text2, container, { blockText: blockText2, measure: measure3 } = {}) {
+function toggleReadable(text2, container, { blockText: blockText2, measure: measure4 } = {}) {
   const plexus = text2.customData?.plexus ?? {};
   const raw = typeof plexus.raw === "string" ? plexus.raw : null;
   let next;
@@ -68433,7 +68608,7 @@ function toggleReadable(text2, container, { blockText: blockText2, measure: meas
     if (next === original) return null;
     rest = { ...plexus, raw: original };
   }
-  const meas3 = measure3 ?? ((s, f) => s.length * f * 0.6);
+  const meas3 = measure4 ?? ((s, f) => s.length * f * 0.6);
   const laid = relayoutText(text2, next, meas3, { container });
   const out = /* @__PURE__ */ new Map();
   let host = container;
@@ -69463,8 +69638,8 @@ function parseTags(text2) {
   const out = [];
   let bracketIndex = 0;
   for (const part of parts) {
-    const pieces = part.split("\0");
-    pieces.forEach((piece, i) => {
+    const pieces2 = part.split("\0");
+    pieces2.forEach((piece, i) => {
       if (i > 0) {
         const f = found[bracketIndex];
         bracketIndex += 1;
@@ -71363,11 +71538,11 @@ function layoutBoard(cards, { width = DRAWING_WIDTH, cap = DRAWING_CARD_CAP, min
   const h = Math.max(...items.map((i) => i.y + i.h));
   return { items, total: usable5.length, shown: picked.length, width: w, height: h, scale };
 }
-function wrapMeasured(text2, maxWidth, fontSize, measure3, maxLines = 6) {
+function wrapMeasured(text2, maxWidth, fontSize, measure4, maxLines = 6) {
   const words = String(text2 ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const lines = [];
   let cur = "";
-  const fits = (s) => measure3(s, fontSize) <= maxWidth;
+  const fits = (s) => measure4(s, fontSize) <= maxWidth;
   for (const word of words) {
     let w = word;
     while (!fits(w) && w.length > 1) {
@@ -71396,7 +71571,7 @@ function wrapMeasured(text2, maxWidth, fontSize, measure3, maxLines = 6) {
   }
   return lines;
 }
-function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure3, fontSize = 16, lineHeight = 1.25 } = {}) {
+function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure4, fontSize = 16, lineHeight = 1.25 } = {}) {
   const out = [];
   const ox = finite24(origin?.x) ? origin.x : 0;
   const oy = finite24(origin?.y) ? origin.y : 0;
@@ -71415,9 +71590,9 @@ function boardElements(items, { origin = { x: 0, y: 0 }, newId, measure: measure
     out.push(rect);
     const label = String(item.title ?? "").replace(/\s+/g, " ").trim() || item.kind || `((${item.uid}))`;
     const maxLines = Math.max(1, Math.floor((item.h - 8) / (fontSize * lineHeight)));
-    const lines = wrapMeasured(label, Math.max(10, item.w - 16), fontSize, measure3, maxLines);
+    const lines = wrapMeasured(label, Math.max(10, item.w - 16), fontSize, measure4, maxLines);
     if (!lines.length) continue;
-    const tw = Math.max(1, Math.min(item.w - 16, Math.max(...lines.map((l) => measure3(l, fontSize)))));
+    const tw = Math.max(1, Math.min(item.w - 16, Math.max(...lines.map((l) => measure4(l, fontSize)))));
     const th = lines.length * fontSize * lineHeight;
     const text2 = newElement("text", {
       x: x + (item.w - tw) / 2,
@@ -74220,14 +74395,14 @@ var TONES = ["#e7f5ff", "#fff3bf", "#ebfbee", "#fff0f6", "#f3f0ff", "#fff4e6", "
 var STROKES = ["#1971c2", "#e03131", "#2f9e44", "#f08c00"];
 var num28 = (v, d) => Number.isFinite(v) ? v : d;
 var sum2 = (arr) => arr.reduce((a, b) => a + b, 0);
-function wrapWords(text2, size, maxW, measure3) {
+function wrapWords(text2, size, maxW, measure4) {
   const lines = [];
   const limit = Math.max(size, num28(maxW, 1e9));
   for (const para of String(text2 ?? "").split("\n")) {
     let cur = "";
     for (const word of para.split(/\s+/).filter(Boolean)) {
       const trial = cur ? `${cur} ${word}` : word;
-      if (measure3(trial, size) <= limit) {
+      if (measure4(trial, size) <= limit) {
         cur = trial;
         continue;
       }
@@ -74236,9 +74411,9 @@ function wrapWords(text2, size, maxW, measure3) {
         cur = "";
       }
       let w = word;
-      while (w.length > 1 && measure3(w, size) > limit) {
+      while (w.length > 1 && measure4(w, size) > limit) {
         let k = w.length - 1;
-        while (k > 1 && measure3(w.slice(0, k), size) > limit) k -= 1;
+        while (k > 1 && measure4(w.slice(0, k), size) > limit) k -= 1;
         lines.push(w.slice(0, k));
         w = w.slice(k);
       }
@@ -74248,18 +74423,18 @@ function wrapWords(text2, size, maxW, measure3) {
   }
   return lines;
 }
-function makeKit2({ measure: measure3, newId }) {
+function makeKit2({ measure: measure4, newId }) {
   const els = [];
   const fits = /* @__PURE__ */ new Map();
   const add = (el) => {
     els.push(el);
     return el;
   };
-  const wrap = (text3, size, maxW) => wrapWords(text3, size, maxW, measure3);
+  const wrap = (text3, size, maxW) => wrapWords(text3, size, maxW, measure4);
   const text2 = (str6, x, y, o = {}) => {
     const size = o.size ?? TITLE_SIZE;
     const lines = wrap(str6, size, o.maxW);
-    const w = Math.max(...lines.map((l) => measure3(l, size)));
+    const w = Math.max(...lines.map((l) => measure4(l, size)));
     const h = lines.length * size * LH;
     const align = o.align ?? "left";
     const ex = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
@@ -74377,7 +74552,7 @@ function makeKit2({ measure: measure3, newId }) {
     Object.defineProperty(els, "fits", { value: fits, enumerable: false });
     return els;
   };
-  return { els, fits, text: text2, rect, card, fill, needH, link, path, ellipse, wrap, finish: finish3, measure: measure3 };
+  return { els, fits, text: text2, rect, card, fill, needH, link, path, ellipse, wrap, finish: finish3, measure: measure4 };
 }
 function edgePoint(r, toward2) {
   const cx = r.x + r.width / 2;
@@ -74764,17 +74939,17 @@ function translateElements2(elements, dx, dy) {
   }
   return elements;
 }
-function buildFrameworkDetailed(fw2, { measure: measure3, newId, origin = { x: 0, y: 0 } } = {}) {
+function buildFrameworkDetailed(fw2, { measure: measure4, newId, origin = { x: 0, y: 0 } } = {}) {
   const layout2 = LAYOUTS3[fw2?.layout?.kind];
   if (!layout2) throw new Error(`Unknown layout kind ${fw2?.layout?.kind}`);
-  if (typeof measure3 !== "function" || typeof newId !== "function") throw new Error("measure and newId are required");
-  const body = layout2(fw2.layout, { measure: measure3, newId, origin: { x: 0, y: 0 } });
+  if (typeof measure4 !== "function" || typeof newId !== "function") throw new Error("measure and newId are required");
+  const body = layout2(fw2.layout, { measure: measure4, newId, origin: { x: 0, y: 0 } });
   const fits = new Map(body.fits);
   const raw = commonBounds(body);
   if (!raw) throw new Error("Empty framework");
   const contentW = raw[2] - raw[0];
   const sumW = Math.max(contentW, 420);
-  const k = makeKit2({ measure: measure3, newId });
+  const k = makeKit2({ measure: measure4, newId });
   const summary = fw2.summary ? k.text(fw2.summary, 0, 0, { size: HINT_SIZE, color: MUTED2, maxW: sumW }) : null;
   const shiftY = summary ? summary.height + 20 : 0;
   const elements = body;
@@ -74823,8 +74998,8 @@ function placeFramework(elements, centre, size, gap = 80) {
   }
   return { x, y };
 }
-function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0 }, width = 560 } = {}) {
-  const k = makeKit2({ measure: measure3, newId });
+function referenceCard(groups, { measure: measure4, newId, origin = { x: 0, y: 0 }, width = 560 } = {}) {
+  const k = makeKit2({ measure: measure4, newId });
   const lines = [];
   for (const g of groups) {
     lines.push(`${g.name} (${g.items.length})`);
@@ -74833,7 +75008,7 @@ function referenceCard(groups, { measure: measure3, newId, origin = { x: 0, y: 0
   }
   while (lines.length && lines[lines.length - 1] === "") lines.pop();
   const body = lines.join("\n");
-  const w = Math.max(...lines.map((l) => measure3(l, 16)));
+  const w = Math.max(...lines.map((l) => measure4(l, 16)));
   return newElement("text", {
     x: num28(origin.x, 0) - w / 2,
     y: num28(origin.y, 0) - lines.length * 16 * LH / 2,
@@ -85902,7 +86077,7 @@ function fontOf(st, size, bold = false, family = MD_FONT) {
   const px3 = st.code ? Math.round(size * 9) / 10 : size;
   return `${st.i ? "italic " : ""}${st.b || bold ? "bold " : ""}${px3}px ${st.code ? MD_MONO : family}`;
 }
-function wrapRuns(runs, { width, size = SIZE2, bold = false, measure: measure3, family = MD_FONT }) {
+function wrapRuns(runs, { width, size = SIZE2, bold = false, measure: measure4, family = MD_FONT }) {
   const avail = Math.max(20, width);
   const lines = [];
   let line = { segs: [], w: 0 };
@@ -85912,7 +86087,7 @@ function wrapRuns(runs, { width, size = SIZE2, bold = false, measure: measure3, 
     const key = `${font}\0${text2}`;
     let w = cache.get(key);
     if (w === void 0) {
-      w = Number(measure3(text2, font));
+      w = Number(measure4(text2, font));
       if (!Number.isFinite(w) || w < 0) w = text2.length * size * 0.55;
       cache.set(key, w);
     }
@@ -86059,7 +86234,7 @@ function renderBlockSvg(tree, opts = {}) {
   const pal = { ...opts.theme === "dark" ? MD_PALETTES.dark : MD_PALETTES.light };
   for (const key of ["text", "muted", "accent", "bg", "highlight"]) if (typeof opts[key] === "string" && opts[key]) pal[key] = opts[key];
   for (const key of Object.keys(pal)) pal[key] = escapeXml4(pal[key]);
-  const measure3 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE2) * 0.55;
+  const measure4 = typeof opts.measure === "function" ? opts.measure : (text2, font) => String(text2).length * (parseFloat(/(\d+(\.\d+)?)px/.exec(font)?.[1]) || SIZE2) * 0.55;
   const mathFn = typeof opts.math === "function" ? opts.math : null;
   const inline = (size) => ({ resolveRef: opts.resolveRef, math: mathFn ?? void 0, size });
   const cap = MD_LINE_CAP;
@@ -86083,7 +86258,7 @@ function renderBlockSvg(tree, opts = {}) {
       let h = 0;
       for (let c = 0; c < ncol; c++) {
         const cell2 = cells[c];
-        const lines2 = cell2 ? wrapRuns(blockRuns(cell2.string, inline(SZ)), { width: colW - CELL_PAD * 2, size: SZ, bold: r === 0, measure: measure3, family }) : [];
+        const lines2 = cell2 ? wrapRuns(blockRuns(cell2.string, inline(SZ)), { width: colW - CELL_PAD * 2, size: SZ, bold: r === 0, measure: measure4, family }) : [];
         const sized2 = lines2.map((line) => ({ line, lh: lineH(line, SZ) }));
         laid.push(sized2);
         h = Math.max(h, sized2.reduce((s, l) => s + l.lh, 0));
@@ -86109,7 +86284,7 @@ function renderBlockSvg(tree, opts = {}) {
     const heading2 = HEADING[node.heading] ? Number(node.heading) : 0;
     const size = heading2 ? headingSize(heading2, SZ) : SZ;
     const x0 = PADDING + depth * INDENT2;
-    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure3, family });
+    const lines = wrapRuns(blockRuns(node.string, inline(size)), { width: width - PADDING - x0, size, bold: !!heading2, measure: measure4, family });
     lines.forEach((line, k) => {
       if (capped2) return;
       if (count >= cap) {
@@ -87251,9 +87426,9 @@ async function warmMath(env, source, look) {
   if (!engine) return false;
   return await renderMath(engine, formulas, MATH, mathColor(look)) > 0;
 }
-function draw(source, { width, look, measure: measure3 }) {
+function draw(source, { width, look, measure: measure4 }) {
   const l = readLook(look);
-  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure: measure3, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
+  return renderBlockSvg(source.tree, { ...renderOpts(l), width, measure: measure4, resolveRef: resolver(source), math: mathLookup(MATH, mathColor(l)) });
 }
 function addRender(env, ed, render) {
   const fileId = env.newId();
@@ -87357,7 +87532,7 @@ function pickSource(env, ed) {
     }
   });
 }
-function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = false, only = null } = {}) {
+function refreshScene(env, ed, { measure: measure4 = makeMeasure(env), quiet = false, only = null } = {}) {
   const images = mdImagesIn(env.all(ed.app)).filter((el) => !el.locked && (!only || only.has(mdMeta(el).uid)));
   if (!images.length) return { updated: 0, missing: 0, total: 0 };
   const patches = /* @__PURE__ */ new Map();
@@ -87374,7 +87549,7 @@ function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = f
     const hash = hashFor(env, source, look);
     if (hash.endsWith("-")) warm.push({ source, look, uid: md.uid });
     if (hash === md.hash) continue;
-    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure: measure3 });
+    const render = draw(source, { width: clampedWidth(md.width ?? MD_WIDTH), look, measure: measure4 });
     const fileId = addRender(env, ed, render);
     if (!fileId) continue;
     patches.set(el.id, refreshPatch(el, { fileId, render, uid: md.uid, hash, style: readStyle(md.style), look: storedLook(md) }));
@@ -87385,7 +87560,7 @@ function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = f
   if (warm.length) {
     Promise.all(warm.map((w) => warmMath(env, w.source, w.look))).then((drawn2) => {
       if (!drawn2.some(Boolean) || env.editor?.()?.app !== ed.app) return;
-      refreshScene(env, ed, { measure: measure3, quiet: true, only: new Set(warm.map((w) => w.uid)) });
+      refreshScene(env, ed, { measure: measure4, quiet: true, only: new Set(warm.map((w) => w.uid)) });
     }).catch((error) => console.warn("[plexus] markdown formulas failed", error));
   }
   return { updated: patches.size, missing, total: images.length };
@@ -87393,7 +87568,7 @@ function refreshScene(env, ed, { measure: measure3 = makeMeasure(env), quiet = f
 function controller5(env) {
   const known = controllers6.get(env);
   if (known) return known;
-  const measure3 = makeMeasure(env);
+  const measure4 = makeMeasure(env);
   const win = env.win;
   const setT = (fn, ms) => win?.setTimeout ? win.setTimeout(fn, ms) : setTimeout(fn, ms);
   const clearT = (t) => win?.clearTimeout ? win.clearTimeout(t) : clearTimeout(t);
@@ -87441,7 +87616,7 @@ function controller5(env) {
     const only = new Set(pending2);
     pending2.clear();
     try {
-      refreshScene(env, ed, { measure: measure3, quiet: true, only });
+      refreshScene(env, ed, { measure: measure4, quiet: true, only });
     } catch (error) {
       console.warn("[plexus] markdown live redraw failed", error);
     }
@@ -87532,7 +87707,7 @@ function controller5(env) {
       env.toast(GONE2);
       return false;
     }
-    const render = draw(source, { width, look, measure: measure3 });
+    const render = draw(source, { width, look, measure: measure4 });
     const fileId = addRender(env, ed, render);
     if (!fileId) {
       env.toast("Could not add the image file");
@@ -87717,7 +87892,7 @@ function controller5(env) {
     const width = clampedWidth(memo4?.width ?? (el.width > 0 ? el.width : defaults?.width ?? MD_WIDTH));
     await warmMath(env, source, look);
     if (env.editor?.()?.app !== ed.app) return;
-    const render = draw(source, { width, look, measure: measure3 });
+    const render = draw(source, { width, look, measure: measure4 });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
     const w = el.width > 0 ? el.width : render.width;
@@ -87775,7 +87950,7 @@ function controller5(env) {
     memory3.set("width", width);
     memory3.set("style", style);
     await warmMath(env, source, look);
-    const render = draw(source, { width, look, measure: measure3 });
+    const render = draw(source, { width, look, measure: measure4 });
     const fileId = addRender(env, ed, render);
     if (!fileId) return fail6("Could not add the image file");
     const center = at ?? env.center(ed.app);
@@ -87806,7 +87981,7 @@ function controller5(env) {
     return true;
   }
   const made = {
-    measure: measure3,
+    measure: measure4,
     openPanel,
     toEmbed,
     toImage,
@@ -87861,7 +88036,7 @@ async function ensureNotes(env, ed) {
 }
 function commands17(env) {
   const c = controller5(env);
-  const measure3 = c.measure;
+  const measure4 = c.measure;
   const last22 = () => {
     const d = c.defaultsNow();
     if (d) return { width: d.width, style: styleOfLook(d.look), look: d.look };
@@ -87935,7 +88110,7 @@ function commands17(env) {
     const next = readSource(env, md.uid);
     if (!next) return env.toast(GONE2);
     await warmMath(env, next, look);
-    const render = draw(next, { width, look, measure: measure3 });
+    const render = draw(next, { width, look, measure: measure4 });
     const fileId = addRender(env, ed, render);
     if (!fileId) return env.toast("Could not add the image file");
     const patch = refreshPatch(el, { fileId, render, uid: md.uid, hash: hashFor(env, next, look), style: styleOfLook(look), look: keepLegacy ? void 0 : look, oneToOne: width !== oldWidth });
@@ -87953,7 +88128,7 @@ function commands17(env) {
   const refresh = () => {
     const ed = env.need();
     if (!ed) return;
-    const out = refreshScene(env, ed, { measure: measure3 });
+    const out = refreshScene(env, ed, { measure: measure4 });
     c.watchScene(ed);
     if (!out.total) return env.toast("No markdown images in this drawing");
     env.toast(out.missing ? `Updated ${out.updated}, ${plural10(out.missing, "source")} gone` : `Updated ${out.updated}`);
@@ -89126,7 +89301,7 @@ function labelPatch2(container, text2) {
   return { x, y };
 }
 var MARKER = { padding: 30, width: 400, height: 300, color: "#868e96", fontSize: 16, lineHeight: 1.25, gap: 6 };
-function markerFrame(selection, { newId, measure: measure3, center } = {}) {
+function markerFrame(selection, { newId, measure: measure4, center } = {}) {
   const bounds3 = commonBounds(liveElements(selection || []));
   let x;
   let y;
@@ -89143,7 +89318,7 @@ function markerFrame(selection, { newId, measure: measure3, center } = {}) {
     x = (center?.x ?? 0) - width / 2;
     y = (center?.y ?? 0) - height / 2;
   }
-  const textWidth = Number(measure3?.("Marker", MARKER.fontSize));
+  const textWidth = Number(measure4?.("Marker", MARKER.fontSize));
   const textHeight = MARKER.fontSize * MARKER.lineHeight;
   if (![x, y, width, height, textWidth].every(Number.isFinite)) return null;
   const groupId = String(newId());
@@ -90196,11 +90371,11 @@ function previewKind(points, { minConfidence = 0.3 } = {}) {
   const found = recognise(points, { minConfidence });
   return found.kind === "none" ? null : { kind: found.kind, label: LABELS[found.kind] ?? found.kind, confidence: found.confidence };
 }
-function quickTextPatch(el, text2, measure3, { container = null } = {}) {
+function quickTextPatch(el, text2, measure4, { container = null } = {}) {
   if (!el || el.type !== "text" || el.locked || el.isDeleted) return null;
   const value = String(text2 ?? "").replace(/\r\n?/g, "\n");
   if (value === String(el.originalText ?? el.text ?? "")) return null;
-  const fields = relayoutText(el, value, measure3, { container });
+  const fields = relayoutText(el, value, measure4, { container });
   const sized2 = { ...el, ...fields };
   let pos3;
   if (container) pos3 = placeBound(container, sized2);
@@ -99895,14 +100070,14 @@ function planWrap(selection, scene, { newId } = {}) {
   plan.select = [id66];
   return { kind: "frame", plan };
 }
-function toggleAutoResize(texts, { measure: measure3 }) {
+function toggleAutoResize(texts, { measure: measure4 }) {
   const list2 = (Array.isArray(texts) ? texts : []).filter(isFreeText);
   if (!list2.length) return null;
   const wrap = list2.some((el) => el.autoResize !== false);
   const plan = emptyPlan2();
   for (const el of list2) {
     const spec = wrap ? { width: clamp13(Math.ceil(num38(el.width, 20)), 20, 5e3) } : { auto: true };
-    const one3 = fitTextWidth([el], spec, { measure: measure3 });
+    const one3 = fitTextWidth([el], spec, { measure: measure4 });
     if (one3) for (const [id66, next] of one3.changed) plan.changed.set(id66, next);
   }
   return plan.changed.size ? { mode: wrap ? "wrap" : "auto", plan } : null;
@@ -102310,8 +102485,8 @@ __export(habits_exports, {
 // src/model/habits-tools.js
 var fin14 = (v, d = 0) => Number.isFinite(v) ? v : d;
 var isLive4 = (el) => !!el && !el.isDeleted;
-var meas2 = (measure3, text2, size) => {
-  const fn = typeof measure3 === "function" ? measure3 : (s, f) => String(s).length * f * 0.6;
+var meas2 = (measure4, text2, size) => {
+  const fn = typeof measure4 === "function" ? measure4 : (s, f) => String(s).length * f * 0.6;
   const w = Number(fn(String(text2), size));
   return Number.isFinite(w) && w > 0 ? w : 0;
 };
@@ -102371,22 +102546,22 @@ function formatStickyDate(ms) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
-function wordsFitWidth(text2, availW, measure3, fs) {
+function wordsFitWidth(text2, availW, measure4, fs) {
   for (const para of String(text2).split("\n")) {
     for (const word of para.split(" ")) {
-      if (word && meas2(measure3, word, fs) > availW + 0.5) return false;
+      if (word && meas2(measure4, word, fs) > availW + 0.5) return false;
     }
   }
   return true;
 }
-function layoutStickyAt(text2, availW, fs, lineHeight, measure3) {
-  const lines = wrapLines2(text2, availW, (s) => meas2(measure3, s, fs));
+function layoutStickyAt(text2, availW, fs, lineHeight, measure4) {
+  const lines = wrapLines2(text2, availW, (s) => meas2(measure4, s, fs));
   const joined = lines.join("\n");
-  const block = measureBlock(joined, fs, lineHeight, (s, f) => meas2(measure3, s, f));
+  const block = measureBlock(joined, fs, lineHeight, (s, f) => meas2(measure4, s, f));
   return { lines, text: joined, width: block.width, height: block.height };
 }
 function fitStickyFontSize(text2, boxWidth, boxHeight, {
-  measure: measure3,
+  measure: measure4,
   min = STICKY_FONT_MIN,
   max = STICKY_FONT_MAX,
   padX = STICKY_PAD_X2,
@@ -102402,7 +102577,7 @@ function fitStickyFontSize(text2, boxWidth, boxHeight, {
   const footerPad = hasFooter ? STICKY_FOOTER_RESERVE : 0;
   const availH = Math.max(20, fin14(boxHeight, STICKY_SIZE) - fin14(padY, STICKY_PAD_Y2) * 2 - footerPad);
   if (!raw.trim()) {
-    const empty = layoutStickyAt("", availW, hiBound, lh, measure3);
+    const empty = layoutStickyAt("", availW, hiBound, lh, measure4);
     return { fontSize: hiBound, text: raw, width: Math.max(1, empty.width), height: Math.max(hiBound * lh, empty.height) };
   }
   let lo = loBound;
@@ -102411,8 +102586,8 @@ function fitStickyFontSize(text2, boxWidth, boxHeight, {
   let bestLayout = null;
   while (lo <= hi) {
     const mid = lo + hi >> 1;
-    const okWords = wordsFitWidth(raw, availW, measure3, mid);
-    const laid = okWords ? layoutStickyAt(raw, availW, mid, lh, measure3) : null;
+    const okWords = wordsFitWidth(raw, availW, measure4, mid);
+    const laid = okWords ? layoutStickyAt(raw, availW, mid, lh, measure4) : null;
     if (okWords && laid.height <= availH + 0.5 && laid.width <= availW + 0.5) {
       bestFs = mid;
       bestLayout = laid;
@@ -102421,7 +102596,7 @@ function fitStickyFontSize(text2, boxWidth, boxHeight, {
       hi = mid - 1;
     }
   }
-  const final = bestLayout ?? layoutStickyAt(raw, availW, bestFs, lh, measure3);
+  const final = bestLayout ?? layoutStickyAt(raw, availW, bestFs, lh, measure4);
   return { fontSize: bestFs, text: final.text, width: final.width, height: final.height };
 }
 function placeStickyText(rect, textSize2, { hasFooter = false } = {}) {
@@ -102437,10 +102612,10 @@ function placeStickyText(rect, textSize2, { hasFooter = false } = {}) {
   const [rx, ry] = rotatePoint([ux + w / 2, uy + h / 2], [ccx, ccy], rect.angle);
   return { x: rx - w / 2, y: ry - h / 2 };
 }
-function makeStickyFooter(rect, { created = Date.now(), newId, measure: measure3, groupId } = {}) {
+function makeStickyFooter(rect, { created = Date.now(), newId, measure: measure4, groupId } = {}) {
   const label = formatStickyDate(created);
   const fs = STICKY_FOOTER_FONT;
-  const m = measureBlock(label, fs, LINE_HEIGHT4, (s, f) => meas2(measure3, s, f));
+  const m = measureBlock(label, fs, LINE_HEIGHT4, (s, f) => meas2(measure4, s, f));
   const boxW = fin14(rect?.width, STICKY_SIZE);
   const boxH = fin14(rect?.height, STICKY_SIZE);
   const ux = fin14(rect?.x, 0) + Math.max(8, boxW - m.width - 10);
@@ -102481,13 +102656,13 @@ function buildStickyElements({
   showDate = false,
   created = Date.now(),
   newId,
-  measure: measure3
+  measure: measure4
 } = {}) {
   const side = Math.max(40, fin14(size, STICKY_SIZE));
   const raw = String(text2 ?? "");
   const groupId = showDate ? String(typeof newId === "function" ? newId() : `plxsg${Math.random().toString(36).slice(2, 10)}`) : null;
   const groupIds = groupId ? [groupId] : [];
-  const fit3 = fitStickyFontSize(raw, side, side, { measure: measure3, hasFooter: !!showDate });
+  const fit3 = fitStickyFontSize(raw, side, side, { measure: measure4, hasFooter: !!showDate });
   const rect = newElement("rectangle", {
     x: fin14(x),
     y: fin14(y),
@@ -102522,10 +102697,10 @@ function buildStickyElements({
   }, { newId });
   rect.boundElements = [{ id: label.id, type: "text" }];
   if (!showDate) return [rect, label];
-  const footer = makeStickyFooter(rect, { created, newId, measure: measure3, groupId });
+  const footer = makeStickyFooter(rect, { created, newId, measure: measure4, groupId });
   return [rect, label, footer];
 }
-function planStickyAutoFit(elements, { measure: measure3, skipIds = null } = {}) {
+function planStickyAutoFit(elements, { measure: measure4, skipIds = null } = {}) {
   const live6 = (elements ?? []).filter(isLive4);
   const footers = /* @__PURE__ */ new Set();
   for (const el of live6) if (isStickyFooter(el)) footers.add(el.customData.plexusStickyFooter);
@@ -102539,7 +102714,7 @@ function planStickyAutoFit(elements, { measure: measure3, skipIds = null } = {})
     const hasFooter = footers.has(rect.id);
     const original = String(textEl.originalText ?? textEl.text ?? "");
     const fit3 = fitStickyFontSize(original, rect.width, rect.height, {
-      measure: measure3,
+      measure: measure4,
       hasFooter,
       lineHeight: Number.isFinite(textEl.lineHeight) && textEl.lineHeight > 0 ? textEl.lineHeight : LINE_HEIGHT4
     });
@@ -102579,7 +102754,7 @@ function selectedStickyBoxes(elements, selectedIds) {
 }
 function planMakeSticky(elements, selectedIds, {
   newId,
-  measure: measure3,
+  measure: measure4,
   fill = STICKY_COLORS[0].fill,
   showDate = false,
   now: now2 = Date.now()
@@ -102628,7 +102803,7 @@ function planMakeSticky(elements, selectedIds, {
     }, now2);
     const original = String(textEl.originalText ?? textEl.text ?? "");
     const fit3 = fitStickyFontSize(original, nextRect.width, nextRect.height, {
-      measure: measure3,
+      measure: measure4,
       hasFooter: wantFooter,
       lineHeight: Number.isFinite(textEl.lineHeight) && textEl.lineHeight > 0 ? textEl.lineHeight : LINE_HEIGHT4
     });
@@ -102649,7 +102824,7 @@ function planMakeSticky(elements, selectedIds, {
     changed.set(textEl.id, nextText);
     select.push(rect.id);
     if (wantFooter && !existingFooter) {
-      const footer = makeStickyFooter(nextRect, { created, newId, measure: measure3, groupId: addedGroupId });
+      const footer = makeStickyFooter(nextRect, { created, newId, measure: measure4, groupId: addedGroupId });
       added.push(footer);
       select.push(footer.id);
     }
@@ -102668,7 +102843,7 @@ function planStickyColour(elements, selectedIds, fill) {
   if (!changed.size) return null;
   return { changed, select: boxes.map((b) => b.id) };
 }
-function planStickyDateToggle(elements, selectedIds, showDate, { newId, measure: measure3, now: now2 = Date.now() } = {}) {
+function planStickyDateToggle(elements, selectedIds, showDate, { newId, measure: measure4, now: now2 = Date.now() } = {}) {
   const live6 = (elements ?? []).filter(isLive4);
   const boxes = selectedStickyBoxes(live6, selectedIds);
   if (!boxes.length) return null;
@@ -102686,12 +102861,12 @@ function planStickyDateToggle(elements, selectedIds, showDate, { newId, measure:
       const groupIds = box2.groupIds?.includes(gid) ? [...box2.groupIds] : [...box2.groupIds ?? [], gid];
       const nextBox = box2.groupIds?.includes(gid) ? box2 : bump(box2, { groupIds }, now2);
       if (nextBox !== box2) changed.set(box2.id, nextBox);
-      const footer = makeStickyFooter(nextBox, { created, newId, measure: measure3, groupId: gid });
+      const footer = makeStickyFooter(nextBox, { created, newId, measure: measure4, groupId: gid });
       added.push(footer);
       select.push(box2.id, footer.id);
       if (textEl && !textEl.locked) {
         const original = String(textEl.originalText ?? textEl.text ?? "");
-        const fit3 = fitStickyFontSize(original, nextBox.width, nextBox.height, { measure: measure3, hasFooter: true });
+        const fit3 = fitStickyFontSize(original, nextBox.width, nextBox.height, { measure: measure4, hasFooter: true });
         const pos3 = placeStickyText(nextBox, fit3, { hasFooter: true });
         changed.set(textEl.id, bump(textEl, { fontSize: fit3.fontSize, text: fit3.text, width: fit3.width, height: fit3.height, x: pos3.x, y: pos3.y, groupIds: [...groupIds] }, now2));
       }
@@ -102700,7 +102875,7 @@ function planStickyDateToggle(elements, selectedIds, showDate, { newId, measure:
       select.push(box2.id);
       if (textEl && !textEl.locked) {
         const original = String(textEl.originalText ?? textEl.text ?? "");
-        const fit3 = fitStickyFontSize(original, box2.width, box2.height, { measure: measure3, hasFooter: false });
+        const fit3 = fitStickyFontSize(original, box2.width, box2.height, { measure: measure4, hasFooter: false });
         const pos3 = placeStickyText(box2, fit3, { hasFooter: false });
         changed.set(textEl.id, bump(textEl, { fontSize: fit3.fontSize, text: fit3.text, width: fit3.width, height: fit3.height, x: pos3.x, y: pos3.y }, now2));
       }
@@ -102927,7 +103102,7 @@ function detectDuplicateTexts(prevElements, nextElements) {
   }
   return out;
 }
-function planDuplicateNumbering(prevElements, nextElements, { measure: measure3 } = {}) {
+function planDuplicateNumbering(prevElements, nextElements, { measure: measure4 } = {}) {
   const found = detectDuplicateTexts(prevElements, nextElements);
   if (!found.length) return /* @__PURE__ */ new Map();
   const nextById = new Map((nextElements ?? []).filter(isLive4).map((el) => [el.id, el]));
@@ -102969,7 +103144,7 @@ function planDuplicateNumbering(prevElements, nextElements, { measure: measure3 
       const nextRaw = formatListMarker(item.parsed, base3 + 1 + idx);
       if (!nextRaw || nextRaw === item.raw) return;
       const { textEl, container } = item;
-      const measFn = (s, f) => meas2(measure3, s, f);
+      const measFn = (s, f) => meas2(measure4, s, f);
       if (container && isStickyBox(container)) {
         const hasFooter = footers.has(container.id);
         const fit3 = fitStickyFontSize(nextRaw, container.width, container.height, { measure: measFn, hasFooter });
@@ -103657,7 +103832,7 @@ function resize(el, patch) {
   }
   return bump(el, next);
 }
-function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
+function planEdit(elements, ids, key, input, { measure: measure4 } = {}) {
   const field = fieldOf(key);
   if (!field) return { changed: /* @__PURE__ */ new Map(), error: "Unknown field" };
   const live6 = liveElements(elements ?? []);
@@ -103686,7 +103861,7 @@ function planEdit(elements, ids, key, input, { measure: measure3 } = {}) {
   if (key === "fontSize") {
     const targetFor = (el) => isText2(el) ? el : ctx.textOf(el);
     const texts = subjects.map(targetFor).filter(Boolean);
-    const plan = fontSizeSet(texts, live6, (t) => clampTo(field, parsed.mode === "add" ? fin15(t.fontSize) + parsed.value : parsed.value), { measure: measure3 });
+    const plan = fontSizeSet(texts, live6, (t) => clampTo(field, parsed.mode === "add" ? fin15(t.fontSize) + parsed.value : parsed.value), { measure: measure4 });
     if (!plan) return { changed, noop: true };
     return { changed: plan.changed, noop: false };
   }
@@ -104315,7 +104490,7 @@ function controller7(env) {
   if (known) return known;
   const edOf = () => env.editor();
   const idsOf3 = (ed) => env.selectedIds(ed.app) ?? [];
-  const measure3 = (text2, size) => env.measure(text2, size);
+  const measure4 = (text2, size) => env.measure(text2, size);
   let scrubSnapshot = null;
   const restore = (ed, snap, plan) => {
     const changed = plan?.changed ?? /* @__PURE__ */ new Map();
@@ -104325,14 +104500,14 @@ function controller7(env) {
     const ed = edOf();
     if (!ed) return false;
     const ids = idsOf3(ed);
-    const probe = planEdit(env.all(ed.app), ids, key, text2, { measure: measure3 });
+    const probe = planEdit(env.all(ed.app), ids, key, text2, { measure: measure4 });
     if (probe.error) {
       env.toast(probe.error);
       return false;
     }
     if (probe.noop) return true;
     return env.apply(ed, `Set ${fieldOf(key)?.label.toLowerCase() ?? "value"}`, (current19) => {
-      const plan = planEdit(current19, ids, key, text2, { measure: measure3 });
+      const plan = planEdit(current19, ids, key, text2, { measure: measure4 });
       return plan.error || plan.noop ? current19 : applyEdit(current19, plan);
     });
   };
@@ -104356,7 +104531,7 @@ function controller7(env) {
       const ed = edOf();
       const snap = scrubSnapshot;
       if (!ed || !snap) return;
-      const plan = planEdit(snap.elements, snap.ids, key, text2, { measure: measure3 });
+      const plan = planEdit(snap.elements, snap.ids, key, text2, { measure: measure4 });
       if (plan.error || plan.noop) return;
       env.apply(ed, "Inspect", () => applyEdit(snap.elements, plan), { undo: false });
     },
@@ -104364,7 +104539,7 @@ function controller7(env) {
       scrubSnapshot = null;
       const ed = edOf();
       if (!ed || !snap) return;
-      restore(ed, snap, planEdit(snap.elements, snap.ids, key, text2, { measure: measure3 }));
+      restore(ed, snap, planEdit(snap.elements, snap.ids, key, text2, { measure: measure4 }));
       commit(key, text2);
     },
     scrubCancel: (snap) => {
@@ -106127,6 +106302,7 @@ __export(lift_exports, {
   noteList: () => noteList,
   planArgs: () => planArgs,
   planCounts: () => planCounts,
+  resultCorners: () => resultCorners,
   serialRenders: () => serialRenders,
   setup: () => setup31,
   toggleLiftedInk: () => toggleLiftedInk,
@@ -106237,6 +106413,13 @@ var LIFT_KEY = "lift";
 var FINGERPRINT_CAP = 4e3;
 var FINGERPRINT_IOU = 0.6;
 var CLIP_OVERLAP = 0.5;
+var COVER_PEN_MM = 1.5;
+var COVER_PEN_SHARE = 0.8;
+var COVER_ARROW_MM = 3;
+var COVER_IOU = 0.5;
+var COVER_INSIDE = 0.6;
+var FLAT_MAX_MM = 3;
+var FLAT_RATIO = 3;
 var BAND_OPACITY = 40;
 var FREEDRAW_SIZE_FACTOR = 4.25;
 var PEN_DEFAULT_MM = 0.5;
@@ -106333,7 +106516,66 @@ function cleanFingerprints(list2) {
   }
   return out;
 }
-var seen = (existing, fp) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= FINGERPRINT_IOU);
+var seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+function boxInside(a, b) {
+  const pad3 = (v) => [v[0], v[1], Math.max(0.5, v[2]), Math.max(0.5, v[3])];
+  const [A, B] = [pad3(a), pad3(b)];
+  const w = Math.min(A[0] + A[2], B[0] + B[2]) - Math.max(A[0], B[0]);
+  const h = Math.min(A[1] + A[3], B[1] + B[3]) - Math.max(A[1], B[1]);
+  return w > 0 && h > 0 ? w * h / (A[2] * A[3]) : 0;
+}
+var HIGHLIGHT_KINDS = /* @__PURE__ */ new Set(["h", "u", "s"]);
+var seenInside = (existing, fp) => existing.some((e) => (e.k === fp.k || fp.k === "h" && HIGHLIGHT_KINDS.has(e.k)) && boxInside(fp.b, e.b) >= COVER_INSIDE);
+var isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
+var isUpright = (w, h) => w <= FLAT_MAX_MM && h >= FLAT_RATIO * w;
+function liftedIndex(elements, sheet) {
+  const rect = sheet.sceneRect;
+  const cell2 = COVER_PEN_MM;
+  const grid = /* @__PURE__ */ new Map();
+  const arrows = [];
+  const toSheet = (X, Y) => [(X - rect.x) / rect.w * sheet.w, (Y - rect.y) / rect.h * sheet.h];
+  const put = (x, y) => {
+    const key = `${Math.floor(x / cell2)},${Math.floor(y / cell2)}`;
+    const list2 = grid.get(key);
+    if (list2) list2.push(x, y);
+    else grid.set(key, [x, y]);
+  };
+  for (const el of elements ?? []) {
+    const lift = el && !el.isDeleted ? liftOf(el) : null;
+    if (!lift || lift.sheet !== sheet.id || !Array.isArray(el.points) || !el.points.length) continue;
+    const abs = el.points.map((p) => toSheet(el.x + p[0], el.y + p[1]));
+    if (el.type === "arrow" && lift.layer === "arrow") {
+      arrows.push([abs[0], abs[abs.length - 1]]);
+      continue;
+    }
+    if (el.type !== "freedraw" || lift.layer !== "ink" || lift.op === BAND_OPACITY) continue;
+    for (let i = 0; i < abs.length; i++) {
+      put(abs[i][0], abs[i][1]);
+      if (i === 0) continue;
+      const [x0, y0] = abs[i - 1];
+      const [x1, y1] = abs[i];
+      const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / (cell2 / 3));
+      for (let k = 1; k <= steps; k++) put(x0 + (x1 - x0) * k / (steps + 1), y0 + (y1 - y0) * k / (steps + 1));
+    }
+  }
+  const near3 = (x, y) => {
+    const cx = Math.floor(x / cell2);
+    const cy = Math.floor(y / cell2);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list2 = grid.get(`${cx + i},${cy + j}`);
+        if (!list2) continue;
+        for (let k = 0; k < list2.length; k += 2) if (Math.hypot(list2[k] - x, list2[k + 1] - y) <= COVER_PEN_MM) return true;
+      }
+    }
+    return false;
+  };
+  return {
+    empty: !grid.size && !arrows.length,
+    penCovered: (pts) => grid.size > 0 && pts.length > 0 && pts.filter((p) => near3(p.x, p.y)).length >= COVER_PEN_SHARE * pts.length,
+    arrowCovered: (a) => arrows.some(([t, h]) => Math.hypot(t[0] - a.tail.x, t[1] - a.tail.y) <= COVER_ARROW_MM && Math.hypot(h[0] - a.head.x, h[1] - a.head.y) <= COVER_ARROW_MM)
+  };
+}
 function insideFraction(a, b) {
   const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
   const h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
@@ -106372,6 +106614,30 @@ function sheetLabel(sheet) {
   const when = d ? `printed ${MONTHS6[d.getMonth()]} ${d.getDate()}` : "";
   return [`Sheet ${code}`, paper, when].filter(Boolean).join(", ");
 }
+function otherStrokes(result) {
+  const sw = result?.sheet?.w;
+  const sh = result?.sheet?.h;
+  const out = [];
+  for (const o of result?.other ?? []) {
+    if (Array.isArray(o?.points)) {
+      out.push(o);
+      continue;
+    }
+    const b = o?.box;
+    if (!b || ![b.x, b.y, b.w, b.h].every(finite33) || !(sw > 0) || !(sh > 0)) continue;
+    const x0 = b.x * sw;
+    const y0 = b.y * sh;
+    const w = b.w * sw;
+    const h = b.h * sh;
+    if (!(w > 0) || !(h > 0)) continue;
+    const short = Math.min(w, h);
+    const color = o.color || "#1e1e1e";
+    const run = Math.max(0.2, Math.max(w, h) - short);
+    const mid = h >= w ? [x0 + w / 2, y0 + h / 2 - run / 2, x0 + w / 2, y0 + h / 2 + run / 2] : [x0 + w / 2 - run / 2, y0 + h / 2, x0 + w / 2 + run / 2, y0 + h / 2];
+    out.push({ width: short, color, points: [{ x: mid[0], y: mid[1], p: 0.5 }, { x: mid[2], y: mid[3], p: 0.5 }] });
+  }
+  return out;
+}
 function overlayShapes(result, toggles = { pen: true, highlighter: true, other: true }) {
   const H = result?.H;
   const out = { strokes: [], bands: [] };
@@ -106381,7 +106647,7 @@ function overlayShapes(result, toggles = { pen: true, highlighter: true, other: 
     return d ? [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d] : null;
   };
   const scale = Math.sqrt(Math.abs(H[0] * H[4] - H[1] * H[3])) || 1;
-  const strokes = [...toggles.pen === false ? [] : result.strokes ?? [], ...toggles.other === false ? [] : result.other ?? []];
+  const strokes = [...toggles.pen === false ? [] : result.strokes ?? [], ...toggles.other === false ? [] : otherStrokes(result)];
   for (const s of strokes) {
     const pts = (s.points ?? []).map((p) => apply3(p.x, p.y)).filter(Boolean);
     if (pts.length) out.strokes.push({ color: s.color || "#1e1e1e", width: Math.max(1.5, (s.width || 0.6) * scale), points: pts });
@@ -106449,7 +106715,7 @@ function planLiftApply({
   now: now2 = Date.now(),
   newId,
   random = Math.random,
-  measure: measure3 = defaultMeasure
+  measure: measure4 = defaultMeasure
 } = {}) {
   const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), fresh: [], skipped: 0, boundUpdates: [], blankNotes: 0 };
   const rect = sheet?.sceneRect;
@@ -106465,9 +106731,11 @@ function planLiftApply({
     el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op, fp) });
     return el;
   };
-  const take = (kind, box2) => {
+  const index = liftedIndex(elements, sheet);
+  const boxKinds = /* @__PURE__ */ new Set(["h", "u", "s", "n"]);
+  const take = (kind, box2, covered) => {
     const fp = fingerprintOf(kind, box2);
-    if (seen(known, fp)) {
+    if (seen(known, fp) || boxKinds.has(kind) && (seen(known, fp, COVER_IOU) || seenInside(known, fp)) || covered?.()) {
       out.skipped += 1;
       return null;
     }
@@ -106475,24 +106743,25 @@ function planLiftApply({
     return fp;
   };
   const marksIn = Array.isArray(result.marks) ? result.marks.filter((m) => m && typeof m.kind === "string") : [];
-  const claimedS = /* @__PURE__ */ new Set();
   const claimedH = /* @__PURE__ */ new Set();
   for (const m of marksIn) {
     if (m.kind === "drawing") continue;
-    for (const i of m.strokes ?? []) claimedS.add(i);
     for (const i of m.highlights ?? []) claimedH.add(i);
   }
   const fracBox = (b) => b && [b.x, b.y, b.w, b.h].every(finite33) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null;
+  const markWidth = /* @__PURE__ */ new Map();
+  for (const m of marksIn) if (finite33(m.width) && m.width > 0) for (const i of m.strokes ?? []) markWidth.set(i, m.width);
+  const penMm = (s, i) => finite33(s.width) && s.width > 0 ? s.width : markWidth.get(i) ?? (finite33(result.width) && result.width > 0 ? result.width : null);
   const inkStrokes = [
-    ...(on2.pen ? (result.strokes ?? []).filter((_, i) => !claimedS.has(i)) : []).map((s) => [s, "p"]),
-    ...(on2.other ? result.other ?? [] : []).map((s) => [s, "o"])
+    ...on2.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]) : [],
+    ...(on2.other ? otherStrokes(result) : []).map((s) => [s, "o"])
   ];
   const byColour = /* @__PURE__ */ new Map();
   for (const [s, kind] of inkStrokes) {
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite33(p?.x) && finite33(p?.y)) : [];
     if (!pts.length) continue;
     const box2 = bboxOf3(pts);
-    const fp = take(kind, box2);
+    const fp = take(kind, box2, () => index.penCovered(pts));
     if (!fp) continue;
     const name = snapPenColour(s.color);
     const list2 = byColour.get(name) ?? [];
@@ -106528,6 +106797,7 @@ function planLiftApply({
       for (const u of result.underlines ?? []) if ([u?.x, u?.y, u?.w, u?.h].every(finite33)) marks.push({ kind: "u", colour: u.color || "yellow", x: u.x, y: u.y, w: u.w, h: u.h });
     } else {
       for (const m of marksIn) {
+        if (m.closed === true) continue;
         if (m.kind === "highlight") {
           for (const i of m.highlights ?? []) {
             const b = fracBox(hl[i]);
@@ -106535,15 +106805,20 @@ function planLiftApply({
           }
         } else if (m.kind === "underline" || m.kind === "sidebar") {
           const lines = (m.lines ?? []).map(fracBox).filter(Boolean);
-          for (const b of lines.length ? lines : [fracBox(m.box)].filter(Boolean)) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
+          const flat4 = m.kind === "underline" ? isFlat : isUpright;
+          for (const b of (lines.length ? lines : [fracBox(m.box)].filter(Boolean)).filter((l) => flat4(l[2], l[3]))) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
         }
       }
     }
   }
   const refresh = /* @__PURE__ */ new Set();
+  const taken = [];
   for (const m of mergeBands(marks)) {
-    const fp = take(m.kind, [m.x, m.y, m.w, m.h]);
+    const mm3 = [m.x, m.y, m.w, m.h];
+    if (taken.some((t) => boxIou(t, mm3) >= COVER_IOU)) continue;
+    const fp = take(m.kind, mm3);
     if (!fp) continue;
+    taken.push(mm3);
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box2 = [x0, y0, x1, y1];
@@ -106589,7 +106864,7 @@ function planLiftApply({
     if (!noteFp) continue;
     const [X, Y] = sheetToScene(rect, sheet, n.mm[0], n.mm[1]);
     const fontSize = Math.max(12, Math.min(28, Math.round(n.mm[3] * pxPerMm * 0.5)));
-    const size = measure3(text2, fontSize);
+    const size = measure4(text2, fontSize);
     const anchored2 = n.anchor ? markFor.get(n.anchor)?.clip : null;
     const target = anchored2 ?? hitElement(clips.map((c) => ({ ...c, type: "image" })), X, Y, 40);
     const pin = target?.clip?.pin;
@@ -106610,8 +106885,10 @@ function planLiftApply({
   const arrowSpecs = marksIn.length ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to })) : result.arrows ?? [];
   const bound = /* @__PURE__ */ new Map();
   const newNotes = new Set(noteEls.values());
+  const noteIds = new Set(noteMarks.map((m) => m.id));
   const ends = (id66, x, y) => {
     if (id66 && noteEls.has(id66)) return noteEls.get(id66);
+    if (id66 && noteIds.has(id66)) return null;
     const viaClip = id66 ? markFor.get(id66)?.clip : null;
     if (viaClip) return pool.find((e) => e.id === viaClip.id) ?? null;
     return hitElement(pool, x, y);
@@ -106619,12 +106896,16 @@ function planLiftApply({
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite33)) continue;
     const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    const arrowFp = take("a", bb);
+    const arrowFp = take("a", bb, () => index.arrowCovered(a));
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
-    const start = ends(a.from, tx, ty);
-    const end = ends(a.to, hx, hy);
+    let start = ends(a.from, tx, ty);
+    let end = ends(a.to, hx, hy);
+    if (start && end && start.id === end.id) {
+      start = null;
+      end = null;
+    }
     const el = newElement("arrow", { x: r16(tx), y: r16(ty), width: Math.abs(hx - tx), height: Math.abs(hy - ty), points: [[0, 0], [r16(hx - tx), r16(hy - ty)]] }, { newId });
     if (start) el.startBinding = { elementId: start.id, focus: 0, gap: 4 };
     if (end) el.endBinding = { elementId: end.id, focus: 0, gap: 4 };
@@ -106968,6 +107249,59 @@ function gradientMagnitude(src, w, h) {
   for (let i = 0; i < out.length; i += 1) out[i] /= mean;
   return out;
 }
+var EDGE_MEAN = 7;
+function scaleOriginalEdges(O) {
+  let count = 0;
+  let sum3 = 0;
+  for (let i = 0; i < O.length; i += 1) if (O[i] > 1) {
+    count += 1;
+    sum3 += O[i];
+  }
+  const m = count ? sum3 / count : 0;
+  if (!(m > EDGE_MEAN)) return 1;
+  const k = EDGE_MEAN / m;
+  for (let i = 0; i < O.length; i += 1) O[i] *= k;
+  return k;
+}
+function matchEdgeScale(P, O) {
+  const n = O.length;
+  let count = 0;
+  let maxO = 0;
+  let maxP = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (O[i] > 1) {
+      count += 1;
+      if (O[i] > maxO) maxO = O[i];
+    }
+    if (P[i] > maxP) maxP = P[i];
+  }
+  if (!count || !(maxP > 0)) return 1;
+  const mo = topMedian(O, maxO, count, 1);
+  const mp = topMedian(P, maxP, count, -Infinity);
+  if (!(mo > 0) || !(mp > 0)) return 1;
+  const gain = Math.max(0.2, Math.min(20, mo / mp));
+  for (let i = 0; i < n; i += 1) P[i] *= gain;
+  return gain;
+}
+function topMedian(A, max, count, floor) {
+  const BINS = 2048;
+  const hist = new Float64Array(BINS);
+  const sums = new Float64Array(BINS);
+  const k = (BINS - 1) / max;
+  for (let i = 0; i < A.length; i += 1) {
+    if (!(A[i] > floor)) continue;
+    const b = A[i] * k | 0;
+    hist[b] += 1;
+    sums[b] += A[i];
+  }
+  const half3 = Math.ceil(count / 2);
+  let taken = 0;
+  for (let b = BINS - 1; b >= 0; b -= 1) {
+    taken += hist[b];
+    if (taken >= half3 && hist[b] > 0) return sums[b] / hist[b];
+  }
+  return 0;
+}
 function derivatives(src, w, h) {
   const gx = new Float32Array(w * h);
   const gy = new Float32Array(w * h);
@@ -107163,8 +107497,12 @@ function translationSearch(P, O, w, h, pts, radius) {
 function refineRegistration(warped, original, w, h, opts = {}) {
   const levels = opts.levels || 3;
   const maxShift = opts.maxShift ?? Math.max(6, Math.round(Math.max(w, h) * 0.015));
-  const P = pyramid(gradientMagnitude(warped, w, h), w, h, levels);
-  const O = pyramid(gradientMagnitude(original, w, h), w, h, levels);
+  const O0 = gradientMagnitude(original, w, h);
+  scaleOriginalEdges(O0);
+  const P0 = gradientMagnitude(warped, w, h);
+  matchEdgeScale(P0, O0);
+  const P = pyramid(P0, w, h, levels);
+  const O = pyramid(O0, w, h, levels);
   const fine = samples(O[0].plane, w, h, opts.samples || 6e4);
   const before = residualOf(P[0].plane, O[0].plane, w, h, fine, IDENTITY3);
   const A = [1, 0, 0, 0, 1, 0];
@@ -107199,7 +107537,38 @@ function refineRegistration(warped, original, w, h, opts = {}) {
 }
 function alignmentResidual(warped, originalGrad, w, h, cap = 6e4) {
   const P = gradientMagnitude(warped, w, h);
+  matchEdgeScale(P, originalGrad);
   return residualOf(P, originalGrad, w, h, samples(originalGrad, w, h, cap), IDENTITY3);
+}
+var SPARSE_EDGES = 0.04;
+function edgeFraction(originalGrad) {
+  let count = 0;
+  for (let i = 0; i < originalGrad.length; i += 1) if (originalGrad[i] > 0.999) count += 1;
+  return originalGrad.length ? count / originalGrad.length : 0;
+}
+var SHARP_LIMIT = 0.6;
+function alignmentCheck(warped, originalGrad, w, h, radius = 4, opts = {}) {
+  const P = gradientMagnitude(warped, w, h);
+  matchEdgeScale(P, originalGrad);
+  let pts = samples(originalGrad, w, h, opts.cap || 6e4);
+  if (opts.skip) {
+    const xs = [];
+    const ys = [];
+    for (let k = 0; k < pts.xs.length; k += 1) {
+      if (opts.skip[(pts.ys[k] | 0) * w + (pts.xs[k] | 0)]) continue;
+      xs.push(pts.xs[k]);
+      ys.push(pts.ys[k]);
+    }
+    if (xs.length >= 200) pts = { xs: Float32Array.from(xs), ys: Float32Array.from(ys) };
+  }
+  const residual = residualOf(P, originalGrad, w, h, pts, IDENTITY3);
+  const ring = [];
+  for (let k = 0; k < 8; k += 1) {
+    const a = k * Math.PI / 4;
+    ring.push(residualOf(P, originalGrad, w, h, pts, [1, 0, radius * Math.cos(a), 0, 1, radius * Math.sin(a)]));
+  }
+  const around = median4(ring);
+  return { residual, around, sharp: around > 0 ? residual / around : 1 };
 }
 function affineToH(A) {
   return [A[0], A[1], A[2], A[3], A[4], A[5], 0, 0, 1];
@@ -107215,8 +107584,12 @@ var FIELD_DEFAULTS = Object.freeze({
   // a patch with fewer edge points takes its neighbours' shift
   outlier: 1.5,
   // pixels from the neighbour median that make a patch an outlier
-  disagree: 0.34
+  disagree: 0.34,
   // reject when more than this share of measured patches are outliers
+  coverage: 0.15,
+  // a field measured on fewer than this share of the grid's patches is not used
+  aperture: 0.15
+  // smallest eigenvalue ratio of the original's structure tensor for a patch to be measured
 });
 function median4(xs) {
   if (!xs.length) return 0;
@@ -107248,7 +107621,12 @@ function localField(warped, original, w, h, opts = {}) {
   const gw = Math.max(1, Math.round(w / patch));
   const gh = Math.max(1, Math.round(h / patch));
   const P = gradientMagnitude(warped, w, h);
-  const O = o.originalGrad || gradientMagnitude(original, w, h);
+  let O = o.originalGrad;
+  if (!O) {
+    O = gradientMagnitude(original, w, h);
+    scaleOriginalEdges(O);
+  }
+  matchEdgeScale(P, O);
   const D = o.lk !== 0 ? derivatives(P, w, h) : null;
   const n = gw * gh;
   const dx = new Float32Array(n);
@@ -107276,6 +107654,23 @@ function localField(warped, original, w, h, opts = {}) {
     if (m < o.minPoints) continue;
     const xs = xsBuf.subarray(0, m);
     const ys = ysBuf.subarray(0, m);
+    {
+      let t11 = 0, t12 = 0, t22 = 0;
+      for (let k = 0; k < m; k += 1) {
+        const i2 = ys[k] * w + xs[k];
+        const ex = (O[i2 + 1] - O[i2 - 1]) / 2;
+        const ey = (O[i2 + w] - O[i2 - w]) / 2;
+        t11 += ex * ex;
+        t12 += ex * ey;
+        t22 += ey * ey;
+      }
+      const tr = t11 + t22;
+      const disc = Math.sqrt(Math.max(0, ((t11 - t22) / 2) ** 2 + t12 * t12));
+      const lmax = tr / 2 + disc;
+      const lmin = tr / 2 - disc;
+      if (o.debug) o.debug.push({ gx, gy, ratio: lmax > 0 ? lmin / lmax : 0 });
+      if (!(lmax > 0) || lmin / lmax < o.aperture) continue;
+    }
     const side = 2 * search2 + 1;
     const costs = new Float64Array(side * side);
     let best = 0;
@@ -107418,7 +107813,20 @@ function localField(warped, original, w, h, opts = {}) {
     spread = Math.max(spread, Math.hypot(sx[i], sy[i]));
   }
   const share = measuredCount ? outlierCount / measuredCount : 0;
-  return { gw, gh, patch, w, h, dx: sx, dy: sy, measured, outliers, share, ok: share <= o.disagree || measuredCount < 4, measuredCount, spread, resid };
+  const usable5 = fieldUsable(measured, gw, gh, o.coverage);
+  return { gw, gh, patch, w, h, dx: sx, dy: sy, measured, outliers, share, ok: !usable5 || share <= o.disagree, usable: usable5, measuredCount, spread, resid };
+}
+function fieldUsable(measured, gw, gh, coverage = FIELD_DEFAULTS.coverage) {
+  const rows2 = /* @__PURE__ */ new Set();
+  const cols = /* @__PURE__ */ new Set();
+  let count = 0;
+  for (let i = 0; i < measured.length; i += 1) {
+    if (!measured[i]) continue;
+    count += 1;
+    rows2.add(i / gw | 0);
+    cols.add(i % gw);
+  }
+  return count >= Math.max(4, coverage * gw * gh) && rows2.size >= 2 && cols.size >= 2;
 }
 function fieldRow(field, y, dxRow, dyRow) {
   const { gw, gh, w, h, dx, dy } = field;
@@ -107804,14 +108212,17 @@ function inkMask(photoFlat, original, opts = {}) {
   const Lo = toGray(original);
   const Le = o.window ? windowedMin(o.matched || Lo, w, h, o.window) : minFilter(o.matched || Lo, w, h, o.dilate);
   const ignore = rectMask(o.ignore, w, h);
-  const border = o.border ?? Math.max(2, Math.round(scale * 1.5));
+  const base3 = Math.max(2, Math.round(scale * 1.5));
+  const bo = o.border;
+  const side = (k) => Math.max(0, Math.round(bo === void 0 || bo === null ? base3 : typeof bo === "number" ? bo : bo[k] ?? base3));
+  const bt = side("top"), br = side("right"), bb = side("bottom"), bl = side("left");
   for (let y = 0; y < h; y += 1) {
-    if (y < border || y >= h - border) {
+    if (y < bt || y >= h - bb) {
       ignore.fill(1, y * w, y * w + w);
       continue;
     }
-    ignore.fill(1, y * w, y * w + Math.min(w, border));
-    ignore.fill(1, y * w + Math.max(0, w - border), y * w + w);
+    ignore.fill(1, y * w, y * w + Math.min(w, bl));
+    ignore.fill(1, y * w + Math.max(0, w - br), y * w + w);
   }
   const od = original.data;
   const hl = new Uint8Array(n);
@@ -108058,7 +108469,38 @@ function inkMask(photoFlat, original, opts = {}) {
     for (let i = 0; i < n; i += 1) area6 += mask[i];
     highlights.push({ color: name, mask, area: area6 });
   }
-  return { penMask, otherMask, highlights, inkLayer: { width: w, height: h, data: inkLayer }, darker, restored, fringe };
+  return { penMask, otherMask, highlights, inkLayer: { width: w, height: h, data: inkLayer }, darker, restored, fringe, marker: hl };
+}
+function otherRegions(mask, w, h, opts = {}) {
+  const sx = opts.sx || opts.scale || 1;
+  const sy = opts.sy || opts.scale || 1;
+  const minPx = (opts.minAreaMm ?? 4) * sx * sy;
+  const cc = components(mask, w, h);
+  if (!cc.count) return [];
+  const sum3 = new Float64Array((cc.count + 1) * 3);
+  const col = opts.colors && opts.colors.data;
+  if (col) {
+    for (let i = 0; i < cc.labels.length; i += 1) {
+      const id66 = cc.labels[i];
+      if (!id66 || cc.area[id66] < minPx) continue;
+      sum3[id66 * 3] += col[i * 4];
+      sum3[id66 * 3 + 1] += col[i * 4 + 1];
+      sum3[id66 * 3 + 2] += col[i * 4 + 2];
+    }
+  }
+  const hex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  const out = [];
+  for (let id66 = 1; id66 <= cc.count; id66 += 1) {
+    const a = cc.area[id66];
+    if (a < minPx) continue;
+    const color = col ? `#${hex(sum3[id66 * 3] / a)}${hex(sum3[id66 * 3 + 1] / a)}${hex(sum3[id66 * 3 + 2] / a)}` : "#000000";
+    out.push({
+      box: { x: cc.x0[id66] / w, y: cc.y0[id66] / h, w: (cc.x1[id66] + 1 - cc.x0[id66]) / w, h: (cc.y1[id66] + 1 - cc.y0[id66]) / h },
+      color,
+      area: Math.round(a / (sx * sy) * 100) / 100
+    });
+  }
+  return out.sort((p, q) => p.box.y - q.box.y || p.box.x - q.box.x);
 }
 
 // src/vendor/lift/vectorize.js
@@ -108220,22 +108662,48 @@ function endDirection(pix, w, atStart, reach) {
   const len = Math.hypot(dx, dy) || 1;
   return [dx / len, dy / len];
 }
-function joinPaths(paths, w, dist6) {
+var FOLD_MAX = 24;
+var FOLD_SPAN = 8;
+var PAIR_ENDS = 16;
+function joinPaths(paths, w, dist6, bridgeMax = 0) {
   const root = /* @__PURE__ */ new Map();
   const find = (j) => {
-    while (root.has(j) && root.get(j) !== j) j = root.get(j);
-    return j;
+    let r = j;
+    while (root.has(r) && root.get(r) !== r) r = root.get(r);
+    while (j !== r) {
+      const next = root.get(j);
+      root.set(j, r);
+      j = next;
+    }
+    return r;
   };
+  const fold4 = /* @__PURE__ */ new Map();
   const kept = [];
   for (const p of paths) {
     if (p.ja && p.jb && p.ja !== p.jb) {
       let r = 0;
       for (const i of p.pix) if (dist6[i] > r) r = dist6[i];
-      if (p.pix.length <= 2 * Math.sqrt(r) + 3) {
+      const len = 2 * Math.sqrt(r) + 3;
+      if (p.pix.length <= len) {
         const a = find(p.ja);
         const b = find(p.jb);
-        if (a !== b) root.set(a, b);
-        continue;
+        if (a === b) continue;
+        const fa = fold4.get(a) || { n: 1, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        const fb = fold4.get(b) || { n: 1, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+        const f = { n: fa.n + fb.n, x0: Math.min(fa.x0, fb.x0), y0: Math.min(fa.y0, fb.y0), x1: Math.max(fa.x1, fb.x1), y1: Math.max(fa.y1, fb.y1) };
+        for (const i of p.pix) {
+          const x = i % w;
+          const y = (i - x) / w;
+          if (x < f.x0) f.x0 = x;
+          if (x > f.x1) f.x1 = x;
+          if (y < f.y0) f.y0 = y;
+          if (y > f.y1) f.y1 = y;
+        }
+        if (f.n <= FOLD_MAX && Math.max(f.x1 - f.x0, f.y1 - f.y0) <= FOLD_SPAN * len) {
+          root.set(a, b);
+          fold4.set(b, f);
+          continue;
+        }
       }
     }
     kept.push(p);
@@ -108252,9 +108720,22 @@ function joinPaths(paths, w, dist6) {
       const j = atStart ? p.ja : p.jb;
       if (!j) continue;
       if (!ends.has(j)) ends.set(j, []);
-      ends.get(j).push({ idx, atStart, dir: endDirection(p.pix, w, atStart, 8) });
+      ends.get(j).push({ idx, atStart, dir: endDirection(p.pix, w, atStart, 8), at: atStart ? p.pix[0] : p.pix[p.pix.length - 1] });
     }
   });
+  for (const [j, list2] of ends) {
+    if (list2.length <= PAIR_ENDS) continue;
+    let mx = 0;
+    let my = 0;
+    for (const e of list2) {
+      mx += e.at % w;
+      my += Math.floor(e.at / w);
+    }
+    mx /= list2.length;
+    my /= list2.length;
+    const d = (e) => (e.at % w - mx) ** 2 + (Math.floor(e.at / w) - my) ** 2;
+    ends.set(j, list2.map((e) => ({ e, d: d(e) })).sort((a, b) => a.d - b.d).slice(0, PAIR_ENDS).map((x) => x.e));
+  }
   const link = /* @__PURE__ */ new Map();
   const key = (idx, atStart) => idx * 2 + (atStart ? 0 : 1);
   for (const list2 of ends.values()) {
@@ -108275,6 +108756,48 @@ function joinPaths(paths, w, dist6) {
       link.set(ka, kb);
       link.set(kb, ka);
     }
+    if (list2.length === 4 && taken.size < 4) {
+      const left2 = list2.filter((e) => !taken.has(key(e.idx, e.atStart)));
+      const dot = (a, b) => a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1];
+      const ok2 = (a, b) => a.idx !== b.idx && dot(a, b) < 0.9;
+      let best = null;
+      const options = left2.length === 2 ? [[[left2[0], left2[1]]]] : [[[left2[0], left2[1]], [left2[2], left2[3]]], [[left2[0], left2[2]], [left2[1], left2[3]]], [[left2[0], left2[3]], [left2[1], left2[2]]]];
+      for (const pairsOf of options) {
+        if (!pairsOf.every(([a, b]) => ok2(a, b))) continue;
+        if (pairsOf.length === 2 && pairsOf[0][0].idx === pairsOf[1][0].idx && pairsOf[0][1].idx === pairsOf[1][1].idx) continue;
+        const cost = pairsOf.reduce((t, [a, b]) => t + dot(a, b), 0);
+        if (!best || cost < best.cost) best = { pairsOf, cost };
+      }
+      if (best) for (const [a, b] of best.pairsOf) {
+        const ka = key(a.idx, a.atStart);
+        const kb = key(b.idx, b.atStart);
+        link.set(ka, kb);
+        link.set(kb, ka);
+      }
+    }
+  }
+  if (bridgeMax > 0) {
+    const rMed = (p) => {
+      const r = p.pix.map((i) => Math.sqrt(dist6[i])).sort((x, y) => x - y);
+      return r[r.length >> 1] || 0;
+    };
+    paths.forEach((p, idx) => {
+      if (!p.ja || !p.jb || p.ja === p.jb || p.pix.length > bridgeMax) return;
+      const la = ends.get(p.ja);
+      const lb = ends.get(p.jb);
+      if (!la || !lb || la.length !== 3 || lb.length !== 3) return;
+      const others = [...la, ...lb].filter((e) => e.idx !== idx);
+      if (others.length !== 4) return;
+      const rb = rMed(p);
+      if (!others.every((e) => rb >= 1.25 * rMed(paths[e.idx]))) return;
+      const fa = la.filter((e) => e.idx !== idx && !link.has(key(e.idx, e.atStart)));
+      const fb = lb.filter((e) => e.idx !== idx && !link.has(key(e.idx, e.atStart)));
+      if (fa.length !== 1 || fb.length !== 1 || fa[0].idx === fb[0].idx) return;
+      const ka = key(fa[0].idx, fa[0].atStart);
+      const kb = key(fb[0].idx, fb[0].atStart);
+      link.set(ka, kb);
+      link.set(kb, ka);
+    });
   }
   const done2 = new Uint8Array(paths.length);
   const out = [];
@@ -108327,7 +108850,7 @@ function vectorizePen(mask, w, h, opts = {}) {
     sk = thin(sk, w, h);
     paths = trace(sk, w, h);
   }
-  paths = joinPaths(paths, w, dist6);
+  paths = joinPaths(paths, w, dist6, 2.5 * scale);
   const colors = opts.colors;
   const strokes = [];
   for (const p of paths) {
@@ -108378,7 +108901,156 @@ function vectorizePen(mask, w, h, opts = {}) {
     }
     strokes.push({ points: points.length > 2 ? simplifyStroke(points, tolerance) : points, width, color });
   }
-  return strokes;
+  if (opts.join === false) return strokes;
+  return joinStrokes(strokes, { ...opts.join || {}, unit: 1 / scale });
+}
+var strokeLength = (pts) => {
+  let t = 0;
+  for (let k = 1; k < pts.length; k += 1) t += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+  return t;
+};
+function segmentDistance(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+var parseHex = (c) => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || "");
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+};
+function joinStrokes(strokes, opts = {}) {
+  const gap = opts.gapMm ?? 1.5;
+  const cosMax = Math.cos((opts.angleDeg ?? 35) * Math.PI / 180);
+  const reach = opts.reachMm ?? 1;
+  const unit3 = opts.unit ?? 0.1;
+  const n = strokes.length;
+  const lens = strokes.map((s) => strokeLength(s.points || []));
+  const rgbs = strokes.map((s) => parseHex(s.color));
+  const outward = (pts, atStart) => {
+    const seq2 = atStart ? pts : [...pts].reverse();
+    const a = seq2[0];
+    let b = a;
+    for (const q of seq2) {
+      b = q;
+      if (Math.hypot(q.x - a.x, q.y - a.y) >= reach) break;
+    }
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const l = Math.hypot(dx, dy);
+    return l ? { x: dx / l, y: dy / l } : null;
+  };
+  const ends = [];
+  strokes.forEach((s, i) => {
+    const pts = s.points || [];
+    if (pts.length < 2 || lens[i] < 0.5) return;
+    for (const atStart of [true, false]) {
+      const dir = outward(pts, atStart);
+      if (dir) ends.push({ i, atStart, p: atStart ? pts[0] : pts[pts.length - 1], dir });
+    }
+  });
+  const cell2 = gap > 0 ? gap : 1;
+  const grid = /* @__PURE__ */ new Map();
+  const cellKey2 = (gx, gy) => `${gx},${gy}`;
+  ends.forEach((e, a) => {
+    const k = cellKey2(Math.floor(e.p.x / cell2), Math.floor(e.p.y / cell2));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(a);
+  });
+  const cands = [];
+  for (let a = 0; a < ends.length; a += 1) {
+    const gx = Math.floor(ends[a].p.x / cell2);
+    const gy = Math.floor(ends[a].p.y / cell2);
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) for (const b of grid.get(cellKey2(gx + dx, gy + dy)) || []) {
+      if (b > a) pair(a, b);
+    }
+  }
+  function pair(a, b) {
+    const A = ends[a], B = ends[b];
+    if (A.i === B.i) return;
+    const ca = rgbs[A.i], cb = rgbs[B.i];
+    if (ca && cb && (ca[0] - cb[0]) ** 2 + (ca[1] - cb[1]) ** 2 + (ca[2] - cb[2]) ** 2 > 90 * 90) return;
+    const dx = B.p.x - A.p.x, dy = B.p.y - A.p.y;
+    const g = Math.hypot(dx, dy);
+    if (g > gap) return;
+    const opp = -(A.dir.x * B.dir.x + A.dir.y * B.dir.y);
+    if (opp < cosMax) return;
+    if (g > unit3 && ((dx * A.dir.x + dy * A.dir.y) / g < cosMax || -(dx * B.dir.x + dy * B.dir.y) / g < cosMax)) return;
+    cands.push({ A, B, a, b, cost: g / gap + (1 - opp) });
+  }
+  cands.sort((p, q) => p.cost - q.cost || p.A.i - q.A.i || p.B.i - q.B.i || p.a - q.a || p.b - q.b);
+  const parent = strokes.map((_, i) => i);
+  const find = (i) => parent[i] === i ? i : parent[i] = find(parent[i]);
+  const link = /* @__PURE__ */ new Map();
+  const key = (i, atStart) => i * 2 + (atStart ? 0 : 1);
+  for (const { A, B } of cands) {
+    const ka = key(A.i, A.atStart), kb = key(B.i, B.atStart);
+    if (link.has(ka) || link.has(kb) || find(A.i) === find(B.i)) continue;
+    link.set(ka, kb);
+    link.set(kb, ka);
+    parent[find(A.i)] = find(B.i);
+  }
+  const done2 = new Uint8Array(n);
+  const out = [];
+  const chain = (start) => {
+    let cur = start;
+    let fromStart = !link.has(key(start, true));
+    const parts = [];
+    for (; ; ) {
+      done2[cur] = 1;
+      parts.push({ i: cur, fwd: fromStart });
+      const next = link.get(key(cur, !fromStart));
+      if (next === void 0) break;
+      cur = next >> 1;
+      fromStart = (next & 1) === 0;
+      if (done2[cur]) break;
+    }
+    return parts;
+  };
+  for (let i = 0; i < n; i += 1) {
+    if (done2[i] || link.has(key(i, true)) && link.has(key(i, false))) continue;
+    const parts = chain(i);
+    if (parts.length === 1) {
+      out.push(strokes[i]);
+      continue;
+    }
+    const points = [];
+    let wsum = 0, lsum = 0, longest = parts[0].i;
+    for (const { i: k, fwd } of parts) {
+      const pts = fwd ? strokes[k].points : [...strokes[k].points].reverse();
+      for (const q of pts) points.push(q);
+      wsum += (strokes[k].width || 0) * lens[k];
+      lsum += lens[k];
+      if (lens[k] > lens[longest]) longest = k;
+    }
+    out.push({ points, width: lsum ? wsum / lsum : strokes[longest].width, color: strokes[longest].color });
+  }
+  const olens = out.map((s) => strokeLength(s.points || []));
+  const boxes = out.map((s) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of s.points || []) {
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    return { x0, y0, x1, y1 };
+  });
+  return out.filter((s, i) => {
+    if (olens[i] > Math.max(s.width || 0, unit3)) return true;
+    for (let j = 0; j < out.length; j += 1) {
+      if (j === i || olens[j] <= olens[i]) continue;
+      const o = out[j].points || [];
+      const lim = (out[j].width || 0) / 2;
+      const bi = boxes[i], bj = boxes[j];
+      if ((s.points || []).length && (bi.x0 < bj.x0 - lim || bi.x1 > bj.x1 + lim || bi.y0 < bj.y0 - lim || bi.y1 > bj.y1 + lim)) continue;
+      const on2 = (s.points || []).every((p) => {
+        for (let k = 0; k + 1 < o.length; k += 1) if (segmentDistance(p, o[k], o[k + 1]) <= lim) return true;
+        return o.length === 1 && Math.hypot(p.x - o[0].x, p.y - o[0].y) <= lim;
+      });
+      if (on2) return false;
+    }
+    return true;
+  });
 }
 function textLines3(gray, w, h, opts = {}) {
   const dark = opts.dark ?? 128;
@@ -108427,6 +109099,17 @@ function occupancyRect(mask, w, labels, id66, x0, y0, x1, y1) {
   const [ry0, ry1] = span(rows2, y0);
   return { x0: rx0, y0: ry0, x1: rx1, y1: ry1, total };
 }
+function markerGap(gray, marker3, w, gx0, gx1, ya, yb) {
+  let paper = 0;
+  let on2 = 0;
+  for (let y = ya; y <= yb; y += 1) for (let x = gx0; x <= gx1; x += 1) {
+    const i = y * w + x;
+    if (gray[i] < 128) continue;
+    paper += 1;
+    if (marker3[i]) on2 += 1;
+  }
+  return paper > 0 && on2 >= paper * 0.5;
+}
 function highlightRects(highlights, w, h, opts = {}) {
   const lines = opts.lines || [];
   const minArea = opts.minArea ?? 20;
@@ -108437,7 +109120,7 @@ function highlightRects(highlights, w, h, opts = {}) {
     while (s < cuts2.length && y >= cuts2[s]) s += 1;
     return s;
   };
-  const pieces = [];
+  const pieces2 = [];
   for (const hl of highlights || []) {
     const cc = components(hl.mask, w, h);
     for (let id66 = 1; id66 <= cc.count; id66 += 1) {
@@ -108449,16 +109132,18 @@ function highlightRects(highlights, w, h, opts = {}) {
         const yb = Math.min(cc.y1[id66], s < cuts2.length ? Math.ceil(cuts2[s]) - 1 : h - 1);
         if (yb < ya) continue;
         const r = occupancyRect(hl.mask, w, cc.labels, id66, cc.x0[id66], ya, cc.x1[id66], yb);
-        if (r) pieces.push({ color: hl.color, slot: s, ...r });
+        if (r) pieces2.push({ color: hl.color, slot: s, ...r });
       }
     }
   }
   const maxGap = opts.maxGap ?? 16;
-  pieces.sort((a, b) => a.color < b.color ? -1 : a.color > b.color ? 1 : a.slot - b.slot || a.x0 - b.x0);
+  pieces2.sort((a, b) => a.color < b.color ? -1 : a.color > b.color ? 1 : a.slot - b.slot || a.x0 - b.x0);
   const merged = [];
-  for (const p of pieces) {
+  for (const p of pieces2) {
     const last22 = merged[merged.length - 1];
-    if (last22 && last22.color === p.color && last22.slot === p.slot && p.x0 - last22.x1 <= maxGap && p.y0 < last22.y1 && p.y1 > last22.y0) {
+    const same3 = last22 && last22.color === p.color && last22.slot === p.slot && p.y0 < last22.y1 && p.y1 > last22.y0;
+    const bridged = same3 && p.x0 - last22.x1 > maxGap && opts.gray && opts.marker && markerGap(opts.gray, opts.marker, w, last22.x1, p.x0 - 1, Math.max(last22.y0, p.y0), Math.min(last22.y1, p.y1) - 1);
+    if (same3 && (p.x0 - last22.x1 <= maxGap || bridged)) {
       const tw = last22.total + p.total;
       last22.y0 = Math.round((last22.y0 * last22.total + p.y0 * p.total) / tw);
       last22.y1 = Math.round((last22.y1 * last22.total + p.y1 * p.total) / tw);
@@ -108469,6 +109154,1245 @@ function highlightRects(highlights, w, h, opts = {}) {
     }
   }
   return merged.filter((r) => r.total >= minArea).map((r) => ({ color: r.color, x: r.x0 / w, y: r.y0 / h, w: (r.x1 - r.x0) / w, h: (r.y1 - r.y0) / h }));
+}
+
+// src/vendor/lift/classify.js
+var MARK_KINDS = Object.freeze(["highlight", "underline", "sidebar", "note", "arrow", "drawing"]);
+var CLASSIFY_DEFAULTS = Object.freeze({
+  step: 0.5,
+  // resampling step along strokes, mm
+  eps: 1.8,
+  // DBSCAN space radius, mm
+  epsColor: 90,
+  // DBSCAN colour radius (RGB distance); colour counts as much as space at this distance
+  minPts: 3,
+  noiseMm: 1,
+  // a stroke shorter than this whose points are all noise belongs to no mark
+  segmentGapMm: 6,
+  // a blank gap this wide splits a row band of print into line segments
+  noteJoinMm: 4,
+  // notes this close (rows of one note, words of one row) join into one
+  lineMm: 10,
+  // a stroke this long and straight is a line (shaft, underline, bar), split from a cluster it touches
+  bridgeMm: 4,
+  // collinear line pieces this far apart are one line
+  bridgeOverPrintMm: 16,
+  // and this far apart when the gap runs over print (black pen over black print is lost)
+  headMm: 3,
+  // a small piece this close to a line's end is part of it (an arrow head)
+  linkMm: 3,
+  // an arrow end this close to a mark's ink or text joins it
+  anchorYMm: 6,
+  // a note anchors to marked text at most this far above or below it
+  anchorXMm: 70,
+  // and at most this far across
+  ringGapMm: 4,
+  // pieces of one loop this close join (print cuts a pen loop drawn round printed words)
+  ringMinHeightMm: 3,
+  // a loop at least this tall (well above a pen line's own height) and
+  ringMinWidthMm: 4
+  // this wide
+});
+var clamp018 = (v) => Math.max(0, Math.min(1, v));
+function parseColor7(c) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || "");
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [40, 40, 40];
+}
+function resample2(points, step) {
+  if (!points.length) return [];
+  const out = [{ x: points[0].x, y: points[0].y }];
+  let carry = 0;
+  for (let k = 1; k < points.length; k += 1) {
+    const a = points[k - 1];
+    const b = points[k];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    let t = step - carry;
+    while (t <= len) {
+      out.push({ x: a.x + (b.x - a.x) * t / len, y: a.y + (b.y - a.y) * t / len });
+      t += step;
+    }
+    carry = len - (t - step);
+  }
+  const last22 = points[points.length - 1];
+  const tail = out[out.length - 1];
+  if (Math.hypot(last22.x - tail.x, last22.y - tail.y) > step * 0.25) out.push({ x: last22.x, y: last22.y });
+  return out;
+}
+function lengthOf2(pts) {
+  let s = 0;
+  for (let k = 1; k < pts.length; k += 1) s += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+  return s;
+}
+function clusterStrokes(strokes, opts = {}) {
+  const o = { ...CLASSIFY_DEFAULTS, ...opts };
+  const pts = [];
+  strokes.forEach((st, s) => {
+    const rgb = parseColor7(st.color);
+    for (const p of resample2(st.points || [], o.step)) pts.push({ x: p.x, y: p.y, rgb, s });
+  });
+  const n = pts.length;
+  const cell2 = o.eps;
+  const grid = /* @__PURE__ */ new Map();
+  const key = (gx, gy) => gx * 100003 + gy;
+  pts.forEach((p, i) => {
+    const k = key(Math.floor(p.x / cell2), Math.floor(p.y / cell2));
+    let list2 = grid.get(k);
+    if (!list2) {
+      list2 = [];
+      grid.set(k, list2);
+    }
+    list2.push(i);
+  });
+  const e2 = o.eps * o.eps;
+  const c2 = o.epsColor * o.epsColor;
+  const neighbours = (i) => {
+    const p = pts[i];
+    const gx = Math.floor(p.x / cell2);
+    const gy = Math.floor(p.y / cell2);
+    const out2 = [];
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const list2 = grid.get(key(gx + dx, gy + dy));
+      if (!list2) continue;
+      for (const j of list2) {
+        const q = pts[j];
+        const ds = ((q.x - p.x) ** 2 + (q.y - p.y) ** 2) / e2;
+        if (ds > 1) continue;
+        const dc = ((q.rgb[0] - p.rgb[0]) ** 2 + (q.rgb[1] - p.rgb[1]) ** 2 + (q.rgb[2] - p.rgb[2]) ** 2) / c2;
+        if (ds + dc <= 1) out2.push(j);
+      }
+    }
+    return out2;
+  };
+  const label = new Int32Array(n).fill(-2);
+  let next = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (label[i] !== -2) continue;
+    const nb = neighbours(i);
+    if (nb.length < o.minPts) {
+      label[i] = -1;
+      continue;
+    }
+    const id66 = next;
+    next += 1;
+    label[i] = id66;
+    const queue = [];
+    const take = (list2) => {
+      for (const m of list2) {
+        if (label[m] === -1) label[m] = id66;
+        else if (label[m] === -2) {
+          label[m] = id66;
+          queue.push(m);
+        }
+      }
+    };
+    take(nb);
+    for (let q = 0; q < queue.length; q += 1) {
+      const nj = neighbours(queue[q]);
+      if (nj.length >= o.minPts) take(nj);
+    }
+  }
+  const votes = strokes.map(() => /* @__PURE__ */ new Map());
+  pts.forEach((p, i) => {
+    if (label[i] < 0) return;
+    const v = votes[p.s];
+    v.set(label[i], (v.get(label[i]) || 0) + 1);
+  });
+  const out = new Int32Array(strokes.length).fill(-1);
+  votes.forEach((v, s) => {
+    let best = -1;
+    let bc = 0;
+    for (const [id66, c] of v) if (c > bc) {
+      bc = c;
+      best = id66;
+    }
+    out[s] = best;
+  });
+  strokes.forEach((st, s) => {
+    if (out[s] < 0 && lengthOf2(st.points || []) >= o.noiseMm) {
+      out[s] = next;
+      next += 1;
+    }
+  });
+  return out;
+}
+function textLineBoxes(gray, w, h, opts = {}) {
+  const o = { ...CLASSIFY_DEFAULTS, ...opts };
+  const pxPerMm = opts.pxPerMm || w / 210;
+  const gap = Math.max(2, Math.round(o.segmentGapMm * pxPerMm));
+  const dark = opts.dark ?? 128;
+  const out = [];
+  for (const band of opts.bands || textLines3(gray, w, h, opts)) {
+    const cols = new Uint8Array(w);
+    for (let y = band.y0; y < band.y1; y += 1) {
+      const row = y * w;
+      for (let x = 0; x < w; x += 1) if (gray[row + x] < dark) cols[x] = 1;
+    }
+    let start = -1;
+    let lastOn = -1;
+    for (let x = 0; x <= w; x += 1) {
+      const on2 = x < w && cols[x];
+      if (on2) {
+        if (start < 0) start = x;
+        else if (x - lastOn > gap) {
+          out.push({ x: start / w, y: band.y0 / h, w: (lastOn + 1 - start) / w, h: (band.y1 - band.y0) / h });
+          start = x;
+        }
+        lastOn = x;
+      }
+    }
+    if (start >= 0) out.push({ x: start / w, y: band.y0 / h, w: (lastOn + 1 - start) / w, h: (band.y1 - band.y0) / h });
+  }
+  return out;
+}
+function pieces(points, step) {
+  const r = resample2(points, step);
+  if (r.length < 5) return [r];
+  const out = [];
+  let start = 0;
+  const span = Math.max(2, Math.round(1 / step));
+  for (let k = span; k + span < r.length; k += 1) {
+    const ax2 = r[k].x - r[k - span].x, ay2 = r[k].y - r[k - span].y;
+    const bx = r[k + span].x - r[k].x, by = r[k + span].y - r[k].y;
+    const la = Math.hypot(ax2, ay2), lb = Math.hypot(bx, by);
+    if (!la || !lb) continue;
+    const cos = (ax2 * bx + ay2 * by) / (la * lb);
+    if (cos < 0.1 && k - start >= span) {
+      let best = k;
+      let bc = cos;
+      for (let j = k + 1; j + span < r.length && j <= k + span; j += 1) {
+        const cx = r[j].x - r[j - span].x, cy = r[j].y - r[j - span].y;
+        const dx = r[j + span].x - r[j].x, dy = r[j + span].y - r[j].y;
+        const c = (cx * dx + cy * dy) / (Math.hypot(cx, cy) * Math.hypot(dx, dy) || 1);
+        if (c < bc) {
+          bc = c;
+          best = j;
+        }
+      }
+      out.push(r.slice(start, best + 1));
+      start = best;
+      k = best + span;
+    }
+  }
+  out.push(r.slice(start));
+  return out.filter((p) => p.length >= 2);
+}
+function turning(points) {
+  const r = resample2(points, 1);
+  let t = 0;
+  for (let k = 2; k < r.length; k += 1) {
+    const a = Math.atan2(r[k - 1].y - r[k - 2].y, r[k - 1].x - r[k - 2].x);
+    const b = Math.atan2(r[k].y - r[k - 1].y, r[k].x - r[k - 1].x);
+    let d = Math.abs(b - a);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    t += d;
+  }
+  return t;
+}
+function measure3(strokes, ids, step) {
+  const all = [];
+  const parts = [];
+  let length = 0;
+  let turn2 = 0;
+  let halfWidth = 0;
+  for (const s of ids) {
+    const st = strokes[s];
+    const pts = st.points || [];
+    for (const p of resample2(pts, step)) all.push(p);
+    for (const p of pieces(pts, step)) parts.push({ pts: p, len: lengthOf2(p), stroke: s, width: st.width || 0, turn: turning(p) });
+    length += lengthOf2(pts);
+    turn2 += turning(pts);
+    halfWidth = Math.max(halfWidth, (st.width || 0) / 2);
+  }
+  let cx = 0, cy = 0;
+  for (const p of all) {
+    cx += p.x;
+    cy += p.y;
+  }
+  cx /= all.length || 1;
+  cy /= all.length || 1;
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const p of all) {
+    sxx += (p.x - cx) ** 2;
+    syy += (p.y - cy) ** 2;
+    sxy += (p.x - cx) * (p.y - cy);
+  }
+  const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+  const ux = Math.cos(theta), uy = Math.sin(theta);
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const sectors = new Uint8Array(12);
+  for (const p of all) {
+    const a = (p.x - cx) * ux + (p.y - cy) * uy;
+    const b = -(p.x - cx) * uy + (p.y - cy) * ux;
+    a0 = Math.min(a0, a);
+    a1 = Math.max(a1, a);
+    b0 = Math.min(b0, b);
+    b1 = Math.max(b1, b);
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+    sectors[Math.min(11, Math.floor((Math.atan2(p.y - cy, p.x - cx) + Math.PI) / (2 * Math.PI) * 12))] = 1;
+  }
+  let coverage = 0;
+  for (const v of sectors) coverage += v;
+  let angle = Math.abs(theta * 180 / Math.PI);
+  if (angle > 90) angle = 180 - angle;
+  return {
+    points: all,
+    parts,
+    length,
+    turn: turn2,
+    halfWidth,
+    cx,
+    cy,
+    angle,
+    theta,
+    major: a1 - a0,
+    minor: b1 - b0,
+    box: { x0: x0 - halfWidth, y0: y0 - halfWidth, x1: x1 + halfWidth, y1: y1 + halfWidth },
+    coverage: coverage / 12
+  };
+}
+var straightness = (p) => p.len > 0 ? Math.hypot(p.pts[p.pts.length - 1].x - p.pts[0].x, p.pts[p.pts.length - 1].y - p.pts[0].y) / p.len : 0;
+function arrowOf(m) {
+  const parts = m.parts;
+  const chain = parts.filter((p) => p.len >= 2 && straightness(p) >= 0.85 && p.width < 1.4 && p.turn <= 0.2 * p.len + 0.3);
+  let chainLen = 0;
+  for (const p of chain) chainLen += p.len;
+  if (chainLen < 6) return null;
+  let e0 = null, e1 = null, p0 = null, p1 = null, D = 0;
+  for (const p of chain) for (const q of chain) for (const a of [p.pts[0], p.pts[p.pts.length - 1]]) for (const b of [q.pts[0], q.pts[q.pts.length - 1]]) {
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > D) {
+      D = d;
+      e0 = a;
+      e1 = b;
+      p0 = p;
+      p1 = q;
+    }
+  }
+  if (D < 6 || chainLen < 0.6 * D) return null;
+  const ux = (e1.x - e0.x) / D, uy = (e1.y - e0.y) / D;
+  for (const p of chain) for (const q of p.pts) if (Math.abs(-(q.x - e0.x) * uy + (q.y - e0.y) * ux) > Math.max(2, 0.12 * D)) return null;
+  const inward = (e, piece) => {
+    const pts = piece.pts;
+    const atStart = Math.hypot(pts[0].x - e.x, pts[0].y - e.y) <= Math.hypot(pts[pts.length - 1].x - e.x, pts[pts.length - 1].y - e.y);
+    const n = Math.min(pts.length - 1, 6);
+    const q = atStart ? pts[n] : pts[pts.length - 1 - n];
+    const l = Math.hypot(q.x - e.x, q.y - e.y) || 1;
+    return { x: (q.x - e.x) / l, y: (q.y - e.y) / l };
+  };
+  const ends = [{ e: e0, piece: p0 }, { e: e1, piece: p1 }];
+  let best = null;
+  for (let k = 0; k < 2; k += 1) {
+    const { e, piece } = ends[k];
+    const u = inward(e, piece);
+    let off = 0;
+    let near3 = 0;
+    let tip = e;
+    let tipT = 0;
+    for (const p of parts) for (const q of p.pts) {
+      const dx = q.x - e.x, dy = q.y - e.y;
+      const along = dx * u.x + dy * u.y;
+      if (along < -7 || along > 5 || Math.hypot(dx, dy) > 8) continue;
+      near3 += 1;
+      if (Math.abs(-dx * u.y + dy * u.x) >= 0.8) off += 1;
+      if (-along > tipT) {
+        tipT = -along;
+        tip = q;
+      }
+    }
+    if (off >= 3 && (!best || off > best.off)) best = { k, off, near: near3, tip };
+  }
+  if (!best) return null;
+  const headLen = best.near * 0.5;
+  const rest = m.length - chainLen - headLen;
+  if (rest > 0.35 * D) return null;
+  const head2 = best.tip;
+  const tail = ends[1 - best.k].e;
+  return { tail: { x: tail.x, y: tail.y }, head: { x: head2.x, y: head2.y }, score: clamp018(0.55 + Math.min(0.3, best.off * 0.03) + 0.1 * Math.min(1, chainLen / D)) };
+}
+function strokeInfo(st, step) {
+  const pts = resample2(st.points || [], step);
+  const len = lengthOf2(pts);
+  const a = pts[0] || { x: 0, y: 0 };
+  const b = pts[pts.length - 1] || a;
+  const chord = Math.hypot(b.x - a.x, b.y - a.y);
+  const back = Math.min(pts.length - 1, Math.round(3 / step));
+  const dir = (e, q) => {
+    const l = Math.hypot(e.x - q.x, e.y - q.y) || 1;
+    return { x: (e.x - q.x) / l, y: (e.y - q.y) / l };
+  };
+  return { pts, len, turn: turning(st.points || []), straight: len > 0 ? chord / len : 0, ends: [a, b], dirs: [dir(a, pts[back] || a), dir(b, pts[pts.length - 1 - back] || b)], rgb: parseColor7(st.color), halfWidth: (st.width || 0) / 2 };
+}
+function spendWork(work, n) {
+  if (!work) return;
+  work.used += n;
+  if (work.used > work.max) {
+    const err = new Error("too-much-ink");
+    err.code = "too-much-ink";
+    throw err;
+  }
+}
+var colorNear = (a, b, eps) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= eps * eps;
+function refineGroups(strokes, groups, o, segs = []) {
+  const overPrint = (p, q) => {
+    let on2 = 0;
+    const n = 12;
+    for (let k = 0; k <= n; k += 1) {
+      const x = p.x + (q.x - p.x) * k / n;
+      const y = p.y + (q.y - p.y) * k / n;
+      if (segs.some((sg) => x >= sg.x0 - 0.5 && x <= sg.x1 + 0.5 && y >= sg.y0 - 1 && y <= sg.y1 + 1)) on2 += 1;
+    }
+    return on2 / (n + 1);
+  };
+  const info = strokes.map((st) => strokeInfo(st, o.step));
+  const isLine2 = (s) => info[s].len >= o.lineMm && info[s].straight >= 0.9 || info[s].len >= 2.5 && info[s].straight >= 0.95 && info[s].turn <= 0.15 * info[s].len + 0.2;
+  let out = [];
+  for (const g of groups) {
+    const lines = g.filter(isLine2);
+    const rest = g.filter((s) => !isLine2(s));
+    const restLen = rest.reduce((t, s) => t + info[s].len, 0);
+    const lineLen = lines.reduce((t, s) => t + info[s].len, 0);
+    if (!lines.length || lineLen < 6 || restLen < 4 || g.length < 2) {
+      out.push(g);
+      continue;
+    }
+    for (const s of lines) out.push([s]);
+    const sub = clusterStrokes(rest.map((s) => strokes[s]), o);
+    const by = /* @__PURE__ */ new Map();
+    sub.forEach((c, k) => {
+      const key = c < 0 ? `n${k}` : c;
+      if (!by.has(key)) by.set(key, []);
+      by.get(key).push(rest[k]);
+    });
+    for (const v of by.values()) out.push(v);
+  }
+  const lineOf2 = (g) => {
+    const l = lineOf1(g);
+    if (l || g.length < 2) return l;
+    const long = g.filter((s) => info[s].len >= 4);
+    return long.length && long.length < g.length ? lineOf1(long) : null;
+  };
+  const lineOf1 = (g) => {
+    let len = 0;
+    let turn2 = 0;
+    for (const s of g) {
+      len += info[s].len;
+      turn2 += info[s].turn;
+    }
+    if (len < 3 || turn2 > 0.25 * len + 0.5) return null;
+    let best = null;
+    for (const s of g) for (const t of g) for (let i = 0; i < 2; i += 1) for (let j = 0; j < 2; j += 1) {
+      const a = info[s].ends[i], b = info[t].ends[j];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (!best || d > best.d) best = { d, a, b, da: info[s].dirs[i], db: info[t].dirs[j] };
+    }
+    if (!best || best.d < 0.85 * len) return null;
+    return { len, ends: [best.a, best.b], dirs: [best.da, best.db], rgb: info[g[0]].rgb };
+  };
+  for (let changed = true; changed; ) {
+    changed = false;
+    spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
+    const ls = out.map(lineOf2);
+    outer: for (let i = 0; i < out.length; i += 1) {
+      if (!ls[i]) continue;
+      spendWork(o.work, out.length);
+      for (let j = 0; j < out.length; j += 1) {
+        if (i === j || !ls[j] || !colorNear(ls[i].rgb, ls[j].rgb, o.epsColor)) continue;
+        for (let a = 0; a < 2; a += 1) for (let b = 0; b < 2; b += 1) {
+          const p = ls[i].ends[a], q = ls[j].ends[b];
+          const gap = Math.hypot(q.x - p.x, q.y - p.y);
+          if (gap > o.bridgeOverPrintMm || gap > o.bridgeMm && overPrint(p, q) < 0.6) continue;
+          const da = ls[i].dirs[a], db = ls[j].dirs[b];
+          if (da.x * db.x + da.y * db.y > -0.96) continue;
+          if (gap > 0.5 && ((q.x - p.x) * da.x + (q.y - p.y) * da.y) / gap < 0.94) continue;
+          out[i] = [...out[i], ...out[j]];
+          out.splice(j, 1);
+          changed = true;
+          break outer;
+        }
+      }
+    }
+  }
+  {
+    const bitOf = (g) => {
+      let len = 0;
+      const pts = [];
+      for (const s of g) {
+        len += info[s].len;
+        pts.push(...info[s].pts);
+      }
+      if (len < 0.6 || !pts.length) return null;
+      let best = null;
+      for (const a of [pts[0], pts[pts.length - 1]]) for (const b of pts) {
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (!best || d > best.d) best = { d, a, b };
+      }
+      if (len > 8 && !lineOf2(g)) return null;
+      if (best.d < 0.8 * len) return null;
+      const cx = pts.reduce((t, p) => t + p.x, 0) / pts.length;
+      const cy = pts.reduce((t, p) => t + p.y, 0) / pts.length;
+      return { len, cx, cy, a: best.a, b: best.b, pts, rgb: info[g[0]].rgb };
+    };
+    for (let changed = true; changed; ) {
+      changed = false;
+      spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
+      const bits = out.map(bitOf);
+      search: for (let i = 0; i < out.length; i += 1) {
+        if (!bits[i]) continue;
+        spendWork(o.work, out.length);
+        for (let j = 0; j < out.length; j += 1) {
+          if (i === j || !bits[j] || !colorNear(bits[i].rgb, bits[j].rgb, o.epsColor)) continue;
+          const dx = bits[j].cx - bits[i].cx, dy = bits[j].cy - bits[i].cy;
+          const dl = Math.hypot(dx, dy);
+          if (dl < 1 || dl > o.bridgeOverPrintMm) continue;
+          const u = { x: dx / dl, y: dy / dl };
+          const on2 = [];
+          spendWork(o.work, out.length);
+          for (let k = 0; k < out.length; k += 1) {
+            const b = bits[k];
+            if (!b || !colorNear(bits[i].rgb, b.rgb, o.epsColor)) continue;
+            spendWork(o.work, b.pts.length);
+            let ok2 = true;
+            let t0 = Infinity, t1 = -Infinity;
+            for (const p of b.pts) {
+              const t = (p.x - bits[i].cx) * u.x + (p.y - bits[i].cy) * u.y;
+              const d = Math.abs(-(p.x - bits[i].cx) * u.y + (p.y - bits[i].cy) * u.x);
+              if (d > 1) {
+                ok2 = false;
+                break;
+              }
+              t0 = Math.min(t0, t);
+              t1 = Math.max(t1, t);
+            }
+            if (ok2) on2.push({ k, t0, t1 });
+          }
+          if (on2.length < 3) continue;
+          on2.sort((p, q) => p.t0 - q.t0);
+          let run = [on2[0]];
+          let best = null;
+          const close2 = () => {
+            if (run.some((r) => r.k === i) && run.some((r) => r.k === j) && (!best || run.length > best.length)) best = run;
+          };
+          for (let n = 1; n < on2.length; n += 1) {
+            const prev = run[run.length - 1];
+            const gap = on2[n].t0 - prev.t1;
+            const pa = { x: bits[i].cx + u.x * prev.t1, y: bits[i].cy + u.y * prev.t1 };
+            const pb = { x: bits[i].cx + u.x * on2[n].t0, y: bits[i].cy + u.y * on2[n].t0 };
+            if (gap > o.bridgeOverPrintMm / 2 || gap > o.bridgeMm && overPrint(pa, pb) < 0.6) {
+              close2();
+              run = [on2[n]];
+            } else run.push(on2[n]);
+          }
+          close2();
+          if (!best || best.length < 3 || best[best.length - 1].t1 - best[0].t0 < 8) continue;
+          const ks = best.map((r) => r.k).sort((p, q) => q - p);
+          const merged = ks.flatMap((k) => out[k]);
+          for (const k of ks) out.splice(k, 1);
+          out.push(merged);
+          changed = true;
+          break search;
+        }
+      }
+    }
+  }
+  const sizeOf = (g) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, len = 0;
+    for (const s of g) {
+      len += info[s].len;
+      for (const p of info[s].pts) {
+        x0 = Math.min(x0, p.x);
+        y0 = Math.min(y0, p.y);
+        x1 = Math.max(x1, p.x);
+        y1 = Math.max(y1, p.y);
+      }
+    }
+    return { len, span: Math.max(x1 - x0, y1 - y0) };
+  };
+  const headLike = (g) => {
+    let n = 0, tot = 0, str6 = 0;
+    for (const s of g) for (const pc of pieces(info[s].pts, o.step)) {
+      const l = lengthOf2(pc);
+      if (l < 0.8) continue;
+      const st = straightness({ pts: pc, len: l });
+      n += 1;
+      tot += l;
+      str6 += st * l;
+      if (l >= 2 && st < 0.6) return false;
+    }
+    return n <= 4 && (!tot || str6 / tot >= 0.8);
+  };
+  for (let changed = true; changed; ) {
+    changed = false;
+    spendWork(o.work, out.reduce((t, g) => t + g.length * g.length, 0));
+    const ls = out.map(lineOf2);
+    for (let i = 0; i < out.length && !changed; i += 1) {
+      const sz = sizeOf(out[i]);
+      if (sz.len > 10 || sz.span > 8 || sz.span > 3 && !headLike(out[i])) continue;
+      spendWork(o.work, out.length);
+      for (let j = 0; j < out.length && !changed; j += 1) {
+        if (i === j || !ls[j] || ls[j].len < 8 || !colorNear(info[out[i][0]].rgb, ls[j].rgb, o.epsColor)) continue;
+        spendWork(o.work, 8 * out[i].reduce((t, s) => t + info[s].pts.length, 0));
+        let near3 = Infinity;
+        for (const s of out[i]) for (const p of info[s].pts) for (const e of ls[j].ends) near3 = Math.min(near3, Math.hypot(p.x - e.x, p.y - e.y));
+        const [ea, eb] = ls[j].ends;
+        const L = Math.hypot(eb.x - ea.x, eb.y - ea.y) || 1;
+        let onAxis = true;
+        for (const s of out[i]) for (const p of info[s].pts) {
+          const t = ((p.x - ea.x) * (eb.x - ea.x) + (p.y - ea.y) * (eb.y - ea.y)) / L;
+          const d = Math.abs(-(p.x - ea.x) * (eb.y - ea.y) + (p.y - ea.y) * (eb.x - ea.x)) / L;
+          if (t < 0 || t > L || d > 1.2) onAxis = false;
+        }
+        let ahead = false;
+        if (near3 > o.headMm && !onAxis) {
+          for (let e = 0; e < 2 && !ahead; e += 1) {
+            const p0 = ls[j].ends[e], u = ls[j].dirs[e];
+            let ok2 = true;
+            let close2 = Infinity;
+            for (const s of out[i]) for (const p of info[s].pts) {
+              const t = (p.x - p0.x) * u.x + (p.y - p0.y) * u.y;
+              const d = Math.abs(-(p.x - p0.x) * u.y + (p.y - p0.y) * u.x);
+              close2 = Math.min(close2, Math.hypot(p.x - p0.x, p.y - p0.y));
+              if (t < -1 || t > 9 || d > 3) ok2 = false;
+            }
+            ahead = ok2 && close2 <= 8;
+          }
+        }
+        if (near3 > o.headMm && !onAxis && !ahead) continue;
+        out[j] = [...out[j], ...out[i]];
+        out.splice(i, 1);
+        changed = true;
+      }
+    }
+  }
+  return out;
+}
+function ringOf2(strokes, ids, o) {
+  const pts = [];
+  let len = 0;
+  for (const s of ids) {
+    const r = resample2(strokes[s].points || [], o.step);
+    for (const p of r) pts.push(p);
+    len += lengthOf2(r);
+  }
+  if (pts.length < 12) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+  }
+  const rx = (x1 - x0) / 2;
+  const ry = (y1 - y0) / 2;
+  if (2 * rx < o.ringMinWidthMm || 2 * ry < o.ringMinHeightMm) return null;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const sectors = new Uint8Array(24);
+  let band = 0;
+  let hole = 0;
+  for (const p of pts) {
+    const u = (p.x - cx) / rx;
+    const v = (p.y - cy) / ry;
+    const r = Math.hypot(u, v);
+    if (r >= 0.45 && r <= 1.15) band += 1;
+    if (r < 0.35) hole += 1;
+    sectors[Math.min(23, Math.floor((Math.atan2(v, u) + Math.PI) / (2 * Math.PI) * 24))] = 1;
+  }
+  if (band < 0.85 * pts.length || hole > 0.05 * pts.length) return null;
+  let on2 = 0;
+  let run = 0;
+  let worst = 0;
+  for (let k = 0; k < 48; k += 1) {
+    if (sectors[k % 24]) {
+      run = 0;
+      if (k < 24) on2 += 1;
+    } else {
+      run += 1;
+      worst = Math.max(worst, run);
+    }
+  }
+  if (on2 < 18 || worst > 4) return null;
+  const perimeter2 = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
+  if (len < 0.5 * perimeter2) return null;
+  return { box: { x0, y0, x1, y1 }, coverage: on2 / 24 };
+}
+function ringGroups(strokes, groups, o, segs = []) {
+  const pts = groups.map((g) => g.flatMap((s) => resample2(strokes[s].points || [], 1)));
+  const rgb = groups.map((g) => parseColor7(strokes[g[0]].color));
+  const boxes = pts.map((ps) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of ps) {
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    return { x0, y0, x1, y1 };
+  });
+  const near3 = (a, b) => {
+    if (!pts[a].length || !pts[b].length || !colorNear(rgb[a], rgb[b], o.epsColor) || boxGap(boxes[a], boxes[b]) > o.ringGapMm) return false;
+    for (const p of pts[a]) for (const q of pts[b]) if (Math.hypot(p.x - q.x, p.y - q.y) <= o.ringGapMm) return true;
+    return false;
+  };
+  const parent = groups.map((_, i) => i);
+  const find = (i) => parent[i] === i ? i : parent[i] = find(parent[i]);
+  for (let a = 0; a < groups.length; a += 1) {
+    spendWork(o.work, groups.length - a);
+    for (let b = a + 1; b < groups.length; b += 1) if (find(a) !== find(b) && near3(a, b)) parent[find(a)] = find(b);
+  }
+  const comps = /* @__PURE__ */ new Map();
+  groups.forEach((_, i) => {
+    const r = find(i);
+    if (!comps.has(r)) comps.set(r, []);
+    comps.get(r).push(i);
+  });
+  const used = /* @__PURE__ */ new Set();
+  const rings = [];
+  const ids = (list2) => list2.flatMap((i) => groups[i]);
+  for (const comp of comps.values()) {
+    if (comp.length < 2 || comp.length > 16) continue;
+    const tries = [comp];
+    if (comp.length > 1) for (const k of comp) tries.push(comp.filter((i) => i !== k));
+    const straight = comp.filter((i) => {
+      const st = groups[i].map((s) => strokeInfo(strokes[s], o.step));
+      const len = st.reduce((t, q) => t + q.len, 0);
+      return len >= 6 && st.every((q) => q.straight >= 0.9);
+    });
+    if (straight.length && straight.length < comp.length) tries.push(comp.filter((i) => !straight.includes(i)));
+    let best = null;
+    for (const t of tries) {
+      const ring = ringOf2(strokes, ids(t), o);
+      if (ring && t.length >= 2 && heldLines(ring.box, segs).length && (!best || t.length > best.length)) best = t;
+    }
+    if (!best) continue;
+    for (const i of best) used.add(i);
+    rings.push(best);
+  }
+  for (const ring of rings) {
+    for (let grew = true; grew; ) {
+      grew = false;
+      const rb = ringOf2(strokes, ids(ring), o).box;
+      const g = o.ringGapMm;
+      for (let i = 0; i < groups.length; i += 1) {
+        if (used.has(i) || !colorNear(rgb[i], rgb[ring[0]], o.epsColor)) continue;
+        const b = boxes[i];
+        if (b.x0 < rb.x0 - g || b.x1 > rb.x1 + g || b.y0 < rb.y0 - g || b.y1 > rb.y1 + g) continue;
+        if (!ringOf2(strokes, ids([...ring, i]), o)) continue;
+        ring.push(i);
+        used.add(i);
+        grew = true;
+      }
+    }
+  }
+  const out = groups.filter((_, i) => !used.has(i));
+  const joined = rings.map((r) => ids(r).sort((a, b) => a - b));
+  for (const r of joined) out.push(r);
+  return { groups: out, rings: new Set(joined) };
+}
+function heldLines(box2, segs) {
+  const inside2 = [];
+  for (const s of segs) {
+    const x0 = Math.max(s.x0, box2.x0), x1 = Math.min(s.x1, box2.x1);
+    if (x1 - x0 < 0.8) continue;
+    const cy = (s.y0 + s.y1) / 2;
+    if (cy < box2.y0 || cy > box2.y1) continue;
+    inside2.push({ x0, x1, y0: Math.max(s.y0, box2.y0), y1: Math.min(s.y1, box2.y1) });
+  }
+  return inside2;
+}
+function boxGap(a, b) {
+  const dx = Math.max(b.x0 - a.x1, 0, a.x0 - b.x1);
+  const dy = Math.max(b.y0 - a.y1, 0, a.y0 - b.y1);
+  return Math.hypot(dx, dy);
+}
+function pointBoxDist(p, b) {
+  return Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1));
+}
+function classifyPen(m, segs, ring = false) {
+  if (ring) return { kind: "drawing", score: 0.75, lines: heldLines(m.box, segs), closed: true };
+  const arrow = arrowOf(m);
+  if (arrow) return { kind: "arrow", score: arrow.score, lines: [], tail: arrow.tail, head: arrow.head };
+  const turnDensity = m.length > 0 ? m.turn / m.length : 0;
+  const straightParts = m.parts.length && m.parts.reduce((t, q) => t + straightness(q) * q.len, 0) / (m.parts.reduce((t, q) => t + q.len, 0) || 1) >= 0.9;
+  const thin2 = m.minor <= Math.max(1.8, 2.4 * m.halfWidth + 0.6, 0.05 * m.major) || straightParts && m.minor <= 0.09 * m.major;
+  if (m.coverage >= 0.9 && m.turn >= 1.6 * Math.PI && m.turn <= 3.2 * Math.PI && !thin2) {
+    const inside2 = [];
+    for (const s of segs) {
+      const x0 = Math.max(s.x0, m.box.x0), x1 = Math.min(s.x1, m.box.x1);
+      if (x1 - x0 < 0.8) continue;
+      const cy = (s.y0 + s.y1) / 2;
+      if (cy < m.box.y0 || cy > m.box.y1) continue;
+      inside2.push({ x0, x1, y0: s.y0, y1: s.y1 });
+    }
+    if (inside2.length) return { kind: "drawing", score: 0.7, lines: inside2, closed: true };
+  }
+  if (thin2 && m.major >= 3) {
+    const rise = m.box.y1 - m.box.y0 - 2 * m.halfWidth;
+    if (m.angle <= 15 && rise <= 2.5) {
+      let best = null;
+      for (const s of segs) {
+        const over = Math.min(s.x1, m.box.x1) - Math.max(s.x0, m.box.x0);
+        if (over < 0.5 * (m.box.x1 - m.box.x0)) continue;
+        const below = m.cy - s.y1;
+        if (below < -0.8 || below > 3) continue;
+        if (s.x0 - m.box.x0 > 4 || m.box.x1 - s.x1 > 4) continue;
+        if (!best || Math.abs(below - 1) < Math.abs(best.below - 1)) best = { s, below };
+      }
+      if (best) {
+        const s = best.s;
+        return { kind: "underline", score: clamp018(0.9 - m.angle / 60 - Math.abs(best.below - 1) / 10), lines: [{ x0: Math.max(s.x0, m.box.x0), x1: Math.min(s.x1, m.box.x1), y0: s.y0, y1: s.y1 }] };
+      }
+    } else if (m.angle >= 70 && m.major >= 6) {
+      const ya = m.box.y0, yb = m.box.y1;
+      const beside = segs.filter((s) => (s.y0 + s.y1) / 2 >= ya - 0.5 && (s.y0 + s.y1) / 2 <= yb + 0.5);
+      const crossing = beside.some((s) => m.cx > s.x0 - 0.3 && m.cx < s.x1 + 0.3);
+      if (!crossing && beside.length >= 2) {
+        let near3 = Infinity;
+        for (const s of beside) near3 = Math.min(near3, Math.max(s.x0 - m.cx, m.cx - s.x1));
+        const column = beside.filter((s) => Math.max(s.x0 - m.cx, m.cx - s.x1) <= near3 + 25);
+        if (column.length >= 2) return { kind: "sidebar", score: clamp018(0.95 - (90 - m.angle) / 60), lines: column.map((s) => ({ ...s })) };
+      }
+    }
+    if (m.major >= 10) {
+      const ends = lineEnds(m);
+      const dist6 = ends.map((e) => segs.reduce((d, s) => Math.min(d, pointBoxDist(e, s)), Infinity));
+      const near3 = dist6[0] <= dist6[1] ? 0 : 1;
+      if (dist6[near3] <= 2 && dist6[1 - near3] >= 1.5) {
+        const head2 = ends[near3];
+        const tail = ends[1 - near3];
+        return { kind: "arrow", score: 0.45, lines: [], tail, head: head2 };
+      }
+    }
+  }
+  if (!thin2 || turnDensity >= 0.35) {
+    const dense = 2 * m.halfWidth >= 1.4;
+    if (m.minor >= (turnDensity >= 0.35 ? 0.8 : 1.2) && m.minor <= 14 && (turnDensity >= 0.3 || dense || m.parts.length >= 3 && !straightParts)) {
+      return { kind: "note", score: clamp018(0.45 + Math.min(0.4, turnDensity) + (dense ? 0.1 : 0)), lines: [] };
+    }
+  }
+  return { kind: "drawing", score: 0.5, lines: [] };
+}
+function lineEnds(m) {
+  const ux = Math.cos(m.theta), uy = Math.sin(m.theta);
+  let a = null, b = null, ta = Infinity, tb = -Infinity;
+  for (const p of m.points) {
+    const t = (p.x - m.cx) * ux + (p.y - m.cy) * uy;
+    if (t < ta) {
+      ta = t;
+      a = p;
+    }
+    if (t > tb) {
+      tb = t;
+      b = p;
+    }
+  }
+  return [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
+}
+function highlightMarks(rects, segs, sw, sh) {
+  const marks = [];
+  const segOf = (r) => {
+    let best = null;
+    let bo = 0;
+    for (const s of segs) {
+      const oy = Math.min(s.y1, r.y1) - Math.max(s.y0, r.y0);
+      const ox = Math.min(s.x1, r.x1) - Math.max(s.x0, r.x0);
+      if (oy > 0 && ox > 0 && oy * ox > bo) {
+        bo = oy * ox;
+        best = s;
+      }
+    }
+    return best;
+  };
+  const items = rects.map((r, i) => {
+    const b = { x0: r.x * sw, y0: r.y * sh, x1: (r.x + r.w) * sw, y1: (r.y + r.h) * sh };
+    return { i, color: r.color, b, seg: segOf(b) };
+  });
+  items.sort((a, b) => a.b.y0 - b.b.y0 || a.b.x0 - b.b.x0);
+  const used = /* @__PURE__ */ new Set();
+  for (const it of items) {
+    if (used.has(it.i)) continue;
+    const group66 = [it];
+    used.add(it.i);
+    let last22 = it;
+    for (; ; ) {
+      const nextOne = items.find((o) => !used.has(o.i) && o.color === last22.color && last22.seg && o.seg && o.seg !== last22.seg && o.b.y0 > last22.b.y0 && o.b.y0 - last22.b.y1 < 4 && last22.seg.x1 - last22.b.x1 < 3 && o.b.x0 - o.seg.x0 < 3);
+      if (!nextOne) break;
+      group66.push(nextOne);
+      used.add(nextOne.i);
+      last22 = nextOne;
+    }
+    const box2 = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const lines = [];
+    for (const g of group66) {
+      box2.x0 = Math.min(box2.x0, g.b.x0);
+      box2.y0 = Math.min(box2.y0, g.b.y0);
+      box2.x1 = Math.max(box2.x1, g.b.x1);
+      box2.y1 = Math.max(box2.y1, g.b.y1);
+      if (g.seg) lines.push({ x0: Math.max(g.seg.x0, g.b.x0), x1: Math.min(g.seg.x1, g.b.x1), y0: g.seg.y0, y1: g.seg.y1 });
+    }
+    marks.push({ kind: "highlight", color: it.color, strokes: [], highlights: group66.map((g) => g.i).sort((a, b) => a - b), lines, box: box2, score: lines.length ? 0.95 : 0.7 });
+  }
+  return marks;
+}
+function markDist(p, mark, geo, withLines = true) {
+  let d = Infinity;
+  if (mark.kind === "highlight") d = pointBoxDist(p, mark.box);
+  else {
+    const g = geo.get(mark);
+    for (const q of g.points) d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y));
+    d = Math.max(0, d - g.halfWidth);
+  }
+  if (withLines) for (const l of mark.lines) d = Math.min(d, pointBoxDist(p, l));
+  return d;
+}
+var ANCHORED = /* @__PURE__ */ new Set(["highlight", "underline", "sidebar"]);
+function classifyMarks(result, opts = {}) {
+  const o = { ...CLASSIFY_DEFAULTS, ...opts };
+  const sheet = opts.sheet || result.sheet || { w: 1, h: 1 };
+  const sw = sheet.w;
+  const sh = sheet.h;
+  const strokes = result.strokes || [];
+  const rects = result.highlights || [];
+  let segFr = opts.lines;
+  if (!segFr && opts.originalGray) {
+    const g = opts.originalGray;
+    const plane = g.data && g.width ? g.data : g;
+    const w = g.width || result.size && result.size.w;
+    const h = g.height || result.size && result.size.h;
+    segFr = w && h ? textLineBoxes(plane, w, h, { segmentGapMm: o.segmentGapMm, pxPerMm: w / sw }) : [];
+  }
+  const segs = (segFr || []).map((s) => ({ x0: s.x * sw, y0: s.y * sh, x1: (s.x + s.w) * sw, y1: (s.y + s.h) * sh }));
+  const cl = clusterStrokes(strokes, o);
+  const groups = /* @__PURE__ */ new Map();
+  cl.forEach((c, s) => {
+    if (c < 0) return;
+    if (!groups.has(c)) groups.set(c, []);
+    groups.get(c).push(s);
+  });
+  const refined = ringGroups(strokes, refineGroups(strokes, [...groups.values()], o, segs), o, segs);
+  const groupList = refined.groups;
+  const marks = [];
+  const geo = /* @__PURE__ */ new Map();
+  const loopMarks = /* @__PURE__ */ new Set();
+  const addPen = (ids) => {
+    const m = measure3(strokes, ids, o.step);
+    const c = classifyPen(m, segs, refined.rings.has(ids));
+    let longest = ids[0];
+    for (const s of ids) if (lengthOf2(strokes[s].points || []) > lengthOf2(strokes[longest].points || [])) longest = s;
+    const mark = { kind: c.kind, color: strokes[longest].color || "#282828", strokes: ids.slice().sort((a, b) => a - b), highlights: [], lines: c.lines, box: m.box, score: c.score, tail: c.tail || null, head: c.head || null, closed: !!c.closed };
+    geo.set(mark, m);
+    if (refined.rings.has(ids)) loopMarks.add(mark);
+    return mark;
+  };
+  for (const ids of groupList) marks.push(addPen(ids));
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let a = 0; a < marks.length && !changed; a += 1) {
+      if (marks[a].kind !== "note") continue;
+      for (let b = a + 1; b < marks.length; b += 1) {
+        if (marks[b].kind !== "note" || boxGap(marks[a].box, marks[b].box) > o.noteJoinMm) continue;
+        const joined = addPen([...marks[a].strokes, ...marks[b].strokes]);
+        joined.kind = "note";
+        joined.lines = [];
+        joined.tail = null;
+        joined.head = null;
+        joined.score = Math.min(marks[a].score, marks[b].score);
+        marks.splice(b, 1);
+        marks.splice(a, 1, joined);
+        changed = true;
+        break;
+      }
+    }
+  }
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (let a = 0; a < marks.length && !changed; a += 1) {
+      const ar = marks[a];
+      if (ar.kind !== "arrow") continue;
+      const dx = ar.head.x - ar.tail.x, dy = ar.head.y - ar.tail.y;
+      const dl = Math.hypot(dx, dy) || 1;
+      const u = { x: dx / dl, y: dy / dl };
+      for (let b = 0; b < marks.length; b += 1) {
+        const pc = marks[b];
+        if (b === a || pc.kind !== "drawing" && pc.kind !== "note" || loopMarks.has(pc) || geo.get(pc).major > 20) continue;
+        let far = -Infinity;
+        let ok2 = true;
+        let farP = null;
+        for (const q of geo.get(pc).points) {
+          const t = (q.x - ar.head.x) * u.x + (q.y - ar.head.y) * u.y;
+          const d = Math.abs(-(q.x - ar.head.x) * u.y + (q.y - ar.head.y) * u.x);
+          if (t < -2 || t > 22 || d > 2.5 + 0.15 * Math.max(0, t)) {
+            ok2 = false;
+            break;
+          }
+          if (t > far) {
+            far = t;
+            farP = q;
+          }
+        }
+        if (!ok2 || !farP) continue;
+        const joined = addPen([...ar.strokes, ...pc.strokes]);
+        if (joined.kind !== "arrow") {
+          joined.kind = "arrow";
+          joined.lines = [];
+          joined.tail = ar.tail;
+          joined.head = { x: farP.x, y: farP.y };
+          joined.score = ar.score;
+        }
+        marks.splice(Math.max(a, b), 1);
+        marks.splice(Math.min(a, b), 1, joined);
+        changed = true;
+        break;
+      }
+    }
+  }
+  for (const m of marks) {
+    if (m.kind !== "drawing") continue;
+    const g = geo.get(m);
+    if (g.major < 10 || g.minor > Math.max(2.2, 0.08 * g.major)) continue;
+    if (g.parts.some((q) => q.len >= 2 && straightness(q) < 0.9)) continue;
+    const ends = lineEnds(g);
+    const at = ends.map((e) => marks.some((n) => n.kind === "note" && markDist(e, n, geo) <= o.linkMm));
+    if (at[0] === at[1]) continue;
+    m.kind = "arrow";
+    m.tail = at[0] ? ends[0] : ends[1];
+    m.head = at[0] ? ends[1] : ends[0];
+    m.score = 0.4;
+  }
+  for (const hm of highlightMarks(rects, segs, sw, sh)) marks.push(hm);
+  const cyOf = (m) => (m.box.y0 + m.box.y1) / 2;
+  const cxOf = (m) => (m.box.x0 + m.box.x1) / 2;
+  marks.sort((a, b) => cyOf(a) - cyOf(b));
+  const ordered = [];
+  for (let i = 0; i < marks.length; ) {
+    let j = i + 1;
+    while (j < marks.length && cyOf(marks[j]) - cyOf(marks[i]) < 2) j += 1;
+    ordered.push(...marks.slice(i, j).sort((a, b) => cxOf(a) - cxOf(b)));
+    i = j;
+  }
+  ordered.forEach((m, k) => {
+    m.id = `m${k + 1}`;
+  });
+  const nearest2 = (p, u, self) => {
+    let best = null;
+    let bd = o.linkMm;
+    const ahead = [1, 2, 3, 4, 5, 6].map((k) => ({ x: p.x + u.x * o.linkMm * k * 0.5, y: p.y + u.y * o.linkMm * k * 0.5 }));
+    for (const m of ordered) {
+      if (m === self || m.kind === "arrow") continue;
+      const d = Math.min(markDist(p, m, geo), ...ahead.map((q, k) => markDist(q, m, geo, k < 2) + 0.25 * (k + 1)));
+      if (d <= bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    return best;
+  };
+  for (const m of ordered) {
+    m.from = null;
+    m.to = null;
+    m.anchor = null;
+    if (m.kind !== "arrow") continue;
+    const dx = m.head.x - m.tail.x;
+    const dy = m.head.y - m.tail.y;
+    const dl = Math.hypot(dx, dy) || 1;
+    let f = nearest2(m.tail, { x: -dx / dl, y: -dy / dl }, m);
+    let t = nearest2(m.head, { x: dx / dl, y: dy / dl }, m);
+    if (t && t.kind === "note" && pointBoxDist(m.head, t.box) <= 0 && (!f || ANCHORED.has(f.kind))) {
+      [m.tail, m.head] = [m.head, m.tail];
+      [f, t] = [t, f];
+    }
+    m.from = f ? f.id : null;
+    m.to = t ? t.id : null;
+  }
+  const byId = new Map(ordered.map((m) => [m.id, m]));
+  for (const n of ordered) {
+    if (n.kind !== "note") continue;
+    for (const a of ordered) {
+      if (a.kind !== "arrow") continue;
+      if (a.from === n.id && a.to && ANCHORED.has(byId.get(a.to).kind)) {
+        n.anchor = a.to;
+        break;
+      }
+      if (a.to === n.id && a.from && ANCHORED.has(byId.get(a.from).kind)) {
+        n.anchor = a.from;
+        break;
+      }
+    }
+    if (n.anchor) continue;
+    let best = null;
+    let score = Infinity;
+    for (const t of ordered) {
+      if (!ANCHORED.has(t.kind)) continue;
+      const boxes = t.lines.length ? t.lines : [t.box];
+      for (const l of boxes) {
+        const gy = Math.max(l.y0 - n.box.y1, 0, n.box.y0 - l.y1);
+        const gx = Math.max(l.x0 - n.box.x1, 0, n.box.x0 - l.x1);
+        if (gy > o.anchorYMm || gx > o.anchorXMm) continue;
+        const sc = gy + 0.1 * gx;
+        if (sc < score) {
+          score = sc;
+          best = t;
+        }
+      }
+    }
+    n.anchor = best ? best.id : null;
+  }
+  const fr = (b) => ({ x: b.x0 / sw, y: b.y0 / sh, w: (b.x1 - b.x0) / sw, h: (b.y1 - b.y0) / sh });
+  const pt2 = (p) => p ? { x: p.x / sw, y: p.y / sh } : null;
+  return ordered.map((m) => ({
+    id: m.id,
+    kind: m.kind,
+    color: m.color,
+    box: fr(m.box),
+    strokes: m.strokes,
+    highlights: m.highlights,
+    lines: m.kind === "highlight" || m.kind === "underline" || m.kind === "sidebar" || m.kind === "drawing" ? m.lines.map(fr) : [],
+    tail: m.kind === "arrow" ? pt2(m.tail) : null,
+    head: m.kind === "arrow" ? pt2(m.head) : null,
+    from: m.kind === "arrow" ? m.from : null,
+    to: m.kind === "arrow" ? m.to : null,
+    anchor: m.kind === "note" ? m.anchor : null,
+    score: Math.round(clamp018(m.score) * 1e3) / 1e3,
+    width: m.kind === "highlight" ? null : penWidth(strokes, m.strokes),
+    rows: m.kind === "note" ? noteRows2(strokes, m.strokes, o).map(fr) : [],
+    closed: m.kind === "drawing" && !!m.closed
+  }));
+}
+function penWidth(strokes, ids) {
+  const ws = [];
+  let total = 0;
+  for (const s of ids) {
+    const st = strokes[s];
+    const pts = st && st.points || [];
+    const base3 = st && st.width > 0 ? st.width : 0;
+    if (!base3) continue;
+    for (let k = 0; k < pts.length; k += 1) {
+      const a = k > 0 ? Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y) : 0;
+      const b = k < pts.length - 1 ? Math.hypot(pts[k + 1].x - pts[k].x, pts[k + 1].y - pts[k].y) : 0;
+      const wt = pts.length === 1 ? 1 : (a + b) / 2;
+      if (!(wt > 0)) continue;
+      const p = Number.isFinite(pts[k].p) ? pts[k].p : 0.5;
+      ws.push([base3 * (0.4 + 1.2 * p), wt]);
+      total += wt;
+    }
+  }
+  if (!ws.length) return null;
+  ws.sort((u, v) => u[0] - v[0]);
+  let acc = 0;
+  for (const [v, wt] of ws) {
+    acc += wt;
+    if (acc >= total / 2) return Math.round(v * 100) / 100;
+  }
+  return Math.round(ws[ws.length - 1][0] * 100) / 100;
+}
+function noteRows2(strokes, ids, opts = {}) {
+  const bin = opts.rowBin || 0.2;
+  const minShare = opts.rowMinShare ?? 0.15;
+  const info = [];
+  let y0 = Infinity, y1 = -Infinity;
+  for (const s of ids) {
+    const pts = strokes[s] && strokes[s].points || [];
+    if (!pts.length) continue;
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const q of pts) {
+      if (q.x < b.x0) b.x0 = q.x;
+      if (q.x > b.x1) b.x1 = q.x;
+      if (q.y < b.y0) b.y0 = q.y;
+      if (q.y > b.y1) b.y1 = q.y;
+    }
+    const segs = [];
+    for (let k = 1; k < pts.length; k += 1) segs.push([(pts[k].y + pts[k - 1].y) / 2, Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y)]);
+    if (!segs.length) segs.push([pts[0].y, 0.1]);
+    const sorted = segs.slice().sort((u, v) => u[0] - v[0]);
+    const len = sorted.reduce((t, v) => t + v[1], 0) || 1;
+    let acc = 0;
+    let mid = sorted[0][0];
+    for (const [y, l] of sorted) {
+      acc += l;
+      if (acc >= len / 2) {
+        mid = y;
+        break;
+      }
+    }
+    info.push({ s, box: b, segs, len, mid });
+    y0 = Math.min(y0, b.y0);
+    y1 = Math.max(y1, b.y1);
+  }
+  if (!info.length) return [];
+  const n = Math.max(1, Math.ceil((y1 - y0) / bin) + 1);
+  const prof = new Float64Array(n);
+  for (const it of info) for (const [y, l] of it.segs) prof[Math.min(n - 1, Math.max(0, Math.floor((y - y0) / bin)))] += l || 0.1;
+  const sm = new Float64Array(n);
+  let peak = 0;
+  for (let i = 0; i < n; i += 1) {
+    sm[i] = (prof[Math.max(0, i - 1)] + 2 * prof[i] + prof[Math.min(n - 1, i + 1)]) / 4;
+    peak = Math.max(peak, sm[i]);
+  }
+  const runs = [];
+  for (let i = 0; i < n; ) {
+    if (sm[i] < peak / 5) {
+      i += 1;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < n && sm[j + 1] >= peak / 5) j += 1;
+    runs.push({ a: y0 + i * bin, b: y0 + (j + 1) * bin, ids: [], len: 0 });
+    i = j + 1;
+  }
+  if (!runs.length) runs.push({ a: y0, b: y1, ids: [], len: 0 });
+  const nearest2 = (y, list2) => {
+    let best = list2[0];
+    let bd = Infinity;
+    for (const r of list2) {
+      const d = y < r.a ? r.a - y : y > r.b ? y - r.b : 0;
+      if (d < bd) {
+        bd = d;
+        best = r;
+      }
+    }
+    return best;
+  };
+  for (const it of info) {
+    const r = nearest2(it.mid, runs);
+    r.ids.push(it);
+    r.len += it.len;
+  }
+  let rows2 = runs.filter((r) => r.ids.length);
+  const top = Math.max(...rows2.map((r) => r.len));
+  const keep = rows2.filter((r) => r.len >= minShare * top);
+  for (const r of rows2) {
+    if (keep.includes(r)) continue;
+    for (const it of r.ids) {
+      const k = nearest2(it.mid, keep);
+      k.ids.push(it);
+      k.len += it.len;
+    }
+  }
+  const boxes = keep.map((r) => {
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const it of r.ids) {
+      b.x0 = Math.min(b.x0, it.box.x0);
+      b.y0 = Math.min(b.y0, it.box.y0);
+      b.x1 = Math.max(b.x1, it.box.x1);
+      b.y1 = Math.max(b.y1, it.box.y1);
+    }
+    return b;
+  }).sort((u, v) => u.y0 - v.y0);
+  const out = [];
+  for (const b of boxes) {
+    const last22 = out[out.length - 1];
+    const ov = last22 ? Math.min(last22.y1, b.y1) - Math.max(last22.y0, b.y0) : -1;
+    if (last22 && ov >= 0.5 * Math.min(last22.y1 - last22.y0, b.y1 - b.y0)) {
+      last22.x0 = Math.min(last22.x0, b.x0);
+      last22.y0 = Math.min(last22.y0, b.y0);
+      last22.x1 = Math.max(last22.x1, b.x1);
+      last22.y1 = Math.max(last22.y1, b.y1);
+    } else out.push({ ...b });
+  }
+  return out;
 }
 
 // src/vendor/lift/index.js
@@ -108487,6 +110411,201 @@ function sizeList(sheetSize) {
   for (const s of Object.values(PAPER_SIZES)) out.push({ w: s.w, h: s.h }, { w: s.h, h: s.w });
   return out;
 }
+function paperBorder(at, Hm, sheet, W, Hh, scale, opts = {}) {
+  const base3 = Math.max(2, Math.round(scale * 1.5));
+  const cap = Math.round(scale * (opts.maxMm ?? 15));
+  const toRaster = invert(at);
+  const via = toRaster && Hm ? multiply2(toRaster, Hm) : null;
+  if (!via) return { top: base3, right: base3, bottom: base3, left: base3 };
+  const [a, b, c, d] = [[0, 0], [sheet.w, 0], [sheet.w, sheet.h], [0, sheet.h]].map(([x, y]) => apply2(via, { x, y }));
+  const grow = (v) => Math.min(cap, Math.max(0, Math.ceil(v)));
+  return {
+    top: base3 + grow(Math.max(a.y, b.y)),
+    right: base3 + grow(W - Math.min(b.x, c.x)),
+    bottom: base3 + grow(Hh - Math.min(c.y, d.y)),
+    left: base3 + grow(Math.max(a.x, d.x))
+  };
+}
+function borderInk(strokes, sheet, opts = {}) {
+  const near3 = opts.nearMm ?? 4;
+  const span = opts.span ?? 0.5;
+  const keep = [];
+  const dropped = [];
+  for (const s of strokes) {
+    const pts = s.points || [];
+    const walk5 = [];
+    for (let k = 0; k < pts.length; k += 1) {
+      const a = pts[k];
+      const b = pts[k + 1];
+      walk5.push(a);
+      if (!b) break;
+      const n = Math.floor(Math.hypot(b.x - a.x, b.y - a.y));
+      for (let t = 1; t < n; t += 1) walk5.push({ x: a.x + (b.x - a.x) * t / n, y: a.y + (b.y - a.y) * t / n });
+    }
+    const ext = { top: [Infinity, -Infinity], bottom: [Infinity, -Infinity], left: [Infinity, -Infinity], right: [Infinity, -Infinity] };
+    const grow = (e, v) => {
+      e[0] = Math.min(e[0], v);
+      e[1] = Math.max(e[1], v);
+    };
+    let all = walk5.length > 0;
+    for (const p of walk5) {
+      let any = false;
+      if (p.y <= near3) {
+        grow(ext.top, p.x);
+        any = true;
+      }
+      if (p.y >= sheet.h - near3) {
+        grow(ext.bottom, p.x);
+        any = true;
+      }
+      if (p.x <= near3) {
+        grow(ext.left, p.y);
+        any = true;
+      }
+      if (p.x >= sheet.w - near3) {
+        grow(ext.right, p.y);
+        any = true;
+      }
+      if (!any) {
+        all = false;
+        break;
+      }
+    }
+    const along = all && (ext.top[1] - ext.top[0] >= span * sheet.w || ext.bottom[1] - ext.bottom[0] >= span * sheet.w || ext.left[1] - ext.left[0] >= span * sheet.h || ext.right[1] - ext.right[0] >= span * sheet.h);
+    (along ? dropped : keep).push(s);
+  }
+  return { strokes: keep, dropped };
+}
+function clearStrokes(mask, W, Hh, sx, sy, strokes) {
+  for (const s of strokes) {
+    const r = Math.max(1.5, (s.width || 0) * (sx + sy) / 4 + 1.5);
+    const pts = s.points || [];
+    const disc = (cx, cy) => {
+      for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(Hh - 1, Math.ceil(cy + r)); y += 1) {
+        for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x += 1) {
+          if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) mask[y * W + x] = 0;
+        }
+      }
+    };
+    for (let k = 0; k < pts.length; k += 1) {
+      const a = pts[k];
+      const b = pts[k + 1] || a;
+      const ax2 = a.x * sx, ay2 = a.y * sy, bx = b.x * sx, by = b.y * sy;
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax2, by - ay2)));
+      for (let t = 0; t <= n; t += 1) disc(ax2 + (bx - ax2) * t / n, ay2 + (by - ay2) * t / n);
+    }
+  }
+}
+var MAX_INK_SHARE = 0.35;
+var MAX_STROKES = 3e3;
+var MAX_CLASSIFY_WORK = 15e7;
+var SUSPECT_SHARE = 0.25;
+function printInkShare(penMask, origGray, w, h, scale, opts = {}) {
+  const reachMm = opts.reachMm ?? 15;
+  const maxPts = opts.maxPts ?? 3e3;
+  const grid = (mm3) => {
+    const cell2 = Math.max(1, Math.round(scale * mm3));
+    const gw = Math.ceil(w / cell2);
+    const gh = Math.ceil(h / cell2);
+    const pen = new Uint8Array(gw * gh);
+    const print = new Uint8Array(gw * gh);
+    for (let y = 0; y < h; y += 1) {
+      const row = (y / cell2 | 0) * gw;
+      for (let x = 0; x < w; x += 1) {
+        const i = y * w + x;
+        const g = row + (x / cell2 | 0);
+        if (penMask[i]) pen[g] = 1;
+        if (origGray[i] < 160) print[g] = 1;
+      }
+    }
+    const pts = [];
+    for (let i = 0; i < print.length; i += 1) if (print[i]) pts.push(i);
+    const step = Math.max(1, Math.ceil(pts.length / maxPts));
+    const px3 = [];
+    const py = [];
+    for (let k2 = 0; k2 < pts.length; k2 += step) {
+      px3.push(pts[k2] % gw);
+      py.push(pts[k2] / gw | 0);
+    }
+    return { cell: cell2, gw, gh, pen, px: px3, py };
+  };
+  const best = (g, cx, cy, r) => {
+    let top = -1, bx = cx, by = cy;
+    for (let dy = cy - r; dy <= cy + r; dy += 1) for (let dx = cx - r; dx <= cx + r; dx += 1) {
+      let on2 = 0;
+      for (let k2 = 0; k2 < g.px.length; k2 += 1) {
+        const x = g.px[k2] + dx;
+        const y = g.py[k2] + dy;
+        if (x >= 0 && y >= 0 && x < g.gw && y < g.gh && g.pen[y * g.gw + x]) on2 += 1;
+      }
+      if (on2 > top) {
+        top = on2;
+        bx = dx;
+        by = dy;
+      }
+    }
+    return { on: top, dx: bx, dy: by };
+  };
+  const coarse = grid(1);
+  if (!coarse.px.length) return { share: 0, dx: 0, dy: 0 };
+  const c = best(coarse, 0, 0, Math.max(1, Math.round(reachMm * scale / coarse.cell)));
+  const fine = grid(0.5);
+  const k = coarse.cell / fine.cell;
+  const f = best(fine, Math.round(c.dx * k), Math.round(c.dy * k), Math.max(1, Math.round(k)));
+  return { share: Math.round(f.on / fine.px.length * 1e3) / 1e3, dx: f.dx * fine.cell / scale, dy: f.dy * fine.cell / scale };
+}
+function findSheet(work, gray, sizes, opts = {}) {
+  if (!sizes || !sizes.length) return null;
+  const found = opts.found || detectMarks(work, { gray, sizes });
+  if (!found) return null;
+  const quads = found.quads && found.quads.length ? found.quads : [{ corners: found.corners }];
+  const turns = (quad2, size, fn) => {
+    for (let r = 0; r < 4; r += 1) {
+      const dst = [0, 1, 2, 3].map((k) => quad2.corners[(k + r) % 4]);
+      const H = homographyFrom4(markCenters(size), dst);
+      if (!H) continue;
+      const out = fn(H, dst, r);
+      if (out) return out;
+    }
+    return null;
+  };
+  const hit = (code, size, H, dst) => ({ markScore: found.score, corners: dst, sheet: size, H, sheetId: code.id, codeOk: code.ok, codeGuess: !!code.guess, place: code.place || null });
+  for (const quad2 of quads) {
+    for (const size of sizes) {
+      const got = turns(quad2, size, (H, dst) => {
+        const code = readSheetCode(work, H, size, { gray });
+        return code.ok ? hit(code, size, H, dst) : null;
+      });
+      if (got) return got;
+    }
+  }
+  let guess = null;
+  for (const quad2 of quads.slice(0, 2)) {
+    if (!quad2.modules) continue;
+    for (const size of sizes) {
+      const got = turns(quad2, size, (H, dst, r) => {
+        const q = dst.map((p, k) => ({ x: p.x, y: p.y, module: quad2.modules[(k + r) % 4] }));
+        if (quadFit(q, [size], true) >= QUAD_FIT_LIMIT) return null;
+        const code = searchSheetCode(work, H, size, { gray, knownIds: opts.knownIds });
+        if (code.ok) return hit(code, size, H, dst);
+        if (code.guess && !guess) guess = hit(code, size, H, dst);
+        return null;
+      });
+      if (got) return got;
+    }
+  }
+  if (guess) return guess;
+  const corners = quads[0].corners;
+  return { markScore: found.score, corners, sheet: sizes[0], H: homographyFrom4(markCenters(sizes[0]), corners), sheetId: 0, codeOk: false, codeGuess: false, place: null };
+}
+function probeMarks(image, opts = {}) {
+  const sizes = sizeList(opts.sheetSize);
+  if (!sizes.length) return { marked: false, sheetId: null, codeOk: false, codeGuess: false, sheet: null, corners: null, markScore: 0, reason: "no-sheet-size" };
+  const found = findSheet(image, toGray(image), sizes, { knownIds: opts.knownIds });
+  if (!found) return { marked: false, sheetId: null, codeOk: false, codeGuess: false, sheet: null, corners: null, markScore: 0 };
+  const known = found.codeOk || found.codeGuess;
+  return { marked: true, sheetId: known ? found.sheetId : null, codeOk: found.codeOk, codeGuess: found.codeGuess, sheet: { w: found.sheet.w, h: found.sheet.h }, corners: found.corners, markScore: found.markScore };
+}
 async function liftPhoto(photo, opts = {}) {
   const timings = {};
   let t = now();
@@ -108496,6 +110615,8 @@ async function liftPhoto(photo, opts = {}) {
     t = n;
   };
   const start = t;
+  const sizes = sizeList(opts.sheetSize);
+  if (!sizes.length) return { ok: false, reason: "no-sheet-size", timings };
   const workSize = opts.workSize || LIFT_WORK_SIZE;
   const long = Math.max(photo.width, photo.height);
   const f = long > workSize ? long / workSize : 1;
@@ -108504,42 +110625,30 @@ async function liftPhoto(photo, opts = {}) {
   const ky = photo.height / work.height;
   const gray = toGray(work);
   lap("shrink");
-  const sizes = sizeList(opts.sheetSize);
   let sheet = sizes[0];
   let Hm = null;
   let corners = null;
   let marked2 = false;
   let sheetId = 0;
   let codeOk = false;
+  let codeGuess = false;
+  let place3 = null;
   let markScore = 0;
-  if (Array.isArray(opts.corners) && opts.corners.length === 4) {
+  const manual = Array.isArray(opts.corners) && opts.corners.length === 4;
+  if (manual) {
     corners = opts.corners.map((p) => ({ x: p.x / kx, y: p.y / ky }));
   } else {
-    const found = detectMarks(work, { gray });
+    const found = findSheet(work, gray, sizes, { knownIds: opts.knownIds });
     if (found) {
       marked2 = true;
-      markScore = found.score;
+      markScore = found.markScore;
       corners = found.corners;
-      let chosen = null;
-      for (const size of sizes) {
-        for (let r = 0; r < 4 && !chosen; r += 1) {
-          const dst = [0, 1, 2, 3].map((k) => found.corners[(k + r) % 4]);
-          const H2 = homographyFrom4(markCenters(size), dst);
-          if (!H2) continue;
-          const code = readSheetCode(work, H2, size, { gray });
-          if (code.ok) chosen = { size, H: H2, id: code.id, dst };
-        }
-        if (chosen) break;
-      }
-      if (chosen) {
-        sheet = chosen.size;
-        Hm = chosen.H;
-        sheetId = chosen.id;
-        codeOk = true;
-        corners = chosen.dst;
-      } else {
-        Hm = homographyFrom4(markCenters(sheet), found.corners);
-      }
+      sheet = found.sheet;
+      Hm = found.H;
+      sheetId = found.sheetId;
+      codeOk = found.codeOk;
+      codeGuess = found.codeGuess;
+      place3 = found.place;
     }
   }
   lap("marks");
@@ -108553,6 +110662,7 @@ async function liftPhoto(photo, opts = {}) {
     Hm = homographyFrom4([{ x: 0, y: 0 }, { x: sheet.w, y: 0 }, { x: sheet.w, y: sheet.h }, { x: 0, y: sheet.h }], corners);
   }
   if (!Hm) return { ok: false, reason: "no-geometry", timings };
+  const manualCode = manual && readSheetCode(work, Hm, sheet, { gray }).ok;
   const tl = apply2(Hm, { x: 0, y: 0 });
   const tr = apply2(Hm, { x: sheet.w, y: 0 });
   const br = apply2(Hm, { x: sheet.w, y: sheet.h });
@@ -108568,13 +110678,15 @@ async function liftPhoto(photo, opts = {}) {
   let Hr = multiply2(Hm, rasterToSheet);
   lap("geometry");
   const pageCorners = [tl, tr, br, bl].map((p) => ({ x: p.x * kx, y: p.y * ky }));
-  const original = await opts.renderOriginal(W, Hh, { sheetId: codeOk ? sheetId : null, codeOk, corners: pageCorners, marked: marked2 });
+  const original = await opts.renderOriginal(W, Hh, { sheetId: codeOk || codeGuess ? sheetId : null, codeOk, codeGuess, corners: pageCorners, marked: marked2 });
   lap("original");
   const origGray = toGray(original);
   let warped = warp(work, Hr, W, Hh);
   let flat4 = flattenLighting(warped);
   lap("warp");
-  const registration = refineRegistration(toGray(flat4), origGray, W, Hh, opts.register);
+  const Hr0 = Hr;
+  const flat0 = flat4;
+  let registration = refineRegistration(toGray(flat4), origGray, W, Hh, opts.register);
   if (registration.moved > 0.15) {
     Hr = multiply2(Hr, affineToH(registration.A));
     warped = warp(work, Hr, W, Hh);
@@ -108583,21 +110695,24 @@ async function liftPhoto(photo, opts = {}) {
   lap("register");
   let field = null;
   let residual = registration.residual;
-  if (opts.field !== false) {
+  const origGrad = gradientMagnitude(origGray, W, Hh);
+  const sparse = edgeFraction(origGrad) < SPARSE_EDGES;
+  scaleOriginalEdges(origGrad);
+  if (opts.field !== false && !sparse) {
     const fopts = opts.field || {};
-    const origGrad = gradientMagnitude(origGray, W, Hh);
     field = localField(toGray(flat4), origGray, W, Hh, { ...fopts, originalGrad: origGrad });
-    if (!field.ok) {
+    if (!field.usable) field = null;
+    if (field && !field.ok) {
       timings.total = Math.round((now() - start) * 10) / 10;
-      return { ok: false, reason: "could not line up", marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), registration, field, timings };
+      return { ok: false, reason: "could-not-line-up", marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })), registration, field, timings };
     }
-    if (field.spread > 0.2) {
+    if (field && field.spread > 0.2) {
       const shift3 = (y, dxRow, dyRow) => fieldRow(field, y, dxRow, dyRow);
       warped = warp(work, Hr, W, Hh, shift3);
       const passes = opts.fieldPasses ?? 2;
-      for (let pass = 1; pass < passes; pass += 1) {
+      for (let pass2 = 1; pass2 < passes; pass2 += 1) {
         const more = localField(toGray(warped), origGray, W, Hh, { ...fopts, patch: field.patch, search: 3, originalGrad: origGrad });
-        if (!more.ok) break;
+        if (!more.ok || !more.usable) break;
         for (let i = 0; i < field.dx.length; i += 1) {
           field.dx[i] += more.dx[i];
           field.dy[i] += more.dy[i];
@@ -108610,27 +110725,113 @@ async function liftPhoto(photo, opts = {}) {
     }
   }
   lap("field");
-  const ignore = marked2 ? markRects(sheet).map((r) => ({ x: r.x * sx, y: r.y * sy, w: r.w * sx, h: r.h * sy })) : [];
-  const matched = opts.match === false ? null : matchOriginal(toGray(flat4), origGray, W, Hh);
-  const subWindow = field ? windowRadii(field, opts.windowOpts || {}) : null;
-  const sep = inkMask(flat4, original, { scale, ignore, matched: matched ? matched.plane : null, window: subWindow, ...opts.separate || {} });
+  const separateAt = (at, flatAt, residualAt) => {
+    let ignore = [];
+    if (marked2 || manual) {
+      const toRaster = invert(at);
+      const viaMarks = toRaster ? multiply2(toRaster, Hm) : null;
+      ignore = markZones(sheet, { place: place3, anySide: manual ? !manualCode : !codeOk && !codeGuess }).map((r) => {
+        if (!viaMarks) return { x: r.x * sx, y: r.y * sy, w: r.w * sx, h: r.h * sy };
+        const pts = [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(([x, y]) => apply2(viaMarks, { x, y }));
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const x0 = Math.min(...xs, r.x * sx);
+        const y0 = Math.min(...ys, r.y * sy);
+        return { x: x0, y: y0, w: Math.max(...xs, (r.x + r.w) * sx) - x0, h: Math.max(...ys, (r.y + r.h) * sy) - y0 };
+      });
+    }
+    const border = paperBorder(at, Hm, sheet, W, Hh, scale);
+    const matched2 = opts.match === false ? null : matchOriginal(toGray(flatAt), origGray, W, Hh);
+    const subWindow = field ? windowRadii(field, opts.windowOpts || {}) : null;
+    const sep2 = inkMask(flatAt, original, { scale, ignore, border, matched: matched2 ? matched2.plane : null, window: subWindow, ...opts.separate || {} });
+    let res = residualAt;
+    let lined2 = res <= REGISTER_LIMIT;
+    let alignment2 = null;
+    if (sparse) {
+      let skip = sep2.penMask.slice();
+      for (let i = 0; i < skip.length; i += 1) if (sep2.otherMask[i]) skip[i] = 1;
+      for (const hl of sep2.highlights) for (let i = 0; i < skip.length; i += 1) if (hl.mask[i]) skip[i] = 1;
+      skip = dilateMask(skip, W, Hh, Math.max(2, Math.round(scale)));
+      alignment2 = alignmentCheck(toGray(flatAt), origGrad, W, Hh, Math.max(3, 1.5 * scale), { skip });
+      res = alignment2.residual;
+      lined2 = res <= REGISTER_LIMIT || alignment2.sharp <= SHARP_LIMIT;
+    }
+    const printShare2 = printInkShare(sep2.penMask, origGray, W, Hh, scale).share;
+    const suspect2 = printShare2 > (opts.suspectShare ?? SUSPECT_SHARE);
+    if (suspect2) lined2 = false;
+    return { sep: sep2, matched: matched2, lined: lined2, alignment: alignment2, residual: res, printShare: printShare2, suspect: suspect2 };
+  };
+  let pass = separateAt(Hr, flat4, residual);
+  let wide = false;
+  if (sparse && !pass.lined && opts.wide !== false) {
+    const reach = opts.wideShift ?? Math.round(Math.max(W, Hh) * 0.05);
+    const reg2 = refineRegistration(toGray(flat0), origGray, W, Hh, { ...opts.register || {}, maxShift: reach });
+    if (reg2.moved > 0.15) {
+      const Hr2 = multiply2(Hr0, affineToH(reg2.A));
+      const warped2 = warp(work, Hr2, W, Hh);
+      const flat22 = flattenLighting(warped2);
+      const pass2 = separateAt(Hr2, flat22, reg2.residual);
+      if (pass2.lined && !pass2.suspect) {
+        Hr = Hr2;
+        warped = warped2;
+        flat4 = flat22;
+        registration = reg2;
+        pass = pass2;
+        wide = true;
+      }
+    }
+  }
+  const { sep, matched, lined, alignment, printShare, suspect } = pass;
+  residual = pass.residual;
   lap("separate");
-  const strokes = vectorizePen(sep.penMask, W, Hh, { scale, colors: sep.inkLayer });
+  const tooMuch = (inkShare2, strokeCount) => {
+    timings.total = Math.round((now() - start) * 10) / 10;
+    return { ok: false, reason: "too-much-ink", inkShare: inkShare2, strokeCount, marked: marked2, sheetId, codeOk, sheet: { w: sheet.w, h: sheet.h }, corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })), pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })), timings };
+  };
+  let inkPx = 0;
+  for (let i = 0; i < sep.penMask.length; i += 1) if (sep.penMask[i] || sep.otherMask[i]) inkPx += 1;
+  const inkShare = Math.round(inkPx / (W * Hh) * 1e3) / 1e3;
+  if (inkShare > (opts.maxInkShare ?? MAX_INK_SHARE)) return tooMuch(inkShare, null);
+  const pen = vectorizePen(sep.penMask, W, Hh, { scale, colors: sep.inkLayer });
+  if (pen.length > (opts.maxStrokes ?? MAX_STROKES)) return tooMuch(inkShare, pen.length);
+  const edge = borderInk(pen, sheet, opts.borderInk);
+  const strokes = edge.strokes;
+  if (edge.dropped.length) clearStrokes(sep.penMask, W, Hh, sx, sy, edge.dropped);
+  const other = otherRegions(sep.otherMask, W, Hh, { sx, sy, colors: sep.inkLayer });
   const lines = textLines3(origGray, W, Hh);
-  const highlights = highlightRects(sep.highlights, W, Hh, { lines, minArea: Math.round(4 * scale * scale), maxGap: Math.round(3 * scale) });
+  const highlights = highlightRects(sep.highlights, W, Hh, { lines, minArea: Math.round(4 * scale * scale), maxGap: Math.round(3 * scale), gray: origGray, marker: sep.marker });
   lap("vectorize");
+  const textBoxes = textLineBoxes(origGray, W, Hh, { pxPerMm: sx, bands: lines });
+  const budget = { used: 0, max: opts.maxClassifyWork ?? MAX_CLASSIFY_WORK };
+  let marks;
+  try {
+    marks = classifyMarks({ strokes, highlights, sheet }, { lines: textBoxes, sheet, work: budget });
+  } catch (err) {
+    if (err && err.code === "too-much-ink") return tooMuch(inkShare, strokes.length);
+    throw err;
+  }
+  lap("classify");
   const H = multiply2([kx, 0, 0, 0, ky, 0, 0, 0, 1], multiply2(Hr, [sx, 0, 0, 0, sy, 0, 0, 0, 1]));
   const Hn = H.map((v) => v / H[8]);
   timings.total = Math.round((now() - start) * 10) / 10;
   return {
     ok: true,
-    reason: residual <= REGISTER_LIMIT ? "" : "not-lined-up",
+    reason: lined ? "" : "not-lined-up",
+    sparse,
+    wide,
+    alignment,
+    suspect,
+    printShare,
     marked: marked2,
     markScore,
     sheetId,
     codeOk,
+    codeGuess,
     sheet: { w: sheet.w, h: sheet.h },
     corners: corners.map((p) => ({ x: p.x * kx, y: p.y * ky })),
+    pageCorners: pageCorners.map((p) => ({ x: p.x, y: p.y })),
+    inkShare,
+    classifyWork: budget.used,
     H: Hn,
     Hinv: invert(Hn),
     residual,
@@ -108641,8 +110842,12 @@ async function liftPhoto(photo, opts = {}) {
     size: { w: W, h: Hh },
     strokes,
     highlights,
+    marks,
+    textLines: textBoxes,
     inkLayer: sep.inkLayer,
     penMask: sep.penMask,
+    otherMask: sep.otherMask,
+    other,
     timings
   };
 }
@@ -108723,7 +110928,7 @@ function lookupSheet({ info, records, drawingUid, picked = "" } = {}) {
     if (record2) return { status: "ok", record: record2 };
   }
   if (!info?.marked) return { status: "pick", reason: "no-marks", message: NO_MARKS_TEXT };
-  if (!info.codeOk || !info.sheetId) return { status: "pick", reason: "no-code", message: NO_CODE_TEXT };
+  if (!(info.codeOk || info.codeGuess) || !info.sheetId) return { status: "pick", reason: "no-code", message: NO_CODE_TEXT };
   const same3 = list2.filter((r) => r.id === info.sheetId);
   if (!same3.length) return { status: "pick", reason: "unknown-id", message: NO_RECORD };
   const mine = same3.find((r) => r.usable && r.drawingUid === drawingUid);
@@ -108843,7 +111048,7 @@ function textInBox(items, view2, box2) {
 // src/model/pdf-highlight-write.js
 var isObject5 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 var finite37 = (v) => typeof v === "number" && Number.isFinite(v);
-var clamp018 = (v) => Math.min(1, Math.max(0, v));
+var clamp019 = (v) => Math.min(1, Math.max(0, v));
 var round8 = (v, places) => {
   const f = 10 ** places;
   const r = Math.round(v * f) / f;
@@ -108866,8 +111071,8 @@ function pageOf(page) {
 function scaledRect(box2, page) {
   const p = pageOf(page);
   if (!p || !isObject5(box2)) return null;
-  const xs = [Number(box2.x1), Number(box2.x2)].map(clamp018);
-  const ys = [Number(box2.y1), Number(box2.y2)].map(clamp018);
+  const xs = [Number(box2.x1), Number(box2.x2)].map(clamp019);
+  const ys = [Number(box2.y1), Number(box2.y2)].map(clamp019);
   if (![...xs, ...ys].every(Number.isFinite)) return null;
   const x1 = Math.min(...xs);
   const x2 = Math.max(...xs);
@@ -111074,6 +113279,8 @@ var id41 = "lift";
 var group41 = "Lift";
 var NO_DRAWING2 = "Open a drawing first";
 var NO_PAGE = "Could not find the page in that photo. Put the four handles on the paper corners";
+var TOO_MUCH_INK = "This photo has too much ink or texture to lift. Take a photo of the printed sheet on a plain surface.";
+var NO_SHEET_SIZE = "No printed sheet on this drawing to lift against. Print it with lift marks first.";
 var NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
 var NeedSheet = class extends Error {
   constructor(look, info) {
@@ -111124,7 +113331,8 @@ function hostFor(env, deps = {}) {
     pickFile: deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*")),
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
-    detect: deps.detect ?? detectMarks,
+    probe: deps.probe ?? probeMarks,
+    sheetSizes: deps.sheetSizes ?? sheetSizes,
     renderOriginal: deps.renderOriginal ?? ((ed, record2, w, h, stale) => renders([ed, record2, w, h], stale)),
     openDialog: deps.openDialog ?? openLiftDialog,
     photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
@@ -111301,6 +113509,12 @@ var defaultCorners = (image) => {
   const { width: w, height: h } = image;
   return [{ x: w * 0.1, y: h * 0.1 }, { x: w * 0.9, y: h * 0.1 }, { x: w * 0.9, y: h * 0.9 }, { x: w * 0.1, y: h * 0.9 }];
 };
+function resultCorners(result) {
+  for (const list2 of [result?.pageCorners, result?.corners]) {
+    if (Array.isArray(list2) && list2.length === 4 && list2.every((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y))) return list2.map((p) => ({ x: p.x, y: p.y }));
+  }
+  return null;
+}
 async function liftFile(env, deps, file, ed = env.editor?.()) {
   if (!ed) {
     env.toast(NO_DRAWING2);
@@ -111319,7 +113533,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session3 = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: /* @__PURE__ */ new Map(), originals: /* @__PURE__ */ new Map(), result: null, record: null, run: 0, closed: false };
+  const session3 = { ed, file, image, records, picked: "", corners: null, sheet: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: /* @__PURE__ */ new Map(), originals: /* @__PURE__ */ new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish3 = () => {
     if (openSession === session3) openSession = null;
@@ -111343,6 +113557,7 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
         return;
       }
       session3.strength = values.strength;
+      if (session3.picked && values.sheet && values.sheet !== session3.picked) session3.sheet = null;
       session3.picked = values.sheet || session3.picked;
       session3.corners = values.corners ?? session3.corners;
       rerun();
@@ -111404,8 +113619,15 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
     let looked = null;
     try {
       const picked = session3.picked ? records.find((r) => r.uid === session3.picked) : null;
+      const sizes = session3.corners && session3.sheet ? [{ w: session3.sheet.w, h: session3.sheet.h }] : picked ? [{ w: picked.w, h: picked.h }] : h.sheetSizes(records);
+      if (!sizes.length) {
+        session3.result = null;
+        dialog2.setView({ busy: false, canApply: false, message: NO_SHEET_SIZE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: null, size: image, hasOther: false, pick: null });
+        return;
+      }
       const opts = {
-        sheetSize: picked ? [{ w: picked.w, h: picked.h }] : sheetSizes(records),
+        sheetSize: sizes,
+        knownIds: mine.map((r) => r.id),
         ...session3.corners ? { corners: session3.corners } : {},
         separate: separateOptionsFor(session3.strength),
         renderOriginal: async (w, hh, info) => {
@@ -111427,30 +113649,31 @@ async function liftFile(env, deps, file, ed = env.editor?.()) {
         }
       };
       const couldNotLineUp = (r) => r === "could-not-line-up" || r === "could not line up";
-      const first = await h.lift(image, opts);
-      let result = first;
-      if (!first?.ok && couldNotLineUp(first?.reason) && token2 === session3.run && !session3.closed) {
-        const again = await h.lift(image, { ...opts, field: false });
-        if (again?.ok) result = { ...again, reason: "not-lined-up" };
-      }
+      const result = await h.lift(image, opts);
       if (token2 !== session3.run || session3.closed) return;
       if (!result?.ok) {
         session3.result = null;
-        const lined = couldNotLineUp(result?.reason) && Array.isArray(result.corners) && result.corners.length === 4;
-        if (lined) session3.corners = result.corners.map((p) => ({ x: p.x, y: p.y }));
+        const fixed = result?.reason === "too-much-ink" || result?.reason === "no-sheet-size";
+        const offered = couldNotLineUp(result?.reason) ? resultCorners(result) : null;
+        if (offered) {
+          session3.corners = offered;
+          session3.sheet = result.sheet ?? null;
+        }
         session3.corners = session3.corners ?? defaultCorners(image);
-        dialog2.setView({ busy: false, canApply: false, message: couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: session3.corners, size: image, hasOther: false, pick: { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
+        const message = result?.reason === "too-much-ink" ? TOO_MUCH_INK : result?.reason === "no-sheet-size" ? NO_SHEET_SIZE : couldNotLineUp(result?.reason) ? NO_LINE_UP : NO_PAGE;
+        dialog2.setView({ busy: false, canApply: false, message, label: "", warning: "", overlay: { strokes: [], bands: [] }, corners: fixed ? null : session3.corners, size: image, hasOther: false, pick: fixed ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked || mine[0]?.uid || "" } });
         return;
       }
       session3.result = result;
+      session3.sheet = result.sheet ?? null;
       session3.record = looked?.record ?? null;
       session3.notes = keepNoteTexts(session3, noteList(result));
       dialog2.setView({
         busy: false,
         label: session3.record ? sheetLabel(session3.record) : "",
-        warning: result.reason === "not-lined-up" ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
-        corners: result.marked ? null : result.corners,
-        pick: result.marked ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked },
+        warning: result.reason === "not-lined-up" || result.suspect ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
+        corners: result.marked && !result.suspect ? null : resultCorners(result),
+        pick: result.marked && !result.suspect ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session3.picked },
         notes: session3.notes.map((text2) => ({ text: text2 })),
         hasOther: (result.other?.length ?? 0) > 0,
         open: null
@@ -111536,16 +113759,20 @@ function setup31(env, deps = {}) {
     e.target.dispatchEvent(ev);
     return true;
   };
-  const probe = async (file, cancelled) => {
+  const probe = async (file, cancelled, ed) => {
     const image = await h.decode(file, { maxSide: PROBE_SIDE });
-    return cancelled() ? false : !!h.detect(image);
+    if (cancelled()) return false;
+    const mine = pickList(h.roam.records(), ed.drawingUid);
+    const sizes = h.sheetSizes(mine);
+    if (!sizes.length) return false;
+    return !!h.probe(image, { sheetSize: sizes, knownIds: mine.map((r) => r.id) })?.marked;
   };
   async function handle(e, ed, file) {
     const timeout = /* @__PURE__ */ Symbol("timeout");
     let timer;
     let cancelled = false;
     const marked2 = await Promise.race([
-      probe(file, () => cancelled || !alive).catch(() => false),
+      probe(file, () => cancelled || !alive, ed).catch(() => false),
       new Promise((resolve) => {
         timer = (env.win?.setTimeout ?? setTimeout)(() => resolve(timeout), deps.probeMs ?? PROBE_MS);
       })
@@ -113626,7 +115853,7 @@ function createFontMeasurer({ doc = globalThis.document } = {}) {
     }
     return ctx;
   };
-  return function measure3(text2, font) {
+  return function measure4(text2, font) {
     const str6 = String(text2 ?? "");
     const key = `${font}|${str6}`;
     if (memo4.has(key)) {
@@ -113661,11 +115888,11 @@ function tokenLabel(token2, blockLabel = (uid) => `((${uid}))`) {
   if (token2?.kind === "block") return blockLabel(token2.uid);
   return token2?.kind === "tag" ? `#${token2.title}` : token2?.title;
 }
-function layoutOf(element, measure3) {
-  let byId = layouts.get(measure3);
+function layoutOf(element, measure4) {
+  let byId = layouts.get(measure4);
   if (!byId) {
     byId = /* @__PURE__ */ new Map();
-    layouts.set(measure3, byId);
+    layouts.set(measure4, byId);
   }
   const cached = byId.get(element.id);
   const rawKey = element.customData?.[RAW_KEY];
@@ -113678,7 +115905,7 @@ function layoutOf(element, measure3) {
   const boxes = [];
   let at = 0;
   lines.forEach((line, i) => {
-    const w = measure3(line, font);
+    const w = measure4(line, font);
     const left2 = align === "center" ? element.x + (element.width - w) / 2 : align === "right" ? element.x + element.width - w : element.x;
     boxes.push({ line, start: at, left: left2, top: element.y + i * lhPx, height: lhPx });
     at += line.length + 1;
@@ -113696,8 +115923,8 @@ function layoutOf(element, measure3) {
         }
       }
       if (a < 0) continue;
-      const x1 = b.left + measure3(b.line.slice(0, a), font);
-      const x2 = b.left + measure3(b.line.slice(0, z), font);
+      const x1 = b.left + measure4(b.line.slice(0, a), font);
+      const x2 = b.left + measure4(b.line.slice(0, z), font);
       segs.push({ x1, x2, y1: b.top, y2: b.top + b.height });
     }
     return segs;
@@ -113714,8 +115941,8 @@ function layoutOf(element, measure3) {
     boxes.forEach((b) => {
       for (const tok of findTokens(b.line, { nested: true, urls: true })) {
         const seg = {
-          x1: b.left + measure3(b.line.slice(0, tok.start), font),
-          x2: b.left + measure3(b.line.slice(0, tok.end), font),
+          x1: b.left + measure4(b.line.slice(0, tok.start), font),
+          x2: b.left + measure4(b.line.slice(0, tok.end), font),
           y1: b.top,
           y2: b.top + b.height
         };
@@ -113741,12 +115968,12 @@ function toLocal2(element, point) {
   return { x: cx + dx * cos - dy * sin, y: cy + dx * sin + dy * cos };
 }
 var inBox = (el, p) => p.x >= el.x && p.x <= el.x + el.width && p.y >= el.y && p.y <= el.y + el.height;
-function hitToken({ element, point, measure: measure3 } = {}) {
+function hitToken({ element, point, measure: measure4 } = {}) {
   if (!element || element.type !== "text" || !point) return null;
-  measure3 = measure3 || (defaultMeasure2 || (defaultMeasure2 = createFontMeasurer()));
+  measure4 = measure4 || (defaultMeasure2 || (defaultMeasure2 = createFontMeasurer()));
   const p = toLocal2(element, point);
   let best = null;
-  for (const tok of layoutOf(element, measure3).nested) {
+  for (const tok of layoutOf(element, measure4).nested) {
     if (!tok.segs.some((s) => p.x >= s.x1 && p.x <= s.x2 && p.y >= s.y1 && p.y <= s.y2)) continue;
     if (!best || tok.end - tok.start < best.end - best.start) best = tok;
   }
@@ -113754,10 +115981,10 @@ function hitToken({ element, point, measure: measure3 } = {}) {
   const { segs, ...token2 } = best;
   return token2;
 }
-function elementTokens({ element, measure: measure3 } = {}) {
+function elementTokens({ element, measure: measure4 } = {}) {
   if (!element || element.type !== "text") return [];
-  measure3 = measure3 || (defaultMeasure2 || (defaultMeasure2 = createFontMeasurer()));
-  return layoutOf(element, measure3).flat.map((t) => ({ ...t }));
+  measure4 = measure4 || (defaultMeasure2 || (defaultMeasure2 = createFontMeasurer()));
+  return layoutOf(element, measure4).flat.map((t) => ({ ...t }));
 }
 function topmostText(elements, point) {
   const byId = /* @__PURE__ */ new Map();
@@ -113783,7 +116010,7 @@ function installTextLinks({
   toast,
   zIndex = 0,
   mac = /mac|iphone|ipad/i.test(String(doc?.defaultView?.navigator?.platform ?? "")),
-  measure: measure3,
+  measure: measure4,
   now: now2 = () => Date.now(),
   raf = (fn) => (doc?.defaultView?.requestAnimationFrame ?? globalThis.requestAnimationFrame)(fn),
   caf = (id66) => (doc?.defaultView?.cancelAnimationFrame ?? globalThis.cancelAnimationFrame)?.(id66),
@@ -113794,7 +116021,7 @@ function installTextLinks({
   if (!app || !containerEl?.addEventListener) return () => {
   };
   const win = doc?.defaultView ?? null;
-  const measurer2 = measure3 || createFontMeasurer({ doc });
+  const measurer2 = measure4 || createFontMeasurer({ doc });
   let down = null;
   let chooser = null;
   let hoverOn = false;
@@ -114151,8 +116378,8 @@ function glyphsOn(env) {
   }
 }
 function fontMeasure(doc) {
-  const measure3 = createFontMeasurer({ doc });
-  return (text2, fontSize, el) => measure3(text2, fontFor({ fontSize, fontFamily: el?.fontFamily }));
+  const measure4 = createFontMeasurer({ doc });
+  return (text2, fontSize, el) => measure4(text2, fontFor({ fontSize, fontFamily: el?.fontFamily }));
 }
 function sceneSignature5(app) {
   const nonce9 = app.scene?.getSceneNonce?.();
@@ -114201,13 +116428,13 @@ function wordsFor(cache, mode, glyphs = false) {
     return typeof w === "string" ? w || NESTED_MARK : null;
   };
 }
-function syncBrackets(env, ed, { measure: measure3, skip = null, mode = bracketMode(env), words = null } = {}) {
+function syncBrackets(env, ed, { measure: measure4, skip = null, mode = bracketMode(env), words = null } = {}) {
   const app = ed?.app;
   if (!app) return false;
-  const patches = bracketPatches(env.all(app), mode, { measure: measure3, skip, words });
+  const patches = bracketPatches(env.all(app), mode, { measure: measure4, skip, words });
   if (!patches.size) return false;
   return env.apply(ed, BRACKETS_LABEL, (current19) => {
-    const fresh2 = bracketPatches(current19, mode, { measure: measure3, skip, words });
+    const fresh2 = bracketPatches(current19, mode, { measure: measure4, skip, words });
     return fresh2.size ? current19.map((el) => fresh2.get(el?.id) ?? el) : current19;
   }, { undo: false }) !== false;
 }
@@ -114270,11 +116497,11 @@ function keepRefCarrier(api, uid, refs, { setTimer = setTimeout, clearTimer = cl
   }, delay2);
   return cancel;
 }
-function installLinkBrackets(env, { measure: measure3, carrier = {} } = {}) {
+function installLinkBrackets(env, { measure: measure4, carrier = {} } = {}) {
   const win = env.win;
   if (typeof env.onEditorOpen !== "function") return () => {
   };
-  const measureFn = measure3 ?? fontMeasure(env.doc);
+  const measureFn = measure4 ?? fontMeasure(env.doc);
   const api = env.api ?? null;
   const canPull = typeof api?.data?.pull === "function";
   const cache = canPull ? createWordCache({ pull: apiPull(api) }) : null;
@@ -114527,7 +116754,7 @@ async function attachLocalFile(env, target, deps = {}) {
   if (!editor) return false;
   const pick4 = deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*"));
   const read = deps.readDataURL ?? ((file2) => readDataURLIn(env.win)(file2));
-  const measure3 = deps.loadSize ?? ((dataURL2) => loadSizeIn(env.win)(dataURL2));
+  const measure4 = deps.loadSize ?? ((dataURL2) => loadSizeIn(env.win)(dataURL2));
   const file = await pick4();
   if (!file) return false;
   if (file.size > MAX_REPLACE_BYTES) {
@@ -114551,7 +116778,7 @@ async function attachLocalFile(env, target, deps = {}) {
     return false;
   }
   try {
-    size = await measure3(dataURL);
+    size = await measure4(dataURL);
   } catch {
     size = {};
   }
@@ -116736,11 +118963,11 @@ var LH2 = 1.25;
 var LIGHT2 = ["#d0ebff", "#ffe8cc", "#d3f9d8", "#ffc9c9", "#e5dbff", "#c5f6fa", "#fcc2d7", "#e9ecef"];
 var isNum11 = Number.isFinite;
 var clamp14 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-function kit({ newId, measure: measure3 }) {
+function kit({ newId, measure: measure4 }) {
   const widthOf2 = (line, fs) => {
     let w = NaN;
     try {
-      w = measure3 ? measure3(line, fs) : NaN;
+      w = measure4 ? measure4(line, fs) : NaN;
     } catch {
     }
     return isNum11(w) ? w : line.length * fs * 0.6;
@@ -117607,10 +119834,10 @@ var NAMES3 = {
   mindmap: "Mind map"
 };
 var DRAW = { gantt: drawGantt, timeline: drawTimeline, quadrantChart: drawQuadrant, erDiagram: drawEr, "stateDiagram-v2": drawState, mindmap: drawMindmap };
-function drawMermaid(parsed, { newId, measure: measure3, center = [0, 0] } = {}) {
+function drawMermaid(parsed, { newId, measure: measure4, center = [0, 0] } = {}) {
   const draw2 = DRAW[parsed?.kind];
   if (!draw2) throw new GenError("That diagram kind is not supported");
-  const k = kit({ newId, measure: measure3 });
+  const k = kit({ newId, measure: measure4 });
   const els = draw2(parsed, k);
   checkFinite(els);
   const placed = finish2(els, center);
@@ -117696,11 +119923,11 @@ function editorKind(text2) {
   if (word === "classdiagram" || word === "classdiagram-v2") return "classDiagram";
   return detectKind(text2);
 }
-function kitFor({ newId, measure: measure3 }) {
+function kitFor({ newId, measure: measure4 }) {
   const widthOf2 = (line, fs) => {
     let w = NaN;
     try {
-      w = measure3 ? measure3(line, fs) : NaN;
+      w = measure4 ? measure4(line, fs) : NaN;
     } catch {
     }
     return Number.isFinite(w) ? w : String(line).length * fs * 0.6;
@@ -117834,8 +120061,8 @@ function parseSequence(text2) {
   if (!participants.length) fail4(0, "No participants or messages");
   return { kind: "sequenceDiagram", participants, items, warnings };
 }
-function drawSequence(parsed, { newId, measure: measure3 } = {}) {
-  const k = kitFor({ newId, measure: measure3 });
+function drawSequence(parsed, { newId, measure: measure4 } = {}) {
+  const k = kitFor({ newId, measure: measure4 });
   const FS = 14;
   const headH = 40;
   const step = 46;
@@ -117998,8 +120225,8 @@ var clip5 = (b, tx, ty) => {
   const s = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
   return [cx + dx * s, cy + dy * s];
 };
-function drawClassDiagram(parsed, { newId, measure: measure3 } = {}) {
-  const k = kitFor({ newId, measure: measure3 });
+function drawClassDiagram(parsed, { newId, measure: measure4 } = {}) {
+  const k = kitFor({ newId, measure: measure4 });
   const sizes = new Map(parsed.classes.map((c) => {
     const head2 = c.note ? `«${c.note}»
 ${c.label}` : c.label;
@@ -118050,7 +120277,7 @@ ${c.label}` : c.label;
   return out;
 }
 var KIND_NAMES = { sequenceDiagram: "Sequence diagram", classDiagram: "Class diagram" };
-function buildMermaid(text2, { newId, measure: measure3, center = [0, 0] } = {}) {
+function buildMermaid(text2, { newId, measure: measure4, center = [0, 0] } = {}) {
   const kind = editorKind(text2);
   if (!kind) throw new MermaidError(`Start with one of: ${EDITOR_KINDS.join(", ")}`);
   const warnings = [];
@@ -118058,25 +120285,25 @@ function buildMermaid(text2, { newId, measure: measure3, center = [0, 0] } = {})
   if (kind === "sequenceDiagram" || kind === "classDiagram") {
     const parsed = kind === "sequenceDiagram" ? parseSequence(text2) : parseClassDiagram(text2);
     warnings.push(...parsed.warnings);
-    const els = kind === "sequenceDiagram" ? drawSequence(parsed, { newId, measure: measure3 }) : drawClassDiagram(parsed, { newId, measure: measure3 });
+    const els = kind === "sequenceDiagram" ? drawSequence(parsed, { newId, measure: measure4 }) : drawClassDiagram(parsed, { newId, measure: measure4 });
     built = frameElements(els, KIND_NAMES[kind], { newId, center });
   } else if (kind === "flowchart") {
     const parsed = parseFlowchart(text2);
-    const els = parsed ? flowchartElements(parsed, { measure: measure3, newId, origin: { x: 0, y: 0 } }) : [];
+    const els = parsed ? flowchartElements(parsed, { measure: measure4, newId, origin: { x: 0, y: 0 } }) : [];
     if (!els.length) throw new MermaidError("Could not read that flowchart: start with flowchart TD or flowchart LR, then lines like A[Plan] --> B{OK?}");
     const note = skippedNote(parsed);
     if (note) warnings.push(note);
     built = frameElements(els, "Flowchart", { newId, center, wrap: !els.some((el) => el.type === "frame") });
   } else {
-    built = drawMermaid(parseMermaid(text2), { newId, measure: measure3, center });
+    built = drawMermaid(parseMermaid(text2), { newId, measure: measure4, center });
   }
   return { ...built, kind, warnings };
 }
-function previewMermaid(text2, { measure: measure3, width = 460, height = 360 } = {}) {
+function previewMermaid(text2, { measure: measure4, width = 460, height = 360 } = {}) {
   let n = 0;
   const newId = () => `pv${n += 1}`;
   try {
-    const built = buildMermaid(text2, { newId, measure: measure3, center: [0, 0] });
+    const built = buildMermaid(text2, { newId, measure: measure4, center: [0, 0] });
     const out = shapeSvg(built.elements, { width, height, pad: 8, limit: 2e3 });
     const count = built.elements.filter((el) => el.type !== "frame" && !el.containerId).length;
     return { svg: out.empty ? "" : out.svg, message: built.warnings.join("; "), error: false, kind: built.kind, count };
@@ -118302,7 +120529,7 @@ function openLivePreviewDialog({
   refresh();
   return { el: root, close: close2, set: api.set, values: read, refresh, isOpen: () => !done2 };
 }
-function openMermaidEditor({ doc, zIndex, text: text2 = "", canUpdate = false, measure: measure3, onCheck = () => {
+function openMermaidEditor({ doc, zIndex, text: text2 = "", canUpdate = false, measure: measure4, onCheck = () => {
 } } = {}) {
   return new Promise((resolve) => {
     let result = null;
@@ -118330,7 +120557,7 @@ function openMermaidEditor({ doc, zIndex, text: text2 = "", canUpdate = false, m
         { id: "insert", label: "Insert", primary: !canUpdate }
       ],
       render: (values) => {
-        const out = previewMermaid(values.text, { measure: measure3 });
+        const out = previewMermaid(values.text, { measure: measure4 });
         const what = out.kind ? `${out.kind}: ${out.count} ${out.count === 1 ? "item" : "items"}` : "";
         return { svg: out.svg, error: out.error, message: out.error ? out.message : [what, out.message].filter(Boolean).join(" · ") };
       },
@@ -130785,7 +133012,7 @@ function createTemplateActions({
   guardedWrite,
   beforeBulk = () => {
   },
-  measure: measure3 = null,
+  measure: measure4 = null,
   openDrawing: openDrawing2,
   newDrawing,
   thumbnail = null,
@@ -130933,7 +133160,7 @@ function createTemplateActions({
         fail6("That starter is gone");
         return null;
       }
-      return { elements: buildStarter(starter, { measure: measure3 }), appState: null };
+      return { elements: buildStarter(starter, { measure: measure4 }), appState: null };
     }
     const drawing = host.drawing(item.drawingUid);
     const elements = liveElements(drawing?.elements);
@@ -134296,7 +136523,7 @@ function createMeasurer({ doc = globalThis.document } = {}) {
     }
     return ctx;
   }
-  function measure3(text2, fontSize) {
+  function measure4(text2, fontSize) {
     const str6 = String(text2 ?? "");
     const font = fontString(fontSize);
     const key = `${font}|${str6}`;
@@ -134335,7 +136562,7 @@ function createMeasurer({ doc = globalThis.document } = {}) {
     }
     return false;
   }
-  return { measure: measure3, ensureFonts, clear: () => memo4.clear(), size: () => memo4.size };
+  return { measure: measure4, ensureFonts, clear: () => memo4.clear(), size: () => memo4.size };
 }
 
 // src/model/pagelink.js
@@ -134759,7 +136986,7 @@ var SEP3 = " · ";
 var WORD_BUDGET = 60;
 var ARROW_ONLY = /^[\s→←↑↓↔⇒⇐⇔↗↘↙↖>=<-]*$/u;
 var NUMERIC_ONLY = /^[\s\d\p{P}\p{S}]*$/u;
-var lengthOf2 = (text2) => [...text2].length;
+var lengthOf3 = (text2) => [...text2].length;
 function firstSentence(text2) {
   const m = /[.?!](?=\s)/.exec(text2);
   return m ? text2.slice(0, m.index + 1) : text2;
@@ -134782,7 +137009,7 @@ function visualOrder(parts) {
   return rows2.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x || a.seq - b.seq));
 }
 function cutWords(text2, room, hard) {
-  if (lengthOf2(text2) <= room) return text2;
+  if (lengthOf3(text2) <= room) return text2;
   const head2 = [...text2].slice(0, room).join("");
   const next = [...text2][room];
   if (next === " ") return head2.trim();
@@ -134824,7 +137051,7 @@ function captionRefsInfo(elements, ids, { frameName: frameName2, words = true } 
     wordParts = [{ value: name }];
   } else {
     const texts = [...visualOrder(bound), ...visualOrder(free)];
-    const keep = texts.filter((p) => lengthOf2(p.value) > 1 && !NUMERIC_ONLY.test(p.value) && !ARROW_ONLY.test(p.value));
+    const keep = texts.filter((p) => lengthOf3(p.value) > 1 && !NUMERIC_ONLY.test(p.value) && !ARROW_ONLY.test(p.value));
     wordParts = keep.length ? keep : texts.filter((p) => NUMERIC_ONLY.test(p.value) && !ARROW_ONLY.test(p.value) && /\d/.test(p.value));
   }
   const parts = visualOrder(refs).map((p) => ({ value: p.value, isRef: true }));
@@ -134833,7 +137060,7 @@ function captionRefsInfo(elements, ids, { frameName: frameName2, words = true } 
   for (const part of wordParts) {
     if (seen2.has(part.value)) continue;
     seen2.add(part.value);
-    const size = lengthOf2(part.value);
+    const size = lengthOf3(part.value);
     if (used + size <= WORD_BUDGET) {
       parts.push({ value: part.value, isRef: false });
       used += size;
@@ -135455,11 +137682,11 @@ function stackCopies(elements, selectedIds, { newId, gap = STACK_GAP } = {}) {
     return copy2;
   });
 }
-function stickyElements({ x = 0, y = 0, size = STICKY_SIZE, text: text2 = "Note", fill = STICKY_FILL3, showDate = false, created = Date.now(), newId, measure: measure3 } = {}) {
-  return buildStickyElements({ x, y, size, text: text2, fill, showDate, created, newId, measure: measure3 });
+function stickyElements({ x = 0, y = 0, size = STICKY_SIZE, text: text2 = "Note", fill = STICKY_FILL3, showDate = false, created = Date.now(), newId, measure: measure4 } = {}) {
+  return buildStickyElements({ x, y, size, text: text2, fill, showDate, created, newId, measure: measure4 });
 }
-function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure3 } = {}) {
-  const b = createBuilder({ newId, measure: measure3, style: { strokeColor: "#1e1e1e" } });
+function stampElements({ x = 0, y = 0, n = 1, newId, measure: measure4 } = {}) {
+  const b = createBuilder({ newId, measure: measure4, style: { strokeColor: "#1e1e1e" } });
   b.text(x, y, String(n));
   return b.elements();
 }
@@ -136038,7 +138265,7 @@ function createActions({
   zoomRegion = zoomIntoRegion,
   motionOk: motionOk2 = () => false,
   viewHistory = () => null,
-  measure: measure3 = null,
+  measure: measure4 = null,
   ensureFonts = null,
   printKit = { printPages, downloadPngs },
   printWin = (win) => win?.print?.(),
@@ -136395,7 +138622,7 @@ function createActions({
   }
   function pinElements(uid, label, centre) {
     let n = 0;
-    const builder = createBuilder({ measure: measure3, newId: () => `plxcm${n++}` });
+    const builder = createBuilder({ measure: measure4, newId: () => `plxcm${n++}` });
     builder.text(centre.x, centre.y, label || "Comment", { customData: { plexus: { comment: uid } }, fontSize: 16 });
     return builder.elements();
   }
@@ -136865,7 +139092,7 @@ function createActions({
         }
       }
       nodes = texts.map((t, i) => {
-        const w = measure3 ? Math.ceil(measure3(t, LINK_FONT2)) : Math.ceil(t.length * LINK_FONT2 * 0.6);
+        const w = measure4 ? Math.ceil(measure4(t, LINK_FONT2)) : Math.ceil(t.length * LINK_FONT2 * 0.6);
         return { w: Math.max(10, w), h: Math.ceil(LINK_FONT2 * LINK_LINE), build: (x, y) => [textNode2(t, x, y, Math.max(10, w), mode === "label" ? null : list2[i].ref)] };
       });
     } else {
@@ -138766,7 +140993,7 @@ function createActions({
       }
       let n = 0;
       const centre = viewCentre2(editor.app);
-      const elements = flowchartElements(parsed, { measure: measure3, newId: () => `plxmd${n++}`, origin: centre });
+      const elements = flowchartElements(parsed, { measure: measure4, newId: () => `plxmd${n++}`, origin: centre });
       if (!elements.length) {
         toaster2.show("Only a flowchart", { kind: "error" });
         return null;
@@ -138861,7 +141088,7 @@ function createActions({
         fill: prefs.fill,
         showDate: prefs.showDate,
         newId,
-        measure: measure3
+        measure: measure4
       }));
     }),
     numberStamp: () => once("stamp", () => {
@@ -138871,7 +141098,7 @@ function createActions({
         return null;
       }
       const n = nextStampNumber(sceneElements(editor.app));
-      const id66 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure3 }));
+      const id66 = placeBuilt("Number stamp", (c, newId) => stampElements({ x: c.x, y: c.y, n, newId, measure: measure4 }));
       if (id66) toaster2.show(String(n));
       return id66;
     }),
