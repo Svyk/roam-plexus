@@ -75,6 +75,14 @@ test("page text under a highlight: items whose centre is inside, in reading orde
   assert.equal(textInBox(items, {}, { x1: 0, y1: 0, x2: 1, y2: 1 }), "");
 });
 
+test("page text under a highlight: a long OCR row keeps only the words in the box; a box inside one word gives that word", () => {
+  const view = { width: 1000, height: 1000, transform: [1, 0, 0, -1, 0, 1000] };
+  const row = { str: "0.01 0.01 0.03 0.04", width: 600, height: 10, transform: [10, 0, 0, 10, 200, 500] };
+  assert.equal(textInBox([row], view, { x1: 0.2, y1: 0.48, x2: 0.5, y2: 0.52 }), "0.01 0.01");
+  assert.equal(textInBox([row], view, { x1: 0.57, y1: 0.48, x2: 0.6, y2: 0.52 }), "0.03");
+  assert.equal(textInBox([row], view, { x1: 0.6, y1: 0.48, x2: 0.9, y2: 0.52 }), "0.04");
+});
+
 test("a dropped image is worth a look only when it is one photo-sized image file", () => {
   const f = (type, size) => ({ type, size });
   assert.ok(dropCandidate([f("image/jpeg", 2e6)]));

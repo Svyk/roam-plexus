@@ -142,8 +142,36 @@ export const dropChoice = ({ marked = false, timedOut = false } = {}) => (marked
 
 // ---- the words under a highlight ----
 
-// The text of the pdf.js items whose centre lies inside `box` (page fractions { x1, y1, x2, y2 }), in reading order.
+// The text of the pdf.js items whose vertical centre lies inside `box` and that overlap it sideways (page fractions { x1, y1, x2, y2 }), in reading order.
 // items: getTextContent().items; view: { width, height, transform } of the page at scale 1 (pdf.js viewport).
+// The part of one wide text item (a scanned page's OCR row can be a whole line) whose character centres lie inside the box,
+// trimmed to whole words; a box inside one word gives that word. Returns { text, start } or null.
+function charsInside(str, left, right, box) {
+  const n = str.length;
+  const width = right - left;
+  let lo = -1;
+  let hi = -1;
+  for (let i = 0; i < n; i++) {
+    const c = left + ((i + 0.5) / n) * width;
+    if (c < box.x1 || c > box.x2) continue;
+    if (lo < 0) lo = i;
+    hi = i;
+  }
+  if (lo < 0) return null;
+  const sp = (i) => /\s/.test(str[i]);
+  if (lo > 0 && !sp(lo - 1) && !sp(lo)) {
+    const next = str.slice(lo, hi + 1).search(/\s/);
+    if (next < 0) { while (lo > 0 && !sp(lo - 1)) lo--; } else lo += next;
+  }
+  if (hi < n - 1 && !sp(hi + 1) && !sp(hi)) {
+    const part = str.slice(lo, hi + 1);
+    const at = part.search(/\s\S*$/);
+    if (at < 0) { while (hi < n - 1 && !sp(hi + 1)) hi++; } else hi = lo + at;
+  }
+  const text = str.slice(lo, hi + 1).trim();
+  return text ? { text, start: lo } : null;
+}
+
 export function textInBox(items, view, box) {
   const t = view?.transform;
   if (!Array.isArray(t) || t.length !== 6 || !(view.width > 0) || !(view.height > 0) || !box) return "";
@@ -155,10 +183,19 @@ export function textInBox(items, view, box) {
     if (!str.trim() || !Array.isArray(m) || m.length < 6) continue;
     const [ax, ay] = at(m[4], m[5]);
     const [bx, by] = at(m[4] + (Number(it.width) || 0), m[5] + (Number(it.height) || 0));
-    const cx = (ax + bx) / 2 / view.width;
     const cy = (ay + by) / 2 / view.height;
-    if (cx < box.x1 || cx > box.x2 || cy < box.y1 || cy > box.y2) continue;
-    rows.push({ str, x: Math.min(ax, bx), y: (ay + by) / 2, h: Math.max(1, Math.abs(by - ay)) });
+    const left = Math.min(ax, bx) / view.width;
+    const right = Math.max(ax, bx) / view.width;
+    if (cy < box.y1 || cy > box.y2 || right < box.x1 || left > box.x2) continue;
+    let text = str;
+    let from = Math.min(ax, bx);
+    if (left < box.x1 || right > box.x2) {
+      const part = charsInside(str, left, right, box);
+      if (!part) continue;
+      from = Math.min(ax, bx) + (part.start / str.length) * Math.abs(bx - ax);
+      text = part.text;
+    }
+    rows.push({ str: text, x: from, y: (ay + by) / 2, h: Math.max(1, Math.abs(by - ay)) });
   }
   rows.sort((p, q) => p.y - q.y || p.x - q.x);
   const lines = [];
