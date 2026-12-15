@@ -50,7 +50,7 @@ async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "" }
     containerUid: found.containerUid, pinUid: roam.generateUid(),
   });
   if (plan.error) { env.toast("Could not clip that passage"); return null; }
-  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), targetWidth: CLIP_WIDTH });
+  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), annotations: roam.annotationsFor?.(pdfUid, page) ?? [], targetWidth: CLIP_WIDTH });
   if (!rendered?.dataURL) { env.toast(failText(rendered), { kind: "error" }); return null; }
   const now = env.editor?.();
   if (!now || now.app !== editor.app) { env.toast(NO_DRAWING); return null; }
@@ -109,7 +109,7 @@ export async function refreshClippings(env, deps = {}) {
   let missing = "";
   for (const { id: elementId, clip } of plan) {
     const rendered = await source.renderClip({
-      pdfUid: clip.pdf, url: roam.pdfUrl(clip.pdf), page: clip.pg, frac: clip.f, highlights: roam.highlightsFor(clip.pdf, clip.pg), targetWidth: CLIP_WIDTH,
+      pdfUid: clip.pdf, url: roam.pdfUrl(clip.pdf), page: clip.pg, frac: clip.f, highlights: roam.highlightsFor(clip.pdf, clip.pg), annotations: roam.annotationsFor?.(clip.pdf, clip.pg) ?? [], targetWidth: CLIP_WIDTH,
     });
     if (!rendered?.dataURL) { missing = failText(rendered); continue; }
     const url = await upload(env, rendered.dataURL, `clip-p${clip.pg}.png`);

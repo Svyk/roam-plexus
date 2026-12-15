@@ -4,6 +4,7 @@
 import { bump } from "./elements.js";
 import { mergePlexusData } from "./embeds.js";
 import { placedImage } from "./image-insert.js";
+import { ANNOT_HEX, INK_SPACE, safeInkPath } from "./pdf-annotations.js";
 import { normalizeFrac } from "./region.js";
 
 export const CLIP_KEY = "clip";
@@ -146,9 +147,60 @@ export function highlightsOnPage(blocks, page) {
   return out;
 }
 
-// The highlight rects that overlap the clip rect, each cut to it and mapped into clip-local fractions (0..1):
-// [{ uid, color, fill, x, y, w, h }].
-export function paintList(highlights, frac) {
+// Pen stroke width, as a fraction of the page width: Plexus Diagram draws ink 2.2 px wide on a page about 800 px across.
+export const INK_WIDTH_FRAC = 2.2 / 800;
+export const NOTE_DOT_FRAC = 0.006;
+export const NOTE_LABEL_MAX = 40;
+
+// Ink path (page space, 0..INK_SPACE) to points in clip-local fractions: local = page / INK_SPACE, shifted by the clip
+// corner and divided by its size. Only M/L paths pass (safeInkPath).
+export function inkPoints(d, frac) {
+  const f = normalizeFrac(frac);
+  const safe = safeInkPath(d);
+  if (!f || !safe) return [];
+  const nums = safe.match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+  const out = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    out.push([r6((nums[i] / INK_SPACE - f[0]) / f[2]), r6((nums[i + 1] / INK_SPACE - f[1]) / f[3])]);
+  }
+  return out;
+}
+
+// The pen and note items of a page (pdfAnnotationsOnPage) that fall on the clip, in clip-local fractions:
+// { kind: "ink", uid, color, hex, strokes: [[[x, y], ...]] } and { kind: "note", uid, color, hex, x, y, label }.
+// A stroke wholly outside the clip is dropped, and so is an item with none left; a note outside the clip is dropped.
+function annotationItems(annotations, f) {
+  const [fx, fy, fw, fh] = f;
+  const out = [];
+  for (const item of annotations || []) {
+    const color = Object.hasOwn(ANNOT_HEX, item?.color) ? item.color : "yellow";
+    const hex = ANNOT_HEX[color];
+    if (item?.kind === "ink") {
+      const strokes = [];
+      for (const d of item.paths || []) {
+        const pts = inkPoints(d, f);
+        if (!pts.length) continue;
+        const xs = pts.map((p) => p[0]);
+        const ys = pts.map((p) => p[1]);
+        if (Math.max(...xs) < 0 || Math.min(...xs) > 1 || Math.max(...ys) < 0 || Math.min(...ys) > 1) continue;
+        strokes.push(pts);
+      }
+      if (strokes.length) out.push({ kind: "ink", uid: item.uid || "", color, hex, strokes });
+    } else if (item?.kind === "note") {
+      const x = (Number(item.x) - fx) / fw;
+      const y = (Number(item.y) - fy) / fh;
+      if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) continue;
+      const text = String(item.text ?? "").replace(/\s+/g, " ").trim();
+      out.push({ kind: "note", uid: item.uid || "", color, hex, x: r6(x), y: r6(y), label: text.slice(0, NOTE_LABEL_MAX) });
+    }
+  }
+  return out;
+}
+
+// What to paint on a clip: the highlight rects that overlap the clip rect, each cut to it and mapped into clip-local
+// fractions (0..1): [{ uid, color, fill, x, y, w, h }]; then the page's pen strokes and note markers on it (annotations:
+// pdfAnnotationsOnPage items), as { kind: "ink" | "note", ... } items. Highlights come first so marks paint over them.
+export function paintList(highlights, frac, annotations = []) {
   const f = normalizeFrac(frac);
   if (!f) return [];
   const [fx, fy, fw, fh] = f;
@@ -167,7 +219,7 @@ export function paintList(highlights, frac) {
       });
     }
   }
-  return out;
+  return out.concat(annotationItems(annotations, f));
 }
 
 // Render scale (pixels per PDF point) that gives the clip about 2x its element width in pixels, capped so neither side
@@ -193,9 +245,57 @@ export function paintOnto(ctx, list, width, height, alpha = CLIP_ALPHA) {
   ctx.globalCompositeOperation = "multiply";
   ctx.globalAlpha = alpha;
   for (const r of list) {
+    if (r.kind) continue;
     ctx.fillStyle = r.fill;
     ctx.fillRect(r.x * width, r.y * height, r.w * width, r.h * height);
     n += 1;
+  }
+  ctx.restore?.();
+  return n;
+}
+
+// Paints the pen strokes and note markers of the list over the clip, after the highlights. pageWidthPx: the whole
+// page's width at this render scale (canvas width over the clip's width fraction), which sets the pen width.
+export function paintMarks(ctx, list, width, height, pageWidthPx, { Path2DCtor = globalThis.Path2D } = {}) {
+  if (!ctx || !list?.some((i) => i.kind)) return 0;
+  const pen = Math.max(1.5, INK_WIDTH_FRAC * (Number(pageWidthPx) || width));
+  let n = 0;
+  ctx.save?.();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const item of list) {
+    if (item.kind === "ink") {
+      ctx.strokeStyle = item.hex;
+      ctx.lineWidth = pen;
+      for (const stroke of item.strokes) {
+        const path = Path2DCtor ? new Path2DCtor() : ctx;
+        if (!Path2DCtor) ctx.beginPath();
+        const [x0, y0] = stroke[0];
+        path.moveTo(x0 * width, y0 * height);
+        if (stroke.length === 1) path.lineTo(x0 * width, y0 * height);
+        for (const [x, y] of stroke.slice(1)) path.lineTo(x * width, y * height);
+        if (Path2DCtor) ctx.stroke(path);
+        else ctx.stroke();
+      }
+      n += 1;
+    } else if (item.kind === "note") {
+      const r = Math.max(3, NOTE_DOT_FRAC * (Number(pageWidthPx) || width));
+      const cx = item.x * width;
+      const cy = item.y * height;
+      ctx.fillStyle = item.hex;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (item.label) {
+        ctx.font = `${Math.round(r * 2.4)}px sans-serif`;
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = item.hex;
+        ctx.fillText(item.label, cx + r * 1.8, cy);
+      }
+      n += 1;
+    }
   }
   ctx.restore?.();
   return n;

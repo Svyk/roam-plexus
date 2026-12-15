@@ -1,7 +1,8 @@
 // Host side of clippings: the pdf.js document behind a PDF block, the selection inside Roam's reader, the Roam reads and
 // writes a clipping needs (pins, highlights on the page), and the render of one page region to a PNG.
 // Reader fibers and pdf.js detection follow Plexus Diagram (src/model/pdf-drag.js, read-pane-model.js, view/pdf-first-page.js).
-import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromClientRects, highlightsOnPage, paintList, paintOnto, pdfUrlOf, plainKeys } from "../model/clip.js";
+import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromClientRects, highlightsOnPage, isHighlightProps, paintList, paintMarks, paintOnto, pdfUrlOf, plainKeys } from "../model/clip.js";
+import { pdfAnnotationsOnPage } from "../model/pdf-annotations.js";
 import { checkExtras, pdfGate } from "../model/extras-compat.js";
 import { PDF_SCALES } from "../model/extras-pdf.js";
 import { pinsOf } from "../model/pdf-pin.js";
@@ -149,6 +150,24 @@ export function createClipRoam(api) {
       try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
       return highlightsOnPage(rows.map((r) => ({ uid: r[0], string: String(r[1] ?? ""), props: r[2] })), page);
     },
+    // Pen notes and typed notes on `page` of the PDF: pdfAnnotationsOnPage items (children of the page's highlight blocks).
+    annotationsFor(pdfUid, page) {
+      const pageUid = pageUidOf(pdfUid);
+      if (!pageUid) return [];
+      let rows = [];
+      try { rows = api.data.q('[:find ?u ?s ?pr :in $ ?pg :where [?p :block/uid ?pg] [?b :block/page ?p] [?b :block/props ?pr] [?b :block/uid ?u] [?b :block/string ?s]]', pageUid) || []; } catch { rows = []; }
+      const tree = [];
+      for (const r of rows) {
+        if (!isHighlightProps(r[2])) continue;
+        const raw = pull("[:block/uid :block/string :block/props {:block/children [:block/uid :block/string :block/props]}]", r[0]);
+        if (!raw) continue;
+        tree.push({
+          uid: r[0], string: String(r[1] ?? ""), props: r[2],
+          children: many(raw[":block/children"]).map((c) => ({ uid: c[":block/uid"] ?? "", string: c[":block/string"] ?? "", props: c[":block/props"] ?? null })),
+        });
+      }
+      return pdfAnnotationsOnPage(tree, page);
+    },
     generateUid: () => api.util.generateUID(),
     // createBlock for commitClipPin; props are written as plain keys.
     io: {
@@ -203,9 +222,10 @@ export function createPdfSource({ api, win, doc } = {}) {
     return canvas;
   };
 
-  const finish = (canvas, list, via) => {
+  const finish = (canvas, list, via, frac) => {
     const ctx = canvas.getContext("2d");
     paintOnto(ctx, list, canvas.width, canvas.height, CLIP_ALPHA);
+    paintMarks(ctx, list, canvas.width, canvas.height, canvas.width / Math.max(1e-6, frac[2]));
     return { dataURL: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height, via };
   };
 
@@ -225,7 +245,7 @@ export function createPdfSource({ api, win, doc } = {}) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size.width, size.height);
     await p.render({ canvasContext: ctx, viewport }).promise;
-    return finish(canvas, list, via);
+    return finish(canvas, list, via, frac);
   }
 
   async function drawFromExtras(bytes, { page, frac, list, targetWidth }) {
@@ -241,12 +261,12 @@ export function createPdfSource({ api, win, doc } = {}) {
     const sh = Math.max(1, Math.round(frac[3] * img.height));
     const canvas = canvasFor(sw, sh);
     canvas.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-    return finish(canvas, list, "extras");
+    return finish(canvas, list, "extras", frac);
   }
 
-  // renderClip({ pdfUid, url, page, frac, highlights, targetWidth }) -> { dataURL, width, height, via } or { error }.
-  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], targetWidth = 420 } = {}) {
-    const spec = { page, frac, list: paintList(highlights, frac), targetWidth };
+  // renderClip({ pdfUid, url, page, frac, highlights, annotations, targetWidth }) -> { dataURL, width, height, via } or { error }.
+  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], annotations = [], targetWidth = 420 } = {}) {
+    const spec = { page, frac, list: paintList(highlights, frac, annotations), targetWidth };
     try {
       const open = readerDocument(pdfUid);
       if (open) {

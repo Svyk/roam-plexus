@@ -16,7 +16,7 @@ const HL_PROPS = {
 };
 
 function fake({ editor = true, pins = [], containerUid = "", render, uploadOk = true, selection = { pdfUid: "pdfblock1", page: 3, frac: FRAC, text: "Water crosses" }, selected = [], block = { uid: "hl0000001", string: "Water crosses the membrane. #h/yellow", props: HL_PROPS }, pdfBlocks = [{ uid: "pdfblock1", string: "{{[[pdf]]: https://x/p.pdf}}", props: null }] } = {}) {
-  const log = { toasts: [], creates: [], inserts: [], applied: [], files: [], uploads: [], renders: [], reads: 0 };
+  const log = { toasts: [], creates: [], inserts: [], applied: [], files: [], uploads: [], renders: [], reads: 0, annotationReads: [] };
   const app = { state: { width: 800, height: 600, offsetLeft: 0, offsetTop: 0, zoom: { value: 1 }, scrollX: 0, scrollY: 0 } };
   const ed = { app, drawingUid: "drawing01" };
   let n = 0;
@@ -37,6 +37,7 @@ function fake({ editor = true, pins = [], containerUid = "", render, uploadOk = 
     pdfUrl: () => "https://x/p.pdf",
     pinsOn: () => { log.reads += 1; return { containerUid, pins }; },
     highlightsFor: () => [],
+    annotationsFor: (uid, page) => { log.annotationReads.push([uid, page]); return [{ kind: "ink", uid: "pen000001", color: "blue", paths: ["M100 200L300 400"], box: { x1: 0, y1: 0, x2: 1, y2: 1 } }]; },
     generateUid: () => "newpin001",
     block: () => block,
     pdfBlocksOnPageOf: () => pdfBlocks,
@@ -258,4 +259,24 @@ test("without a clip handler the menu item stays hidden", () => {
   const api = menuApi({ hl0000001: HL_PROPS });
   installRoamMenus({ api, host: {}, actions: {}, regionref: {}, getSettings: () => ({}) });
   assert.equal(api.commands.get("Plexus: Clip to drawing")["display-conditional"]({ "block-uid": "hl0000001" }), false);
+});
+
+test("a new clip and a refresh both hand the page's pen and typed notes to the renderer", async () => {
+  const t = fake();
+  await pack.clipSelection(t.env, t.deps);
+  assert.deepEqual(t.log.annotationReads, [["pdfblock1", 3]]);
+  assert.equal(t.log.renders[0].annotations.length, 1);
+  assert.equal(t.log.renders[0].annotations[0].uid, "pen000001");
+  const r = fake({ selected: [clipEl("a")] });
+  await pack.refreshClippings(r.env, r.deps);
+  assert.deepEqual(r.log.annotationReads, [["pdfblock1", 2]]);
+  assert.equal(r.log.renders[0].annotations[0].kind, "ink");
+});
+
+test("a Roam reader without annotationsFor still clips, with no annotations", async () => {
+  const t = fake();
+  delete t.deps.roam.annotationsFor;
+  const out = await pack.clipSelection(t.env, t.deps);
+  assert.equal(out.writes, 2);
+  assert.deepEqual(t.log.renders[0].annotations, []);
 });
