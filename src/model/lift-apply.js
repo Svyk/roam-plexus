@@ -27,6 +27,14 @@ export const LIFT_KEY = "lift";
 export const FINGERPRINT_CAP = 4000;
 export const FINGERPRINT_IOU = 0.6;
 export const CLIP_OVERLAP = 0.5;
+// Re-lift tolerances, in sheet mm: a candidate this close to what the sheet already put on the drawing is the same mark again.
+export const COVER_PEN_MM = 1.5;
+export const COVER_PEN_SHARE = 0.8;
+export const COVER_ARROW_MM = 3;
+export const COVER_IOU = 0.5;
+// An underline or sidebar becomes a highlight or band only when its line is thin (mm) and at least three times as long as it is thick.
+export const FLAT_MAX_MM = 3;
+export const FLAT_RATIO = 3;
 export const BAND_OPACITY = 40;
 // Excalidraw draws a freedraw outline strokeWidth * 4.25 scene units wide (packages/element/src/freedrawPath.ts `size: element.strokeWidth * 4.25`,
 // shape.ts VARIABLE_WIDTH_FREEDRAW.SIZE_FACTOR); a fractional strokeWidth survives restoreElements and the drawing save.
@@ -134,7 +142,58 @@ export function cleanFingerprints(list) {
   return out;
 }
 
-const seen = (existing, fp) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= FINGERPRINT_IOU);
+const seen = (existing, fp, iou = FINGERPRINT_IOU) => existing.some((e) => e.k === fp.k && boxIou(e.b, fp.b) >= iou);
+
+// A line (mm box) is flat when it is thin and long enough; a sidebar is the same test turned a quarter.
+const isFlat = (w, h) => h <= FLAT_MAX_MM && w >= FLAT_RATIO * h;
+const isUpright = (w, h) => w <= FLAT_MAX_MM && h >= FLAT_RATIO * w;
+
+// What this sheet already put on the drawing, in sheet mm: the lifted ink as a point grid (spacing under half the match distance, so
+// a sparse stroke still matches a differently cut one), and the ends of the lifted arrows.
+function liftedIndex(elements, sheet) {
+  const rect = sheet.sceneRect;
+  const cell = COVER_PEN_MM;
+  const grid = new Map();
+  const arrows = [];
+  const toSheet = (X, Y) => [((X - rect.x) / rect.w) * sheet.w, ((Y - rect.y) / rect.h) * sheet.h];
+  const put = (x, y) => {
+    const key = `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+    const list = grid.get(key);
+    if (list) list.push(x, y); else grid.set(key, [x, y]);
+  };
+  for (const el of elements ?? []) {
+    const lift = el && !el.isDeleted ? liftOf(el) : null;
+    if (!lift || lift.sheet !== sheet.id || !Array.isArray(el.points) || !el.points.length) continue;
+    const abs = el.points.map((p) => toSheet(el.x + p[0], el.y + p[1]));
+    if (el.type === "arrow" && lift.layer === "arrow") { arrows.push([abs[0], abs[abs.length - 1]]); continue; }
+    if (el.type !== "freedraw" || lift.layer !== "ink" || lift.op === BAND_OPACITY) continue;
+    for (let i = 0; i < abs.length; i++) {
+      put(abs[i][0], abs[i][1]);
+      if (i === 0) continue;
+      const [x0, y0] = abs[i - 1];
+      const [x1, y1] = abs[i];
+      const steps = Math.floor(Math.hypot(x1 - x0, y1 - y0) / (cell / 3));
+      for (let k = 1; k <= steps; k++) put(x0 + ((x1 - x0) * k) / (steps + 1), y0 + ((y1 - y0) * k) / (steps + 1));
+    }
+  }
+  const near = (x, y) => {
+    const cx = Math.floor(x / cell);
+    const cy = Math.floor(y / cell);
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const list = grid.get(`${cx + i},${cy + j}`);
+        if (!list) continue;
+        for (let k = 0; k < list.length; k += 2) if (Math.hypot(list[k] - x, list[k + 1] - y) <= COVER_PEN_MM) return true;
+      }
+    }
+    return false;
+  };
+  return {
+    empty: !grid.size && !arrows.length,
+    penCovered: (pts) => grid.size > 0 && pts.length > 0 && pts.filter((p) => near(p.x, p.y)).length >= COVER_PEN_SHARE * pts.length,
+    arrowCovered: (a) => arrows.some(([t, h]) => Math.hypot(t[0] - a.tail.x, t[1] - a.tail.y) <= COVER_ARROW_MM && Math.hypot(h[0] - a.head.x, h[1] - a.head.y) <= COVER_ARROW_MM),
+  };
+}
 
 // How much of box A (scene [x0, y0, x1, y1]) lies inside box B, 0..1.
 function insideFraction(a, b) {
@@ -302,9 +361,11 @@ export function planLiftApply({
   const pxPerMm = rect.w / sheet.w;
   const lift = (layer, op, fp) => ({ sheet: sheet.id, layer, at: now, ...(op === undefined ? {} : { op }), ...(fp ? { fp: { k: fp.k, b: fp.b } } : {}) });
   const stamp = (el, layer, op, fp) => { el.customData = mergePlexusData(el.customData, { [LIFT_KEY]: lift(layer, op, fp) }); return el; };
-  const take = (kind, box) => {
+  const index = liftedIndex(elements, sheet);
+  const boxKinds = new Set(["h", "u", "s", "n"]);
+  const take = (kind, box, covered) => {
     const fp = fingerprintOf(kind, box);
-    if (seen(known, fp)) { out.skipped += 1; return null; }
+    if (seen(known, fp) || (boxKinds.has(kind) && seen(known, fp, COVER_IOU)) || covered?.()) { out.skipped += 1; return null; }
     fresh.push(fp);
     return fp;
   };
@@ -332,7 +393,7 @@ export function planLiftApply({
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite(p?.x) && finite(p?.y)) : [];
     if (!pts.length) continue;
     const box = bboxOf(pts);
-    const fp = take(kind, box);
+    const fp = take(kind, box, () => index.penCovered(pts));
     if (!fp) continue;
     const name = snapPenColour(s.color);
     const list = byColour.get(name) ?? [];
@@ -368,15 +429,21 @@ export function planLiftApply({
           for (const i of m.highlights ?? []) { const b = fracBox(hl[i]); if (b) marks.push({ kind: "h", colour: hl[i].color || m.color, x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id }); }
         } else if (m.kind === "underline" || m.kind === "sidebar") {
           const lines = (m.lines ?? []).map(fracBox).filter(Boolean);
-          for (const b of lines.length ? lines : [fracBox(m.box)].filter(Boolean)) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
+          const flat = m.kind === "underline" ? isFlat : isUpright;
+          for (const b of (lines.length ? lines : [fracBox(m.box)].filter(Boolean)).filter((l) => flat(l[2], l[3]))) marks.push({ kind: m.kind === "underline" ? "u" : "s", colour: colourName(m.color), x: b[0], y: b[1], w: b[2], h: b[3], mark: m.id });
         }
       }
     }
   }
   const refresh = new Set();
+  const taken = [];
   for (const m of mergeBands(marks)) {
-    const fp = take(m.kind, [m.x, m.y, m.w, m.h]);
+    // One line is one entry: an underline or sidebar line lying on a highlight (or on another line) this plan already wrote is not written again.
+    const mm = [m.x, m.y, m.w, m.h];
+    if (taken.some((t) => boxIou(t, mm) >= COVER_IOU)) continue;
+    const fp = take(m.kind, mm);
     if (!fp) continue;
+    taken.push(mm);
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box = [x0, y0, x1, y1];
@@ -444,7 +511,7 @@ export function planLiftApply({
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite)) continue;
     const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    const arrowFp = take("a", bb);
+    const arrowFp = take("a", bb, () => index.arrowCovered(a));
     if (!arrowFp) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
