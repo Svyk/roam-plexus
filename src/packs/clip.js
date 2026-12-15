@@ -38,20 +38,27 @@ async function upload(env, dataURL, name) {
 const failText = (rendered) => (rendered?.error === "no-renderer" ? NEED_RENDERER : "Could not draw that passage");
 
 // Pin (reused at IoU >= 0.9), render, upload, then at most two block creates and one scene update.
-async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "" }) {
+async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "", lineFrac = 0 }) {
   const editor = env.editor?.();
   if (!editor) { env.toast(NO_DRAWING); return null; }
   const { roam, source } = partsOf(env, deps);
   const url = roam.pdfUrl(pdfUid);
   if (!url) { env.toast("Could not find that PDF"); return null; }
   const found = roam.pinsOn(pdfUid);
-  const plan = planClipPin({
+  let plan = planClipPin({
     regions: found.pins, pdfUid, page, frac, caption: String(caption ?? "").slice(0, CAPTION_CAP),
     containerUid: found.containerUid, pinUid: roam.generateUid(),
   });
   if (plan.error) { env.toast("Could not clip that passage"); return null; }
-  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), annotations: roam.annotationsFor?.(pdfUid, page) ?? [], targetWidth: CLIP_WIDTH });
+  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), annotations: roam.annotationsFor?.(pdfUid, page) ?? [], targetWidth: CLIP_WIDTH, settle: plan.reused ? null : { lineFrac } });
   if (!rendered?.dataURL) { env.toast(failText(rendered), { kind: "error" }); return null; }
+  if (!plan.reused && rendered.frac) {
+    const settled = planClipPin({
+      regions: found.pins, pdfUid, page, frac: rendered.frac, caption: String(caption ?? "").slice(0, CAPTION_CAP),
+      containerUid: found.containerUid, pinUid: plan.uid,
+    });
+    if (!settled.error) plan = settled;
+  }
   const now = env.editor?.();
   if (!now || now.app !== editor.app) { env.toast(NO_DRAWING); return null; }
   const imageUrl = await upload(env, rendered.dataURL, `clip-p${page}.png`);
@@ -82,7 +89,7 @@ export async function clipSelection(env, deps = {}) {
   const read = deps.readSelection ?? (() => readerSelection(env.win));
   const sel = read() ?? freshSelection(remembered);
   if (!sel) { env.toast("Select text in a PDF reader first"); return null; }
-  const out = await clipInto(env, deps, { pdfUid: sel.pdfUid, page: sel.page, frac: sel.frac, caption: sel.text });
+  const out = await clipInto(env, deps, { pdfUid: sel.pdfUid, page: sel.page, frac: sel.frac, caption: sel.text, lineFrac: sel.lineFrac });
   if (out) remembered = null;
   return out;
 }

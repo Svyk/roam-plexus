@@ -280,3 +280,21 @@ test("a Roam reader without annotationsFor still clips, with no annotations", as
   assert.equal(out.writes, 2);
   assert.deepEqual(t.log.renders[0].annotations, []);
 });
+
+test("a new clip asks for settled edges and stores the settled frac in the pin and the image", async () => {
+  const t = fake({ render: (spec) => ({ dataURL: "data:image/png;base64,QUJD", width: 840, height: 200, via: "reader", frac: [0.1, 0.21, 0.5, 0.08] }), selection: { pdfUid: "pdfblock1", page: 3, frac: FRAC, text: "Water crosses", lineFrac: 0.02 } });
+  await pack.clipSelection(t.env, t.deps);
+  assert.deepEqual(t.log.renders[0].settle, { lineFrac: 0.02 });
+  assert.deepEqual(t.log.renders[0].frac, FRAC, "the render starts from the selection's crop");
+  assert.equal(t.log.creates[1].string, "{{[[plexus-pin]]: d=pdfblock1 pg=3 f=0.1,0.21,0.5,0.08}} Water crosses");
+  assert.deepEqual(t.log.inserts[0].els[0].customData.plexus.clip.f, [0.1, 0.21, 0.5, 0.08]);
+});
+
+test("a reused pin and a refresh keep the pin's frac: no settling", async () => {
+  const t = fake({ containerUid: "c1", pins: [{ kind: "pdf", pg: 3, uid: "oldpin001", f: [0.1, 0.2, 0.5, 0.1] }] });
+  await pack.clipSelection(t.env, t.deps);
+  assert.equal(t.log.renders[0].settle, null);
+  const r = fake({ selected: [clipEl("a")] });
+  await pack.refreshClippings(r.env, r.deps);
+  assert.equal(r.log.renders[0].settle, undefined);
+});

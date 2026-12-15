@@ -265,3 +265,50 @@ test("pageUrlOf gives the :pdf/url of the block's page, empty when it has none",
   const bare = { data: { pull: () => ({ ":block/page": { ":block/uid": "p" } }), q: () => [] } };
   assert.equal(createClipRoam(bare).pageUrlOf("hl0000001"), "");
 });
+
+// A canvas doc whose pixels are white except for ink rows chosen by `inkRows(height)`; crops are recorded.
+function pixelDoc(inkRows) {
+  const base = readerDoc;
+  return (pdf) => {
+    const doc = base(pdf);
+    const create = doc.createElement;
+    doc.createElement = () => {
+      const canvas = create();
+      const ctx = canvas.getContext();
+      canvas.getContext = () => ({
+        ...ctx,
+        fillStyle: "", globalAlpha: 1, globalCompositeOperation: "source-over", save: () => {}, restore: () => {},
+        fillRect: () => {},
+        drawImage: (...a) => canvas.log.push(["drawImage", ...a.slice(1)]),
+        getImageData: (_x, _y, w, h) => {
+          const data = new Uint8ClampedArray(w * h * 4).fill(255);
+          for (const y of inkRows(h)) for (let x = 0; x < w; x += 1) data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 3);
+          return { data };
+        },
+      });
+      return canvas;
+    };
+    return doc;
+  };
+}
+
+test("renderClip with settle draws extra page above and below, then crops each edge to white space", async () => {
+  const log = { viewports: [], renders: [], destroyed: 0 };
+  // line 0.02 of the page: band 0.012, grown to y 0.188..0.312 (278 px at scale 2.8, 2242 px per page height)
+  // the top edge sits at row 27 inside an ink bar rows 20..30; the bottom edge at row 251 is already in white
+  const doc = pixelDoc(() => [20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30])(fakePdf(log));
+  const out = await createPdfSource({ api: {}, win: {}, doc }).renderClip({ pdfUid: "pdfblock1", page: 4, frac: FRAC, highlights: [], targetWidth: 420, settle: { lineFrac: 0.02 } });
+  assert.equal(Math.round(log.viewports[1].offsetY), Math.round(-0.188 * 800 * 2.8));
+  assert.equal(out.height, 220);
+  const crop = doc.made[1].log.find((c) => c[0] === "drawImage");
+  assert.deepEqual(crop.slice(1, 5), [0, 31, 840, 220]);
+  assert.deepEqual(out.frac, [0.1, 0.2018, 0.5, 0.0981]);
+});
+
+test("renderClip without settle renders the frac as given and reports it", async () => {
+  const log = { viewports: [], renders: [], destroyed: 0 };
+  const doc = readerDoc(fakePdf(log));
+  const out = await createPdfSource({ api: {}, win: {}, doc }).renderClip({ pdfUid: "pdfblock1", page: 4, frac: FRAC, highlights: [], targetWidth: 420 });
+  assert.deepEqual(out.frac, FRAC);
+  assert.equal(out.height, 224);
+});

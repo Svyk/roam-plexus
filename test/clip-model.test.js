@@ -3,7 +3,7 @@ import test from "node:test";
 
 import {
   CLIP_ALPHA, HIGHLIGHT_FILL, clipElementSpec, clipOf, clipScale, fracFromHighlight, fracFromSelection, highlightColorName, highlightsOnPage,
-  isHighlightProps, paintList, paintOnto, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock,
+  isHighlightProps, paintList, paintOnto, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock, selectionLineFrac, settleEdges,
 } from "../src/model/clip.js";
 
 const page = { left: 100, top: 50, width: 600, height: 800 };
@@ -223,4 +223,39 @@ test("pdfUrlOf and resolvePdfBlock pick the PDF block on the highlight's page", 
   assert.equal(resolvePdfBlock(blocks.slice(0, 2), { props: { ":pdf-content-hash": "ZZZ" } }).uid, "pdfA00001");
   assert.equal(resolvePdfBlock([blocks[0]], { props: {} }), null);
   assert.equal(resolvePdfBlock([], null), null);
+});
+
+// A w x h white image with black bars over the given row ranges [from, to].
+const barImage = (w, h, bars) => {
+  const gray = new Uint8Array(w * h).fill(255);
+  for (const [from, to] of bars) for (let y = from; y <= to; y += 1) gray.fill(0, y * w, (y + 1) * w);
+  return gray;
+};
+
+test("settleEdges moves each edge to the nearest white row of its band", () => {
+  // band 20: the clip's edges start at rows 20 and 80; a bar crosses each one
+  const gray = barImage(50, 100, [[10, 22], [36, 60], [70, 84], [93, 99]]);
+  assert.deepEqual(settleEdges(gray, 50, 100, { band: 20 }), { top: 23, bottom: 85 });
+});
+
+test("settleEdges leaves an edge alone when its band has no white row, and keeps one already in white space", () => {
+  const busy = barImage(50, 100, [[0, 99]]);
+  assert.deepEqual(settleEdges(busy, 50, 100, { band: 20 }), { top: 20, bottom: 80 });
+  const quiet = barImage(50, 100, [[45, 55]]);
+  assert.deepEqual(settleEdges(quiet, 50, 100, { band: 20 }), { top: 20, bottom: 80 });
+  // only the top edge has a gap in reach
+  const mixed = barImage(50, 100, [[5, 22], [30, 99]]);
+  assert.deepEqual(settleEdges(mixed, 50, 100, { band: 20 }), { top: 23, bottom: 80 });
+});
+
+test("settleEdges takes explicit edge rows (a clip cut short by the page edge) and ignores specks", () => {
+  const gray = barImage(50, 100, [[0, 12]]);
+  gray[14 * 50 + 3] = 0;
+  assert.deepEqual(settleEdges(gray, 50, 100, { band: 10, top: 5, bottom: 90 }), { top: 13, bottom: 90 });
+  assert.deepEqual(settleEdges(gray, 50, 100, { band: 0 }), { top: 0, bottom: 100 });
+});
+
+test("selectionLineFrac is the median selected line height as a page fraction", () => {
+  assert.ok(Math.abs(selectionLineFrac({ selRects: [rect(130), rect(150), rect(170, 160, 300, 40)], pageRect: page }) - 0.025) < 1e-9);
+  assert.equal(selectionLineFrac({ selRects: [], pageRect: page }), 0);
 });

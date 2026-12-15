@@ -1,7 +1,8 @@
 // Host side of clippings: the pdf.js document behind a PDF block, the selection inside Roam's reader, the Roam reads and
 // writes a clipping needs (pins, highlights on the page), and the render of one page region to a PNG.
 // Reader fibers and pdf.js detection follow Plexus Diagram (src/model/pdf-drag.js, read-pane-model.js, view/pdf-first-page.js).
-import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromSelection, highlightsOnPage, isHighlightProps, paintList, paintMarks, paintOnto, pdfUrlOf, plainKeys } from "../model/clip.js";
+import { CLIP_ALPHA, CLIP_PAD, clipScale, fracFromSelection, highlightsOnPage, isHighlightProps, paintList, paintMarks, paintOnto, pdfUrlOf, plainKeys, selectionLineFrac, settleEdges } from "../model/clip.js";
+import { normalizeFrac } from "../model/region.js";
 import { pdfAnnotationsOnPage } from "../model/pdf-annotations.js";
 import { checkExtras, pdfGate } from "../model/extras-compat.js";
 import { PDF_SCALES } from "../model/extras-pdf.js";
@@ -88,10 +89,12 @@ export function readerSelection(win) {
   if (!Number.isInteger(page) || page < 1 || !pdfUid) return null;
   const spans = pageEl.querySelectorAll?.(".textLayer span") ?? [];
   const lineRects = Array.from(spans, (el) => el.getBoundingClientRect());
-  const frac = fracFromSelection({ selRects: range.getClientRects?.() ?? [], lineRects, pageRect: pageEl.getBoundingClientRect(), pad: CLIP_PAD });
+  const selRects = range.getClientRects?.() ?? [];
+  const pageRect = pageEl.getBoundingClientRect();
+  const frac = fracFromSelection({ selRects, lineRects, pageRect, pad: CLIP_PAD });
   if (!frac) return null;
   const text = String(sel.toString?.() ?? "").replace(/\s+/g, " ").trim();
-  return { pdfUid, page, frac, text };
+  return { pdfUid, page, frac, text, lineFrac: selectionLineFrac({ selRects, pageRect }) };
 }
 
 // The newest remembered selection when it is recent enough (the command list takes focus, which can clear the live one).
@@ -241,15 +244,39 @@ export function createPdfSource({ api, win, doc } = {}) {
     return canvas;
   };
 
-  const finish = (canvas, list, via, frac) => {
+  // With `settle`, `frac` is the clip grown by `bandFrac` of the page above and below: the crop edges move to the quietest
+  // pixel rows within that band, and the canvas and frac come back cropped.
+  const settled = (canvas, frac, settle) => {
+    if (!settle?.bandFrac) return { canvas, frac };
+    const ctx = canvas.getContext("2d");
+    const { width, height } = canvas;
+    let data;
+    try { data = ctx.getImageData(0, 0, width, height).data; } catch { return { canvas, frac }; }
+    const gray = new Uint8Array(width * height);
+    for (let i = 0; i < gray.length; i += 1) gray[i] = (data[i * 4] * 299 + data[i * 4 + 1] * 587 + data[i * 4 + 2] * 114) / 1000;
+    const perFrac = height / frac[3];
+    const top0 = (settle.top - frac[1]) * perFrac;
+    const bottom0 = (settle.top + settle.height - frac[1]) * perFrac;
+    const band = Math.round(settle.bandFrac * perFrac);
+    const { top, bottom } = settleEdges(gray, width, height, { band, top: top0, bottom: bottom0 });
+    if (top === 0 && bottom === height) return { canvas, frac };
+    const cut = canvasFor(width, bottom - top);
+    cut.getContext("2d").drawImage(canvas, 0, top, width, bottom - top, 0, 0, width, bottom - top);
+    return { canvas: cut, frac: [frac[0], frac[1] + (top / height) * frac[3], frac[2], ((bottom - top) / height) * frac[3]] };
+  };
+
+  const finish = (raw, via, { highlights, annotations, settle }) => {
+    const { canvas, frac: got } = settled(raw.canvas, raw.frac, settle);
+    const frac = settle?.bandFrac ? (normalizeFrac(got) ?? got) : got;
+    const list = paintList(highlights, frac, annotations);
     const ctx = canvas.getContext("2d");
     paintOnto(ctx, list, canvas.width, canvas.height, CLIP_ALPHA);
     paintMarks(ctx, list, canvas.width, canvas.height, canvas.width / Math.max(1e-6, frac[2]));
-    return { dataURL: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height, via };
+    return { dataURL: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height, via, frac };
   };
 
   // Draws only the clip's region of the page: a viewport shifted by the clip's corner, so the canvas is the clip's size.
-  async function drawFromDocument(pdf, { page, frac, list, targetWidth }, via) {
+  async function drawFromDocument(pdf, { page, frac, targetWidth, ...rest }, via) {
     const p = await pdf.getPage(page);
     const base = p.getViewport({ scale: 1 });
     const size = clipScale({ frac, pageWidth: base.width, pageHeight: base.height, targetWidth });
@@ -264,10 +291,10 @@ export function createPdfSource({ api, win, doc } = {}) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size.width, size.height);
     await p.render({ canvasContext: ctx, viewport }).promise;
-    return finish(canvas, list, via, frac);
+    return finish({ canvas, frac }, via, rest);
   }
 
-  async function drawFromExtras(bytes, { page, frac, list, targetWidth }) {
+  async function drawFromExtras(bytes, { page, frac, targetWidth, ...rest }) {
     const extras = win?.PlexusExtras;
     const needed = (2 * targetWidth) / Math.max(0.05, frac[2] * 612);
     const out = await extras.renderPdfPages(bytes, { pages: String(page), scale: pickScale(needed) });
@@ -280,12 +307,18 @@ export function createPdfSource({ api, win, doc } = {}) {
     const sh = Math.max(1, Math.round(frac[3] * img.height));
     const canvas = canvasFor(sw, sh);
     canvas.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-    return finish(canvas, list, "extras", frac);
+    return finish({ canvas, frac }, "extras", rest);
   }
 
-  // renderClip({ pdfUid, url, page, frac, highlights, annotations, targetWidth }) -> { dataURL, width, height, via } or { error }.
-  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], annotations = [], targetWidth = 420 } = {}) {
-    const spec = { page, frac, list: paintList(highlights, frac, annotations), targetWidth };
+  // renderClip({ pdfUid, url, page, frac, highlights, annotations, targetWidth, settle }) -> { dataURL, width, height, via, frac } or { error }.
+  // settle ({ lineFrac }: the selected line height as a page fraction, or none): render the clip with 0.6 lines (else 4 % of
+  // the clip height) of extra page above and below and move the crop edges to the quietest pixel rows; frac is the settled crop.
+  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], annotations = [], targetWidth = 420, settle = null } = {}) {
+    const bandFrac = settle ? (settle.lineFrac > 0 ? 0.6 * settle.lineFrac : 0.04 * frac[3]) : 0;
+    const y0 = Math.max(0, frac[1] - bandFrac);
+    const y1 = Math.min(1, frac[1] + frac[3] + bandFrac);
+    const grown = bandFrac > 0 ? [frac[0], y0, frac[2], y1 - y0] : frac;
+    const spec = { page, frac: grown, highlights, annotations, targetWidth, settle: bandFrac > 0 ? { bandFrac, top: frac[1], height: frac[3] } : null };
     try {
       const open = readerDocument(pdfUid);
       if (open) {

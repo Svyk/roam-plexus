@@ -159,6 +159,46 @@ export function fracFromSelection({ selRects, lineRects, pageRect, pad = CLIP_PA
   return normalizeFrac([left, t, right - left, b - t]);
 }
 
+// Median selected-line height as a fraction of the page height; 0 when no selected rect falls on the page.
+export function selectionLineFrac({ selRects, pageRect } = {}) {
+  const sel = pageBoxes(selRects, pageRect);
+  return sel?.length ? median(sel.map((b) => b.bottom - b.top)) : 0;
+}
+
+export const SETTLE_INK = 200;
+
+// Crop edges that settle in white space. gray: w*h bytes (0 black .. 255 white) of a clip rendered with an extra band of
+// pixels above and below. The top edge starts at row `top` (default band), the bottom edge at row `bottom` (default
+// h - band). Each moves to the row with the least ink within `band` rows of where it started (ties: closest to the start),
+// but only when that row is a gap (at most 0.5 % of the width inked); otherwise it stays. Returns { top, bottom } as rows:
+// the crop is rows top..bottom-1.
+export function settleEdges(gray, w, h, { band = 0, top, bottom } = {}) {
+  const t0 = Math.round(Number.isFinite(top) ? top : band);
+  const b0 = Math.round(Number.isFinite(bottom) ? bottom : h - band);
+  const keep = { top: t0, bottom: b0 };
+  const reach = Math.round(Number(band));
+  if (!gray || !(w > 0) || !(h > 0) || gray.length < w * h || !(reach > 0) || !(b0 - t0 > 1)) return keep;
+  const gap = Math.floor(w * 0.005);
+  const ink = (y) => {
+    let n = 0;
+    const base = y * w;
+    for (let x = 0; x < w; x += 1) if (gray[base + x] < SETTLE_INK) n += 1;
+    return n;
+  };
+  const best = (edge) => {
+    let row = edge;
+    let least = Infinity;
+    for (let y = Math.max(0, edge - reach); y <= Math.min(h - 1, edge + reach); y += 1) {
+      const n = ink(y);
+      if (n < least || (n === least && Math.abs(y - edge) < Math.abs(row - edge))) { least = n; row = y; }
+    }
+    return least <= gap ? row : edge;
+  };
+  const top1 = best(t0);
+  const bottom1 = best(b0);
+  return bottom1 - top1 > 1 ? { top: top1, bottom: bottom1 } : keep;
+}
+
 export function highlightColorName(string) {
   const m = COLOR_TOKEN.exec(typeof string === "string" ? string : "");
   const name = m ? m[1].toLowerCase() : "";

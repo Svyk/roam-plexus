@@ -62192,6 +62192,40 @@ function fracFromSelection({ selRects, lineRects, pageRect, pad: pad3 = CLIP_PAD
   const b = clamp015(y2);
   return normalizeFrac([left2, t, right - left2, b - t]);
 }
+function selectionLineFrac({ selRects, pageRect } = {}) {
+  const sel = pageBoxes(selRects, pageRect);
+  return sel?.length ? median2(sel.map((b) => b.bottom - b.top)) : 0;
+}
+var SETTLE_INK = 200;
+function settleEdges(gray, w, h, { band = 0, top, bottom } = {}) {
+  const t0 = Math.round(Number.isFinite(top) ? top : band);
+  const b0 = Math.round(Number.isFinite(bottom) ? bottom : h - band);
+  const keep = { top: t0, bottom: b0 };
+  const reach = Math.round(Number(band));
+  if (!gray || !(w > 0) || !(h > 0) || gray.length < w * h || !(reach > 0) || !(b0 - t0 > 1)) return keep;
+  const gap = Math.floor(w * 5e-3);
+  const ink = (y) => {
+    let n = 0;
+    const base3 = y * w;
+    for (let x = 0; x < w; x += 1) if (gray[base3 + x] < SETTLE_INK) n += 1;
+    return n;
+  };
+  const best = (edge) => {
+    let row = edge;
+    let least = Infinity;
+    for (let y = Math.max(0, edge - reach); y <= Math.min(h - 1, edge + reach); y += 1) {
+      const n = ink(y);
+      if (n < least || n === least && Math.abs(y - edge) < Math.abs(row - edge)) {
+        least = n;
+        row = y;
+      }
+    }
+    return least <= gap ? row : edge;
+  };
+  const top1 = best(t0);
+  const bottom1 = best(b0);
+  return bottom1 - top1 > 1 ? { top: top1, bottom: bottom1 } : keep;
+}
 function highlightColorName(string) {
   const m = COLOR_TOKEN.exec(typeof string === "string" ? string : "");
   const name = m ? m[1].toLowerCase() : "";
@@ -62793,10 +62827,12 @@ function readerSelection(win) {
   if (!Number.isInteger(page) || page < 1 || !pdfUid) return null;
   const spans = pageEl.querySelectorAll?.(".textLayer span") ?? [];
   const lineRects = Array.from(spans, (el) => el.getBoundingClientRect());
-  const frac = fracFromSelection({ selRects: range.getClientRects?.() ?? [], lineRects, pageRect: pageEl.getBoundingClientRect(), pad: CLIP_PAD });
+  const selRects = range.getClientRects?.() ?? [];
+  const pageRect = pageEl.getBoundingClientRect();
+  const frac = fracFromSelection({ selRects, lineRects, pageRect, pad: CLIP_PAD });
   if (!frac) return null;
   const text2 = String(sel.toString?.() ?? "").replace(/\s+/g, " ").trim();
-  return { pdfUid, page, frac, text: text2 };
+  return { pdfUid, page, frac, text: text2, lineFrac: selectionLineFrac({ selRects, pageRect }) };
 }
 function freshSelection(remembered4, now = Date.now(), maxMs = SELECTION_FRESH_MS) {
   if (!remembered4 || !(now - remembered4.at <= maxMs)) return null;
@@ -62956,13 +62992,38 @@ function createPdfSource({ api, win, doc } = {}) {
     canvas.height = height;
     return canvas;
   };
-  const finish3 = (canvas, list2, via, frac) => {
+  const settled = (canvas, frac, settle) => {
+    if (!settle?.bandFrac) return { canvas, frac };
+    const ctx = canvas.getContext("2d");
+    const { width, height } = canvas;
+    let data;
+    try {
+      data = ctx.getImageData(0, 0, width, height).data;
+    } catch {
+      return { canvas, frac };
+    }
+    const gray = new Uint8Array(width * height);
+    for (let i = 0; i < gray.length; i += 1) gray[i] = (data[i * 4] * 299 + data[i * 4 + 1] * 587 + data[i * 4 + 2] * 114) / 1e3;
+    const perFrac = height / frac[3];
+    const top0 = (settle.top - frac[1]) * perFrac;
+    const bottom0 = (settle.top + settle.height - frac[1]) * perFrac;
+    const band = Math.round(settle.bandFrac * perFrac);
+    const { top, bottom } = settleEdges(gray, width, height, { band, top: top0, bottom: bottom0 });
+    if (top === 0 && bottom === height) return { canvas, frac };
+    const cut5 = canvasFor(width, bottom - top);
+    cut5.getContext("2d").drawImage(canvas, 0, top, width, bottom - top, 0, 0, width, bottom - top);
+    return { canvas: cut5, frac: [frac[0], frac[1] + top / height * frac[3], frac[2], (bottom - top) / height * frac[3]] };
+  };
+  const finish3 = (raw, via, { highlights, annotations, settle }) => {
+    const { canvas, frac: got } = settled(raw.canvas, raw.frac, settle);
+    const frac = settle?.bandFrac ? normalizeFrac(got) ?? got : got;
+    const list2 = paintList(highlights, frac, annotations);
     const ctx = canvas.getContext("2d");
     paintOnto(ctx, list2, canvas.width, canvas.height, CLIP_ALPHA);
     paintMarks(ctx, list2, canvas.width, canvas.height, canvas.width / Math.max(1e-6, frac[2]));
-    return { dataURL: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height, via };
+    return { dataURL: canvas.toDataURL("image/png"), width: canvas.width, height: canvas.height, via, frac };
   };
-  async function drawFromDocument(pdf, { page, frac, list: list2, targetWidth }, via) {
+  async function drawFromDocument(pdf, { page, frac, targetWidth, ...rest }, via) {
     const p = await pdf.getPage(page);
     const base3 = p.getViewport({ scale: 1 });
     const size = clipScale({ frac, pageWidth: base3.width, pageHeight: base3.height, targetWidth });
@@ -62977,9 +63038,9 @@ function createPdfSource({ api, win, doc } = {}) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, size.width, size.height);
     await p.render({ canvasContext: ctx, viewport }).promise;
-    return finish3(canvas, list2, via, frac);
+    return finish3({ canvas, frac }, via, rest);
   }
-  async function drawFromExtras(bytes, { page, frac, list: list2, targetWidth }) {
+  async function drawFromExtras(bytes, { page, frac, targetWidth, ...rest }) {
     const extras = win?.PlexusExtras;
     const needed = 2 * targetWidth / Math.max(0.05, frac[2] * 612);
     const out = await extras.renderPdfPages(bytes, { pages: String(page), scale: pickScale(needed) });
@@ -62992,10 +63053,14 @@ function createPdfSource({ api, win, doc } = {}) {
     const sh = Math.max(1, Math.round(frac[3] * img.height));
     const canvas = canvasFor(sw, sh);
     canvas.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-    return finish3(canvas, list2, "extras", frac);
+    return finish3({ canvas, frac }, "extras", rest);
   }
-  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], annotations = [], targetWidth = 420 } = {}) {
-    const spec = { page, frac, list: paintList(highlights, frac, annotations), targetWidth };
+  async function renderClip({ pdfUid, url = "", page, frac, highlights = [], annotations = [], targetWidth = 420, settle = null } = {}) {
+    const bandFrac = settle ? settle.lineFrac > 0 ? 0.6 * settle.lineFrac : 0.04 * frac[3] : 0;
+    const y0 = Math.max(0, frac[1] - bandFrac);
+    const y1 = Math.min(1, frac[1] + frac[3] + bandFrac);
+    const grown = bandFrac > 0 ? [frac[0], y0, frac[2], y1 - y0] : frac;
+    const spec = { page, frac: grown, highlights, annotations, targetWidth, settle: bandFrac > 0 ? { bandFrac, top: frac[1], height: frac[3] } : null };
     try {
       const open7 = readerDocument(pdfUid);
       if (open7) {
@@ -63069,7 +63134,7 @@ async function upload(env, dataURL, name) {
   }
 }
 var failText = (rendered) => rendered?.error === "no-renderer" ? NEED_RENDERER : "Could not draw that passage";
-async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "" }) {
+async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "", lineFrac = 0 }) {
   const editor = env.editor?.();
   if (!editor) {
     env.toast(NO_DRAWING);
@@ -63082,7 +63147,7 @@ async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "" }
     return null;
   }
   const found = roam.pinsOn(pdfUid);
-  const plan = planClipPin({
+  let plan = planClipPin({
     regions: found.pins,
     pdfUid,
     page,
@@ -63095,10 +63160,22 @@ async function clipInto(env, deps, { pdfUid, page, frac, caption = "", hl = "" }
     env.toast("Could not clip that passage");
     return null;
   }
-  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), annotations: roam.annotationsFor?.(pdfUid, page) ?? [], targetWidth: CLIP_WIDTH });
+  const rendered = await source.renderClip({ pdfUid, url, page, frac: plan.frac, highlights: roam.highlightsFor(pdfUid, page), annotations: roam.annotationsFor?.(pdfUid, page) ?? [], targetWidth: CLIP_WIDTH, settle: plan.reused ? null : { lineFrac } });
   if (!rendered?.dataURL) {
     env.toast(failText(rendered), { kind: "error" });
     return null;
+  }
+  if (!plan.reused && rendered.frac) {
+    const settled = planClipPin({
+      regions: found.pins,
+      pdfUid,
+      page,
+      frac: rendered.frac,
+      caption: String(caption ?? "").slice(0, CAPTION_CAP),
+      containerUid: found.containerUid,
+      pinUid: plan.uid
+    });
+    if (!settled.error) plan = settled;
   }
   const now = env.editor?.();
   if (!now || now.app !== editor.app) {
@@ -63156,7 +63233,7 @@ async function clipSelection(env, deps = {}) {
     env.toast("Select text in a PDF reader first");
     return null;
   }
-  const out = await clipInto(env, deps, { pdfUid: sel.pdfUid, page: sel.page, frac: sel.frac, caption: sel.text });
+  const out = await clipInto(env, deps, { pdfUid: sel.pdfUid, page: sel.page, frac: sel.frac, caption: sel.text, lineFrac: sel.lineFrac });
   if (out) remembered = null;
   return out;
 }
