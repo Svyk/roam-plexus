@@ -1,7 +1,7 @@
 # Vendored lift core
 
 Source: Plexus Diagram (`~/system-setup/plugins/roam/plexus-Diagram`), worktree `~/wo/pxd-poster/wt-lift`,
-branch `feat/poster-lift`, commit `db8f2612b0e3a68907b088fab468f4b92473077e`, folder `src/model/lift/`.
+branch `feat/poster-lift`, commit `8bb800d10df917b95fdc593dbac00d16bcb6f1e2`, folder `src/model/lift/`.
 Copied 2026-12-14. Every `*.js` here is byte for byte that commit's file. Do not edit them here; a needed change goes
 back to Diagram, then copy again.
 
