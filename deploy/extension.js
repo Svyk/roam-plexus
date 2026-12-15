@@ -106674,11 +106674,9 @@ function planLiftApply({
     return fp;
   };
   const marksIn = Array.isArray(result.marks) ? result.marks.filter((m) => m && typeof m.kind === "string") : [];
-  const claimedS = /* @__PURE__ */ new Set();
   const claimedH = /* @__PURE__ */ new Set();
   for (const m of marksIn) {
     if (m.kind === "drawing") continue;
-    for (const i of m.strokes ?? []) claimedS.add(i);
     for (const i of m.highlights ?? []) claimedH.add(i);
   }
   const fracBox = (b) => b && [b.x, b.y, b.w, b.h].every(finite33) ? [b.x * sheet.w, b.y * sheet.h, b.w * sheet.w, b.h * sheet.h] : null;
@@ -106686,7 +106684,7 @@ function planLiftApply({
   for (const m of marksIn) if (finite33(m.width) && m.width > 0) for (const i of m.strokes ?? []) markWidth.set(i, m.width);
   const penMm = (s, i) => finite33(s.width) && s.width > 0 ? s.width : markWidth.get(i) ?? (finite33(result.width) && result.width > 0 ? result.width : null);
   const inkStrokes = [
-    ...on2.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]).filter(([, , i]) => !claimedS.has(i)) : [],
+    ...on2.pen ? (result.strokes ?? []).map((s, i) => [{ ...s, width: penMm(s, i) ?? s.width }, "p", i]) : [],
     ...(on2.other ? otherStrokes(result) : []).map((s) => [s, "o"])
   ];
   const byColour = /* @__PURE__ */ new Map();
