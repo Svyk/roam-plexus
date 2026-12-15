@@ -106121,6 +106121,32 @@ var defaultMeasure = (text2, fontSize) => {
   const lines = String(text2).split("\n");
   return { width: Math.max(...lines.map((l) => l.length)) * fontSize * 0.6, height: lines.length * fontSize * 1.25 };
 };
+function mergeBands(marks) {
+  const list2 = marks.map((m) => ({ ...m }));
+  const near3 = (a, b) => {
+    if (a.kind !== "h" || b.kind !== "h" || a.colour !== b.colour) return false;
+    const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (!(overlap >= 0.5 * Math.min(a.h, b.h))) return false;
+    return Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w) <= 3 * Math.max(a.h, b.h);
+  };
+  for (let again = true; again; ) {
+    again = false;
+    for (let i = 0; i < list2.length && !again; i++) {
+      for (let j = i + 1; j < list2.length; j++) {
+        if (!near3(list2[i], list2[j])) continue;
+        const a = list2[i];
+        const b = list2[j];
+        const x = Math.min(a.x, b.x);
+        const y = Math.min(a.y, b.y);
+        list2[i] = { ...a, x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+        list2.splice(j, 1);
+        again = true;
+        break;
+      }
+    }
+  }
+  return list2;
+}
 function planLiftApply({
   sheet,
   result,
@@ -106219,7 +106245,7 @@ function planLiftApply({
     }
   }
   const refresh = /* @__PURE__ */ new Set();
-  for (const m of marks) {
+  for (const m of mergeBands(marks)) {
     if (!take(m.kind, [m.x, m.y, m.w, m.h])) continue;
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
@@ -107832,6 +107858,7 @@ function planOriginal({ sheet, w, h, elements, appState } = {}) {
   const rect = sheet?.sceneRect;
   if (!rect || !(w > 0) || !(h > 0)) return null;
   const hit = liveElements(elements ?? []).filter((el) => {
+    if (el?.customData?.plexus?.lift) return false;
     const b = elementBounds(el);
     return b[2] > rect.x && b[0] < rect.x + rect.w && b[3] > rect.y && b[1] < rect.y + rect.h;
   });
@@ -107866,6 +107893,35 @@ function probeSize(width, height, side = PROBE_SIDE) {
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
 }
 var dropChoice = ({ marked: marked2 = false, timedOut = false } = {}) => marked2 && !timedOut ? "prompt" : "insert";
+function charsInside(str6, left2, right, box2) {
+  const n = str6.length;
+  const width = right - left2;
+  let lo = -1;
+  let hi = -1;
+  for (let i = 0; i < n; i++) {
+    const c = left2 + (i + 0.5) / n * width;
+    if (c < box2.x1 || c > box2.x2) continue;
+    if (lo < 0) lo = i;
+    hi = i;
+  }
+  if (lo < 0) return null;
+  const sp = (i) => /\s/.test(str6[i]);
+  if (lo > 0 && !sp(lo - 1) && !sp(lo)) {
+    const next = str6.slice(lo, hi + 1).search(/\s/);
+    if (next < 0) {
+      while (lo > 0 && !sp(lo - 1)) lo--;
+    } else lo += next;
+  }
+  if (hi < n - 1 && !sp(hi + 1) && !sp(hi)) {
+    const part = str6.slice(lo, hi + 1);
+    const at = part.search(/\s\S*$/);
+    if (at < 0) {
+      while (hi < n - 1 && !sp(hi + 1)) hi++;
+    } else hi = lo + at;
+  }
+  const text2 = str6.slice(lo, hi + 1).trim();
+  return text2 ? { text: text2, start: lo } : null;
+}
 function textInBox(items, view2, box2) {
   const t = view2?.transform;
   if (!Array.isArray(t) || t.length !== 6 || !(view2.width > 0) || !(view2.height > 0) || !box2) return "";
@@ -107877,10 +107933,19 @@ function textInBox(items, view2, box2) {
     if (!str6.trim() || !Array.isArray(m) || m.length < 6) continue;
     const [ax2, ay2] = at(m[4], m[5]);
     const [bx, by] = at(m[4] + (Number(it.width) || 0), m[5] + (Number(it.height) || 0));
-    const cx = (ax2 + bx) / 2 / view2.width;
     const cy = (ay2 + by) / 2 / view2.height;
-    if (cx < box2.x1 || cx > box2.x2 || cy < box2.y1 || cy > box2.y2) continue;
-    rows2.push({ str: str6, x: Math.min(ax2, bx), y: (ay2 + by) / 2, h: Math.max(1, Math.abs(by - ay2)) });
+    const left2 = Math.min(ax2, bx) / view2.width;
+    const right = Math.max(ax2, bx) / view2.width;
+    if (cy < box2.y1 || cy > box2.y2 || right < box2.x1 || left2 > box2.x2) continue;
+    let text2 = str6;
+    let from = Math.min(ax2, bx);
+    if (left2 < box2.x1 || right > box2.x2) {
+      const part = charsInside(str6, left2, right, box2);
+      if (!part) continue;
+      from = Math.min(ax2, bx) + part.start / str6.length * Math.abs(bx - ax2);
+      text2 = part.text;
+    }
+    rows2.push({ str: text2, x: from, y: (ay2 + by) / 2, h: Math.max(1, Math.abs(by - ay2)) });
   }
   rows2.sort((p, q) => p.y - q.y || p.x - q.x);
   const lines = [];

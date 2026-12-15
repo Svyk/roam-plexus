@@ -20,7 +20,7 @@
 }
 .plexus-portal.plexus-lift-dialog > * { flex-shrink: 0; }
 .plexus-lift-stage { position: relative; width: 100%; height: 320px; background: #f1f3f5; border-radius: 4px; overflow: hidden; }
-.plexus-lift-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.plexus-lift-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; opacity: 0.5; }
 .plexus-lift-overlay { position: absolute; inset: 0; }
 .plexus-lift-overlay .plexus-lift-corner { cursor: grab; touch-action: none; }
 .plexus-lift-busy { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.6); color: #fff; }
@@ -28,3 +28,12 @@
 .plexus-lift-warning { color: #b45309; }
 .plexus-lift-toggles { display: flex; gap: 16px; }
 .plexus-lift-toggle { display: flex; align-items: center; gap: 4px; }
+
+:root.bp3-dark .plexus-portal.plexus-lift-dialog {
+  border-color: #495057;
+  background: #252a31;
+  color: #e9ecef;
+}
+
+:root.bp3-dark .plexus-lift-stage { background: #1c2127; }
+:root.bp3-dark .plexus-lift-warning { color: #fbbf24; }
