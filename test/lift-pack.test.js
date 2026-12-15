@@ -336,6 +336,61 @@ test("unloading the pack and closing the drawing finish an open lift session", a
   assert.deepEqual(revoked, ["blob:x", "blob:x"]);
 });
 
+test("two quick re-lifts: the stale one stops before it renders, the original is rendered once, only the last result is shown", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [] } });
+  const inner = t.deps.lift;
+  const aborted = [];
+  t.deps.lift = async (image, opts) => {
+    try { return await inner(image, opts); } catch (error) { aborted.push(error instanceof pack.StaleRun); throw error; }
+  };
+  await pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  assert.equal(t.log.renders.length, 1);
+  const shown = () => t.log.dialogs[0].views.filter((v) => v.canApply === true).length;
+  const before = shown();
+  const { onChange } = t.log.dialogs[0].opts;
+  onChange(values({ strength: 60 }), "strength");
+  onChange(values({ strength: 70 }), "strength");
+  await tick();
+  assert.deepEqual(aborted, [true], "the first of the two was stale when it asked for the original");
+  assert.equal(t.log.renders.length, 1, "the original of the first run is reused: no second export");
+  assert.equal(shown() - before, 1, "one result shown");
+});
+
+test("while an original is being rendered a second run for the same sheet waits for it instead of exporting again", async () => {
+  const t = fake({ result: { strokes: [stroke], highlights: [] } });
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  t.deps.renderOriginal = async (_e, record, w, h) => { t.log.renders.push([record.uid, w, h]); await gate; return { data: new Uint8ClampedArray(4), width: w, height: h }; };
+  const started = pack.liftFile(t.env, t.deps, { name: "p.jpg" });
+  await tick();
+  t.log.dialogs[0].opts.onChange(values({ strength: 60 }), "strength");
+  await tick();
+  release();
+  await started;
+  await tick();
+  assert.equal(t.log.renders.length, 1);
+  assert.equal(t.log.dialogs[0].views.at(-1).canApply, true);
+});
+
+test("serialRenders runs one render at a time and never starts one that went stale while it waited", async () => {
+  const log = [];
+  let release;
+  const first = new Promise((r) => { release = r; });
+  const run = pack.serialRenders(async (name) => { log.push(`start ${name}`); if (name === "a") await first; log.push(`end ${name}`); return name; });
+  const a = run(["a"]);
+  let stale = false;
+  const b = run(["b"], () => stale);
+  const c = run(["c"]);
+  await tick();
+  assert.deepEqual(log, ["start a"], "b and c wait");
+  stale = true;
+  release();
+  assert.equal(await a, "a");
+  await assert.rejects(b, pack.StaleRun);
+  assert.equal(await c, "c");
+  assert.deepEqual(log, ["start a", "end a", "start c", "end c"]);
+});
+
 // ---- the drop ----
 
 function dropSetup({ marks, slow = false, answer = null, files = [{ name: "p.jpg", type: "image/jpeg", size: 5e5 }], shift = false, inside = true } = {}) {

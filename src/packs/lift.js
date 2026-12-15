@@ -35,6 +35,25 @@ const closeOpenSession = () => {
   s.finish?.();
 };
 
+// Thrown inside a lift run that a newer run (or a closed dialog) made stale; the run ends quietly.
+export class StaleRun extends Error {
+  constructor() { super("stale lift run"); }
+}
+
+// One printed-sheet render at a time (each one switches the drawing's frame names and puts them back), and a request that went
+// stale while it waited never starts. run(...args) -> promise; call(args, stale) -> promise.
+export function serialRenders(run) {
+  let chain = Promise.resolve();
+  return (args, stale) => {
+    const mine = chain.then(() => {
+      if (stale?.()) throw new StaleRun();
+      return run(...args);
+    });
+    chain = mine.then(() => {}, () => {});
+    return mine;
+  };
+}
+
 const later = (env, ms = 0) => new Promise((resolve) => (env.win?.setTimeout ?? setTimeout)(resolve, ms));
 
 export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
@@ -43,6 +62,7 @@ export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
 });
 
 function hostFor(env, deps = {}) {
+  const renders = serialRenders((ed, record, w, h) => renderPrintedSheet({ env, ed, scene: env.plexus?.()?.scene?.(ed.drawingUid), record, w, h }));
   const roam = deps.roam ?? createLiftRoam(env.api);
   return {
     roam,
@@ -50,7 +70,7 @@ function hostFor(env, deps = {}) {
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
     detect: deps.detect ?? detectMarks,
-    renderOriginal: deps.renderOriginal ?? ((ed, record, w, h) => renderPrintedSheet({ env, ed, scene: env.plexus?.()?.scene?.(ed.drawingUid), record, w, h })),
+    renderOriginal: deps.renderOriginal ?? ((ed, record, w, h, stale) => renders([ed, record, w, h], stale)),
     openDialog: deps.openDialog ?? openLiftDialog,
     photoUrl: deps.photoUrl ?? ((file) => photoUrl(env.win, file)),
     revoke: deps.revoke ?? ((url) => { try { env.win?.URL?.revokeObjectURL?.(url); } catch { /* gone */ } }),
@@ -234,7 +254,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), result: null, record: null, run: 0, closed: false };
+  const session = { ed, file, image, records, picked: "", corners: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), originals: new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish = () => {
     if (openSession === session) openSession = null;
@@ -305,10 +325,22 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
         ...(session.corners ? { corners: session.corners } : {}),
         separate: separateOptionsFor(session.strength),
         renderOriginal: async (w, hh, info) => {
+          const stale = () => token !== session.run || session.closed;
+          if (stale()) throw new StaleRun();
           const look = lookupSheet({ info, records, drawingUid: ed.drawingUid, picked: session.picked });
           looked = look;
           if (look.status !== "ok") throw new NeedSheet(look, info);
-          return h.renderOriginal(ed, look.record, w, hh);
+          // One render per sheet and size for the whole session: a Strength change lifts again from the same original.
+          const key = `${look.record.uid}:${w}:${hh}`;
+          let made = session.originals.get(key);
+          if (!made) {
+            made = Promise.resolve(h.renderOriginal(ed, look.record, w, hh, stale));
+            session.originals.set(key, made);
+            made.catch(() => session.originals.delete(key));
+          }
+          const original = await made;
+          if (stale()) throw new StaleRun();
+          return original;
         },
       });
       if (token !== session.run || session.closed) return;
@@ -329,7 +361,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       });
       show();
     } catch (error) {
-      if (token !== session.run || session.closed) return;
+      if (token !== session.run || session.closed || error instanceof StaleRun) return;
       if (error instanceof NeedSheet) {
         session.result = null;
         const look = error.look;
