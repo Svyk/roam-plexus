@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   BAND_OPACITY, FINGERPRINT_CAP, applyBoundUpdates, boxIou, clipFor, overlayShapes, pageBox, planLiftApply, separateOptionsFor, sheetLabel, sheetToScene, snapPenColour, toggleInkPlan,
 } from "../src/model/lift-apply.js";
+import { compactElement, restoreElement } from "../src/model/shape-payload.js";
 
 // A4 sheet printed at 1 mm = 2 scene px, whole paper at (100, 200).
 const sheet = { id: 0x3a1f2, w: 210, h: 297, paper: "a4", made: new Date(2026, 11, 14).getTime(), sceneRect: { x: 100, y: 200, w: 420, h: 594 } };
@@ -11,6 +12,15 @@ const ids = () => { let n = 0; return () => `n${++n}`; };
 const line = (x0, y0, x1, y1, color = "#202020", width = 0.8) => ({ points: [{ x: x0, y: y0, p: 0.5 }, { x: x1, y: y1, p: 0.5 }], width, color });
 const clipEl = { id: "clip1", x: 100, y: 200, width: 400, height: 200, angle: 0, clip: { pin: "pin000001", pdf: "pdfblock1", pg: 3, f: [0.1, 0.2, 0.5, 0.25] } };
 const plan = (over = {}) => planLiftApply({ sheet, result: { strokes: [], highlights: [] }, clips: [], existing: [], now: 1000, newId: ids(), random: () => 0.5, ...over });
+
+test("lifted ink is drawn at the written width: strokeWidth is the width in scene units over 4.25, fractional values survive compact and restore", () => {
+  const letter = { ...sheet, w: 279.4, h: 215.9, paper: "letter", sceneRect: { x: 0, y: 0, w: 515.67, h: 398.5 } };
+  const pen = plan({ sheet: letter, result: { strokes: [line(10, 20, 30, 20, "#202020", 0.5), { points: [{ x: 10, y: 40, p: 0.5 }, { x: 30, y: 40, p: 0.5 }], color: "#202020" }, line(10, 60, 30, 60, "#202020", 0.001), line(10, 80, 30, 80, "#202020", 50)], highlights: [] } });
+  assert.deepEqual(pen.elements.map((e) => e.strokeWidth), [0.22, 0.22, 0.05, 4], "0.5 mm is 0.22; none is 0.5 mm; clamped to 0.05..4");
+  const band = plan({ sheet: letter, result: { strokes: [], highlights: [{ color: "yellow", x: 0.1, y: 0.2, w: 0.3, h: 3.45 / 215.9 }] } }).elements[0];
+  assert.ok(Math.abs(band.strokeWidth - 1.5) < 0.01, `band 3.45 mm tall is about 1.5, got ${band.strokeWidth}`);
+  assert.equal(restoreElement(compactElement(pen.elements[0])).strokeWidth, 0.22);
+});
 
 test("the sheet maps to the scene by the record's whole-paper rectangle", () => {
   assert.deepEqual(sheetToScene(sheet.sceneRect, sheet, 0, 0), [100, 200]);
@@ -33,7 +43,7 @@ test("pen strokes become freedraw elements in scene coordinates, in one group, t
   assert.deepEqual(a.points[1], [40, 0], "20 mm is 40 px");
   assert.equal(a.strokeColor, "#1e1e1e");
   assert.equal(b.strokeColor, "#2563eb", "blue ink snaps to the Excalidraw blue");
-  assert.equal(a.strokeWidth, 2, "0.8 mm at 2 px a mm is about 2 px");
+  assert.equal(a.strokeWidth, 0.38, "0.8 mm at 2 px a mm is 1.6 scene units; an outline is strokeWidth x 4.25 wide");
 });
 
 test("highlighter over a clipping becomes a PDF highlight plan through the clip's page fraction; the clippings of that page refresh", () => {
@@ -73,7 +83,7 @@ test("highlighter away from any clipping is a translucent band of the rectangle'
   assert.equal(p.elements.length, 1);
   const band = p.elements[0];
   assert.equal(band.opacity, BAND_OPACITY);
-  assert.equal(band.strokeWidth, 12, "6 mm tall is 12 px");
+  assert.equal(band.strokeWidth, 2.82, "6 mm tall is 12 scene units, strokeWidth x 4.25");
   assert.equal(band.strokeColor, "#4cd964");
   assert.deepEqual(band.groupIds, [p.groupId]);
   assert.equal(band.customData.plexus.lift.op, BAND_OPACITY);
@@ -210,7 +220,7 @@ test("marks: a note with no text is left out and counted, a mark off any clippin
     result: { strokes: [], highlights: [], marks: [{ id: "m1", kind: "underline", color: "#e0a800", box: { x: 0.1, y: 0.5, w: 0.2, h: 0.01 }, strokes: [], highlights: [], lines: [{ x: 0.1, y: 0.49, w: 0.2, h: 0.02 }], tail: null, head: null, from: null, to: null, anchor: null, score: 1 }] },
   });
   assert.equal(u.elements.length, 1);
-  assert.equal(u.elements[0].strokeWidth, Math.round(0.02 * 297 * 2));
+  assert.equal(u.elements[0].strokeWidth, Math.round(((0.02 * 297 * 2) / 4.25) * 100) / 100);
   assert.equal(u.fingerprints[0].k, "u");
 });
 

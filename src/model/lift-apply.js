@@ -23,10 +23,16 @@ export const FINGERPRINT_CAP = 4000;
 export const FINGERPRINT_IOU = 0.6;
 export const CLIP_OVERLAP = 0.5;
 export const BAND_OPACITY = 40;
+// Excalidraw draws a freedraw outline strokeWidth * 4.25 scene units wide (packages/element/src/freedrawPath.ts `size: element.strokeWidth * 4.25`,
+// shape.ts VARIABLE_WIDTH_FREEDRAW.SIZE_FACTOR); a fractional strokeWidth survives restoreElements and the drawing save.
+export const FREEDRAW_SIZE_FACTOR = 4.25;
+export const PEN_DEFAULT_MM = 0.5;
 
 const finite = (n) => typeof n === "number" && Number.isFinite(n);
 const half = (n) => Math.round(n * 2) / 2;
 const r1 = (n) => Math.round(n * 10) / 10;
+// The strokeWidth that draws a freedraw outline `scene` units wide.
+const inkStrokeWidth = (scene) => Math.min(4, Math.max(0.05, Math.round((scene / FREEDRAW_SIZE_FACTOR) * 100) / 100));
 
 // ---- colours ----
 
@@ -296,17 +302,19 @@ export function planLiftApply({
     const name = snapPenColour(s.color);
     const list = byColour.get(name) ?? [];
     list.push({
+      mm: finite(s.width) && s.width > 0 ? s.width : PEN_DEFAULT_MM,
       width: Math.max(0.5, (finite(s.width) ? s.width : 0.6) * pxPerMm * 2),
       points: pts.map((p) => { const [X, Y] = sheetToScene(rect, sheet, p.x, p.y); return { x: X, y: Y, p: p.p }; }),
     });
     byColour.set(name, list);
   }
   for (const [name, list] of byColour) {
-    for (const el of inkToExcalidrawElements(list, { color: name, now, random, id: newId })) {
+    inkToExcalidrawElements(list, { color: name, now, random, id: newId }).forEach((el, i) => {
+      el.strokeWidth = inkStrokeWidth((list[i]?.mm ?? PEN_DEFAULT_MM) * pxPerMm);
       el.groupIds = [groupId];
       if (el.index === undefined) el.index = null;
       out.elements.push(stamp(el, "ink", 100));
-    }
+    });
   }
 
   // Highlighter rectangles (mm boxes): a PDF highlight over a clipping, else a translucent band in the ink group.
@@ -349,7 +357,7 @@ export function planLiftApply({
     })[0];
     if (!band) continue;
     band.strokeColor = HIGHLIGHT_FILL[m.colour] ?? HIGHLIGHT_FILL.yellow;
-    band.strokeWidth = Math.max(1, Math.round(height));
+    band.strokeWidth = inkStrokeWidth(height);
     band.opacity = BAND_OPACITY;
     band.groupIds = [groupId];
     if (band.index === undefined) band.index = null;

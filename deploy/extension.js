@@ -105954,9 +105954,12 @@ var FINGERPRINT_CAP = 4e3;
 var FINGERPRINT_IOU = 0.6;
 var CLIP_OVERLAP = 0.5;
 var BAND_OPACITY = 40;
+var FREEDRAW_SIZE_FACTOR = 4.25;
+var PEN_DEFAULT_MM = 0.5;
 var finite33 = (n) => typeof n === "number" && Number.isFinite(n);
 var half2 = (n) => Math.round(n * 2) / 2;
 var r16 = (n) => Math.round(n * 10) / 10;
+var inkStrokeWidth = (scene) => Math.min(4, Math.max(0.05, Math.round(scene / FREEDRAW_SIZE_FACTOR * 100) / 100));
 var PALETTE_HEX = {
   gray: "#6b7280",
   red: "#dc2626",
@@ -106206,6 +106209,7 @@ function planLiftApply({
     const name = snapPenColour(s.color);
     const list2 = byColour.get(name) ?? [];
     list2.push({
+      mm: finite33(s.width) && s.width > 0 ? s.width : PEN_DEFAULT_MM,
       width: Math.max(0.5, (finite33(s.width) ? s.width : 0.6) * pxPerMm * 2),
       points: pts.map((p) => {
         const [X, Y] = sheetToScene(rect, sheet, p.x, p.y);
@@ -106215,11 +106219,12 @@ function planLiftApply({
     byColour.set(name, list2);
   }
   for (const [name, list2] of byColour) {
-    for (const el of inkToExcalidrawElements(list2, { color: name, now: now2, random, id: newId })) {
+    inkToExcalidrawElements(list2, { color: name, now: now2, random, id: newId }).forEach((el, i) => {
+      el.strokeWidth = inkStrokeWidth((list2[i]?.mm ?? PEN_DEFAULT_MM) * pxPerMm);
       el.groupIds = [groupId];
       if (el.index === void 0) el.index = null;
       out.elements.push(stamp4(el, "ink", 100));
-    }
+    });
   }
   const marks = [];
   const markFor = /* @__PURE__ */ new Map();
@@ -106269,7 +106274,7 @@ function planLiftApply({
     })[0];
     if (!band) continue;
     band.strokeColor = HIGHLIGHT_FILL[m.colour] ?? HIGHLIGHT_FILL.yellow;
-    band.strokeWidth = Math.max(1, Math.round(height));
+    band.strokeWidth = inkStrokeWidth(height);
     band.opacity = BAND_OPACITY;
     band.groupIds = [groupId];
     if (band.index === void 0) band.index = null;
