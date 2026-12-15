@@ -219,6 +219,36 @@ const defaultMeasure = (text, fontSize) => {
   return { width: Math.max(...lines.map((l) => l.length)) * fontSize * 0.6, height: lines.length * fontSize * 1.25 };
 };
 
+// A highlighter band the core split where it crosses dark printed lines (table rules) comes back as several rectangles on one line.
+// Highlight rects of one colour whose vertical overlap is at least half the smaller height and whose horizontal gap is at most
+// three times the larger height become their union (repeated until nothing merges).
+function mergeBands(marks) {
+  const list = marks.map((m) => ({ ...m }));
+  const near = (a, b) => {
+    if (a.kind !== "h" || b.kind !== "h" || a.colour !== b.colour) return false;
+    const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (!(overlap >= 0.5 * Math.min(a.h, b.h))) return false;
+    return Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w) <= 3 * Math.max(a.h, b.h);
+  };
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < list.length && !again; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (!near(list[i], list[j])) continue;
+        const a = list[i];
+        const b = list[j];
+        const x = Math.min(a.x, b.x);
+        const y = Math.min(a.y, b.y);
+        list[i] = { ...a, x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+        list.splice(j, 1);
+        again = true;
+        break;
+      }
+    }
+  }
+  return list;
+}
+
 export function planLiftApply({
   sheet, result, toggles = {}, clips = [], elements = null, existing = [], now = Date.now(), newId, random = Math.random, measure = defaultMeasure,
 } = {}) {
@@ -300,7 +330,7 @@ export function planLiftApply({
     }
   }
   const refresh = new Set();
-  for (const m of marks) {
+  for (const m of mergeBands(marks)) {
     if (!take(m.kind, [m.x, m.y, m.w, m.h])) continue;
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);

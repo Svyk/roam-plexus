@@ -54,6 +54,19 @@ test("highlighter over a clipping becomes a PDF highlight plan through the clip'
   assert.deepEqual(p.refreshClips.sort(), ["clip1", "clip2"], "both clippings show that page");
 });
 
+test("one highlighter band the core split at table rules is one band; other lines, colours and wide gaps stay apart", () => {
+  const rect = (x, y, w, h, color = "yellow") => ({ color, x, y, w, h });
+  const live = [rect(0.099, 0.467, 0.257, 0.016), rect(0.373, 0.467, 0.041, 0.016), rect(0.432, 0.467, 0.041, 0.016), rect(0.492, 0.467, 0.016, 0.016)];
+  const one = plan({ result: { strokes: [], highlights: live } });
+  assert.equal(one.elements.length, 1);
+  const apart = plan({ result: { strokes: [], highlights: [rect(0.1, 0.4, 0.1, 0.016), rect(0.25, 0.5, 0.1, 0.016), rect(0.4, 0.4, 0.1, 0.016, "green"), rect(0.5, 0.4, 0.1, 0.016), rect(0.8, 0.4, 0.1, 0.016)] } });
+  assert.equal(apart.elements.length, 5);
+  const wide = plan({ result: { strokes: [], highlights: [rect(0.1, 0.4, 0.1, 0.016), rect(0.4, 0.4, 0.1, 0.016)] } });
+  assert.equal(wide.elements.length, 2);
+  const over = plan({ clips: [clipEl], result: { strokes: [], highlights: [rect(0.1, 0.2, 0.1, 0.02), rect(0.21, 0.2, 0.1, 0.02)] } });
+  assert.equal(over.pdfHighlights.length, 1, "the merged band is one PDF highlight over a clip");
+});
+
 test("highlighter away from any clipping is a translucent band of the rectangle's height in the ink group", () => {
   const p = plan({ clips: [clipEl], result: { strokes: [], highlights: [{ color: "green", x: 20 / 210, y: 200 / 297, w: 30 / 210, h: 6 / 297 }] } });
   assert.equal(p.pdfHighlights.length, 0);
