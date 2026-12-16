@@ -57,13 +57,13 @@ function fixture({ elements, host = {}, imageTools, open = true, extra = {}, win
 
 const live = (app) => app.els.filter((e) => !e.isDeleted);
 
-test("apiVersion is 11; 6 to 11 validate; every apiVersion 11 addition is described and callable", () => {
+test("apiVersion is 12; 6 to 12 validate; every apiVersion 11 addition is described and callable", () => {
   const { api, scene } = fixture();
-  assert.equal(API_VERSION, 11);
-  assert.equal(api.apiVersion, 11);
-  for (const v of [6, 7, 8, 9, 10, 11]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
-  for (const v of [5, 12, 10.5, "11"]) assert.deepEqual(api.validate("apiVersion", v), { ok: false, error: "apiVersion must be 11" });
-  assert.match(api.help(), /apiVersion 11/);
+  assert.equal(API_VERSION, 12);
+  assert.equal(api.apiVersion, 12);
+  for (const v of [6, 7, 8, 9, 10, 11, 12]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
+  for (const v of [5, 13, 10.5, "12"]) assert.deepEqual(api.validate("apiVersion", v), { ok: false, error: "apiVersion must be 12" });
+  assert.match(api.help(), /apiVersion 12/);
   const spec = api.spec();
   const added = ["getPagePDFDimensions", "createPDF", "attachSuggester", "scene.toClipboard", "geometry.commonEdge", "panel.setFloating", "panel.isFloating",
     "panel.activeTab", "panel.tabs", "panel.restoreState", "mindmap.inspect", "mindmap.addChild", "mindmap.addSibling", "mindmap.toggleFold",

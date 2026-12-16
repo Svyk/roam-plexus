@@ -93,10 +93,11 @@ export function createPackEnv({
     return healRefs(before ? followBound(before, next) : next);
   };
   // `undo: false` writes without an undo step (automatic work the user did not ask for, like a refresh on open).
-  const apply = (ed, label, next, { select, appState, undo = true } = {}) => {
+  // `captureUpdate` overrides how Excalidraw records the write (a pack that records it itself passes "EVENTUALLY").
+  const apply = (ed, label, next, { select, appState, undo = true, captureUpdate } = {}) => {
     try {
       const state = select ? { ...appState, selectedElementIds: Object.fromEntries(select.map((id) => [id, true])), selectedGroupIds: {} } : appState;
-      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: undo === false ? "NEVER" : "IMMEDIATELY", next: healed(ed, next), ...(state ? { appState: state } : {}) });
+      return !!guard.guardedWrite(ed.app, { drawingUid: ed.drawingUid, label, captureUpdate: captureUpdate ?? (undo === false ? "NEVER" : "IMMEDIATELY"), next: healed(ed, next), ...(state ? { appState: state } : {}) });
     } catch (error) {
       console.warn("[plexus] pack write failed", error);
       toast("Could not change the drawing", { kind: "error" });

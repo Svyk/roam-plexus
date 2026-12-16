@@ -372,3 +372,26 @@ test("a reused pin and a refresh keep the pin's frac: no settling", async () => 
   await pack.refreshClippings(r.env, r.deps);
   assert.equal(r.log.renders[0].settle, undefined);
 });
+
+test("Refresh clipping re-places the anchors of linked highlights and removes the anchor of a highlight that is gone", async () => {
+  const { planAnchors, anchorOf } = await import("../src/model/margin.js");
+  const { paintList } = await import("../src/model/clip.js");
+  const a = { ...clipEl("a"), groupIds: ["g1"] };
+  const before = [
+    { uid: "hltea0001", color: "yellow", text: "tea", rects: [{ x: 0.2, y: 0.12, w: 0.1, h: 0.02 }] },
+    { uid: "hlgone001", color: "blue", text: "gone", rects: [{ x: 0.3, y: 0.2, w: 0.1, h: 0.02 }] },
+  ];
+  let k = 0;
+  const anchors = planAnchors([a], a, paintList(before, a.customData.plexus.clip.f), ["hltea0001", "hlgone001"], () => `an${++k}`).added;
+  const t = fake({ selected: [a, ...anchors] });
+  // Now the tea highlight sits lower on the page and the other one was deleted.
+  t.deps.roam.highlightsFor = () => [{ ...before[0], rects: [{ x: 0.2, y: 0.22, w: 0.1, h: 0.02 }] }];
+  await pack.refreshClippings(t.env, t.deps);
+  const out = t.log.applied[0].out;
+  const tea = out.find((e) => e.id === anchors[0].id);
+  const gone = out.find((e) => e.id === anchors[1].id);
+  assert.ok(tea.y > anchors[0].y + 100, "the anchor followed its highlight down the clip");
+  assert.equal(tea.isDeleted, false);
+  assert.equal(anchorOf(tea).uid, "hltea0001");
+  assert.equal(gone.isDeleted, true);
+});

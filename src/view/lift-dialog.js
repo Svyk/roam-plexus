@@ -30,16 +30,18 @@ export function overlayMarkup(overlay, size, corners = null) {
 }
 
 // photo: { url, width, height }. view (setView): { busy, message, label, warning, overlay, pick: { options, value } | null,
-// corners, notes: [{ text }], canApply, open, hasOther }. onCancel() runs on every close the owner did not ask for: Cancel, Escape, a
+// corners, notes: [{ text, id, links: [{ mark, words, label, on }] }], linkHints: [[text]] (per note, per link: what Apply does
+// with that link), canApply, open, hasOther }. checkLabel(label) -> "" or the reason a link label is refused; a refused label shows
+// under its field and keeps Apply off. values().links: { [note id]: [{ mark, on, label }] }. onCancel() runs on every close the owner did not ask for: Cancel, Escape, a
 // newer dialog replacing this one, handle.close(). onChange(values, reason) after a Strength, sheet, corner or note edit
 // (debounced `delay` ms) and at once after a toggle; onApply(values), onCancel(), onOpen(uid) may throw to show a message.
 export function openLiftDialog({
   doc, title = "Lift a photo", photo = null, onChange = () => {}, onApply = () => {}, onCancel = () => {}, onOpen = () => {},
-  zIndex = 100003, delay = 250, strength = 50, toggles = { pen: true, highlighter: true, other: true },
+  zIndex = 100003, delay = 250, strength = 50, toggles = { pen: true, highlighter: true, other: true }, checkLabel = () => "",
 } = {}) {
   if (currentDialog) currentDialog.close();
   const view = doc.defaultView;
-  const state = { done: false, busy: false, strength, toggles: { ...toggles }, sheet: "", corners: null, notes: [], photo, model: {}, timer: null, reason: null };
+  const state = { done: false, busy: false, strength, toggles: { ...toggles }, sheet: "", corners: null, notes: [], links: [], hints: [], bad: 0, photo, model: {}, timer: null, reason: null };
   const listeners = [];
   const returnTo = doc.activeElement ?? null;
   const mk = (tag, className, text) => {
@@ -116,7 +118,22 @@ export function openLiftDialog({
     sheet: state.sheet,
     corners: state.corners ? state.corners.map((p) => ({ ...p })) : null,
     notes: [...state.notes],
+    links: Object.fromEntries(state.links.filter((n) => n.id).map((n) => [n.id, n.rows.map((r) => ({ mark: r.mark, on: !!r.tick.checked, label: String(r.input.value ?? "") }))])),
   });
+  // Re-checks every kept link's label; a refused one shows why under its field and keeps Apply off.
+  const checkLinks = () => {
+    let bad = 0;
+    for (const n of state.links) {
+      for (const r of n.rows) {
+        const why = r.tick.checked ? String(checkLabel(String(r.input.value ?? "")) ?? "") : "";
+        r.bad.textContent = why;
+        r.bad.hidden = !why;
+        r.input.disabled = !r.tick.checked;
+        if (why) bad += 1;
+      }
+    }
+    state.bad = bad;
+  };
   const paint = () => {
     svgHolder.innerHTML = overlayMarkup(state.model.overlay, state.photo ?? state.model.size, state.model.corners ? state.corners : null);
   };
@@ -135,6 +152,7 @@ export function openLiftDialog({
     else state.timer = (view?.setTimeout ?? setTimeout)(fire, delay);
   };
 
+  const syncApply = () => { apply.disabled = !state.model.canApply || state.model.busy === true || state.bad > 0; };
   const setView = (model = {}) => {
     if (state.done) return;
     state.model = { ...state.model, ...model };
@@ -146,6 +164,7 @@ export function openLiftDialog({
     if (model.corners !== undefined) state.corners = model.corners ? model.corners.map((p) => ({ x: p.x, y: p.y })) : null;
     if (model.notes !== undefined) {
       state.notes = (model.notes ?? []).map((n) => String(n?.text ?? ""));
+      state.links = [];
       notesBox.replaceChildren?.();
       if (!notesBox.replaceChildren) notesBox.children = [];
       state.notes.forEach((text, i) => {
@@ -159,7 +178,42 @@ export function openLiftDialog({
         for (const type of ISOLATED) on(input, type, (e) => { e.stopPropagation?.(); if (type === "input") { state.notes[i] = String(input.value ?? ""); emit("notes"); } });
         row.append(mk("label", "plexus-form-label", `Note ${i + 1}`), input);
         notesBox.append(row);
+        // The note's links: a keep tick, what it points at, the label, and what Apply writes for it.
+        const spec = model.notes[i] ?? {};
+        const rows = [];
+        for (const [j, link] of (Array.isArray(spec.links) ? spec.links : []).entries()) {
+          const line = mk("div", "plexus-lift-link");
+          line.setAttribute?.("data-link", `${i}:${j}`);
+          const tick = mk("input", "plexus-form-input plexus-lift-link-on");
+          tick.type = "checkbox";
+          tick.checked = link.on !== false;
+          tick.setAttribute?.("aria-label", `Keep link ${j + 1} of note ${i + 1}`);
+          const label = mk("input", "plexus-form-input plexus-lift-link-label");
+          label.type = "text";
+          label.value = String(link.label ?? "about");
+          label.setAttribute?.("aria-label", `Label of link ${j + 1} of note ${i + 1}`);
+          const hint = mk("div", "plexus-lift-link-hint", state.hints[i]?.[j] ?? "");
+          const bad = mk("div", "plexus-form-error plexus-lift-link-bad", "");
+          bad.hidden = true;
+          on(label, "keydown", keydown);
+          on(tick, "keydown", keydown);
+          for (const type of ISOLATED) {
+            on(label, type, (e) => { e.stopPropagation?.(); if (type === "input") { checkLinks(); syncApply(); emit("links"); } });
+            on(tick, type, (e) => e.stopPropagation?.());
+          }
+          on(tick, "change", (e) => { e.stopPropagation?.(); checkLinks(); syncApply(); emit("links", true); });
+          line.append(tick, mk("span", "plexus-lift-link-words", `→ ${link.words ?? "Highlight"}`), label, hint, bad);
+          notesBox.append(line);
+          rows.push({ mark: String(link.mark ?? ""), tick, input: label, hint, bad });
+        }
+        state.links[i] = { id: typeof spec.id === "string" ? spec.id : "", rows };
       });
+      state.links.length = state.notes.length;
+      checkLinks();
+    }
+    if (model.linkHints !== undefined) {
+      state.hints = Array.isArray(model.linkHints) ? model.linkHints : [];
+      state.links.forEach((n, i) => n?.rows.forEach((r, j) => { r.hint.textContent = String(state.hints[i]?.[j] ?? ""); }));
     }
     if (model.pick !== undefined) {
       const pick = model.pick;
@@ -177,7 +231,7 @@ export function openLiftDialog({
     }
     if (model.hasOther !== undefined) toggleInputs.other.row.style.display = model.hasOther ? "" : "none";
     openBtn.hidden = !m.open;
-    apply.disabled = !m.canApply || m.busy === true;
+    syncApply();
     paint();
   };
 

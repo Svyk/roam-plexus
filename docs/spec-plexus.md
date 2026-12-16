@@ -146,7 +146,7 @@ Lifecycle: `onload` registers settings, commands, context-menu entries, observer
 
 ## 8. Compass integration contract
 
-`window.RoamPlexus` (frozen, `apiVersion: 10`; v2 to v9 callers are unaffected, since every change is additive). `regionsOf` labels `img` and `view` exactly `Plexus Diagram · region`:
+`window.RoamPlexus` (frozen, `apiVersion: 12`; v2 to v11 callers are unaffected, since every change is additive). `regionsOf` labels `img` and `view` exactly `Plexus Diagram · region`:
 
 | Member | Returns | Notes |
 |---|---|---|
@@ -166,6 +166,8 @@ Lifecycle: `onload` registers settings, commands, context-menu entries, observer
 | `addEventListener('change', cb)` / `removeEventListener` | | `{uid, kind: 'drawing' | 'region'}` after own writes and absorbed echoes |
 | API 9 members | | v9. `build()` style setters (`fill`, `strokeStyle`, `sharpness`, `font`, `fontSize`, `textAlign`, `opacity`, `roughness`, `strokeWidth`, `angle`, `style(patch)`), `builder.canvas()`, `builder.blob`; `cloneElements`, `boundText`, `newId`; `measureText`, `wrapText`, `refreshTextSize`; `scene.moveToIndex`, `bringToFront`, `sendToBack`, `forward`, `backward`; `geometry.*` and `scene.bounds`, `largest`, `maxGroups`, `commonGroup`, `sameGroup`, `inFrame`, `intersectLine`, `inArea`; `scene.pointer()`, `scene.center()`; `templates()`, `scene.images()`, `readDrawing(uid)`; `color.*`; `on(name, fn)` and `hook(name, detail)` for `viewmode`, `linkhover`, `canvascolor`; `execute({tool, args})` |
 | API 10 members | | v10. `scene.group`, `ungroup`, `addMermaid`, `addIcon`, `importSvg`, `addImage`, `selected`, `inView`, `zoomTo(ids, {margin, select})`, `zoomToFit`, `exportSvg` and `exportPng` with `theme`, `background`, `padding`, `rect`, `margin`, `scale`; `imageOriginalSize`, `resetImageRatio`; `create({where, uid, name, template, elements})`; `on("scene", fn, {keys, track})`, `on("create", fn)`; `listMethods()`, `validate("call", {method, args})`; builder `sticky`, `connect`, `arrowThrough`, `label`, `embed`, text options (`wrapAt`, `box`, `boxPadding`) and all 15 style keys |
+| API 11 members | | v11. `getPagePDFDimensions`, `createPDF`, `attachSuggester`; `scene.add`, `scene.update`, `scene.toClipboard`, `scene.exportSvg` and `scene.exportPng` options, `geometry.commonEdge`; `panel.setFloating`, `isFloating`, `activeTab`, `tabs`, `restoreState`, `registerTab`; `mindmap.inspect`, `addChild`, `addSibling`, `toggleFold`, `setLayout`, `relayout`, `config`, `toMarkdown`, `fromMarkdown` |
+| API 12 members | | v12. `marginLinksOf(drawingUid)`: read only, `[{note, target, label, quote, onCanvas}]` for the notes on the drawing tied to blocks (a clipping's pin block is not a note). `onCanvas` is true when a margin arrow for that link (note, target, label and quote) is on the drawing. Writes nothing |
 | `whenOpen(uid, {mode?})` | Promise | `mode` is `edit`, `view` or `zen`; a bad value is rejected before anything opens |
 | `on(name, fn)` | unsubscribe | Events `paste`, `drop` and `link-click` can be cancelled by the handler, and `hook("linkhover", detail)` lets a script veto the hover preview. A hook with no subscriber costs nothing |
 | `panel` | `{open(tabId?), close(), isOpen(), registerTab(tab)}` | The side panel of section 8.3. A tab a script registers lives until its remove function runs or Plexus unloads |

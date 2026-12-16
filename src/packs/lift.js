@@ -3,8 +3,16 @@
 // photo, lines it up with that picture, and separates pen and highlighter. The dialog shows the result; nothing is written
 // until Apply. Planning: model/lift-apply.js, model/lift-lookup.js, model/pdf-highlight-write.js. DOM: view/lift-dialog.js.
 // Roam and pdf.js: host/lift-photo.js.
-import { BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, liftedFingerprints, applyBoundUpdates, overlayShapes, planLiftApply, separateOptionsFor, sheetLabel, toggleInkPlan } from "../model/lift-apply.js";
-import { clipOf } from "../model/clip.js";
+import {
+  BAND_OPACITY, FINGERPRINT_CAP, LIFT_KEY, cleanFingerprints, graphWords, highlightLinkCount, liftedFingerprints, applyBoundUpdates, overlayShapes, planLiftApply,
+  planNoteWrites, separateOptionsFor, sheetLabel, toggleInkPlan,
+} from "../model/lift-apply.js";
+import { clipOf, paintList } from "../model/clip.js";
+import { mergePlexusData } from "../model/embeds.js";
+import { labelMessage, marginOf } from "../model/margin.js";
+import { DEFAULT_LABEL, checkLabel } from "../vendor/margin/core/index.js";
+import { createMarginRoam } from "../host/margin-roam.js";
+import { LOCKED_OUT, buildScene, locked, writeNoteBlock } from "./margin.js";
 import { dropChoice, dropCandidate, lookupSheet, pickList, PROBE_MS, PROBE_SIDE, sheetSizes, textInBox } from "../model/lift-lookup.js";
 import { planHighlightWrites } from "../model/pdf-highlight-write.js";
 import { liftPhoto, probeMarks } from "../vendor/lift/index.js";
@@ -22,6 +30,8 @@ const NO_PAGE = "Could not find the page in that photo. Put the four handles on 
 const TOO_MUCH_INK = "This photo has too much ink or texture to lift. Take a photo of the printed sheet on a plain surface.";
 const NO_SHEET_SIZE = "No printed sheet on this drawing to lift against. Print it with lift marks first.";
 const NO_LINE_UP = "Could not line this photo up with the sheet. Try a flatter photo taken straight on, or move the corner handles";
+export const GRAPH_FAILED = "Could not write to the graph, so nothing was drawn. Apply again to try again";
+const NOT_DRAWN = "The drawing could not be changed, so the new notes were taken back out of the graph. Apply again to try again";
 
 // Thrown by renderOriginal when the photo's sheet is not known yet: the dialog asks, the lift stops there.
 export class NeedSheet extends Error {
@@ -66,8 +76,12 @@ export const clipsOf = (elements) => (elements ?? []).flatMap((el) => {
 function hostFor(env, deps = {}) {
   const renders = serialRenders((ed, record, w, h) => renderPrintedSheet({ env, ed, scene: env.plexus?.()?.scene?.(ed.drawingUid), record, w, h }));
   const roam = deps.roam ?? createLiftRoam(env.api);
+  let margin = deps.margin ?? null;
   return {
     roam,
+    // Notes, links and the drawing lock name (RP-A's Roam side), made on first use.
+    margin: () => (margin ??= createMarginRoam(env.api)),
+    locks: "locks" in deps ? deps.locks : globalThis.navigator?.locks,
     pickFile: deps.pickFile ?? (() => pickImageFileIn(env.doc, "image/*")),
     decode: deps.decode ?? ((file, opts) => decodePhoto(env.win, env.doc, file, opts)),
     lift: deps.lift ?? liftPhoto,
@@ -105,35 +119,127 @@ async function readPdfPages(h, plan, roam) {
 
 const closeAll = async (open) => { for (const e of open.values()) { try { await e.doc?.close?.(); } catch { /* gone */ } } };
 
-// The inputs of planLiftApply, shared by the dialog's count and Apply so both plan the same way.
-export function planArgs(env, h, session, toggles, notes) {
+// The user's pass-through attribute names (read once per lift session): a link label may not be one.
+const passThroughOf = (h, session) => (session.passThrough ??= (() => { try { return h.margin().passThrough() ?? []; } catch { return []; } })());
+
+// The inputs of planLiftApply, shared by the dialog's count and Apply so both plan the same way. links: the dialog's link ticks
+// and labels per note mark id.
+export function planArgs(env, h, session, toggles, notes, links = session.links) {
   const record = h.roam.record?.(session.record.uid) ?? session.record;
   const live = env.live(session.ed.app);
   const result = withNoteTexts(session.result, notes);
   // Ink, bands, notes and arrows are known by the lifted elements on the drawing; only a PDF highlight whose block still exists is
   // known by the record (an entry without a block uid is an old one and counts for nothing).
   const highlights = cleanFingerprints(record.lifted).filter((f) => f.uid && (h.roam.blockExists?.(f.uid) ?? true));
-  return { record, live, args: { sheet: record, result, toggles, elements: live, existing: [...liftedFingerprints(live), ...highlights], now: h.now(), newId: env.newId } };
+  return {
+    record, live,
+    args: {
+      sheet: record, result, toggles, elements: live, existing: [...liftedFingerprints(live), ...highlights], now: h.now(), newId: env.newId,
+      links: links ?? null, newUid: () => h.roam.generateUid(), passThrough: passThroughOf(h, session),
+    },
+  };
 }
 
-// What Apply would add, counted from its plan: new pen strokes, highlights (PDF highlights and merged bands), notes, arrows.
+// What Apply would add, counted from its plan: new pen strokes, highlights (PDF highlights and merged bands), notes, arrows (the
+// margin arrows Apply draws for links to highlights included), and in plain words what goes to the graph ("1 note, 2 links").
 export function planCounts(plan) {
   const bands = (el) => el.customData?.plexus?.[LIFT_KEY]?.op === BAND_OPACITY;
   const layer = (el) => el.customData?.plexus?.[LIFT_KEY]?.layer;
   const strokes = plan.elements.filter((el) => el.type === "freedraw" && !bands(el)).length;
   const highlights = plan.pdfHighlights.length + plan.elements.filter((el) => el.type === "freedraw" && bands(el)).length;
   const notes = plan.elements.filter((el) => layer(el) === "note").length;
-  const arrows = plan.elements.filter((el) => layer(el) === "arrow").length;
-  return { strokes, highlights, notes, arrows, total: strokes + highlights + notes + arrows };
+  const margin = (plan.notes ?? []).reduce((t, n) => t + highlightLinkCount(n.links), 0);
+  const arrows = plan.elements.filter((el) => layer(el) === "arrow").length + margin;
+  return { strokes, highlights, notes, arrows, total: strokes + highlights + notes + arrows, graph: graphWords(plan.notes) };
 }
 
-// Everything Apply does, in order: one scene update, the PDF highlights (then a refresh of their clippings), the sheet record's
-// fingerprints, and the kept photo. A failed block write toasts and does not undo what was drawn.
+// ---- the dialog's link rows ----
+
+const KIND_WORDS = { highlight: "Highlight", underline: "Underline", sidebar: "Side bar" };
+const VIA_WORDS = { arrow: "arrow", line: "line", near: "nearest" };
+const linkKey = (noteId, mark) => `${noteId}>${mark}`;
+
+// The dialog's notes for a result: per note its text, its mark id and one row per anchor, with the ticks and labels typed
+// before (typed: Map "noteId>markId" -> { on, label }).
+export function noteViews(result, texts = [], typed = new Map()) {
+  const marks = new Map((Array.isArray(result?.marks) ? result.marks : []).map((m) => [m?.id, m]));
+  return noteList(result).map((n, i) => {
+    const id = typeof n?.id === "string" ? n.id : "";
+    const links = id ? (Array.isArray(n.anchors) ? n.anchors : []).filter((a) => a?.mark).map((a) => {
+      const t = typed.get(linkKey(id, a.mark));
+      return { mark: a.mark, words: `${KIND_WORDS[marks.get(a.mark)?.kind] ?? "Mark"} (${VIA_WORDS[a.via] ?? "nearest"})`, label: t?.label ?? DEFAULT_LABEL, on: t?.on ?? true };
+    }) : [];
+    return { text: texts[i] ?? "", id, links };
+  });
+}
+
+// The link choices planLiftApply reads, from the dialog's notes: { [note id]: [{ mark, on, label }] }.
+export const linkChoices = (views) => Object.fromEntries(views.filter((v) => v.id).map((v) => [v.id, v.links.map((l) => ({ mark: l.mark, on: l.on, label: l.label }))]));
+
+// What Apply does with each link, per note and per link, from the plan: [[text]].
+export function linkHints(views, plan, links = {}) {
+  const planned = new Map((plan?.notes ?? []).map((n) => [n.mark, n]));
+  return views.map((v) => v.links.map((l) => {
+    const choice = (links?.[v.id] ?? []).find((c) => c?.mark === l.mark);
+    if (choice?.on === false) return "Left out: not linked";
+    const link = planned.get(v.id)?.links.find((x) => x.mark === l.mark);
+    if (!link) return planned.has(v.id) ? "" : v.text.trim() ? "Already lifted" : "Type the note to link it";
+    return link.kind === "highlight" ? `Writes ${link.label}:: ((highlight)) under the note` : "Not a highlight in a clipping: an arrow only, nothing in the graph";
+  }));
+}
+
+// "" when the label is fine, else why it is refused (the core's checkLabel; a blank label is the default).
+export function linkLabelProblem(label, passThrough = []) {
+  const raw = String(label ?? "");
+  const check = checkLabel(raw.trim() === "" ? DEFAULT_LABEL : raw, { passThrough });
+  return check.ok ? "" : labelMessage(raw, check.reason);
+}
+
+// The scene change of Apply, run on the live scene: the planned elements, the bound updates, then RP-A's anchors and margin arrows
+// for the links to highlights (buildScene), each margin arrow carrying the fingerprint of the arrow drawn on paper.
+// notes: planNoteWrites(...).notes. Returns { next, arrowIds }.
+export function liftScene(current, plan, notes, { sheetId, now, newId, measure }) {
+  let next = [...applyBoundUpdates(current, plan.boundUpdates), ...plan.elements];
+  const jobs = [];
+  const fps = new Map();
+  const paints = new Map();
+  for (const n of notes ?? []) {
+    for (const l of n.links) {
+      jobs.push({ noteId: n.elId, note: n.uid, target: l.target, label: l.label, clipId: l.clipId });
+      const key = `${n.uid}|${l.target}|${l.label}`;
+      if (l.fp && !fps.has(key)) fps.set(key, l.fp);
+      const rect = { x: l.page.x1, y: l.page.y1, w: l.page.x2 - l.page.x1, h: l.page.y2 - l.page.y1 };
+      paints.set(l.clipId, [...(paints.get(l.clipId) ?? []), { uid: l.target, color: l.colour, rects: [rect] }]);
+    }
+  }
+  if (!jobs.length) return { next, arrowIds: [] };
+  const clips = [];
+  for (const [id, highlights] of paints) {
+    const el = next.find((e) => e.id === id && !e.isDeleted);
+    const clip = el ? clipOf(el) : null;
+    if (clip) clips.push({ el, paint: paintList(highlights, clip.f) });
+  }
+  const built = buildScene(next, { jobs, clips, newId, measure });
+  const made = new Set(built.arrowIds);
+  next = built.next.map((el) => {
+    if (!made.has(el.id)) return el;
+    const m = marginOf(el);
+    const fp = m ? fps.get(`${m.note}|${m.target}|${m.label}`) : null;
+    return { ...el, customData: mergePlexusData(el.customData, { [LIFT_KEY]: { sheet: sheetId, layer: "arrow", at: now, ...(fp ? { fp: { k: fp.k, b: fp.b } } : {}) } }) };
+  });
+  return { next, arrowIds: built.arrowIds };
+}
+
+// Everything Apply does, as one user action. Every graph write is planned first (the PDF highlights, then each linked note's
+// block and its links). Under the drawing lock the highlights and the notes are written, then the scene changes once. A failed
+// graph write draws nothing: the note blocks this Apply made are taken out again, the highlights that landed are kept in the
+// sheet record (so the next Apply links to them instead of writing them twice), and one message says so. After the lock: the
+// refresh of the highlighted clippings and the kept photo.
 export async function applyLift(env, h, session, values) {
   const ed = env.editor?.();
   if (!ed || ed.app !== session.ed.app) { env.toast(NO_DRAWING); return null; }
   const roam = h.roam;
-  const { record, live, args } = planArgs(env, h, session, values.toggles, values.notes);
+  const { record, live, args } = planArgs(env, h, session, values.toggles, values.notes, values.links ?? session.links);
   const now = args.now;
   let plan = planLiftApply({ ...args, clips: clipsOf(live) });
   let pages = new Map();
@@ -147,59 +253,115 @@ export async function applyLift(env, h, session, values) {
       plan = planLiftApply({ ...args, clips: clipsOf(live).filter((c) => !bad.has(c.clip.pdf)) });
     }
   }
+  if (plan.refused.length) {
+    await closeAll(pages);
+    throw new Error(labelMessage(plan.refused[0].label, plan.refused[0].reason));
+  }
   if (!plan.elements.length && !plan.pdfHighlights.length) {
     await closeAll(pages);
     throw new Error(plan.skipped ? `Nothing new to lift (${plan.skipped} already lifted)` : "Nothing to lift");
   }
-  let drawn = 0;
-  if (plan.elements.length) {
-    const ids = plan.elements.filter((el) => !el.containerId).map((el) => el.id);
-    if (!env.apply(ed, "Lift photo", (current) => [...applyBoundUpdates(current, plan.boundUpdates), ...plan.elements], { select: ids })) { await closeAll(pages); return null; }
-    drawn = plan.elements.length;
-  }
 
-  // PDF highlights, one batch per PDF home page.
-  let written = 0;
-  const newHighlights = [];
+  // The PDF highlight blocks, one batch per PDF home page, planned with their uids.
+  const batches = [];
+  const uidOf = new Map();
   const byPdf = new Map();
-  for (const hl of plan.pdfHighlights) byPdf.set(hl.pdfUid, [...(byPdf.get(hl.pdfUid) ?? []), hl]);
+  plan.pdfHighlights.forEach((hl, i) => byPdf.set(hl.pdfUid, [...(byPdf.get(hl.pdfUid) ?? []), { hl, i }]));
+  let planFailed = false;
   for (const [pdfUid, list] of byPdf) {
-    try {
-      const entry = pages.get(pdfUid);
-      const home = roam.homePage(pdfUid);
-      if (!entry || !home) throw new Error("no home page");
-      const highlights = list.map((hl) => {
-        const read = entry.pages.get(hl.page);
-        const text = read ? textInBox(read.items, read.view, hl.box) : "";
-        return { page: { pageNumber: hl.page, width: read?.view.width, height: read?.view.height }, box: hl.box, text, colour: hl.colour };
-      });
-      const writes = planHighlightWrites({
-        tree: home.tree, pageUid: home.pageUid, authorTitle: roam.authorTitle(), dateTitle: roam.today(now), pageAttrs: home.pageAttrs, highlights, generateUid: () => roam.generateUid(),
-      });
-      if (!writes.ok) throw new Error(writes.reason);
-      await roam.writeOps(writes.ops);
-      written += writes.uids.length;
-      for (const w of writes.written) newHighlights.push({ ...list[w.index].fp, uid: w.uid });
-    } catch (error) {
-      console.warn("[plexus] lift highlight write failed", error);
-      env.toast("Could not write the PDF highlights", { kind: "error" });
-    }
+    const entry = pages.get(pdfUid);
+    const home = roam.homePage(pdfUid);
+    const highlights = list.map(({ hl }) => {
+      const read = entry?.pages.get(hl.page);
+      const text = read ? textInBox(read.items, read.view, hl.box) : "";
+      return { page: { pageNumber: hl.page, width: read?.view.width, height: read?.view.height }, box: hl.box, text, colour: hl.colour };
+    });
+    const writes = entry && home ? planHighlightWrites({
+      tree: home.tree, pageUid: home.pageUid, authorTitle: roam.authorTitle(), dateTitle: roam.today(now), pageAttrs: home.pageAttrs, highlights, generateUid: () => roam.generateUid(),
+    }) : { ok: false, reason: "no home page" };
+    if (!writes.ok) { console.warn("[plexus] lift highlight plan failed", writes.reason); planFailed = true; break; }
+    for (const w of writes.written) uidOf.set(list[w.index].i, w.uid);
+    batches.push({ list, writes });
   }
   await closeAll(pages);
+  if (planFailed) throw new Error(GRAPH_FAILED);
+  const notes = planNoteWrites(plan.notes, { uidOf: (i) => uidOf.get(i) ?? null, newUid: () => roam.generateUid(), passThrough: args.passThrough });
+  if (!notes.ok) throw new Error(notes.message);
+  const margin = notes.notes.length ? h.margin() : null;
+
+  const held = await locked(env, { roam: { graphName: () => { try { return h.margin().graphName(); } catch { return ""; } } }, locks: h.locks }, ed, async () => {
+    const landed = [];
+    const made = [];
+    let failed = false;
+    let written = 0;
+    for (const { list, writes } of batches) {
+      try {
+        await roam.writeOps(writes.ops);
+      } catch (error) {
+        console.warn("[plexus] lift highlight write failed", error);
+        failed = true;
+        // The batch stopped partway: the highlights it wrote before the failure are recorded like the others, so Apply again
+        // links to them instead of writing them a second time.
+        for (const w of writes.written) {
+          let there = false;
+          try { there = !!roam.blockExists?.(w.uid); } catch { there = false; }
+          if (!there) continue;
+          written += 1;
+          landed.push({ ...list[w.index].hl.fp, uid: w.uid });
+        }
+        break;
+      }
+      written += writes.uids.length;
+      for (const w of writes.written) landed.push({ ...list[w.index].hl.fp, uid: w.uid });
+    }
+    for (const n of failed ? [] : notes.notes) {
+      try {
+        await writeNoteBlock(margin, ed.drawingUid, n);
+        made.push(n.uid);
+        await margin.run(n.ops);
+      } catch (error) {
+        console.warn("[plexus] lift note write failed", error);
+        failed = true;
+        break;
+      }
+    }
+    let scene = null;
+    if (!failed) {
+      const built = { arrowIds: [] };
+      const ids = plan.elements.filter((el) => !el.containerId).map((el) => el.id);
+      const ok = env.apply(ed, "Lift photo", (current) => {
+        const out = liftScene(current, plan, notes.notes, { sheetId: record.id, now, newId: env.newId, measure: env.measure });
+        built.arrowIds = out.arrowIds;
+        return out.next;
+      }, { select: ids });
+      scene = ok === false ? null : built;
+    }
+    if (failed || !scene) {
+      // Nothing was drawn: the note blocks made here go again (their link attributes with them), so a retry does not make two.
+      for (const uid of made.reverse()) {
+        try { await margin.run([{ op: "delete", uid }]); } catch (error) { console.warn("[plexus] lift note take-back failed", error); }
+      }
+    }
+    // The sheet record remembers the PDF highlights that landed, each with its block uid: a failed one is offered again, one whose
+    // block was deleted is lifted again, and one that landed is linked to, not written twice.
+    let kept = null;
+    if (landed.length) {
+      kept = [...cleanFingerprints(record.lifted).filter((f) => f.uid), ...landed].slice(-FINGERPRINT_CAP);
+      try { await roam.writeLifted(record.uid, kept); } catch (error) {
+        console.warn("[plexus] lift fingerprints failed", error);
+        env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
+      }
+    }
+    return { failed, scene, written, kept };
+  }, { quiet: true });
+  if (!held) throw new Error(LOCKED_OUT);
+  const { failed, scene, written, kept } = held.value;
   if (written && plan.refreshClips.length) {
     try { await h.refresh(plan.refreshClips); } catch (error) { console.warn("[plexus] lift refresh failed", error); }
   }
+  if (failed) throw new Error(GRAPH_FAILED);
+  if (!scene) throw new Error(notes.notes.length ? NOT_DRAWN : "Could not apply the lift");
 
-  // The sheet record remembers the PDF highlights it lifted, then keeps the photo.
-  // The record keeps only PDF highlights that landed, each with its block uid: a skipped or failed one is offered again, and one
-  // whose block was deleted is lifted again. The marks drawn on the scene are known by their elements.
-  const kept = [...cleanFingerprints(record.lifted).filter((f) => f.uid), ...newHighlights].slice(-FINGERPRINT_CAP);
-  if (newHighlights.length) {
-    try { await roam.writeLifted(record.uid, kept); } catch (error) {
-      console.warn("[plexus] lift fingerprints failed", error);
-      env.toast("Lifted, but the sheet record could not be updated", { kind: "error" });
-    }
-  }
   if (h.keepPhotos() && session.file) {
     try {
       const url = await roam.upload(session.file);
@@ -214,10 +376,14 @@ export async function applyLift(env, h, session, values) {
   const strokes = plan.elements.filter((el) => el.type === "freedraw").length;
   if (strokes) parts.push(`${strokes} ink mark${strokes === 1 ? "" : "s"}`);
   if (written) parts.push(`${written} PDF highlight${written === 1 ? "" : "s"}`);
+  const words = graphWords(notes.notes);
+  if (words) parts.push(words);
+  const dropped = notes.notes.reduce((t, n) => t + n.dropped, 0);
+  if (dropped) parts.push(`${dropped} link${dropped === 1 ? "" : "s"} not made (no highlight block)`);
   if (plan.skipped) parts.push(`${plan.skipped} already lifted`);
   if (unreadable) parts.push(`${unreadable} kept as bands (the PDF would not open)`);
   env.toast(`Lifted ${parts.join(", ") || "nothing"}`);
-  return { drawn, highlights: written, skipped: plan.skipped, fingerprints: kept.length };
+  return { drawn: plan.elements.length + scene.arrowIds.length, highlights: written, skipped: plan.skipped, fingerprints: kept?.length ?? cleanFingerprints(record.lifted).filter((f) => f.uid).length, notes: notes.notes.map((n) => n.uid), arrows: scene.arrowIds };
 }
 
 // The note texts the user typed in the dialog, set on the note marks (a legacy result.notes list takes them too).
@@ -265,7 +431,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   }
   const records = h.roam.records();
   const mine = pickList(records, ed.drawingUid);
-  const session = { ed, file, image, records, picked: "", corners: null, sheet: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), originals: new Map(), result: null, record: null, run: 0, closed: false };
+  const session = { ed, file, image, records, picked: "", corners: null, sheet: null, strength: 50, toggles: { pen: true, highlighter: true, other: true }, notes: [], noteIds: null, typed: new Map(), linkTyped: new Map(), links: {}, views: [], originals: new Map(), result: null, record: null, run: 0, closed: false };
   const url = h.photoUrl(file);
   const finish = () => {
     if (openSession === session) openSession = null;
@@ -273,11 +439,17 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
   };
   const dialog = h.openDialog({
     doc: env.doc, photo: { url, width: image.width, height: image.height }, zIndex: 100003,
+    checkLabel: (label) => linkLabelProblem(label, passThroughOf(h, session)),
     onChange: (values, reason) => {
       session.toggles = values.toggles;
       session.notes = values.notes ?? session.notes;
       (session.noteIds ?? []).forEach((id, i) => { if (id) session.typed.set(id, session.notes[i] ?? ""); });
-      if (reason === "toggles" || reason === "notes") { show(); return; }
+      session.views.forEach((v, i) => { v.text = session.notes[i] ?? v.text; });
+      if (values.links) {
+        session.links = values.links;
+        for (const [id, rows] of Object.entries(values.links)) for (const r of rows ?? []) session.linkTyped.set(linkKey(id, r.mark), { on: r.on !== false, label: String(r.label ?? "") });
+      }
+      if (reason === "toggles" || reason === "notes" || reason === "links") { show(); return; }
       session.strength = values.strength;
       if (session.picked && values.sheet && values.sheet !== session.picked) session.sheet = null;
       session.picked = values.sheet || session.picked;
@@ -287,6 +459,7 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
     onApply: async (values) => {
       if (!session.result || !session.record) throw new Error("Nothing lifted yet");
       session.toggles = values.toggles;
+      if (values.links) session.links = values.links;
       const out = await applyLift(env, h, session, values);
       if (!out) throw new Error("Could not apply the lift");
       finish();
@@ -319,9 +492,11 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
     const parts = [plural(counts.strokes, "pen stroke"), plural(counts.highlights, "highlight")];
     if (counts.notes) parts.push(plural(counts.notes, "note"));
     if (counts.arrows) parts.push(plural(counts.arrows, "arrow"));
+    const graph = counts.graph ? `. To the graph: ${counts.graph}` : "";
     dialog.setView({
       busy: false, overlay: overlayShapes(r, session.toggles), size: image, canApply: can && !!session.record,
-      message: can ? parts.join(", ") : hasMarks && (p?.plan.skipped ?? 0) > 0 ? "Already lifted: nothing new on this photo" : "Nothing lifted: no pen or highlighter found",
+      message: can ? `${parts.join(", ")}${graph}` : hasMarks && (p?.plan.skipped ?? 0) > 0 ? "Already lifted: nothing new on this photo" : "Nothing lifted: no pen or highlighter found",
+      linkHints: linkHints(session.views, p?.plan, session.links),
     });
   }
 
@@ -380,11 +555,13 @@ export async function liftFile(env, deps, file, ed = env.editor?.()) {
       session.sheet = result.sheet ?? null;
       session.record = looked?.record ?? null;
       session.notes = keepNoteTexts(session, noteList(result));
+      session.views = noteViews(result, session.notes, session.linkTyped);
+      session.links = linkChoices(session.views);
       dialog.setView({
         busy: false, label: session.record ? sheetLabel(session.record) : "",
         warning: result.reason === "not-lined-up" || result.suspect ? "The photo did not line up with the sheet. Check the result before you apply it" : "",
         corners: result.marked && !result.suspect ? null : resultCorners(result), pick: result.marked && !result.suspect ? null : { options: mine.map((r) => ({ value: r.uid, label: sheetLabel(r) })), value: session.picked },
-        notes: session.notes.map((text) => ({ text })), hasOther: (result.other?.length ?? 0) > 0, open: null,
+        notes: session.views, hasOther: (result.other?.length ?? 0) > 0, open: null,
       });
       show();
     } catch (error) {

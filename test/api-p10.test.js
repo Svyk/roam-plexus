@@ -54,18 +54,18 @@ function fixture({ elements, host = {}, native: nativeExtra = {}, imageTools, op
 
 const live = (app) => app.els.filter((e) => !e.isDeleted);
 
-test("apiVersion is 11 and the new methods are described in spec()", () => {
+test("apiVersion is 12 and the new methods are described in spec()", () => {
   const { api, scene } = fixture();
-  assert.equal(API_VERSION, 11);
-  assert.equal(api.apiVersion, 11);
-  for (const v of [6, 7, 8, 9, 10, 11]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
-  assert.deepEqual(api.validate("apiVersion", 12), { ok: false, error: "apiVersion must be 11" });
+  assert.equal(API_VERSION, 12);
+  assert.equal(api.apiVersion, 12);
+  for (const v of [6, 7, 8, 9, 10, 11, 12]) assert.deepEqual(api.validate("apiVersion", v), { ok: true, data: v });
+  assert.deepEqual(api.validate("apiVersion", 13), { ok: false, error: "apiVersion must be 12" });
   const spec = api.spec();
   for (const name of ["icons", "listMethods", "create", "on", "scene.group", "scene.ungroup", "scene.addMermaid", "scene.addIcon", "scene.importSvg", "scene.addImage", "scene.imageOriginalSize", "scene.resetImageRatio", "scene.selected", "scene.inView", "scene.zoomTo", "scene.zoomToFit", "builder.sticky", "builder.connect", "builder.arrowThrough", "builder.label", "builder.group", "builder.embed"]) {
     assert.equal(typeof spec.described[name], "string", name);
     assert.ok(spec.described[name].length > 10 && spec.described[name].length <= 140, name);
   }
-  assert.match(api.help(), /apiVersion 11/);
+  assert.match(api.help(), /apiVersion 12/);
   const s = scene();
   const builder = api.build();
   for (const name of Object.keys(spec.described)) {

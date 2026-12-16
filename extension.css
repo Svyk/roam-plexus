@@ -4778,6 +4778,21 @@ dialog.plexus-portal.plexus-settings.plexus-settings {
 :root.bp3-dark .plexus-capture-chip:hover { background: rgba(255, 255, 255, 0.08); }
 :root.bp3-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
 body.bt-theme-dark .plexus-capture-kind.is-active { background: var(--plexus-accent, #74c0fc); color: #1e1e1e; }
+/* pack: chute */
+.plexus-chute-count {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #495057;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plexus-chute-count--dark {
+  color: #ced4da;
+}
 /* pack: colourtools */
 /* Fill tool overlay, Pick colour swatch and the Colours tab. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
 .plexus-fill-overlay {
@@ -6724,6 +6739,14 @@ body.bt-theme-dark .plexus-portal.plexus-lib-import,
 .plexus-lift-warning { color: #b45309; }
 .plexus-lift-toggles { display: flex; gap: 16px; }
 .plexus-lift-toggle { display: flex; align-items: center; gap: 4px; }
+.plexus-lift-notes { display: flex; flex-direction: column; gap: 4px; }
+.plexus-lift-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 24px; }
+.plexus-lift-link .plexus-lift-link-on { flex: none; width: auto; }
+.plexus-lift-link-words { flex: none; white-space: nowrap; }
+.plexus-lift-link .plexus-lift-link-label { flex: 1 1 120px; min-width: 0; }
+.plexus-lift-link-hint { flex: 1 0 100%; color: #6c757d; font-size: 12px; }
+.plexus-lift-link-bad { flex: 1 0 100%; }
+.plexus-lift-link-bad[hidden] { display: none; }
 
 :root.bp3-dark .plexus-portal.plexus-lift-dialog {
   border-color: #495057;
@@ -6733,6 +6756,7 @@ body.bt-theme-dark .plexus-portal.plexus-lib-import,
 
 :root.bp3-dark .plexus-lift-stage { background: #1c2127; }
 :root.bp3-dark .plexus-lift-warning { color: #fbbf24; }
+:root.bp3-dark .plexus-lift-link-hint { color: #adb5bd; }
 /* pack: lines */
 /* Angle handles on a selected pie wedge or ellipse arc (FORK-25). The layer ignores the pointer; only the handles take it. */
 .plexus-portal.plexus-arc-handles {
@@ -6854,6 +6878,22 @@ body.bt-theme-dark .plexus-portal.plexus-linkmarks .plexus-linkmark {
 .plexus-portal.plexus-embed--url .plexus-urlcard-actions { flex: none; display: flex; flex-direction: column; gap: 4px; }
 .plexus-portal.plexus-embed--url .plexus-urlcard-copy,
 .plexus-portal.plexus-embed--url .plexus-urlcard-open { padding: 2px 8px; font-size: 11px; cursor: pointer; border: 1px solid var(--plexus-border, #ced4da); border-radius: 4px; background: var(--plexus-bg, #fff); color: inherit; }
+/* pack: margin */
+/* Margin notes: the Link note to highlights panel (rows of tick, colour swatch, first words and a label field). */
+.plexus-portal.plexus-margin-panel .plexus-margin-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr 10em;
+  align-items: center;
+  gap: 6px;
+}
+.plexus-portal.plexus-margin-panel .plexus-margin-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plexus-portal.plexus-margin-panel .plexus-margin-label:disabled { opacity: 0.45; }
+.plexus-portal.plexus-margin-panel .plexus-margin-note { font-size: 12px; opacity: 0.75; }
+.plexus-portal.plexus-form-prompt.plexus-margin-panel { width: min(520px, calc(100vw - 32px)); }
 /* pack: mdimage */
 /* Markdown image tab of the side panel. Colours come from --plexus-bg, --plexus-fg, --plexus-border and --plexus-accent. */
 .plexus-sp-pane.plexus-mdp:not(.plexus-sp-pane--off):not([hidden]) {

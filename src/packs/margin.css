@@ -1,0 +1,15 @@
+/* Margin notes: the Link note to highlights panel (rows of tick, colour swatch, first words and a label field). */
+.plexus-portal.plexus-margin-panel .plexus-margin-row {
+  display: grid;
+  grid-template-columns: auto auto 1fr 10em;
+  align-items: center;
+  gap: 6px;
+}
+.plexus-portal.plexus-margin-panel .plexus-margin-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plexus-portal.plexus-margin-panel .plexus-margin-label:disabled { opacity: 0.45; }
+.plexus-portal.plexus-margin-panel .plexus-margin-note { font-size: 12px; opacity: 0.75; }
+.plexus-portal.plexus-form-prompt.plexus-margin-panel { width: min(520px, calc(100vw - 32px)); }

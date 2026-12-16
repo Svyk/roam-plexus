@@ -30,6 +30,7 @@ function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true,
     plexus: () => ({ scene: () => ({}), open: (uid) => log.opened = uid }),
     listen: (node, type, fn) => { (node.listeners ??= {})[type] = fn; return () => { delete node.listeners[type]; }; },
   };
+  const notLanded = new Set();
   const roam = {
     clip: { pdfUrl: () => "https://x/p.pdf" },
     records: () => { log.recordsCalls = (log.recordsCalls ?? 0) + 1; return records; },
@@ -38,8 +39,9 @@ function fake({ scripted = false, result, records = [sheetRec], pdfOpens = true,
     authorTitle: () => "Svy",
     today: () => "December 14th, 2026",
     homePage: () => ({ pageUid: "home00001", tree: [], pageAttrs: { contentHash: "H" } }),
-    writeOps: async (ops) => { if (writeFails) throw new Error("offline"); log.creates.push(...ops); },
-    blockExists: (uid) => !blocks || blocks.has(uid),
+    // A failed write lands nothing: its blocks do not exist afterwards.
+    writeOps: async (ops) => { if (writeFails) { for (const op of ops) notLanded.add(op.uid); throw new Error("offline"); } log.creates.push(...ops); },
+    blockExists: (uid) => !notLanded.has(uid) && (!blocks || blocks.has(uid)),
     writeLifted: async (uid, lifted) => { log.updates.push({ uid, lifted }); },
     upload: async () => { log.uploads.push(1); return "https://x/photo.jpg"; },
     addChild: async (uid, s) => { log.creates.push({ parentUid: uid, string: s, photo: true }); },
@@ -162,11 +164,12 @@ test("Apply with Keep lifted photos off keeps no photo; a second lift of the sam
   assert.equal(again.log.applied.length, 0);
 });
 
-test("a PDF highlight whose block write failed is not recorded as lifted, so the next lift offers it again", async () => {
+test("a PDF highlight whose block write failed is not recorded as lifted, nothing is drawn, and the next lift offers it again", async () => {
   const bad = fake({ result: { strokes: [stroke], highlights: [hl] }, writeFails: true });
   await pack.liftFile(bad.env, bad.deps, { name: "p.jpg" });
-  await bad.log.dialogs[0].opts.onApply(values());
-  assert.ok(bad.log.toasts.includes("Could not write the PDF highlights"));
+  await assert.rejects(bad.log.dialogs[0].opts.onApply(values()), new RegExp(pack.GRAPH_FAILED));
+  assert.equal(bad.log.applied.length, 0, "a failed graph write draws nothing");
+  assert.equal(bad.log.uploads.length, 0, "and keeps no photo");
   assert.equal(bad.log.updates.length, 0, "no highlight landed, so nothing is recorded");
   const again = fake({ result: { strokes: [], highlights: [hl] } });
   await pack.liftFile(again.env, again.deps, { name: "p.jpg" });

@@ -275,6 +275,7 @@ test("marks: an arrow end does not bind to a shape's label, a locked shape or a 
   assert.equal(at([label]).endBinding, null, "a label alone is not a target");
   assert.equal(at([{ ...box, locked: true }]).endBinding, null, "locked");
   assert.equal(at([{ ...box, isDeleted: true }]).endBinding, null, "deleted");
+  assert.equal(at([{ ...box, customData: { plexus: { hl: { uid: "hl1", clip: "clip1", r: [0, 0, 1, 1] } } } }]).endBinding, null, "a margin anchor");
   assert.equal(at([{ ...box, id: "free" }, label]).endBinding.elementId, "free");
 });
 
