@@ -59,9 +59,9 @@ var __privateWrapper = (obj, member, setter, getter) => ({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/components/version.js
+// node_modules/mathjax-full/js/components/version.js
 var require_version = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/components/version.js"(exports) {
+  "node_modules/mathjax-full/js/components/version.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.VERSION = void 0;
@@ -69,9 +69,9 @@ var require_version = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/PrioritizedList.js
+// node_modules/mathjax-full/js/util/PrioritizedList.js
 var require_PrioritizedList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/PrioritizedList.js"(exports) {
+  "node_modules/mathjax-full/js/util/PrioritizedList.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PrioritizedList = void 0;
@@ -116,9 +116,9 @@ var require_PrioritizedList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/HandlerList.js
+// node_modules/mathjax-full/js/core/HandlerList.js
 var require_HandlerList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/HandlerList.js"(exports) {
+  "node_modules/mathjax-full/js/core/HandlerList.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -197,9 +197,9 @@ var require_HandlerList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Retries.js
+// node_modules/mathjax-full/js/util/Retries.js
 var require_Retries = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Retries.js"(exports) {
+  "node_modules/mathjax-full/js/util/Retries.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.retryAfter = exports.handleRetriesFor = void 0;
@@ -234,9 +234,9 @@ var require_Retries = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/mathjax.js
+// node_modules/mathjax-full/js/mathjax.js
 var require_mathjax = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/mathjax.js"(exports) {
+  "node_modules/mathjax-full/js/mathjax.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.mathjax = void 0;
@@ -256,9 +256,9 @@ var require_mathjax = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Options.js
+// node_modules/mathjax-full/js/util/Options.js
 var require_Options = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Options.js"(exports) {
+  "node_modules/mathjax-full/js/util/Options.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -522,9 +522,9 @@ var require_Options = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/FunctionList.js
+// node_modules/mathjax-full/js/util/FunctionList.js
 var require_FunctionList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/FunctionList.js"(exports) {
+  "node_modules/mathjax-full/js/util/FunctionList.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -648,9 +648,9 @@ var require_FunctionList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/InputJax.js
+// node_modules/mathjax-full/js/core/InputJax.js
 var require_InputJax = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/InputJax.js"(exports) {
+  "node_modules/mathjax-full/js/core/InputJax.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AbstractInputJax = void 0;
@@ -712,9 +712,9 @@ var require_InputJax = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/FindMath.js
+// node_modules/mathjax-full/js/core/FindMath.js
 var require_FindMath = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/FindMath.js"(exports) {
+  "node_modules/mathjax-full/js/core/FindMath.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AbstractFindMath = void 0;
@@ -731,9 +731,9 @@ var require_FindMath = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/string.js
+// node_modules/mathjax-full/js/util/string.js
 var require_string = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/string.js"(exports) {
+  "node_modules/mathjax-full/js/util/string.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -792,9 +792,9 @@ var require_string = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathItem.js
+// node_modules/mathjax-full/js/core/MathItem.js
 var require_MathItem = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathItem.js"(exports) {
+  "node_modules/mathjax-full/js/core/MathItem.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.newState = exports.STATE = exports.AbstractMathItem = exports.protoItem = void 0;
@@ -946,9 +946,9 @@ var require_MathItem = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/FindTeX.js
+// node_modules/mathjax-full/js/input/tex/FindTeX.js
 var require_FindTeX = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/FindTeX.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/FindTeX.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -1110,9 +1110,9 @@ var require_FindTeX = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/Attributes.js
+// node_modules/mathjax-full/js/core/MmlTree/Attributes.js
 var require_Attributes = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/Attributes.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/Attributes.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -1223,9 +1223,9 @@ var require_Attributes = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Node.js
+// node_modules/mathjax-full/js/core/Tree/Node.js
 var require_Node = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Node.js"(exports) {
+  "node_modules/mathjax-full/js/core/Tree/Node.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -1475,9 +1475,9 @@ var require_Node = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNode.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNode.js
 var require_MmlNode = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNode.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNode.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -2442,9 +2442,9 @@ var require_MmlNode = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/OperatorDictionary.js
+// node_modules/mathjax-full/js/core/MmlTree/OperatorDictionary.js
 var require_OperatorDictionary = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/OperatorDictionary.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/OperatorDictionary.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -3750,9 +3750,9 @@ var require_OperatorDictionary = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mo.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mo.js
 var require_mo = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mo.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mo.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -4130,9 +4130,9 @@ var require_mo = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/NodeUtil.js
+// node_modules/mathjax-full/js/input/tex/NodeUtil.js
 var require_NodeUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/NodeUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/NodeUtil.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -4355,9 +4355,9 @@ var require_NodeUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/FilterUtil.js
+// node_modules/mathjax-full/js/input/tex/FilterUtil.js
 var require_FilterUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/FilterUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/FilterUtil.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -4624,9 +4624,9 @@ var require_FilterUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexError.js
+// node_modules/mathjax-full/js/input/tex/TexError.js
 var require_TexError = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexError.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/TexError.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var TexError = (function() {
@@ -4674,9 +4674,9 @@ var require_TexError = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/AsyncLoad.js
+// node_modules/mathjax-full/js/util/AsyncLoad.js
 var require_AsyncLoad = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/AsyncLoad.js"(exports) {
+  "node_modules/mathjax-full/js/util/AsyncLoad.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.asyncLoad = void 0;
@@ -4702,9 +4702,9 @@ var require_AsyncLoad = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Entities.js
+// node_modules/mathjax-full/js/util/Entities.js
 var require_Entities = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Entities.js"(exports) {
+  "node_modules/mathjax-full/js/util/Entities.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.numeric = exports.translate = exports.remove = exports.add = exports.entities = exports.options = void 0;
@@ -5159,9 +5159,9 @@ var require_Entities = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseUtil.js
+// node_modules/mathjax-full/js/input/tex/ParseUtil.js
 var require_ParseUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ParseUtil.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -5680,9 +5680,9 @@ var require_ParseUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Stack.js
+// node_modules/mathjax-full/js/input/tex/Stack.js
 var require_Stack = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Stack.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/Stack.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -5819,9 +5819,9 @@ var require_Stack = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexParser.js
+// node_modules/mathjax-full/js/input/tex/TexParser.js
 var require_TexParser = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexParser.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/TexParser.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -6193,9 +6193,9 @@ var require_TexParser = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/StackItem.js
+// node_modules/mathjax-full/js/input/tex/StackItem.js
 var require_StackItem = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/StackItem.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/StackItem.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -6470,9 +6470,9 @@ var require_StackItem = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Factory.js
+// node_modules/mathjax-full/js/core/Tree/Factory.js
 var require_Factory = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Factory.js"(exports) {
+  "node_modules/mathjax-full/js/core/Tree/Factory.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -6579,9 +6579,9 @@ var require_Factory = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/StackItemFactory.js
+// node_modules/mathjax-full/js/input/tex/StackItemFactory.js
 var require_StackItemFactory = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/StackItemFactory.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/StackItemFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -6628,9 +6628,9 @@ var require_StackItemFactory = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/NodeFactory.js
+// node_modules/mathjax-full/js/input/tex/NodeFactory.js
 var require_NodeFactory = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/NodeFactory.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/NodeFactory.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -6743,9 +6743,9 @@ var require_NodeFactory = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseOptions.js
+// node_modules/mathjax-full/js/input/tex/ParseOptions.js
 var require_ParseOptions = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseOptions.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ParseOptions.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -6900,9 +6900,9 @@ var require_ParseOptions = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Tags.js
+// node_modules/mathjax-full/js/input/tex/Tags.js
 var require_Tags = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Tags.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/Tags.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -7249,9 +7249,9 @@ var require_Tags = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/MapHandler.js
+// node_modules/mathjax-full/js/input/tex/MapHandler.js
 var require_MapHandler = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/MapHandler.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/MapHandler.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -7488,9 +7488,9 @@ var require_MapHandler = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Configuration.js
+// node_modules/mathjax-full/js/input/tex/Configuration.js
 var require_Configuration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Configuration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/Configuration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -7800,9 +7800,9 @@ var require_Configuration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Symbol.js
+// node_modules/mathjax-full/js/input/tex/Symbol.js
 var require_Symbol = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/Symbol.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/Symbol.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Macro = exports.Symbol = void 0;
@@ -7872,9 +7872,9 @@ var require_Symbol = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/SymbolMap.js
+// node_modules/mathjax-full/js/input/tex/SymbolMap.js
 var require_SymbolMap = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/SymbolMap.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/SymbolMap.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -8135,9 +8135,9 @@ var require_SymbolMap = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseItems.js
+// node_modules/mathjax-full/js/input/tex/base/BaseItems.js
 var require_BaseItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/base/BaseItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -9100,9 +9100,9 @@ var require_BaseItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexConstants.js
+// node_modules/mathjax-full/js/input/tex/TexConstants.js
 var require_TexConstants = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/TexConstants.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/TexConstants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TexConstant = void 0;
@@ -9238,9 +9238,9 @@ var require_TexConstants = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/lengths.js
+// node_modules/mathjax-full/js/util/lengths.js
 var require_lengths = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/lengths.js"(exports) {
+  "node_modules/mathjax-full/js/util/lengths.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.px = exports.emRounded = exports.em = exports.percent = exports.length2em = exports.MATHSPACE = exports.RELUNITS = exports.UNITS = exports.BIGDIMEN = void 0;
@@ -9355,9 +9355,9 @@ var require_lengths = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseMethods.js
+// node_modules/mathjax-full/js/input/tex/base/BaseMethods.js
 var require_BaseMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/base/BaseMethods.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -10300,9 +10300,9 @@ var require_BaseMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseMethods.js
+// node_modules/mathjax-full/js/input/tex/ParseMethods.js
 var require_ParseMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ParseMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ParseMethods.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -10415,9 +10415,9 @@ var require_ParseMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseMappings.js
+// node_modules/mathjax-full/js/input/tex/base/BaseMappings.js
 var require_BaseMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/base/BaseMappings.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -11140,9 +11140,9 @@ var require_BaseMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseConfiguration.js
+// node_modules/mathjax-full/js/input/tex/base/BaseConfiguration.js
 var require_BaseConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/base/BaseConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/base/BaseConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -11305,9 +11305,9 @@ var require_BaseConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex.js
+// node_modules/mathjax-full/js/input/tex.js
 var require_tex = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -11473,9 +11473,9 @@ var require_tex = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/OutputJax.js
+// node_modules/mathjax-full/js/core/OutputJax.js
 var require_OutputJax = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/OutputJax.js"(exports) {
+  "node_modules/mathjax-full/js/core/OutputJax.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AbstractOutputJax = void 0;
@@ -11530,9 +11530,9 @@ var require_OutputJax = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Styles.js
+// node_modules/mathjax-full/js/util/Styles.js
 var require_Styles = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/Styles.js"(exports) {
+  "node_modules/mathjax-full/js/util/Styles.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -12045,9 +12045,9 @@ var require_Styles = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/StyleList.js
+// node_modules/mathjax-full/js/util/StyleList.js
 var require_StyleList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/StyleList.js"(exports) {
+  "node_modules/mathjax-full/js/util/StyleList.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -12174,9 +12174,9 @@ var require_StyleList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/OutputJax.js
+// node_modules/mathjax-full/js/output/common/OutputJax.js
 var require_OutputJax2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/OutputJax.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/OutputJax.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -12642,9 +12642,9 @@ var require_OutputJax2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/WrapperFactory.js
+// node_modules/mathjax-full/js/core/Tree/WrapperFactory.js
 var require_WrapperFactory = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/WrapperFactory.js"(exports) {
+  "node_modules/mathjax-full/js/core/Tree/WrapperFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -12712,9 +12712,9 @@ var require_WrapperFactory = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/WrapperFactory.js
+// node_modules/mathjax-full/js/output/common/WrapperFactory.js
 var require_WrapperFactory2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/WrapperFactory.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/WrapperFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -12759,9 +12759,9 @@ var require_WrapperFactory2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/BBox.js
+// node_modules/mathjax-full/js/util/BBox.js
 var require_BBox = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/BBox.js"(exports) {
+  "node_modules/mathjax-full/js/util/BBox.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BBox = void 0;
@@ -12855,9 +12855,9 @@ var require_BBox = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Wrapper.js
+// node_modules/mathjax-full/js/core/Tree/Wrapper.js
 var require_Wrapper = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/Wrapper.js"(exports) {
+  "node_modules/mathjax-full/js/core/Tree/Wrapper.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AbstractWrapper = void 0;
@@ -12882,9 +12882,9 @@ var require_Wrapper = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/FontData.js
+// node_modules/mathjax-full/js/output/common/FontData.js
 var require_FontData = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/FontData.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/FontData.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -13337,9 +13337,9 @@ var require_FontData = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrapper.js
+// node_modules/mathjax-full/js/output/common/Wrapper.js
 var require_Wrapper2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrapper.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrapper.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -13968,9 +13968,9 @@ var require_Wrapper2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrapper.js
+// node_modules/mathjax-full/js/output/svg/Wrapper.js
 var require_Wrapper3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrapper.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrapper.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -14440,9 +14440,9 @@ var require_Wrapper3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/math.js
+// node_modules/mathjax-full/js/output/common/Wrappers/math.js
 var require_math = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/math.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/math.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -14481,9 +14481,9 @@ var require_math = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/math.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/math.js
 var require_math2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/math.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/math.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -14554,9 +14554,9 @@ var require_math2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/math.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/math.js
 var require_math3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/math.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/math.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -14712,9 +14712,9 @@ var require_math3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mrow.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mrow.js
 var require_mrow = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mrow.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mrow.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -14896,9 +14896,9 @@ var require_mrow = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mrow.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mrow.js
 var require_mrow2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mrow.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mrow.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15163,9 +15163,9 @@ var require_mrow2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mrow.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mrow.js
 var require_mrow3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mrow.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mrow.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15217,9 +15217,9 @@ var require_mrow3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mi.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mi.js
 var require_mi = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mi.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mi.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15262,9 +15262,9 @@ var require_mi = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mi.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mi.js
 var require_mi2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mi.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mi.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15350,9 +15350,9 @@ var require_mi2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mi.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mi.js
 var require_mi3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mi.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mi.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15390,9 +15390,9 @@ var require_mi3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mo.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mo.js
 var require_mo2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mo.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mo.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15680,9 +15680,9 @@ var require_mo2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mo.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mo.js
 var require_mo3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mo.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mo.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15930,9 +15930,9 @@ var require_mo3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mn.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mn.js
 var require_mn = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mn.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mn.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -15982,9 +15982,9 @@ var require_mn = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mn.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mn.js
 var require_mn2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mn.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mn.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16040,9 +16040,9 @@ var require_mn2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mn.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mn.js
 var require_mn3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mn.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mn.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16080,9 +16080,9 @@ var require_mn3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/ms.js
+// node_modules/mathjax-full/js/output/common/Wrappers/ms.js
 var require_ms = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/ms.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/ms.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16164,9 +16164,9 @@ var require_ms = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/ms.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/ms.js
 var require_ms2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/ms.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/ms.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16222,9 +16222,9 @@ var require_ms2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/ms.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/ms.js
 var require_ms3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/ms.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/ms.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16262,9 +16262,9 @@ var require_ms3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtext.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mtext.js
 var require_mtext = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtext.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mtext.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16319,9 +16319,9 @@ var require_mtext = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtext.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtext.js
 var require_mtext2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtext.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtext.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16384,9 +16384,9 @@ var require_mtext2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtext.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mtext.js
 var require_mtext3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtext.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mtext.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16424,9 +16424,9 @@ var require_mtext3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/merror.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/merror.js
 var require_merror = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/merror.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/merror.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16496,9 +16496,9 @@ var require_merror = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/merror.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/merror.js
 var require_merror2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/merror.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/merror.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16560,9 +16560,9 @@ var require_merror2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mspace.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mspace.js
 var require_mspace = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mspace.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mspace.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16609,9 +16609,9 @@ var require_mspace = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mspace.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mspace.js
 var require_mspace2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mspace.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mspace.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16692,9 +16692,9 @@ var require_mspace2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mspace.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mspace.js
 var require_mspace3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mspace.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mspace.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16732,9 +16732,9 @@ var require_mspace3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mpadded.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mpadded.js
 var require_mpadded = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mpadded.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mpadded.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16843,9 +16843,9 @@ var require_mpadded = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mpadded.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mpadded.js
 var require_mpadded2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mpadded.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mpadded.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16899,9 +16899,9 @@ var require_mpadded2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mpadded.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mpadded.js
 var require_mpadded3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mpadded.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mpadded.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -16967,9 +16967,9 @@ var require_mpadded3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mphantom.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mphantom.js
 var require_mphantom = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mphantom.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mphantom.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17025,9 +17025,9 @@ var require_mphantom = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mphantom.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mphantom.js
 var require_mphantom2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mphantom.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mphantom.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17067,9 +17067,9 @@ var require_mphantom2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mfrac.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mfrac.js
 var require_mfrac = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mfrac.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mfrac.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17246,9 +17246,9 @@ var require_mfrac = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfrac.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfrac.js
 var require_mfrac2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfrac.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfrac.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17353,9 +17353,9 @@ var require_mfrac2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mfrac.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mfrac.js
 var require_mfrac3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mfrac.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mfrac.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17479,9 +17479,9 @@ var require_mfrac3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/msqrt.js
+// node_modules/mathjax-full/js/output/common/Wrappers/msqrt.js
 var require_msqrt = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/msqrt.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/msqrt.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17610,9 +17610,9 @@ var require_msqrt = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msqrt.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msqrt.js
 var require_msqrt2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msqrt.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msqrt.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17690,9 +17690,9 @@ var require_msqrt2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/msqrt.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/msqrt.js
 var require_msqrt3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/msqrt.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/msqrt.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17757,9 +17757,9 @@ var require_msqrt3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mroot.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mroot.js
 var require_mroot = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mroot.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mroot.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17830,9 +17830,9 @@ var require_mroot = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mroot.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mroot.js
 var require_mroot2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mroot.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mroot.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17905,9 +17905,9 @@ var require_mroot2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mroot.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mroot.js
 var require_mroot3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mroot.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mroot.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -17969,9 +17969,9 @@ var require_mroot3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mfenced.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mfenced.js
 var require_mfenced = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mfenced.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mfenced.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18100,9 +18100,9 @@ var require_mfenced = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfenced.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfenced.js
 var require_mfenced2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfenced.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mfenced.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18263,9 +18263,9 @@ var require_mfenced2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mfenced.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mfenced.js
 var require_mfenced3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mfenced.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mfenced.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18337,9 +18337,9 @@ var require_mfenced3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/scriptbase.js
+// node_modules/mathjax-full/js/output/common/Wrappers/scriptbase.js
 var require_scriptbase = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/scriptbase.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/scriptbase.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18726,9 +18726,9 @@ var require_scriptbase = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/scriptbase.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/scriptbase.js
 var require_scriptbase2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/scriptbase.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/scriptbase.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18790,9 +18790,9 @@ var require_scriptbase2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/msubsup.js
+// node_modules/mathjax-full/js/output/common/Wrappers/msubsup.js
 var require_msubsup = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/msubsup.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/msubsup.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -18951,9 +18951,9 @@ var require_msubsup = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msubsup.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msubsup.js
 var require_msubsup2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msubsup.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/msubsup.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19104,9 +19104,9 @@ var require_msubsup2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/msubsup.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/msubsup.js
 var require_msubsup3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/msubsup.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/msubsup.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19193,9 +19193,9 @@ var require_msubsup3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/munderover.js
+// node_modules/mathjax-full/js/output/common/Wrappers/munderover.js
 var require_munderover = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/munderover.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/munderover.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19400,9 +19400,9 @@ var require_munderover = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/munderover.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/munderover.js
 var require_munderover2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/munderover.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/munderover.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19582,9 +19582,9 @@ var require_munderover2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/munderover.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/munderover.js
 var require_munderover3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/munderover.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/munderover.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19710,9 +19710,9 @@ var require_munderover3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mmultiscripts.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mmultiscripts.js
 var require_mmultiscripts = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mmultiscripts.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mmultiscripts.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -19923,9 +19923,9 @@ var require_mmultiscripts = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mmultiscripts.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mmultiscripts.js
 var require_mmultiscripts2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mmultiscripts.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mmultiscripts.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -20092,9 +20092,9 @@ var require_mmultiscripts2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mmultiscripts.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mmultiscripts.js
 var require_mmultiscripts3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mmultiscripts.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mmultiscripts.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -20208,9 +20208,9 @@ var require_mmultiscripts3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/numeric.js
+// node_modules/mathjax-full/js/util/numeric.js
 var require_numeric = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/numeric.js"(exports) {
+  "node_modules/mathjax-full/js/util/numeric.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.max = exports.sum = void 0;
@@ -20229,9 +20229,9 @@ var require_numeric = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtable.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mtable.js
 var require_mtable = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtable.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mtable.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -20868,9 +20868,9 @@ var require_mtable = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtable.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtable.js
 var require_mtable2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtable.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtable.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21059,9 +21059,9 @@ var require_mtable2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtable.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mtable.js
 var require_mtable3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtable.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mtable.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21368,9 +21368,9 @@ var require_mtable3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtr.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mtr.js
 var require_mtr = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtr.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mtr.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21564,9 +21564,9 @@ var require_mtr = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtr.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtr.js
 var require_mtr2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtr.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtr.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21751,9 +21751,9 @@ var require_mtr2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtr.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mtr.js
 var require_mtr3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtr.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mtr.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21882,9 +21882,9 @@ var require_mtr3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtd.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mtd.js
 var require_mtd = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mtd.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mtd.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -21939,9 +21939,9 @@ var require_mtd = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtd.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtd.js
 var require_mtd2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtd.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mtd.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -22022,9 +22022,9 @@ var require_mtd2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtd.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mtd.js
 var require_mtd3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mtd.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mtd.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -22083,9 +22083,9 @@ var require_mtd3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/maction.js
+// node_modules/mathjax-full/js/output/common/Wrappers/maction.js
 var require_maction = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/maction.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/maction.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -22200,9 +22200,9 @@ var require_maction = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maction.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maction.js
 var require_maction2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maction.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maction.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -22315,9 +22315,9 @@ var require_maction2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/maction.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/maction.js
 var require_maction3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/maction.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/maction.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -22498,9 +22498,9 @@ var require_maction3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Notation.js
+// node_modules/mathjax-full/js/output/common/Notation.js
 var require_Notation = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Notation.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Notation.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -22686,9 +22686,9 @@ var require_Notation = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/menclose.js
+// node_modules/mathjax-full/js/output/common/Wrappers/menclose.js
 var require_menclose = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/menclose.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/menclose.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23012,9 +23012,9 @@ var require_menclose = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Notation.js
+// node_modules/mathjax-full/js/output/svg/Notation.js
 var require_Notation2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Notation.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Notation.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -23147,9 +23147,9 @@ var require_Notation2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/menclose.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/menclose.js
 var require_menclose2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/menclose.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/menclose.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23224,9 +23224,9 @@ var require_menclose2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/menclose.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/menclose.js
 var require_menclose3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/menclose.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/menclose.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23549,9 +23549,9 @@ var require_menclose3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/semantics.js
+// node_modules/mathjax-full/js/output/common/Wrappers/semantics.js
 var require_semantics = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/semantics.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/semantics.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23598,9 +23598,9 @@ var require_semantics = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/semantics.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/semantics.js
 var require_semantics2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/semantics.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/semantics.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23706,9 +23706,9 @@ var require_semantics2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/semantics.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/semantics.js
 var require_semantics3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/semantics.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/semantics.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23822,9 +23822,9 @@ var require_semantics3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mglyph.js
+// node_modules/mathjax-full/js/output/common/Wrappers/mglyph.js
 var require_mglyph = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/mglyph.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/mglyph.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23917,9 +23917,9 @@ var require_mglyph = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mglyph.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mglyph.js
 var require_mglyph2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mglyph.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mglyph.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -23983,9 +23983,9 @@ var require_mglyph2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mglyph.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/mglyph.js
 var require_mglyph3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/mglyph.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/mglyph.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24044,9 +24044,9 @@ var require_mglyph3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/TeXAtom.js
+// node_modules/mathjax-full/js/output/common/Wrappers/TeXAtom.js
 var require_TeXAtom = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/TeXAtom.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/TeXAtom.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24099,9 +24099,9 @@ var require_TeXAtom = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/TeXAtom.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/TeXAtom.js
 var require_TeXAtom2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/TeXAtom.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/TeXAtom.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24181,9 +24181,9 @@ var require_TeXAtom2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/TeXAtom.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/TeXAtom.js
 var require_TeXAtom3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/TeXAtom.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/TeXAtom.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24234,9 +24234,9 @@ var require_TeXAtom3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/TextNode.js
+// node_modules/mathjax-full/js/output/common/Wrappers/TextNode.js
 var require_TextNode = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/Wrappers/TextNode.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/Wrappers/TextNode.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24362,9 +24362,9 @@ var require_TextNode = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/TextNode.js
+// node_modules/mathjax-full/js/output/svg/Wrappers/TextNode.js
 var require_TextNode2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers/TextNode.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers/TextNode.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24448,9 +24448,9 @@ var require_TextNode2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers.js
+// node_modules/mathjax-full/js/output/svg/Wrappers.js
 var require_Wrappers = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/Wrappers.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/Wrappers.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -24487,9 +24487,9 @@ var require_Wrappers = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/WrapperFactory.js
+// node_modules/mathjax-full/js/output/svg/WrapperFactory.js
 var require_WrapperFactory3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/WrapperFactory.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/WrapperFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24528,9 +24528,9 @@ var require_WrapperFactory3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/FontData.js
+// node_modules/mathjax-full/js/output/svg/FontData.js
 var require_FontData2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/FontData.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/FontData.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24644,9 +24644,9 @@ var require_FontData2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex.js
+// node_modules/mathjax-full/js/output/common/fonts/tex.js
 var require_tex2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -24734,9 +24734,9 @@ var require_tex2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/bold-italic.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/bold-italic.js
 var require_bold_italic = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/bold-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/bold-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boldItalic = void 0;
@@ -24751,9 +24751,9 @@ var require_bold_italic = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/bold-italic.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/bold-italic.js
 var require_bold_italic2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/bold-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/bold-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boldItalic = void 0;
@@ -24770,9 +24770,9 @@ var require_bold_italic2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/bold.js
 var require_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.bold = void 0;
@@ -25036,9 +25036,9 @@ var require_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/bold.js
 var require_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.bold = void 0;
@@ -25305,9 +25305,9 @@ var require_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/double-struck.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/double-struck.js
 var require_double_struck = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/double-struck.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/double-struck.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.doubleStruck = void 0;
@@ -25315,9 +25315,9 @@ var require_double_struck = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/double-struck.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/double-struck.js
 var require_double_struck2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/double-struck.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/double-struck.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.doubleStruck = void 0;
@@ -25328,9 +25328,9 @@ var require_double_struck2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/fraktur-bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/fraktur-bold.js
 var require_fraktur_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/fraktur-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/fraktur-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.frakturBold = void 0;
@@ -25378,9 +25378,9 @@ var require_fraktur_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur-bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur-bold.js
 var require_fraktur_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.frakturBold = void 0;
@@ -25430,9 +25430,9 @@ var require_fraktur_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/fraktur.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/fraktur.js
 var require_fraktur = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/fraktur.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/fraktur.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.fraktur = void 0;
@@ -25481,9 +25481,9 @@ var require_fraktur = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur.js
 var require_fraktur2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/fraktur.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.fraktur = void 0;
@@ -25534,9 +25534,9 @@ var require_fraktur2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/italic.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/italic.js
 var require_italic = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.italic = void 0;
@@ -25605,9 +25605,9 @@ var require_italic = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/italic.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/italic.js
 var require_italic2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.italic = void 0;
@@ -25678,9 +25678,9 @@ var require_italic2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/largeop.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/largeop.js
 var require_largeop = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/largeop.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/largeop.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.largeop = void 0;
@@ -25739,9 +25739,9 @@ var require_largeop = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/largeop.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/largeop.js
 var require_largeop2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/largeop.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/largeop.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.largeop = void 0;
@@ -25803,9 +25803,9 @@ var require_largeop2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/monospace.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/monospace.js
 var require_monospace = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/monospace.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/monospace.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.monospace = void 0;
@@ -25892,9 +25892,9 @@ var require_monospace = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/monospace.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/monospace.js
 var require_monospace2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/monospace.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/monospace.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.monospace = void 0;
@@ -25984,9 +25984,9 @@ var require_monospace2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/normal.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/normal.js
 var require_normal = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/normal.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/normal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.normal = void 0;
@@ -27293,9 +27293,9 @@ var require_normal = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/normal.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/normal.js
 var require_normal2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/normal.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/normal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.normal = void 0;
@@ -28605,9 +28605,9 @@ var require_normal2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold-italic.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold-italic.js
 var require_sans_serif_bold_italic = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifBoldItalic = void 0;
@@ -28618,9 +28618,9 @@ var require_sans_serif_bold_italic = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold-italic.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold-italic.js
 var require_sans_serif_bold_italic2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifBoldItalic = void 0;
@@ -28633,9 +28633,9 @@ var require_sans_serif_bold_italic2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold.js
 var require_sans_serif_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifBold = void 0;
@@ -28692,9 +28692,9 @@ var require_sans_serif_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold.js
 var require_sans_serif_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifBold = void 0;
@@ -28753,9 +28753,9 @@ var require_sans_serif_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-italic.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-italic.js
 var require_sans_serif_italic = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifItalic = void 0;
@@ -28846,9 +28846,9 @@ var require_sans_serif_italic = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-italic.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-italic.js
 var require_sans_serif_italic2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-italic.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif-italic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerifItalic = void 0;
@@ -28941,9 +28941,9 @@ var require_sans_serif_italic2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif.js
 var require_sans_serif = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/sans-serif.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerif = void 0;
@@ -29024,9 +29024,9 @@ var require_sans_serif = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif.js
 var require_sans_serif2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/sans-serif.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sansSerif = void 0;
@@ -29109,9 +29109,9 @@ var require_sans_serif2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/script-bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/script-bold.js
 var require_script_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/script-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/script-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.scriptBold = void 0;
@@ -29119,9 +29119,9 @@ var require_script_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/script-bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/script-bold.js
 var require_script_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/script-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/script-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.scriptBold = void 0;
@@ -29132,9 +29132,9 @@ var require_script_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/script.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/script.js
 var require_script = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/script.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/script.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.script = void 0;
@@ -29142,9 +29142,9 @@ var require_script = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/script.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/script.js
 var require_script2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/script.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/script.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.script = void 0;
@@ -29155,9 +29155,9 @@ var require_script2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/smallop.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/smallop.js
 var require_smallop = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/smallop.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/smallop.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.smallop = void 0;
@@ -29216,9 +29216,9 @@ var require_smallop = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/smallop.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/smallop.js
 var require_smallop2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/smallop.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/smallop.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.smallop = void 0;
@@ -29280,9 +29280,9 @@ var require_smallop2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic-bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic-bold.js
 var require_tex_calligraphic_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texCalligraphicBold = void 0;
@@ -29319,9 +29319,9 @@ var require_tex_calligraphic_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic-bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic-bold.js
 var require_tex_calligraphic_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texCalligraphicBold = void 0;
@@ -29360,9 +29360,9 @@ var require_tex_calligraphic_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic.js
 var require_tex_calligraphic = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-calligraphic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texCalligraphic = void 0;
@@ -29397,9 +29397,9 @@ var require_tex_calligraphic = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic.js
 var require_tex_calligraphic2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-calligraphic.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texCalligraphic = void 0;
@@ -29436,9 +29436,9 @@ var require_tex_calligraphic2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-mathit.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-mathit.js
 var require_tex_mathit = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-mathit.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-mathit.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texMathit = void 0;
@@ -29499,9 +29499,9 @@ var require_tex_mathit = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-mathit.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-mathit.js
 var require_tex_mathit2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-mathit.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-mathit.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texMathit = void 0;
@@ -29564,9 +29564,9 @@ var require_tex_mathit2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle-bold.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle-bold.js
 var require_tex_oldstyle_bold = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texOldstyleBold = void 0;
@@ -29611,9 +29611,9 @@ var require_tex_oldstyle_bold = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle-bold.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle-bold.js
 var require_tex_oldstyle_bold2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle-bold.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle-bold.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texOldstyleBold = void 0;
@@ -29660,9 +29660,9 @@ var require_tex_oldstyle_bold2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle.js
 var require_tex_oldstyle = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-oldstyle.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texOldstyle = void 0;
@@ -29707,9 +29707,9 @@ var require_tex_oldstyle = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle.js
 var require_tex_oldstyle2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-oldstyle.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texOldstyle = void 0;
@@ -29756,9 +29756,9 @@ var require_tex_oldstyle2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-size3.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-size3.js
 var require_tex_size3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-size3.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-size3.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texSize3 = void 0;
@@ -29791,9 +29791,9 @@ var require_tex_size3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size3.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size3.js
 var require_tex_size32 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size3.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size3.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texSize3 = void 0;
@@ -29828,9 +29828,9 @@ var require_tex_size32 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-size4.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-size4.js
 var require_tex_size4 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-size4.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-size4.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texSize4 = void 0;
@@ -29892,9 +29892,9 @@ var require_tex_size4 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size4.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size4.js
 var require_tex_size42 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size4.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-size4.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texSize4 = void 0;
@@ -29959,9 +29959,9 @@ var require_tex_size42 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-variant.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/tex-variant.js
 var require_tex_variant = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/tex-variant.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/tex-variant.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texVariant = void 0;
@@ -30008,9 +30008,9 @@ var require_tex_variant = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-variant.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex/tex-variant.js
 var require_tex_variant2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex/tex-variant.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex/tex-variant.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.texVariant = void 0;
@@ -30059,9 +30059,9 @@ var require_tex_variant2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/delimiters.js
+// node_modules/mathjax-full/js/output/common/fonts/tex/delimiters.js
 var require_delimiters = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/common/fonts/tex/delimiters.js"(exports) {
+  "node_modules/mathjax-full/js/output/common/fonts/tex/delimiters.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.delimiters = exports.VSIZES = exports.HDW3 = exports.HDW2 = exports.HDW1 = void 0;
@@ -30233,9 +30233,9 @@ var require_delimiters = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex.js
+// node_modules/mathjax-full/js/output/svg/fonts/tex.js
 var require_tex3 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/fonts/tex.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/fonts/tex.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -30380,9 +30380,9 @@ var require_tex3 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/FontCache.js
+// node_modules/mathjax-full/js/output/svg/FontCache.js
 var require_FontCache = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg/FontCache.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg/FontCache.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.FontCache = void 0;
@@ -30424,9 +30424,9 @@ var require_FontCache = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg.js
+// node_modules/mathjax-full/js/output/svg.js
 var require_svg = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/output/svg.js"(exports) {
+  "node_modules/mathjax-full/js/output/svg.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -30694,9 +30694,9 @@ var require_svg = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/DOMAdaptor.js
+// node_modules/mathjax-full/js/core/DOMAdaptor.js
 var require_DOMAdaptor = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/DOMAdaptor.js"(exports) {
+  "node_modules/mathjax-full/js/core/DOMAdaptor.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -30815,9 +30815,9 @@ var require_DOMAdaptor = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/NodeMixin.js
+// node_modules/mathjax-full/js/adaptors/NodeMixin.js
 var require_NodeMixin = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/NodeMixin.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/NodeMixin.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -30933,9 +30933,9 @@ var require_NodeMixin = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Element.js
+// node_modules/mathjax-full/js/adaptors/lite/Element.js
 var require_Element = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Element.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/Element.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -31021,9 +31021,9 @@ var require_Element = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Document.js
+// node_modules/mathjax-full/js/adaptors/lite/Document.js
 var require_Document = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Document.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/Document.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.LiteDocument = void 0;
@@ -31049,9 +31049,9 @@ var require_Document = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Text.js
+// node_modules/mathjax-full/js/adaptors/lite/Text.js
 var require_Text = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Text.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/Text.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -31109,9 +31109,9 @@ var require_Text = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/List.js
+// node_modules/mathjax-full/js/adaptors/lite/List.js
 var require_List = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/List.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/List.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -31163,9 +31163,9 @@ var require_List = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Parser.js
+// node_modules/mathjax-full/js/adaptors/lite/Parser.js
 var require_Parser = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Parser.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/Parser.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -31505,9 +31505,9 @@ var require_Parser = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Window.js
+// node_modules/mathjax-full/js/adaptors/lite/Window.js
 var require_Window = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/lite/Window.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/lite/Window.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.LiteWindow = void 0;
@@ -31531,9 +31531,9 @@ var require_Window = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/liteAdaptor.js
+// node_modules/mathjax-full/js/adaptors/liteAdaptor.js
 var require_liteAdaptor = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/adaptors/liteAdaptor.js"(exports) {
+  "node_modules/mathjax-full/js/adaptors/liteAdaptor.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -31999,9 +31999,9 @@ var require_liteAdaptor = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/LinkedList.js
+// node_modules/mathjax-full/js/util/LinkedList.js
 var require_LinkedList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/LinkedList.js"(exports) {
+  "node_modules/mathjax-full/js/util/LinkedList.js"(exports) {
     "use strict";
     var __generator = exports && exports.__generator || function(thisArg, body) {
       var _ = { label: 0, sent: function() {
@@ -32372,9 +32372,9 @@ var require_LinkedList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathList.js
+// node_modules/mathjax-full/js/core/MathList.js
 var require_MathList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathList.js"(exports) {
+  "node_modules/mathjax-full/js/core/MathList.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32412,9 +32412,9 @@ var require_MathList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/NodeFactory.js
+// node_modules/mathjax-full/js/core/Tree/NodeFactory.js
 var require_NodeFactory2 = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Tree/NodeFactory.js"(exports) {
+  "node_modules/mathjax-full/js/core/Tree/NodeFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32458,9 +32458,9 @@ var require_NodeFactory2 = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mstyle.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mstyle.js
 var require_mstyle = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mstyle.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mstyle.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32545,9 +32545,9 @@ var require_mstyle = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maligngroup.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maligngroup.js
 var require_maligngroup = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maligngroup.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/maligngroup.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32613,9 +32613,9 @@ var require_maligngroup = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/malignmark.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/malignmark.js
 var require_malignmark = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/malignmark.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/malignmark.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32683,9 +32683,9 @@ var require_malignmark = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mathchoice.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mathchoice.js
 var require_mathchoice = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mathchoice.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlNodes/mathchoice.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32759,9 +32759,9 @@ var require_mathchoice = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MML.js
+// node_modules/mathjax-full/js/core/MmlTree/MML.js
 var require_MML = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MML.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MML.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -32801,9 +32801,9 @@ var require_MML = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlFactory.js
+// node_modules/mathjax-full/js/core/MmlTree/MmlFactory.js
 var require_MmlFactory = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MmlTree/MmlFactory.js"(exports) {
+  "node_modules/mathjax-full/js/core/MmlTree/MmlFactory.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32847,9 +32847,9 @@ var require_MmlFactory = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/BitField.js
+// node_modules/mathjax-full/js/util/BitField.js
 var require_BitField = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/util/BitField.js"(exports) {
+  "node_modules/mathjax-full/js/util/BitField.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -32988,9 +32988,9 @@ var require_BitField = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathDocument.js
+// node_modules/mathjax-full/js/core/MathDocument.js
 var require_MathDocument = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/MathDocument.js"(exports) {
+  "node_modules/mathjax-full/js/core/MathDocument.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -33656,9 +33656,9 @@ var require_MathDocument = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Handler.js
+// node_modules/mathjax-full/js/core/Handler.js
 var require_Handler = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/core/Handler.js"(exports) {
+  "node_modules/mathjax-full/js/core/Handler.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -33718,9 +33718,9 @@ var require_Handler = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLMathItem.js
+// node_modules/mathjax-full/js/handlers/html/HTMLMathItem.js
 var require_HTMLMathItem = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLMathItem.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html/HTMLMathItem.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -33833,9 +33833,9 @@ var require_HTMLMathItem = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLMathList.js
+// node_modules/mathjax-full/js/handlers/html/HTMLMathList.js
 var require_HTMLMathList = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLMathList.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html/HTMLMathList.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -33870,9 +33870,9 @@ var require_HTMLMathList = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLDomStrings.js
+// node_modules/mathjax-full/js/handlers/html/HTMLDomStrings.js
 var require_HTMLDomStrings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLDomStrings.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html/HTMLDomStrings.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -34004,9 +34004,9 @@ var require_HTMLDomStrings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLDocument.js
+// node_modules/mathjax-full/js/handlers/html/HTMLDocument.js
 var require_HTMLDocument = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLDocument.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html/HTMLDocument.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -34284,9 +34284,9 @@ var require_HTMLDocument = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLHandler.js
+// node_modules/mathjax-full/js/handlers/html/HTMLHandler.js
 var require_HTMLHandler = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html/HTMLHandler.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html/HTMLHandler.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -34348,9 +34348,9 @@ var require_HTMLHandler = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html.js
+// node_modules/mathjax-full/js/handlers/html.js
 var require_html = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/handlers/html.js"(exports) {
+  "node_modules/mathjax-full/js/handlers/html.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RegisterHTMLHandler = void 0;
@@ -34365,9 +34365,9 @@ var require_html = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsItems.js
+// node_modules/mathjax-full/js/input/tex/ams/AmsItems.js
 var require_AmsItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ams/AmsItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -34545,9 +34545,9 @@ var require_AmsItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsMethods.js
+// node_modules/mathjax-full/js/input/tex/ams/AmsMethods.js
 var require_AmsMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ams/AmsMethods.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -34889,9 +34889,9 @@ var require_AmsMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsMappings.js
+// node_modules/mathjax-full/js/input/tex/ams/AmsMappings.js
 var require_AmsMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ams/AmsMappings.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -35283,9 +35283,9 @@ var require_AmsMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/ams/AmsConfiguration.js
 var require_AmsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/ams/AmsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/ams/AmsConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -35365,9 +35365,9 @@ var require_AmsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdMethods.js
+// node_modules/mathjax-full/js/input/tex/amscd/AmsCdMethods.js
 var require_AmsCdMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/amscd/AmsCdMethods.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -35495,9 +35495,9 @@ var require_AmsCdMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdMappings.js
+// node_modules/mathjax-full/js/input/tex/amscd/AmsCdMappings.js
 var require_AmsCdMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/amscd/AmsCdMappings.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -35542,9 +35542,9 @@ var require_AmsCdMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdConfiguration.js
+// node_modules/mathjax-full/js/input/tex/amscd/AmsCdConfiguration.js
 var require_AmsCdConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/amscd/AmsCdConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/amscd/AmsCdConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AmsCdConfiguration = void 0;
@@ -35569,9 +35569,9 @@ var require_AmsCdConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration.js
+// node_modules/mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration.js
 var require_BoldsymbolConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/boldsymbol/BoldsymbolConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -35655,9 +35655,9 @@ var require_BoldsymbolConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketItems.js
+// node_modules/mathjax-full/js/input/tex/braket/BraketItems.js
 var require_BraketItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/braket/BraketItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -35738,9 +35738,9 @@ var require_BraketItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketMethods.js
+// node_modules/mathjax-full/js/input/tex/braket/BraketMethods.js
 var require_BraketMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/braket/BraketMethods.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -35800,9 +35800,9 @@ var require_BraketMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketMappings.js
+// node_modules/mathjax-full/js/input/tex/braket/BraketMappings.js
 var require_BraketMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/braket/BraketMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -35829,9 +35829,9 @@ var require_BraketMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketConfiguration.js
+// node_modules/mathjax-full/js/input/tex/braket/BraketConfiguration.js
 var require_BraketConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/braket/BraketConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/braket/BraketConfiguration.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -35849,9 +35849,9 @@ var require_BraketConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/enclose/EncloseConfiguration.js
+// node_modules/mathjax-full/js/input/tex/enclose/EncloseConfiguration.js
 var require_EncloseConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/enclose/EncloseConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/enclose/EncloseConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -35884,9 +35884,9 @@ var require_EncloseConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/cancel/CancelConfiguration.js
+// node_modules/mathjax-full/js/input/tex/cancel/CancelConfiguration.js
 var require_CancelConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/cancel/CancelConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/cancel/CancelConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -35929,9 +35929,9 @@ var require_CancelConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/centernot/CenternotConfiguration.js
+// node_modules/mathjax-full/js/input/tex/centernot/CenternotConfiguration.js
 var require_CenternotConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/centernot/CenternotConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/centernot/CenternotConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -36003,9 +36003,9 @@ var require_CenternotConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorMethods.js
+// node_modules/mathjax-full/js/input/tex/color/ColorMethods.js
 var require_ColorMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/color/ColorMethods.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -36084,9 +36084,9 @@ var require_ColorMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorConstants.js
+// node_modules/mathjax-full/js/input/tex/color/ColorConstants.js
 var require_ColorConstants = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorConstants.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/color/ColorConstants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.COLORS = void 0;
@@ -36163,9 +36163,9 @@ var require_ColorConstants = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorUtil.js
+// node_modules/mathjax-full/js/input/tex/color/ColorUtil.js
 var require_ColorUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/color/ColorUtil.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -36307,9 +36307,9 @@ var require_ColorUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorConfiguration.js
+// node_modules/mathjax-full/js/input/tex/color/ColorConfiguration.js
 var require_ColorConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/color/ColorConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/color/ColorConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ColorConfiguration = void 0;
@@ -36342,9 +36342,9 @@ var require_ColorConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandUtil.js
+// node_modules/mathjax-full/js/input/tex/newcommand/NewcommandUtil.js
 var require_NewcommandUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/newcommand/NewcommandUtil.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -36520,9 +36520,9 @@ var require_NewcommandUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandItems.js
+// node_modules/mathjax-full/js/input/tex/newcommand/NewcommandItems.js
 var require_NewcommandItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/newcommand/NewcommandItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -36587,9 +36587,9 @@ var require_NewcommandItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMethods.js
+// node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMethods.js
 var require_NewcommandMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMethods.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -36747,9 +36747,9 @@ var require_NewcommandMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMappings.js
+// node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMappings.js
 var require_NewcommandMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/newcommand/NewcommandMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -36768,9 +36768,9 @@ var require_NewcommandMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js
+// node_modules/mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js
 var require_NewcommandConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/newcommand/NewcommandConfiguration.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -36839,9 +36839,9 @@ var require_NewcommandConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/extpfeil/ExtpfeilConfiguration.js
+// node_modules/mathjax-full/js/input/tex/extpfeil/ExtpfeilConfiguration.js
 var require_ExtpfeilConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/extpfeil/ExtpfeilConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/extpfeil/ExtpfeilConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -36891,9 +36891,9 @@ var require_ExtpfeilConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/gensymb/GensymbConfiguration.js
+// node_modules/mathjax-full/js/input/tex/gensymb/GensymbConfiguration.js
 var require_GensymbConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/gensymb/GensymbConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/gensymb/GensymbConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.GensymbConfiguration = void 0;
@@ -36920,9 +36920,9 @@ var require_GensymbConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsUtil.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsUtil.js
 var require_MathtoolsUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsUtil.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -37014,9 +37014,9 @@ var require_MathtoolsUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMethods.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMethods.js
 var require_MathtoolsMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMethods.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -37519,9 +37519,9 @@ var require_MathtoolsMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMappings.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMappings.js
 var require_MathtoolsMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -37655,9 +37655,9 @@ var require_MathtoolsMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsTags.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsTags.js
 var require_MathtoolsTags = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsTags.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsTags.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -37765,9 +37765,9 @@ var require_MathtoolsTags = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsItems.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsItems.js
 var require_MathtoolsItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -37838,9 +37838,9 @@ var require_MathtoolsItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsConfiguration.js
 var require_MathtoolsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mathtools/MathtoolsConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -37987,9 +37987,9 @@ var require_MathtoolsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mhchemparser/dist/mhchemParser.js
+// node_modules/mhchemparser/dist/mhchemParser.js
 var require_mhchemParser = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mhchemparser/dist/mhchemParser.js"(exports) {
+  "node_modules/mhchemparser/dist/mhchemParser.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.mhchemParser = void 0;
@@ -39870,9 +39870,9 @@ var require_mhchemParser = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mhchem/MhchemConfiguration.js
+// node_modules/mathjax-full/js/input/tex/mhchem/MhchemConfiguration.js
 var require_MhchemConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/mhchem/MhchemConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/mhchem/MhchemConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -39931,9 +39931,9 @@ var require_MhchemConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsItems.js
+// node_modules/mathjax-full/js/input/tex/physics/PhysicsItems.js
 var require_PhysicsItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/physics/PhysicsItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -40026,9 +40026,9 @@ var require_PhysicsItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsMethods.js
+// node_modules/mathjax-full/js/input/tex/physics/PhysicsMethods.js
 var require_PhysicsMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/physics/PhysicsMethods.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -40636,9 +40636,9 @@ var require_PhysicsMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsMappings.js
+// node_modules/mathjax-full/js/input/tex/physics/PhysicsMappings.js
 var require_PhysicsMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/physics/PhysicsMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -40875,9 +40875,9 @@ var require_PhysicsMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/physics/PhysicsConfiguration.js
 var require_PhysicsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/physics/PhysicsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/physics/PhysicsConfiguration.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -40912,9 +40912,9 @@ var require_PhysicsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextParser.js
+// node_modules/mathjax-full/js/input/tex/textmacros/TextParser.js
 var require_TextParser = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextParser.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textmacros/TextParser.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -41110,9 +41110,9 @@ var require_TextParser = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMethods.js
+// node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMethods.js
 var require_TextMacrosMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMethods.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -41252,9 +41252,9 @@ var require_TextMacrosMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMappings.js
+// node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMappings.js
 var require_TextMacrosMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosMappings.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var SymbolMap_js_1 = require_SymbolMap();
@@ -41368,9 +41368,9 @@ var require_TextMacrosMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosConfiguration.js
+// node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosConfiguration.js
 var require_TextMacrosConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textmacros/TextMacrosConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -41440,9 +41440,9 @@ var require_TextMacrosConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/upgreek/UpgreekConfiguration.js
+// node_modules/mathjax-full/js/input/tex/upgreek/UpgreekConfiguration.js
 var require_UpgreekConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/upgreek/UpgreekConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/upgreek/UpgreekConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.UpgreekConfiguration = void 0;
@@ -41504,9 +41504,9 @@ var require_UpgreekConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js
+// node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js
 var require_ActionConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/action/ActionConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -41541,9 +41541,9 @@ var require_ActionConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js
+// node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js
 var require_BboxConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bbox/BboxConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -41615,9 +41615,9 @@ var require_BboxConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js
 var require_BussproofsUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsUtil.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -41946,9 +41946,9 @@ var require_BussproofsUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js
 var require_BussproofsItems = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsItems.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -42049,9 +42049,9 @@ var require_BussproofsItems = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js
 var require_BussproofsMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMethods.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -42302,9 +42302,9 @@ var require_BussproofsMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js
 var require_BussproofsMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -42354,9 +42354,9 @@ var require_BussproofsMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js
 var require_BussproofsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/bussproofs/BussproofsConfiguration.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -42383,9 +42383,9 @@ var require_BussproofsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js
+// node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js
 var require_EmpheqUtil = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/empheq/EmpheqUtil.js"(exports) {
     "use strict";
     var __read = exports && exports.__read || function(o, n) {
       var m = typeof Symbol === "function" && o[Symbol.iterator];
@@ -42577,9 +42577,9 @@ var require_EmpheqUtil = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js
+// node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js
 var require_CasesConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/cases/CasesConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -42750,9 +42750,9 @@ var require_CasesConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js
+// node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js
 var require_ColortblConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/colortbl/ColortblConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -42865,9 +42865,9 @@ var require_ColortblConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js
+// node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js
 var require_ConfigMacrosConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -42962,9 +42962,9 @@ var require_ConfigMacrosConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js
+// node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js
 var require_EmpheqConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/empheq/EmpheqConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -43120,9 +43120,9 @@ var require_EmpheqConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js
+// node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js
 var require_HtmlMethods = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/html/HtmlMethods.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -43183,9 +43183,9 @@ var require_HtmlMethods = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js
+// node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js
 var require_HtmlConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/html/HtmlConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -43205,9 +43205,9 @@ var require_HtmlConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js
 var require_NoErrorsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/noerrors/NoErrorsConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoErrorsConfiguration = void 0;
@@ -43221,9 +43221,9 @@ var require_NoErrorsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js
+// node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js
 var require_NoUndefinedConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/noundefined/NoUndefinedConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -43276,9 +43276,9 @@ var require_NoUndefinedConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js
+// node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js
 var require_SetOptionsConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/setoptions/SetOptionsConfiguration.js"(exports) {
     "use strict";
     var __values = exports && exports.__values || function(o) {
       var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
@@ -43406,9 +43406,9 @@ var require_SetOptionsConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js
+// node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js
 var require_TagFormatConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/tagformat/TagFormatConfiguration.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -43487,9 +43487,9 @@ var require_TagFormatConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js
+// node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js
 var require_TextcompMappings = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textcomp/TextcompMappings.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -43633,9 +43633,9 @@ var require_TextcompMappings = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js
+// node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js
 var require_TextcompConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/textcomp/TextcompConfiguration.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TextcompConfiguration = void 0;
@@ -43647,9 +43647,9 @@ var require_TextcompConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js
+// node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js
 var require_UnicodeConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/unicode/UnicodeConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -43714,9 +43714,9 @@ var require_UnicodeConfiguration = __commonJS({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js
+// node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js
 var require_VerbConfiguration = __commonJS({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js"(exports) {
+  "node_modules/mathjax-full/js/input/tex/verb/VerbConfiguration.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -43952,7 +43952,7 @@ var init_tex_render = __esm({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs
+// node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs
 var pdf_worker_exports = {};
 __export(pdf_worker_exports, {
   WorkerMessageHandler: () => __webpack_exports__WorkerMessageHandler
@@ -50979,7 +50979,7 @@ async function incrementalUpdate({
 }
 var __webpack_modules__, __webpack_module_cache__, __webpack_exports__, es_array_push, es_array_buffer_detached, es_array_buffer_transfer, es_array_buffer_transfer_to_fixed_length, es_promise_with_resolvers, es_set_difference_v2, es_set_intersection_v2, es_set_is_disjoint_from_v2, es_set_is_subset_of_v2, es_set_is_superset_of_v2, es_set_symmetric_difference_v2, es_set_union_v2, es_typed_array_to_reversed, es_typed_array_to_sorted, es_typed_array_with, esnext_iterator_constructor, esnext_iterator_map, esnext_iterator_some, web_self, esnext_promise_try, web_dom_exception_stack, web_url_search_params_delete, web_url_search_params_has, web_url_search_params_size, isNodeJS, IDENTITY_MATRIX, FONT_IDENTITY_MATRIX, MAX_IMAGE_SIZE_TO_CACHE, LINE_FACTOR, LINE_DESCENT_FACTOR, BASELINE_FACTOR, RenderingIntentFlag, AnnotationEditorPrefix, AnnotationEditorType, PermissionFlag, TextRenderingMode, ImageKind2, AnnotationType, AnnotationReplyType, AnnotationFlag, AnnotationFieldFlag, AnnotationBorderStyleType, AnnotationActionEventType, DocumentActionEventType, PageActionEventType, VerbosityLevel, OPS, PasswordResponses, verbosity, BaseException, PasswordException, UnknownErrorException, InvalidPDFException, MissingPDFException, UnexpectedResponseException, FormatError, AbortException, FeatureTest2, hexNumbers, _Util_static, getExtremumOnCurve_fn, getExtremum_fn, Util, PDFStringTranslateTable, NormalizeRegex, NormalizationMap, AnnotationPrefix, esnext_iterator_every, CIRCULAR_REF, EOF, CmdCache, NameCache, RefCache, Name, Cmd, nonSerializable, Dict, Ref, RefSet, RefSetCache, BaseStream, PDF_VERSION_REGEXP, MAX_INT_32, MIN_INT_32, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, ROMAN_NUMBER_MAP, XMLEntities, Stream, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, esnext_iterator_filter, es_regexp_flags, esnext_iterator_find, esnext_iterator_reduce, ColorSpace, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, _DeviceCmykCS_instances, toRgb_fn, DeviceCmykCS, _CalGrayCS_instances, toRgb_fn2, CalGrayCS, _BRADFORD_SCALE_MATRIX, _BRADFORD_SCALE_INVERSE_MATRIX, _SRGB_D65_XYZ_TO_RGB_MATRIX, _FLAT_WHITEPOINT_MATRIX, _tempNormalizeMatrix, _tempConvertMatrix1, _tempConvertMatrix2, _DECODE_L_CONSTANT, _CalRGBCS_instances, matrixProduct_fn, toFlat_fn, toD65_fn, sRGBTransferFunction_fn, adjustToRange_fn, decodeL_fn, compensateBlackPoint_fn, normalizeWhitePointToFlat_fn, normalizeWhitePointToD65_fn, toRgb_fn3, _CalRGBCS, CalRGBCS, _LabCS_instances, fn_g_fn, decode_fn, toRgb_fn4, LabCS, esnext_iterator_for_each, MAX_NUM_SIZE, MAX_ENCODED_NUM_SIZE, BinaryCMapStream, BinaryCMapReader, emptyBuffer, DecodeStream, StreamsSequenceStream, Ascii85Stream, AsciiHexStream, ccittEOL, ccittEOF, twoDimPass, twoDimHoriz, twoDimVert0, twoDimVertR1, twoDimVertL1, twoDimVertR2, twoDimVertL2, twoDimVertR3, twoDimVertL3, twoDimTable, whiteTable1, whiteTable2, blackTable1, blackTable2, blackTable3, CCITTFaxDecoder, CCITTFaxStream, codeLenCodeMap, lengthDecode, distDecode, fixedLitCodeTab, fixedDistCodeTab, _FlateStream_instances, endsStreamOnError_fn, FlateStream, QeTable, ArithmeticDecoder, Jbig2Error, ContextCache, DecodingContext, SegmentTypes, CodingTemplates, RefinementTemplates, ReusedContexts, RefinementReusedContexts, RegionSegmentInformationFieldLength, SimpleSegmentVisitor, HuffmanLine, HuffmanTreeNode, HuffmanTable, standardTablesCache, Reader, Jbig2Image, Jbig2Stream, JpegError, DNLMarkerError, EOIMarkerError, dctZigZag, dctCos1, dctSin1, dctCos3, dctSin3, dctCos6, dctSin6, dctSqrt2, dctSqrt1d2, JpegImage, _isImageDecoderSupported, _JpegStream_instances, skipUselessBytes_fn, _JpegStream, JpegStream, OpenJPEG, openjpeg, JpxError, _module, JpxImage, JpxStream, LZWStream, PredictorStream, RunLengthStream, MAX_LENGTH_TO_CACHE, _Parser_instances, findStreamLength_fn, Parser, specialChars, Lexer, Linearization, BUILT_IN_CMAPS, MAX_MAP_RANGE, CMap, IdentityCMap, CMapFactory, esnext_iterator_to_array, ISOAdobeCharset, ExpertCharset, ExpertSubsetCharset, ExpertEncoding, MacExpertEncoding, MacRomanEncoding, StandardEncoding, WinAnsiEncoding, SymbolSetEncoding, ZapfDingbatsEncoding, MAX_SUBR_NESTING, CFFStandardStrings, NUM_STANDARD_CFF_STRINGS, CharstringValidationData, CharstringValidationData12, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, CFFTopDictLayout, CFFTopDict, CFFPrivateDictLayout, CFFPrivateDict, CFFCharsetPredefinedTypes, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, CFFCompiler, getGlyphsUnicode, getDingbatsGlyphsUnicode, getSpecialPUASymbols, UnicodeRanges, SpecialCharRegExp, CategoryCache, SEAC_ANALYSIS_ENABLED, FontFlags, MacStandardGlyphOrdering, getVerticalPresentationForm, getStdFontMap, getFontNameToFileMap, getNonStdFontMap, getSerifFonts, getSymbolsFonts, getGlyphMapForStandardFonts, getSupplementalGlyphMapForArialBlack, getSupplementalGlyphMapForCalibri, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, NOOP, Commands, CompiledFont, TrueTypeCompiled, Type2Compiled, FontRendererFactory, getMetrics, getFontBasicMetrics, ON_CURVE_POINT, X_SHORT_VECTOR, Y_SHORT_VECTOR, REPEAT_FLAG, X_IS_SAME_OR_POSITIVE_X_SHORT_VECTOR, Y_IS_SAME_OR_POSITIVE_Y_SHORT_VECTOR, OVERLAP_SIMPLE, ARG_1_AND_2_ARE_WORDS, ARGS_ARE_XY_VALUES, WE_HAVE_A_SCALE, MORE_COMPONENTS, WE_HAVE_AN_X_AND_Y_SCALE, WE_HAVE_A_TWO_BY_TWO, WE_HAVE_INSTRUCTIONS, GlyfTable, Glyph, GlyphHeader, Contour, SimpleGlyph, CompositeGlyph, OTF_HEADER_SIZE, OTF_TABLE_ENTRY_SIZE, OpenTypeFileBuilder, HINTING_ENABLED, COMMAND_MAP, Type1CharString, EEXEC_ENCRYPT_KEY, CHAR_STRS_ENCRYPT_KEY, Type1Parser, Type1Font, PRIVATE_USE_AREAS, PDF_GLYPH_SPACE_UNITS, EXPORT_DATA_PROPERTIES, EXPORT_DATA_EXTRA_PROPERTIES, fonts_Glyph, Font, ErrorFont, ShadingType, Pattern, BaseShading, RadialAxialShading, MeshStreamReader, bCache, _MeshShading, MeshShading, DummyShading, CalibriBoldFactors, CalibriBoldMetrics, CalibriBoldItalicFactors, CalibriBoldItalicMetrics, CalibriItalicFactors, CalibriItalicMetrics, CalibriRegularFactors, CalibriRegularMetrics, HelveticaBoldFactors, HelveticaBoldMetrics, HelveticaBoldItalicFactors, HelveticaBoldItalicMetrics, HelveticaItalicFactors, HelveticaItalicMetrics, HelveticaRegularFactors, HelveticaRegularMetrics, LiberationSansBoldWidths, LiberationSansBoldMapping, LiberationSansBoldItalicWidths, LiberationSansBoldItalicMapping, LiberationSansItalicWidths, LiberationSansItalicMapping, LiberationSansRegularWidths, LiberationSansRegularMapping, MyriadProBoldFactors, MyriadProBoldMetrics, MyriadProBoldItalicFactors, MyriadProBoldItalicMetrics, MyriadProItalicFactors, MyriadProItalicMetrics, MyriadProRegularFactors, MyriadProRegularMetrics, SegoeuiBoldFactors, SegoeuiBoldMetrics, SegoeuiBoldItalicFactors, SegoeuiBoldItalicMetrics, SegoeuiItalicFactors, SegoeuiItalicMetrics, SegoeuiRegularFactors, SegoeuiRegularMetrics, getXFAFontMap, PostScriptParser, PostScriptTokenTypes, PostScriptToken, PostScriptLexer, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, _decodeFailedSet, _GlobalImageCache_instances, byteSize_get, cacheLimitReached_get, _GlobalImageCache, GlobalImageCache, PDFFunctionFactory, PDFFunction, _PostScriptStack, PostScriptStack, PostScriptEvaluator, AstNode, AstArgument, AstLiteral, AstBinaryOperation, AstMin, AstVariable, AstVariableDefinition, ExpressionBuilderVisitor, PostScriptCompiler, baseTypes, arabicTypes, chars, types, NORMAL, BOLD, ITALIC, BOLDITALIC, substitutionMap, fontAliases, MIN_IMAGE_DIM, MAX_IMAGE_DIM, MAX_ERROR, _goodSquareLength, _isImageDecoderSupported2, _ImageResizer_instances, rescaleImageData_fn, _ImageResizer, ImageResizer, SEED, MASK_HIGH, MASK_LOW, MurmurHash3_64, InitialState, NullOptimizer, QueueOptimizer, _OperatorList, OperatorList, _PDFImage_instances, getImage_fn, _PDFImage, PDFImage, DefaultPartialEvaluatorOptions, PatternType, TEXT_CHUNK_BATCH_SIZE, deferred, _TimeSlotManager, TimeSlotManager, _PartialEvaluator_instances, fetchData_fn, _PartialEvaluator, PartialEvaluator, TranslatedFont, StateManager, TextState, EvalState, _EvaluatorPreprocessor, EvaluatorPreprocessor, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, FakeUnicodeFont, NameOrNumberTree, NameTree, NumberTree, _contentAvailable, FileSpec, XMLParserErrorCode, XMLParserBase, SimpleDOMNode, SimpleXMLParser, MetadataParser, MAX_DEPTH, StructElementType, _StructTreeRoot_instances, addIdToPage_fn, _StructTreeRoot_static, writeKids_fn, writeProperties_fn, collectParents_fn, updateParentTag_fn, _StructTreeRoot, StructTreeRoot, StructElementNode, StructElement, StructTreePage, _Catalog_instances, readOptionalContentGroup_fn, readOptionalContentConfig_fn, _Catalog, Catalog, ObjectLoader, $acceptWhitespace, $addHTML, $appendChild, $childrenToHTML, $clean, $cleanPage, $cleanup, $clone, $consumed, $content, $data, $dump, $extra, $finalize, $flushHTML, $getAttributeIt, $getAttributes, $getAvailableSpace, $getChildrenByClass, $getChildrenByName, $getChildrenByNameIt, $getDataValue, $getExtra, $getRealChildrenByNameIt, $getChildren, $getContainedChildren, $getNextPage, $getSubformParent, $getParent, $getTemplateRoot, $globalData, $hasSettableValue, $ids, $indexOf, $insertAt, $isCDATAXml, $isBindable, $isDataValue, $isDescendent, $isNsAgnostic, $isSplittable, $isThereMoreWidth, $isTransparent, $isUsable, $lastAttribute, $namespaceId, $nodeName, $nsAttributes, $onChild, $onChildCheck, $onText, $pushGlyphs, $popPara, $pushPara, $removeChild, $root, $resolvePrototypes, $searchNode, $setId, $setSetAttributes, $setValue, $tabIndex, $text, $toPages, $toHTML, $toString, $toStyle, $uid, $buildXFAObject, NamespaceIds, dimConverters, measurementPattern, HTMLResult, FontFinder, WIDTH_FACTOR, FontInfo, FontSelector, TextMeasure, namePattern, indexPattern, operators, shortcuts, somCache, _applyPrototype, _attributes, _attributeNames, _children, _cloneAttribute, _dataValue, _defaultValue, _filteredChildrenGenerator, _getPrototype, _getUnsetAttributes, _hasChildren, _max, _options, _parent, _resolvePrototypesHelper, _setAttributes, _validator, uid, NS_DATASETS, XFAObject, XFAObjectArray, XFAAttribute, XmlObject, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, converters, TEMPLATE_NS_ID, SVG_NS, MAX_ATTEMPTS_FOR_LRTB_LAYOUT, MAX_EMPTY_PAGES, DEFAULT_TAB_INDEX, HEADING_PATTERN, MIMES, IMAGES_HEADERS, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event2, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image2, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, PageSet, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, TemplateNamespace, bind_NS_DATASETS, Binder, DataHandler, CONFIG_NS_ID, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range2, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, ConfigNamespace, CONNECTION_SET_NS_ID, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, ConnectionSetNamespace, DATASETS_NS_ID, datasets_Data, Datasets, DatasetsNamespace, LOCALE_SET_NS_ID, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, LocaleSetNamespace, SIGNATURE_NS_ID, signature_Signature, SignatureNamespace, STYLESHEET_NS_ID, Stylesheet, StylesheetNamespace, XDP_NS_ID, xdp_Xdp, XdpNamespace, XHTML_NS_ID, $richText, VALID_STYLES, StyleMapping, spacesRegExp, crlfRegExp, crlfForRichTextRegExp, NoWhites, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, XhtmlNamespace, NamespaceSetUp, UnknownNamespace, Root, Empty, Builder, XFAParser, XFAFactory, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, WidgetAnnotation, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, _savedHasOwnCanvas, StampAnnotation, FileAttachmentAnnotation, chunkSize, DecryptStream, ARCFourCipher, calculateMD5, Word64, calculateSHA256, calculateSHA512, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDF17, PDF20, CipherTransform, _defaultPasswordBytes, _CipherTransformFactory_instances, createEncryptionKey20_fn, prepareKeyData_fn, decodeUserPassword_fn, buildObjectKey_fn, buildCipherConstructor_fn, _CipherTransformFactory, CipherTransformFactory, DatasetXMLParser, DatasetReader, _firstXRefStmPos, XRef, LETTER_SIZE_MEDIABOX, _Page_instances, replaceIdByRef_fn, Page, PDF_HEADER_SIGNATURE, STARTXREF_SIGNATURE, ENDOBJ_SIGNATURE, _PDFDocument_instances, collectFieldObjects_fn, PDFDocument, BasePdfManager, LocalPdfManager, NetworkPdfManager, CallbackKind, StreamKind, _messageAC, _MessageHandler_instances, onMessage_fn, createStreamSink_fn, processStreamMessage_fn, deleteStreamController_fn, MessageHandler, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, _WorkerMessageHandler, WorkerMessageHandler, __webpack_exports__WorkerMessageHandler;
 var init_pdf_worker = __esm({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"() {
+  "node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"() {
     __webpack_modules__ = {
       /***/
       9306: (
@@ -103705,7 +103705,7 @@ var init_pdf_worker = __esm({
   }
 });
 
-// ../../../system-setup/plugins/roam/roam-plexus/node_modules/pdfjs-dist/legacy/build/pdf.mjs
+// node_modules/pdfjs-dist/legacy/build/pdf.mjs
 var pdf_exports = {};
 __export(pdf_exports, {
   AbortException: () => __webpack_exports__AbortException,
@@ -105197,7 +105197,7 @@ function getRectDims(rect) {
 }
 var __webpack_modules__2, __webpack_module_cache__2, __webpack_exports__2, es_array_push2, es_array_buffer_detached2, es_array_buffer_transfer2, es_array_buffer_transfer_to_fixed_length2, es_typed_array_to_reversed2, es_typed_array_to_sorted2, es_typed_array_with2, esnext_promise_try2, web_dom_exception_stack2, web_url_search_params_delete2, web_url_search_params_has2, web_url_search_params_size2, isNodeJS2, IDENTITY_MATRIX2, FONT_IDENTITY_MATRIX2, MAX_IMAGE_SIZE_TO_CACHE2, LINE_FACTOR2, LINE_DESCENT_FACTOR2, BASELINE_FACTOR2, RenderingIntentFlag2, AnnotationMode, AnnotationEditorPrefix2, AnnotationEditorType2, AnnotationEditorParamsType, PermissionFlag2, TextRenderingMode2, util_ImageKind, AnnotationType2, AnnotationBorderStyleType2, VerbosityLevel2, OPS2, PasswordResponses2, verbosity2, BaseException2, PasswordException2, UnknownErrorException2, InvalidPDFException2, MissingPDFException2, UnexpectedResponseException2, FormatError2, AbortException2, util_FeatureTest, hexNumbers2, _Util_static2, getExtremumOnCurve_fn2, getExtremum_fn2, Util2, NormalizeRegex2, NormalizationMap2, AnnotationPrefix2, es_promise_with_resolvers2, es_set_difference_v22, es_set_intersection_v22, es_set_is_disjoint_from_v22, es_set_is_subset_of_v22, es_set_is_superset_of_v22, es_set_symmetric_difference_v22, es_set_union_v22, esnext_iterator_map2, esnext_iterator_constructor2, esnext_iterator_drop, esnext_iterator_every2, esnext_iterator_some2, esnext_json_parse, SVG_NS2, _PixelsPerInch, PixelsPerInch, PageViewport, RenderingCancelledException, StatTimer, _regex, PDFDateString, OutputScale, _toolbar, _colorPicker, _editor, _buttons, _altText, _l10nRemove, _EditorToolbar_static, pointerDown_fn, _EditorToolbar_instances, focusIn_fn, focusOut_fn, addListenersToElement_fn, addDeleteButton_fn, divider_get, _EditorToolbar, EditorToolbar, _buttons2, _toolbar2, _uiManager, _HighlightToolbar_instances, render_fn, getLastPoint_fn, addHighlightButton_fn, HighlightToolbar, _id, IdManager, _baseId, _id2, _cache, _ImageManager_instances, get_fn, _ImageManager, ImageManager, _commands, _locked, _maxSize, _position, CommandManager, _KeyboardManager_instances, serialize_fn, KeyboardManager, _ColorManager, ColorManager, _abortController, _activeEditor, _allEditors, _allLayers, _altTextManager, _annotationStorage, _changedExistingAnnotations, _commandManager, _copyPasteAC, _currentDrawingSession, _currentPageIndex, _deletedAnnotationsElementIds, _draggingEditors, _editorTypes, _editorsToRescale, _enableHighlightFloatingButton, _enableUpdatedAddImage, _enableNewAltTextWhenAddingImage, _filterFactory, _focusMainContainerTimeoutId, _focusManagerAC, _highlightColors, _highlightWhenShiftUp, _highlightToolbar, _idManager, _isEnabled, _isWaiting, _keyboardManagerAC, _lastActiveElement, _mainHighlightColorPicker, _mlManager, _mode, _selectedEditors, _selectedTextNode, _pageColors, _showAllStates, _previousStates, _translation, _translationTimeoutId, _container, _viewer, _updateModeCapability, _AnnotationEditorUIManager_instances, getAnchorElementForSelection_fn, getLayerForTextLayer_fn, displayHighlightToolbar_fn, selectionChange_fn, onSelectEnd_fn, addSelectionListener_fn, addFocusManager_fn, removeFocusManager_fn, addKeyboardManager_fn, removeKeyboardManager_fn, addCopyPasteListeners_fn, removeCopyPasteListeners_fn, addDragAndDropListeners_fn, dispatchUpdateStates_fn, dispatchUpdateUI_fn, enableAll_fn, disableAll_fn, addEditorToLayer_fn, lastSelectedEditor_get, isEmpty_fn, selectEditors_fn, _AnnotationEditorUIManager, AnnotationEditorUIManager, _altText2, _altTextDecorative, _altTextButton, _altTextButtonLabel, _altTextTooltip, _altTextTooltipTimeout, _altTextWasFromKeyBoard, _badge, _editor2, _guessedText, _textWithDisclaimer, _useNewAltTextFlow, _l10nNewButton, _AltText_instances, label_get, setState_fn, _AltText, AltText, _container2, _isPinching, _isPinchingStopped, _isPinchingDisabled, _onPinchStart, _onPinching, _onPinchEnd, _signal, _touchInfo, _touchManagerAC, _touchMoveAC, _TouchManager_instances, onTouchStart_fn, onTouchMove_fn, onTouchEnd_fn, _TouchManager, TouchManager, _accessibilityData, _allResizerDivs, _altText3, _disabled, _dragPointerId, _dragPointerType, _keepAspectRatio, _resizersDiv, _lastPointerCoords, _savedDimensions, _focusAC, _focusedResizerName, _hasBeenClicked, _initialRect, _isEditing, _isInEditMode, _isResizerEnabledForKeyboard, _moveInDOMTimeout, _prevDragX, _prevDragY, _telemetryTimeouts, _touchManager, _isDraggable, _zIndex, _AnnotationEditor_instances, translate_fn, _AnnotationEditor_static, rotatePoint_fn, getRotationMatrix_fn, createResizers_fn, resizerPointerdown_fn, resize_fn, addResizeToUndoStack_fn, resizerPointermove_fn, touchPinchStartCallback_fn, touchPinchCallback_fn, touchPinchEndCallback_fn, selectOnPointerEvent_fn, setUpDragSession_fn, addFocusListeners_fn, resizerKeydown_fn, resizerBlur_fn, resizerFocus_fn, setResizerTabIndex_fn, stopResizing_fn, _AnnotationEditor, AnnotationEditor, FakeEditor, SEED2, MASK_HIGH2, MASK_LOW2, MurmurHash3_642, SerializableEmpty, _modified, _modifiedIds, _storage, _AnnotationStorage_instances, setModified_fn, AnnotationStorage, _serializable, PrintAnnotationStorage, _systemFonts, FontLoader, FontFaceObject, CallbackKind2, StreamKind2, _messageAC2, _MessageHandler_instances2, onMessage_fn2, createStreamSink_fn2, processStreamMessage_fn2, deleteStreamController_fn2, MessageHandler2, _enableHWA, BaseCanvasFactory, DOMCanvasFactory, BaseCMapReaderFactory, DOMCMapReaderFactory, esnext_iterator_filter2, BaseFilterFactory, _baseUrl, __cache, __defs, _docId, _document, __hcmCache, _id3, _DOMFilterFactory_instances, cache_get, hcmCache_get, defs_get, createTables_fn, createUrl_fn, addLuminosityConversion_fn, addGrayConversion_fn, createFilter_fn, appendFeFunc_fn, addTransferMapConversion_fn, addTransferMapAlphaConversion_fn, getRGB_fn, DOMFilterFactory, BaseStandardFontDataFactory, DOMStandardFontDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeCMapReaderFactory, NodeStandardFontDataFactory, PathType, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, PaintType, _TilingPattern, TilingPattern, MIN_FONT_SIZE, MAX_FONT_SIZE, EXECUTION_TIME, EXECUTION_STEPS, MAX_SIZE_TO_COMPILE, FULL_CHUNK_HEIGHT, CachedCanvases, CanvasExtraState, LINE_CAP_STYLES, LINE_JOIN_STYLES, NORMAL_CLIP, EO_CLIP, _CanvasGraphics_instances, restoreInitialState_fn, drawFilter_fn, getScaledPath_fn, _CanvasGraphics, CanvasGraphics, _port, _src, GlobalWorkerOptions, _metadataMap, _data, Metadata, INTERNAL, _isDisplay, _isPrint, _userSet, _visible, OptionalContentGroup, _cachedGetHash, _groups, _initialHash, _order, _OptionalContentConfig_instances, evaluateVisibilityExpression_fn, OptionalContentConfig, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, OK_RESPONSE, PARTIAL_CONTENT_RESPONSE, NetworkManager, PDFNetworkStream, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader, urlRegex, PDFNodeStream, PDFNodeStreamFsFullReader, PDFNodeStreamFsRangeReader, MAX_TEXT_DIVS_TO_RENDER, DEFAULT_FONT_SIZE, DEFAULT_FONT_ASCENT, _capability, _container3, _disableProcessItems, _fontInspectorEnabled, _lang, _layoutTextParams, _pageHeight, _pageWidth, _reader, _rootContainer, _rotation, _scale, _styleCache, _textContentItemsStr, _textContentSource, _textDivs, _textDivProperties, _transform, _ascentCache, _canvasContexts, _canvasCtxFonts, _minFontSize, _pendingTextLayers, _TextLayer_instances, processItems_fn, appendText_fn, layout_fn, _TextLayer_static, getCtx_fn, ensureCtxFont_fn, ensureMinFontSizeComputed_fn, getAscent_fn, _TextLayer, TextLayer, XfaText, DEFAULT_RANGE_CHUNK_SIZE, RENDERING_CANCELLED_TIMEOUT, DELAYED_CLEANUP_TIMEOUT, DefaultCanvasFactory, DefaultCMapReaderFactory, DefaultFilterFactory, DefaultStandardFontDataFactory, _docId2, _PDFDocumentLoadingTask, PDFDocumentLoadingTask, PDFDataRangeTransport, PDFDocumentProxy, _delayedCleanupTimeout, _pendingCleanup, _PDFPageProxy_instances, tryCleanup_fn, abortDelayedCleanup_fn, PDFPageProxy, _listeners, _deferred, LoopbackPort, _fakeWorkerId, _isWorkerDisabled, _workerPorts, _PDFWorker_instances, resolve_fn, _PDFWorker_static, mainThreadWorkerMessageHandler_get, _PDFWorker, PDFWorker, _methodPromises, _pageCache, _pagePromises, _pageRefCache, _passwordCapability, _WorkerTransport_instances, cacheSimpleMethod_fn, WorkerTransport, INITIAL_DATA, _objs, _PDFObjects_instances, ensureObj_fn, PDFObjects, _internalRenderTask, RenderTask, _rAF, _canvasInUse, _InternalRenderTask, InternalRenderTask, version, build, esnext_iterator_flat_map, ColorConverters, BaseSVGFactory, DOMSVGFactory, XfaLayer, DEFAULT_TAB_INDEX2, annotation_layer_DEFAULT_FONT_SIZE, GetElementsByNameSet, AnnotationElementFactory, _updates, _hasBorder, _popupElement, _AnnotationElement_instances, setRectEdited_fn, _AnnotationElement, AnnotationElement, _LinkAnnotationElement_instances, setInternalLink_fn, bindAttachment_fn, bindSetOCGState_fn, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, _boundKeyDown, _boundHide, _boundShow, _boundToggle, _color, _container4, _contentsObj, _dateObj, _elements, _parent2, _parentRect, _pinned, _popup, _position2, _rect, _richText, _titleObj, _updates2, _wasVisible, _PopupElement_instances, html_get, fontSize_get, fontColor_get, makePopupContent_fn, keyDown_fn, setPosition_fn, toggle_fn, show_fn, hide_fn, PopupElement, FreeTextAnnotationElement, _line, LineAnnotationElement, _square, SquareAnnotationElement, _circle, CircleAnnotationElement, _polyline, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, _polylinesGroupElement, _polylines, _InkAnnotationElement_instances, getTransform_fn, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, _trigger, _FileAttachmentAnnotationElement_instances, download_fn, FileAttachmentAnnotationElement, _accessibilityManager, _annotationCanvasMap, _editableAnnotations, _structTreeLayer, _AnnotationLayer_instances, appendElement_fn, setAnnotationCanvasMap_fn, AnnotationLayer, EOL_PATTERN, _color2, _content, _editorDivId, _editModeAC, _fontSize, _FreeTextEditor_instances, updateFontSize_fn, updateColor_fn, extractText_fn, setEditorDimensions_fn, _FreeTextEditor_static, getNodeContent_fn, setContent_fn, serializeContent_fn, deserializeContent_fn, hasElementChanged_fn, _FreeTextEditor, FreeTextEditor, Outline, _box, _bottom, _innerMargin, _isLTR, _top, _last, _lastX, _lastY, _min, _min_dist, _scaleFactor, _thickness, _points, _MIN_DIST, _MIN_DIFF, _MIN, _FreeDrawOutliner_instances, getLastCoords_fn, toSVGPathTwoPoints_fn, toSVGPathStart_fn, toSVGPathEnd_fn, getOutlineTwoPoints_fn, getOutlineStart_fn, getOutlineEnd_fn, _FreeDrawOutliner, FreeDrawOutliner, _box2, _bbox, _innerMargin2, _isLTR2, _points2, _scaleFactor2, _outline, _FreeDrawOutline_instances, computeMinMax_fn, FreeDrawOutline, _box3, _lastPoint, _verticalEdges, _intervals, _HighlightOutliner_instances, getOutlines_fn, binarySearch_fn, insert_fn, remove_fn, breakEdge_fn, HighlightOutliner, _box4, _outlines, HighlightOutline, FreeHighlightOutliner, FreeHighlightOutline, _button, _buttonSwatch, _defaultColor, _dropdown, _dropdownWasFromKeyboard, _isMainColorPicker, _editor3, _eventBus, _openDropdownAC, _uiManager2, _type, _l10nColor, _ColorPicker_instances, getDropdownRoot_fn, colorSelect_fn, keyDown_fn2, openDropdown_fn, pointerDown_fn2, isDropdownVisible_get, _ColorPicker, ColorPicker, _anchorNode, _anchorOffset, _boxes, _clipPathId, _colorPicker2, _focusOutlines, _focusNode, _focusOffset, _highlightDiv, _highlightOutlines, _id4, _isFreeHighlight, _lastPoint2, _opacity, _outlineId, _text, _thickness2, _methodOfCreation, _HighlightEditor_instances, createOutlines_fn, createFreeOutlines_fn, updateColor_fn2, updateThickness_fn, changeThickness_fn, cleanDrawLayer_fn, addToDrawLayer_fn, _HighlightEditor_static, rotateBbox_fn, keydown_fn, setCaret_fn, getRotation_fn, serializeBoxes_fn, serializeOutlines_fn, highlightMove_fn, endHighlight_fn, hasElementChanged_fn2, _HighlightEditor, HighlightEditor, _svgProperties, DrawingOptions, _drawOutlines, _mustBeCommitted, _currentDraw, _currentDrawingAC, _currentDrawingOptions, _currentPointerId, _currentPointerType, _currentPointerIds, _currentMoveTimestamp, _DrawingEditor_instances, createDrawOutlines_fn, createDrawing_fn, cleanDrawLayer_fn2, addToDrawLayer_fn2, convertToParentSpace_fn, convertToDrawSpace_fn, updateBbox_fn, rotateBox_fn, _DrawingEditor, DrawingEditor, _last2, _line2, _lines, _rotation2, _thickness3, _points3, _lastSVGPath, _lastIndex, _outlines2, _parentWidth, _parentHeight, _InkDrawOutliner_instances, normalizePoint_fn, InkDrawOutliner, _bbox2, _currentRotation, _innerMargin3, _lines2, _parentWidth2, _parentHeight2, _parentScale, _rotation3, _thickness4, _InkDrawOutline_instances, getMarginComponents_fn, getBBoxWithNoMargin_fn, computeBbox_fn, updateThickness_fn2, _InkDrawOutline, InkDrawOutline, _viewParameters, _InkDrawingOptions, InkDrawingOptions, _InkEditor_instances, hasElementChanged_fn3, _InkEditor, InkEditor, _bitmap, _bitmapId, _bitmapPromise, _bitmapUrl, _bitmapFile, _bitmapFileName, _canvas, _resizeTimeoutId, _isSvg, _hasBeenAddedInUndoStack, _StampEditor_instances, getBitmapFetched_fn, getBitmapDone_fn, getBitmap_fn, createCanvas_fn, scaleBitmap_fn, drawBitmap_fn, serializeBitmap_fn, hasElementChanged_fn4, _StampEditor, StampEditor, _accessibilityManager2, _allowClick, _annotationLayer, _clickAC, _editorFocusTimeoutId, _editors, _hadPointerDown, _isDisabling, _isEnabling, _drawingAC, _focusedElement, _textLayer, _textSelectionAC, _uiManager3, _editorTypes2, _AnnotationEditorLayer_instances, textLayerPointerDown_fn, currentEditorType_get, createNewEditor_fn, getCenterPoint_fn, cleanup_fn, _AnnotationEditorLayer, AnnotationEditorLayer, _parent3, _id5, _mapping, _toUpdate, _DrawLayer_static, setBox_fn, _DrawLayer_instances, createSVG_fn, createClipPath_fn, updateProperties_fn, _DrawLayer, DrawLayer, __webpack_exports__AbortException, __webpack_exports__AnnotationEditorLayer, __webpack_exports__AnnotationEditorParamsType, __webpack_exports__AnnotationEditorType, __webpack_exports__AnnotationEditorUIManager, __webpack_exports__AnnotationLayer, __webpack_exports__AnnotationMode, __webpack_exports__ColorPicker, __webpack_exports__DOMSVGFactory, __webpack_exports__DrawLayer, __webpack_exports__FeatureTest, __webpack_exports__GlobalWorkerOptions, __webpack_exports__ImageKind, __webpack_exports__InvalidPDFException, __webpack_exports__MissingPDFException, __webpack_exports__OPS, __webpack_exports__OutputScale, __webpack_exports__PDFDataRangeTransport, __webpack_exports__PDFDateString, __webpack_exports__PDFWorker, __webpack_exports__PasswordResponses, __webpack_exports__PermissionFlag, __webpack_exports__PixelsPerInch, __webpack_exports__RenderingCancelledException, __webpack_exports__TextLayer, __webpack_exports__TouchManager, __webpack_exports__UnexpectedResponseException, __webpack_exports__Util, __webpack_exports__VerbosityLevel, __webpack_exports__XfaLayer, __webpack_exports__build, __webpack_exports__createValidAbsoluteUrl, __webpack_exports__fetchData, __webpack_exports__getDocument, __webpack_exports__getFilenameFromUrl, __webpack_exports__getPdfFilenameFromUrl, __webpack_exports__getXfaPageViewport, __webpack_exports__isDataScheme, __webpack_exports__isPdfFile, __webpack_exports__noContextMenu, __webpack_exports__normalizeUnicode, __webpack_exports__setLayerDimensions, __webpack_exports__shadow, __webpack_exports__stopEvent, __webpack_exports__version;
 var init_pdf = __esm({
-  "../../../system-setup/plugins/roam/roam-plexus/node_modules/pdfjs-dist/legacy/build/pdf.mjs"() {
+  "node_modules/pdfjs-dist/legacy/build/pdf.mjs"() {
     __webpack_modules__2 = {
       /***/
       9306: (
