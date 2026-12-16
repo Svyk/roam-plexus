@@ -4,6 +4,21 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-16
+
+### Added
+
+- **Margin notes**: select a note on the canvas (a text, or a shape tied to a block) and one or more clippings, run "Link note to highlights", tick the highlights the note is about and give each link a label (default "about"). Each link is written under the note's block as a `label:: ((highlight))` attribute, so other tools can read it, and drawn as a labelled arrow to an invisible anchor over the highlight that moves with its clipping. A plain text note first becomes a block under the drawing's Notes. A link already in the graph is not written or drawn a second time, and a reserved label ("quote") or one with a colon is refused before anything is written. Undo on the canvas takes the arrows away and leaves the links in the graph. A text that already links to a web address or a page is refused instead of relinked, and if writing a link or changing the drawing fails, nothing is linked and no stray note block is left under Notes.
+- **Margin notes**: "Draw links from the graph" draws the arrows for links made elsewhere (the outline, another drawing, the margin notes extension) that the drawing does not show yet, and says how many it drew and how many were already there. It never writes to the graph.
+- **Margin notes**: select one margin arrow and run "Relabel margin link" to give the link a new label: the note's `old:: ((highlight))` attribute becomes `new:: ((highlight))` and the arrow's label changes with it. A reserved label ("quote"), one with a colon or an empty one is refused with the reason and nothing is written. "Unlink margin link" removes that one link from the graph (the one reference, and its attribute block only when that was its last value) and its arrow from the drawing; the note block, its text, the other links and the anchor on the clipping stay. Undo on the canvas brings back the arrow or its old label and leaves the graph as it is. An arrow whose link is no longer in the graph never stands for another link: Unlink removes only that arrow and says so, and Relabel changes nothing and says so.
+- **Margin notes**: `window.RoamPlexus.marginLinksOf(drawingUid)` returns one row per link of the notes on a drawing, `{ note, target, label, quote, onCanvas }`, read from the graph; `onCanvas` says whether the drawing shows an arrow for that link. It is read only. `apiVersion` is 12.
+- **Drop chutes**: select a frame and run "Make a drop chute for this frame" to park a `→ name` pill for it. Elements dropped on the pill move into the frame, and the drag and the move are one undo step. The pill follows the frame's name and shows how many elements it has sent since the drawing was opened; a click on it jumps to the frame and offers "Back" to the view you came from. When the frame is deleted the pill turns dashed, says "(deleted)" and takes no drops. A drawing with no chute pays nothing for the feature.
+- **Lift a photo…** (experimental): a handwritten note tied by an arrow or a line to highlights in a clipping becomes a note block under the drawing's Notes, with a `label:: ((highlight))` link per highlight (one attribute per label) and a labelled arrow to each. The lift dialog lists each note's links with a tick and a label, says what each link will write, and counts what goes to the graph ("1 note, 2 links"). A link to anything other than a highlight in a clipping stays an arrow only, and lifting the same photo again adds nothing. This is covered by tests and has not yet been checked in a live graph.
+
+### Fixed
+
+- **Lift a photo…**: when writing the PDF highlights fails, the lift now draws nothing and Apply stays open to try again, and highlights that landed before the failure are remembered, so Apply again does not write them a second time. Before, the ink was drawn anyway and a retry could write those highlights twice.
+
 ## [0.65.1] - 2026-12-15
 
 ### Fixed

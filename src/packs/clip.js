@@ -2,7 +2,8 @@
 // region, with the page's highlights painted on top. The pin is the same block Plexus Diagram writes (model/pdf-pin.js).
 // Pure logic: model/clip.js and model/pdf-pin.js. Reader, pdf.js and Roam reads: host/pdf-source.js.
 import { replaceById } from "../model/elements.js";
-import { CLIP_WIDTH, clipElementSpec, clipOf, fracFromHighlight, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock } from "../model/clip.js";
+import { CLIP_WIDTH, clipElementSpec, clipOf, fracFromHighlight, paintList, pdfUrlOf, refreshPlan, refreshedElement, resolvePdfBlock } from "../model/clip.js";
+import { refreshAnchors } from "../model/margin.js";
 import { dataURLToBytes, parseUploadResult } from "../model/file-tools.js";
 import { commitClipPin, planClipPin } from "../model/pdf-pin.js";
 import { createClipRoam, createPdfSource, freshSelection, measureRemembered, readerSelection, rememberSelection } from "../host/pdf-source.js";
@@ -136,13 +137,14 @@ async function refreshPlanned(env, deps, editor, plan, { quiet = false, undo = t
   const done = [];
   let missing = "";
   for (const { id: elementId, clip } of plan) {
+    const highlights = roam.highlightsFor(clip.pdf, clip.pg);
     const rendered = await source.renderClip({
-      pdfUid: clip.pdf, url: roam.pdfUrl(clip.pdf), page: clip.pg, frac: clip.f, highlights: roam.highlightsFor(clip.pdf, clip.pg), annotations: roam.annotationsFor?.(clip.pdf, clip.pg) ?? [], targetWidth: CLIP_WIDTH,
+      pdfUid: clip.pdf, url: roam.pdfUrl(clip.pdf), page: clip.pg, frac: clip.f, highlights, annotations: roam.annotationsFor?.(clip.pdf, clip.pg) ?? [], targetWidth: CLIP_WIDTH,
     });
     if (!rendered?.dataURL) { missing = failText(rendered); continue; }
     const url = await upload(env, rendered.dataURL, `clip-p${clip.pg}.png`);
     if (!url) { missing = "Could not upload the clipping"; continue; }
-    done.push({ id: elementId, fileId: env.newId(), url, dataURL: rendered.dataURL });
+    done.push({ id: elementId, fileId: env.newId(), url, dataURL: rendered.dataURL, paint: paintList(highlights, clip.f) });
   }
   if (!done.length) { env.toast(missing || "Could not refresh the clippings", { kind: "error" }); return null; }
   const now = env.editor?.();
@@ -157,7 +159,10 @@ async function refreshPlanned(env, deps, editor, plan, { quiet = false, undo = t
     for (const d of done) {
       const el = current.find((e) => e.id === d.id);
       const next = el ? refreshedElement(el, { fileId: d.fileId, url: d.url, made }) : null;
-      if (next) changed.set(d.id, next);
+      if (!next) continue;
+      changed.set(d.id, next);
+      // Anchors of linked highlights follow the refreshed paint: re-placed over a moved highlight, removed when it is gone.
+      for (const [id, anchor] of refreshAnchors(current, next, d.paint)) changed.set(id, anchor);
     }
     return replaceById(current, changed);
   }, undo ? {} : { undo: false });

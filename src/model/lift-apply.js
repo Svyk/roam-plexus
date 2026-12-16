@@ -18,9 +18,17 @@
 //   result.other [{ box, color, area }] is thick dark ink as regions (box in sheet fractions, area in sheet units squared); each becomes
 //   one thick stroke along the region's long side (otherStrokes). A legacy stroke-shaped entry (points) passes through unchanged.
 //   Pen width: a stroke's own width (mm), else its mark's width, else result.width, else PEN_DEFAULT_MM.
+// Linked notes (RP-B): a typed note whose mark has anchors (result.marks[].anchors, the core's links from the note to
+//   highlights, underlines and side bars) becomes a note the graph knows when newUid (Roam's uid maker) is given: a block
+//   planned under the drawing's Notes, its text element tied to that block and grouped with its own ink, and one link per
+//   kept anchor. A link to a highlight on a clipping (made by this lift, or lifted before and still known by its block uid) is
+//   a `label:: ((highlight))` attribute under the note (planNoteWrites) and a margin arrow to RP-A's highlight anchor, drawn at
+//   Apply. Any other link is an arrow only. links: { [noteMarkId]: [{ mark, on, label }] } the dialog's ticks and labels.
 import { bump, newElement } from "./elements.js";
 import { mergePlexusData } from "./embeds.js";
 import { HIGHLIGHT_FILL } from "./clip.js";
+import { anchorOf, noteBlockPlan, planPicks } from "./margin.js";
+import { DEFAULT_LABEL, checkLabel } from "../vendor/margin/core/index.js";
 import { inkToExcalidrawElements } from "../vendor/ink-excalidraw.js";
 
 export const LIFT_KEY = "lift";
@@ -322,6 +330,7 @@ function hitElement(elements, x, y, pad = 6) {
   for (const el of elements) {
     if (!el || el.isDeleted || el.locked || !hitTypes.has(el.type)) continue;
     if (el.type === "text" && el.containerId) continue; // a shape's label: the shape itself is tested instead
+    if (anchorOf(el)) continue; // a margin anchor: the clipping under it is the target
     if (x >= el.x - pad && x <= el.x + el.width + pad && y >= el.y - pad && y <= el.y + el.height + pad) found = el;
   }
   return found;
@@ -336,7 +345,7 @@ const defaultMeasure = (text, fontSize) => {
 // Highlight rects of one colour whose vertical overlap is at least half the smaller height and whose horizontal gap is at most
 // three times the larger height become their union (repeated until nothing merges).
 function mergeBands(marks) {
-  const list = marks.map((m) => ({ ...m }));
+  const list = marks.map((m) => ({ ...m, markIds: m.mark ? [m.mark] : [] }));
   const near = (a, b) => {
     if (a.kind !== "h" || b.kind !== "h" || a.colour !== b.colour) return false;
     const overlap = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
@@ -356,7 +365,7 @@ function mergeBands(marks) {
         const b = list[j];
         const x = Math.min(a.x, b.x);
         const y = Math.min(a.y, b.y);
-        list[i] = { ...a, x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+        list[i] = { ...a, x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, markIds: [...new Set([...a.markIds, ...b.markIds])] };
         list.splice(j, 1);
         again = true;
         break;
@@ -366,10 +375,21 @@ function mergeBands(marks) {
   return list;
 }
 
+// The block uid a lifted highlight fingerprint already has (the sheet record keeps one per PDF highlight that landed), when
+// the candidate fingerprint is that highlight again; else null.
+function liftedUid(known, fp) {
+  for (const e of known) {
+    if (!e.uid || !HIGHLIGHT_KINDS.has(e.k) || !HIGHLIGHT_KINDS.has(fp.k)) continue;
+    if (boxIou(e.b, fp.b) >= COVER_IOU || boxInside(fp.b, e.b) >= COVER_INSIDE) return e.uid;
+  }
+  return null;
+}
+
 export function planLiftApply({
   sheet, result, toggles = {}, clips = [], elements = null, existing = [], now = Date.now(), newId, random = Math.random, measure = defaultMeasure,
+  links = null, newUid = null, passThrough = [],
 } = {}) {
-  const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), fresh: [], skipped: 0, boundUpdates: [], blankNotes: 0 };
+  const empty = { elements: [], groupId: "", pdfHighlights: [], refreshClips: [], fingerprints: cleanFingerprints(existing), fresh: [], skipped: 0, boundUpdates: [], blankNotes: 0, notes: [], refused: [] };
   const rect = sheet?.sceneRect;
   if (!sheet || !result || typeof newId !== "function" || !rect || !finite(sheet.w) || !finite(sheet.h) || !(sheet.w > 0) || !(sheet.h > 0)) return empty;
   const on = { pen: toggles.pen !== false, highlighter: toggles.highlighter !== false, other: toggles.other !== false };
@@ -408,7 +428,7 @@ export function planLiftApply({
     ...(on.other ? otherStrokes(result) : []).map((s) => [s, "o"]),
   ];
   const byColour = new Map();
-  for (const [s, kind] of inkStrokes) {
+  for (const [s, kind, i] of inkStrokes) {
     const pts = Array.isArray(s?.points) ? s.points.filter((p) => finite(p?.x) && finite(p?.y)) : [];
     if (!pts.length) continue;
     const box = bboxOf(pts);
@@ -417,6 +437,7 @@ export function planLiftApply({
     const name = snapPenColour(s.color);
     const list = byColour.get(name) ?? [];
     list.push({
+      src: kind === "p" ? i : -1,
       fp,
       mm: finite(s.width) && s.width > 0 ? s.width : PEN_DEFAULT_MM,
       width: Math.max(0.5, (finite(s.width) ? s.width : 0.6) * pxPerMm * 2),
@@ -424,11 +445,13 @@ export function planLiftApply({
     });
     byColour.set(name, list);
   }
+  const inkOf = new Map();
   for (const [name, list] of byColour) {
     inkToExcalidrawElements(list, { color: name, now, random, id: newId }).forEach((el, i) => {
       el.strokeWidth = inkStrokeWidth((list[i]?.mm ?? PEN_DEFAULT_MM) * pxPerMm);
       el.groupIds = [groupId];
       if (el.index === undefined) el.index = null;
+      if (list[i]?.src >= 0) inkOf.set(list[i].src, el);
       out.elements.push(stamp(el, "ink", 100, list[i]?.fp));
     });
   }
@@ -457,24 +480,34 @@ export function planLiftApply({
   }
   const refresh = new Set();
   const taken = [];
+  // What each anchored mark became, for linked notes: { kind: "pdf", index } (a PDF highlight this lift writes), { kind: "known",
+  // uid } (lifted before; uid null when its block is not known), or { kind: "band" }; each with the scene box, clip and page box.
+  const markAs = new Map();
+  const setAs = (ids, as) => { for (const id of ids) if (!markAs.has(id)) markAs.set(id, as); };
   for (const m of mergeBands(marks)) {
     // One line is one entry: an underline or sidebar line lying on a highlight (or on another line) this plan already wrote is not written again.
     const mm = [m.x, m.y, m.w, m.h];
-    if (taken.some((t) => boxIou(t, mm) >= COVER_IOU)) continue;
-    const fp = take(m.kind, mm);
-    if (!fp) continue;
-    taken.push(mm);
     const [x0, y0] = sheetToScene(rect, sheet, m.x, m.y);
     const [x1, y1] = sheetToScene(rect, sheet, m.x + m.w, m.y + m.h);
     const box = [x0, y0, x1, y1];
     const clip = clipFor(clips, box);
-    if (m.mark && !markFor.has(m.mark)) markFor.set(m.mark, { box, clip });
     const page = clip ? pageBox(clip, box) : null;
+    const same = taken.find((t) => boxIou(t.mm, mm) >= COVER_IOU);
+    if (same) { setAs(m.markIds, same.as); continue; }
+    const fp = take(m.kind, mm);
+    if (!fp) { setAs(m.markIds, { kind: "known", uid: liftedUid(known, fingerprintOf(m.kind, mm)), box, clip, page, colour: m.colour }); continue; }
+    for (const id of m.markIds) if (!markFor.has(id)) markFor.set(id, { box, clip });
     if (clip && page) {
-      out.pdfHighlights.push({ pdfUid: clip.clip.pdf, page: clip.clip.pg, box: page, colour: m.colour, clipId: clip.id, kind: m.kind, fp });
+      const as = { kind: "pdf", index: out.pdfHighlights.length, box, clip, page, colour: m.colour };
+      taken.push({ mm, as });
+      setAs(m.markIds, as);
+      out.pdfHighlights.push({ pdfUid: clip.clip.pdf, page: clip.clip.pg, box: page, colour: m.colour, clipId: clip.id, kind: m.kind, fp, marks: [...m.markIds] });
       for (const c of clips) if (c.clip.pdf === clip.clip.pdf && c.clip.pg === clip.clip.pg) refresh.add(c.id);
       continue;
     }
+    const as = { kind: "band", box, clip: null, page: null, colour: m.colour };
+    taken.push({ mm, as });
+    setAs(m.markIds, as);
     const height = Math.max(1, y1 - y0);
     const band = inkToExcalidrawElements([{ width: height * 2, points: [{ x: x0, y: (y0 + y1) / 2, p: 0.5 }, { x: x1, y: (y0 + y1) / 2, p: 0.5 }] }], {
       color: HIGHLIGHT_FILL[m.colour] ? m.colour : "yellow", now, random, id: newId,
@@ -494,9 +527,13 @@ export function planLiftApply({
   const noteMarks = marksIn.filter((m) => m.kind === "note");
   const legacyNotes = marksIn.length ? [] : (result.notes ?? []).map((n) => ({ id: "", text: n.text, mm: [n.box?.x, n.box?.y, n.box?.w, n.box?.h] }));
   const noteSpecs = [
-    ...noteMarks.map((m) => ({ id: m.id, text: m.text, anchor: m.anchor, mm: fracBox(m.box) })),
+    ...noteMarks.map((m) => ({ id: m.id, text: m.text, anchor: m.anchor, anchors: m.anchors, strokes: m.strokes, mm: fracBox(m.box) })),
     ...legacyNotes,
   ];
+  const markById = new Map(marksIn.map((m) => [m.id, m]));
+  // Arrow and line marks that tie a linked note to one of its anchors: mark id -> { note, link }.
+  const tiedBy = new Map();
+  const nearLinks = [];
   for (const n of noteSpecs) {
     const text = String(n.text ?? "").trim();
     if (!text) { out.blankNotes += 1; continue; }
@@ -509,17 +546,50 @@ export function planLiftApply({
     const anchored = n.anchor ? markFor.get(n.anchor)?.clip : null;
     const target = anchored ?? hitElement(clips.map((c) => ({ ...c, type: "image" })), X, Y, 40);
     const pin = target?.clip?.pin;
+    const chosen = (Array.isArray(links?.[n.id]) ? links[n.id] : []);
+    const kept = typeof newUid === "function" ? (Array.isArray(n.anchors) ? n.anchors : []).filter((a) => a?.mark && chosen.find((c) => c?.mark === a.mark)?.on !== false) : [];
+    const uid = kept.length ? newUid() : "";
+    const made = uid ? noteBlockPlan(text, uid) : null;
     const el = newElement("text", {
       x: r1(X), y: r1(Y), width: Math.ceil(size.width), height: Math.ceil(size.height), text, originalText: text, fontSize,
-      ...(pin ? { link: `((${pin}))` } : {}),
+      ...(made ? { link: `((${uid}))` } : pin ? { link: `((${pin}))` } : {}),
     }, { newId });
     noteEls.set(n.id || el.id, stamp(el, "note", undefined, noteFp));
+    if (!made) continue;
+    // A linked note: its text and its own ink in one group, tied to its block; one link per kept anchor.
+    const noteGroup = newId();
+    el.groupIds = [noteGroup];
+    for (const i of n.strokes ?? []) { const ink = inkOf.get(i); if (ink) ink.groupIds = [noteGroup]; }
+    const noteLinks = [];
+    for (const a of kept) {
+      const raw = chosen.find((c) => c?.mark === a.mark)?.label;
+      const check = checkLabel(String(raw ?? "").trim() === "" ? DEFAULT_LABEL : String(raw), { passThrough });
+      if (!check.ok) { out.refused.push({ note: n.id, mark: a.mark, label: String(raw ?? ""), reason: check.reason }); continue; }
+      const as = markAs.get(a.mark);
+      const isHl = !!(as?.clip && as.page && (as.kind === "pdf" || (as.kind === "known" && as.uid)));
+      const link = { mark: a.mark, via: a.via ?? "near", by: a.by ?? null, label: check.label, kind: isHl ? "highlight" : "plain" };
+      if (isHl) Object.assign(link, { hl: as.kind === "pdf" ? as.index : null, uid: as.kind === "known" ? as.uid : null, clipId: as.clip.id, page: as.page, colour: as.colour, fp: null });
+      noteLinks.push(link);
+      if (link.by && markById.get(link.by)?.kind === "arrow") tiedBy.set(link.by, { note: n.id, link });
+      else if (!isHl) nearLinks.push({ note: n, link });
+    }
+    out.notes.push({ mark: n.id, elId: el.id, uid, string: made.string, links: noteLinks });
   }
   out.elements.push(...noteEls.values());
   const pool = [...(elements ?? clips.map((c) => ({ ...c, type: "image" }))), ...noteEls.values()];
   const arrowSpecs = marksIn.length
-    ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to }))
+    ? marksIn.filter((m) => m.kind === "arrow" && m.tail && m.head).map((m) => ({ tail: { x: m.tail.x * sheet.w, y: m.tail.y * sheet.h }, head: { x: m.head.x * sheet.w, y: m.head.y * sheet.h }, from: m.from, to: m.to, id: m.id }))
     : (result.arrows ?? []);
+  const boxOf = (b) => [b[0] + b[2] / 2, b[1] + b[3] / 2];
+  // A plain link with no arrow of its own on paper (the core's nearest rule): an arrow from the note to the anchor's middle.
+  for (const { note, link } of nearLinks) {
+    const to = fracBox(markById.get(link.mark)?.box);
+    if (!to) continue;
+    const [tx, ty] = boxOf(note.mm);
+    const [hx, hy] = boxOf(to);
+    arrowSpecs.push({ tail: { x: tx, y: ty }, head: { x: hx, y: hy }, from: note.id, to: link.mark, near: true });
+  }
+  const bbOf = (a) => [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
   const bound = new Map();
   const newNotes = new Set(noteEls.values());
   const noteIds = new Set(noteMarks.map((m) => m.id));
@@ -532,9 +602,15 @@ export function planLiftApply({
   };
   for (const a of arrowSpecs) {
     if (![a?.tail?.x, a?.tail?.y, a?.head?.x, a?.head?.y].every(finite)) continue;
-    const bb = [Math.min(a.tail.x, a.head.x), Math.min(a.tail.y, a.head.y), Math.abs(a.head.x - a.tail.x), Math.abs(a.head.y - a.tail.y)];
-    const arrowFp = take("a", bb, () => index.arrowCovered(a));
-    if (!arrowFp) continue;
+    const tie = a.id ? tiedBy.get(a.id) : null;
+    // A link to a highlight is drawn at Apply as a margin arrow to the highlight's anchor; it carries this arrow's fingerprint.
+    if (tie?.link.kind === "highlight") { tie.link.fp = take("a", bbOf(a), () => index.arrowCovered(a)); continue; }
+    if (tie && a.from !== tie.note && a.to !== tie.note) {
+      if (a.to === tie.link.mark) a.from = tie.note;
+      else a.to = tie.note;
+    }
+    const arrowFp = a.near ? null : take("a", bbOf(a), () => index.arrowCovered(a));
+    if (!arrowFp && !a.near) continue;
     const [tx, ty] = sheetToScene(rect, sheet, a.tail.x, a.tail.y);
     const [hx, hy] = sheetToScene(rect, sheet, a.head.x, a.head.y);
     let start = ends(a.from, tx, ty);
@@ -551,13 +627,56 @@ export function planLiftApply({
         if (!(t.boundElements ?? []).some((b) => b.id === el.id)) t.boundElements = [...(t.boundElements ?? []), { id: el.id, type: "arrow" }];
       } else bound.set(t.id, [...(bound.get(t.id) ?? []), { id: el.id, type: "arrow" }]);
     }
-    out.elements.push(stamp(el, "arrow", undefined, arrowFp));
+    out.elements.push(stamp(el, "arrow", undefined, arrowFp ?? undefined));
   }
   out.boundUpdates = [...bound].map(([id, add]) => ({ id, add }));
   out.groupId = out.elements.some((e) => e.groupIds?.includes(groupId)) ? groupId : "";
   out.fresh = fresh;
   out.fingerprints = [...known, ...fresh].slice(-FINGERPRINT_CAP);
   return out;
+}
+
+// The graph half of the linked notes (plan.notes), once the PDF highlight blocks have their uids: per note its block and the
+// core's link ops, one attribute per label. uidOf(index) is the block uid of plan.pdfHighlights[index], or null when it was
+// not written (that link is dropped and counted). Arrow-only links write nothing.
+// { ok: true, notes: [{ uid, string, elId, ops, links: [{ ...link, target }], dropped }] } or { ok: false, message }.
+export function planNoteWrites(notes, { uidOf = () => null, newUid, passThrough = [] } = {}) {
+  const out = [];
+  for (const n of notes ?? []) {
+    const links = [];
+    let dropped = 0;
+    for (const l of n.links ?? []) {
+      if (l.kind !== "highlight") continue;
+      const target = l.uid ?? (Number.isInteger(l.hl) ? uidOf(l.hl) : null);
+      if (!target) { dropped += 1; continue; }
+      links.push({ ...l, target });
+    }
+    const tree = { uid: n.uid, string: n.string, order: 0, children: [] };
+    const planned = planPicks(tree, links.map((l) => ({ uid: l.target, label: l.label })), { newUid, passThrough });
+    if (!planned.ok) return { ok: false, message: planned.message };
+    out.push({ uid: n.uid, string: n.string, elId: n.elId, ops: planned.ops, links, dropped });
+  }
+  return { ok: true, notes: out };
+}
+
+// The graph links of one note as they are written: one per highlight and label, so two anchors that collapsed into one
+// highlight (a highlight and an underline merged) are one link. Arrow-only links are not counted.
+export function highlightLinkCount(links) {
+  const keys = new Set();
+  for (const l of links ?? []) {
+    if (l?.kind !== "highlight") continue;
+    keys.add(`${l.target ?? l.uid ?? `hl:${l.hl}`}|${String(l.label ?? "").trim()}`);
+  }
+  return keys.size;
+}
+
+// What the linked notes add to the graph, in plain words: "1 note, 2 links" (arrow-only links are not graph links). "" for none.
+export function graphWords(notes) {
+  const list = notes ?? [];
+  if (!list.length) return "";
+  const links = list.reduce((t, n) => t + highlightLinkCount(n.links), 0);
+  const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  return `${plural(list.length, "note")}, ${plural(links, "link")}`;
 }
 
 // The scene after the arrows' targets list them as bound, applied to the live elements (the new ones are not in it yet).

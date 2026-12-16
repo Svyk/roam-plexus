@@ -43,8 +43,10 @@ import { texImageElement } from "./model/extras-tex.js";
 import { roamTexOf } from "./host/roam-katex.js";
 import { dataURLToBytes, parseUploadResult } from "./model/file-tools.js";
 import { buildStarter, remapForInsert } from "./model/templates.js";
+import { marginLinksIn, marginOf, noteElements } from "./model/margin.js";
+import { createMarginRoam } from "./host/margin-roam.js";
 
-export const API_VERSION = 11;
+export const API_VERSION = 12;
 export const API_HOOKS = Object.freeze(["viewmode", "linkhover", "canvascolor", "paste", "drop"]);
 const TEMPLATES_PAGE = "Plexus/Templates";
 const EXTENSION_TOOLS_KEY = "roam-plexus";
@@ -196,8 +198,25 @@ const API11_NAMES = Object.freeze([
   "mindmap.config", "mindmap.toMarkdown", "mindmap.fromMarkdown",
 ]);
 const API11_DOCS = Object.freeze(Object.fromEntries(API11_NAMES.map((name) => [name, METHODS[name].description])));
+// Everything new in apiVersion 12 (RP-A margin notes).
+const API12_NAMES = Object.freeze(["marginLinksOf"]);
+const API12_DOCS = Object.freeze(Object.fromEntries(API12_NAMES.map((name) => [name, METHODS[name].description])));
 export const MINDMAP_LAYOUTS = Object.freeze(["right", "down", "left", "up", "radial", "both", "org", "updown", "cause", "fishbone", "flow"]);
 const ADD_POSITIONS = new Set(["top", "bottom"]);
+
+const MARGIN_NOTE_CAP = 300;
+// The links of the notes on a drawing: every element tied to a block, and every note a margin arrow names, read once each.
+function marginLinksOfScene(elements, roam) {
+  const list = Array.isArray(elements) ? elements : [];
+  const uids = new Set(noteElements(list).keys());
+  for (const el of list) {
+    const m = marginOf(el);
+    if (m) uids.add(m.note);
+  }
+  const trees = new Map();
+  for (const uid of [...uids].slice(0, MARGIN_NOTE_CAP)) trees.set(uid, roam.noteTree(uid));
+  return marginLinksIn(list, trees, { passThrough: roam.passThrough() });
+}
 
 const GONE = "Scene is no longer open";
 const NOT_OPEN = "Drawing is not open; call RoamPlexus.whenOpen(uid) first";
@@ -1498,6 +1517,17 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         return [];
       }
     },
+    // apiVersion 12: the note links of a drawing, read from the graph in the shared margin-notes format. Read only.
+    marginLinksOf(uid) {
+      try {
+        const open = scenes?.sceneOf?.(uid) ? scenes.activeApp?.() : null;
+        const elements = open?.getSceneElementsIncludingDeleted?.() ?? host.drawing(uid)?.elements ?? [];
+        return marginLinksOfScene(elements, createMarginRoam(win?.roamAlphaAPI));
+      } catch (error) {
+        console.warn("[plexus] marginLinksOf failed", error);
+        return [];
+      }
+    },
     framesOf(uid) {
       try {
         const drawing = host.drawing(uid);
@@ -1971,9 +2001,9 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
         events: [...API_EVENTS],
         methods: Object.keys(api).filter((key) => typeof api[key] === "function").sort(),
         hooks: [...API_HOOKS],
-        // Every addition of apiVersion 9, 10 and 11 with one line on what it does. Dotted names live on a namespace, a scene or a
+        // Every addition of apiVersion 9, 10, 11 and 12 with one line on what it does. Dotted names live on a namespace, a scene or a
         // builder. listMethods() has every method, not only the new ones.
-        described: { ...API9_DOCS, ...API10_DOCS, ...API11_DOCS },
+        described: { ...API9_DOCS, ...API10_DOCS, ...API11_DOCS, ...API12_DOCS },
       };
     },
     // Every method by group (api, scene, builder, geometry, color, selectionActions) with its one-line description.
@@ -1986,11 +2016,11 @@ export function createPublicApi({ host, actions, emitter, version, scenes, openD
       return searchIcons(query ?? "", { limit: o.limit ?? 60 }).map((icon) => icon.n);
     },
     help() {
-      return "RoamPlexus apiVersion 11. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | paste | drop | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
+      return "RoamPlexus apiVersion 12. Listeners: change, editor-open, editor-close, scene, paste, drop, link-click. on(viewmode | linkhover | canvascolor | paste | drop | scene | create, handler, options). commands() lists the command list, run(id, { answers }) runs one, execute({ tool, args }) runs an agent tool. spec() lists methods and describes the new ones; listMethods() lists all of them. validate(name, value) checks apiVersion, event, method, or a call: validate(\"call\", { method, args }).";
     },
     validate(name, value) {
-      // 6 to 10 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 11.
-      if (name === "apiVersion") return Number.isInteger(value) && value >= 6 && value <= API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 11" };
+      // 6 to 11 stay valid so a caller pinned to an earlier apiVersion still passes. The object itself is at 12.
+      if (name === "apiVersion") return Number.isInteger(value) && value >= 6 && value <= API_VERSION ? { ok: true, data: value } : { ok: false, error: "apiVersion must be 12" };
       if (name === "event") return EVENT_TYPES.has(value) ? { ok: true, data: value } : { ok: false, error: "Unknown event" };
       if (name === "method") return typeof api[value] === "function" || (typeof value === "string" && (Object.hasOwn(API9_DOCS, value) || Object.hasOwn(METHODS, value))) ? { ok: true, data: value } : { ok: false, error: "Unknown method" };
       if (name === "call") return validateCall(value);

@@ -18,6 +18,7 @@ export const METHODS = Object.freeze({
   regionsOf: T("The regions saved under a drawing, with labels.", "uid:string"),
   linksOf: T("The links drawn in a saved drawing.", "uid:string"),
   framesOf: T("The frames of a saved drawing.", "uid:string"),
+  marginLinksOf: T("The note links of a drawing, read only: [{ note, target, label, quote, onCanvas }] for the notes on it tied to blocks.", "uid:string"),
   drawingsOn: T("The drawing block uids on a page.", "pageUid:string"),
   scene: T("The scene object of an open drawing, or null.", "uid:string"),
   describe: T("Compact description of a drawing, open or closed: frames, shapes, regions, cards and arrows with ((uid)) cites.", "uid:string"),

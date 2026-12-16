@@ -1,0 +1,14 @@
+.plexus-chute-count {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #495057;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plexus-chute-count--dark {
+  color: #ced4da;
+}

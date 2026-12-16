@@ -133,21 +133,22 @@ test("spec, help, and validate describe apiVersion 10 and ignore an unknown list
     },
   };
   const api = createPublicApi({ host: { graphName: () => "g" }, actions: {}, emitter, version: "0.31.0" });
-  assert.equal(api.apiVersion, 11);
+  assert.equal(api.apiVersion, 12);
   const spec = api.spec();
-  assert.equal(spec.apiVersion, 11);
+  assert.equal(spec.apiVersion, 12);
   assert.deepEqual(spec.events, ["change", "editor-open", "editor-close", "scene", "paste", "drop", "link-click"]);
   assert.ok(spec.methods.includes("create"));
   assert.ok(spec.methods.includes("validate"));
   assert.equal(spec.methods.includes("apiVersion"), false);
-  assert.match(api.help(), /apiVersion 11/);
+  assert.match(api.help(), /apiVersion 12/);
   assert.deepEqual(api.validate("apiVersion", 6), { ok: true, data: 6 });
   assert.deepEqual(api.validate("apiVersion", 7), { ok: true, data: 7 });
   assert.deepEqual(api.validate("apiVersion", 8), { ok: true, data: 8 });
   assert.deepEqual(api.validate("apiVersion", 9), { ok: true, data: 9 });
   assert.deepEqual(api.validate("apiVersion", 10), { ok: true, data: 10 });
   assert.deepEqual(api.validate("apiVersion", 11), { ok: true, data: 11 });
-  assert.deepEqual(api.validate("apiVersion", 3), { ok: false, error: "apiVersion must be 11" });
+  assert.deepEqual(api.validate("apiVersion", 12), { ok: true, data: 12 });
+  assert.deepEqual(api.validate("apiVersion", 3), { ok: false, error: "apiVersion must be 12" });
   assert.deepEqual(api.validate("event", "scene"), { ok: true, data: "scene" });
   assert.equal(api.validate("event", "other").ok, false);
   assert.equal(api.validate("nope", 1).ok, false);

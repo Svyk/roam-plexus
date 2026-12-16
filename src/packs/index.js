@@ -9,6 +9,7 @@ import * as browser from "./browser.js";
 import * as canvasprefs from "./canvasprefs.js";
 import * as capture from "./capture.js";
 import * as cards from "./cards.js";
+import * as chute from "./chute.js";
 import * as clip from "./clip.js";
 import * as colourtools from "./colourtools.js";
 import * as compass from "./compass.js";
@@ -36,6 +37,7 @@ import * as lines from "./lines.js";
 import * as linkcopy from "./linkcopy.js";
 import * as linkmarks from "./linkmarks.js";
 import * as links from "./links.js";
+import * as margin from "./margin.js";
 import * as markers from "./markers.js";
 import * as mask from "./mask.js";
 import * as mdimage from "./mdimage.js";
@@ -75,6 +77,7 @@ export const PACKS = [
   canvasprefs,
   capture,
   cards,
+  chute,
   clip,
   colourtools,
   compass,
@@ -102,6 +105,7 @@ export const PACKS = [
   linkcopy,
   linkmarks,
   links,
+  margin,
   markers,
   mask,
   mdimage,
